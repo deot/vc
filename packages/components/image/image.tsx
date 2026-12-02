@@ -1,7 +1,7 @@
 /** @jsxImportSource vue */
 
 import { getCurrentInstance, defineComponent, ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
-import { IS_SERVER } from '@deot/vc-shared';
+import type { CSSProperties } from 'vue';
 import { useAttrs } from '@deot/vc-hooks';
 // 叶子模块：只打开查看器，避免与 FilePreview（依赖 Image）形成循环引用
 import { ImagePreview } from '../file-preview/image-preview';
@@ -14,20 +14,6 @@ import { props as imageProps } from './image-props';
 import IMGStore from './store';
 
 const COMPONENT_NAME = 'vc-image';
-
-let isSupportObjectFit = false;
-
-window.addEventListener('DOMContentLoaded', () => {
-	isSupportObjectFit = !IS_SERVER && document.documentElement.style.objectFit !== undefined;
-});
-
-const ObjectFit = {
-	NONE: 'none',
-	CONTAIN: 'contain',
-	COVER: 'cover',
-	FILL: 'fill',
-	SCALE_DOWN: 'scale-down'
-};
 
 export const Image = defineComponent({
 	name: COMPONENT_NAME,
@@ -191,43 +177,7 @@ export const Image = defineComponent({
 			img.src = displaySrc.value;
 		};
 
-		const hackFit = (fit: string) => {
-			const {
-				clientWidth: elW,
-				clientHeight: elH
-			} = instance.vnode.el!;
-
-			if (!originW.value || !originH.value || !elW || !elH) return {};
-
-			const vertical = originW.value / originH.value < 1;
-
-			if (fit === ObjectFit.SCALE_DOWN) {
-				const isSmaller = originW.value < elW && originH.value < elH;
-				fit = isSmaller ? ObjectFit.NONE : ObjectFit.CONTAIN;
-			}
-
-			switch (fit) {
-				case ObjectFit.NONE:
-					return { width: 'auto', height: 'auto' };
-				case ObjectFit.CONTAIN:
-					return vertical ? { width: 'auto' } : { height: 'auto' };
-				case ObjectFit.COVER:
-					return vertical ? { height: 'auto' } : { width: 'auto' };
-				default:
-					return {};
-			}
-		};
-
-		const style = computed(() => {
-			if (!props.fit) return;
-			return isSupportObjectFit
-				? { 'object-fit': props.fit }
-				: hackFit(props.fit);
-		});
-
-		const alignCenter = computed(() => {
-			return !isSupportObjectFit && props.fit !== ObjectFit.FILL;
-		});
+		const style = computed<CSSProperties | undefined>(() => (props.fit ? { objectFit: props.fit as CSSProperties['objectFit'] } : undefined));
 
 		// 把自己交给预览：从这张图放大、缩回，外层包着链接、按钮时也不改从它们开始
 		const handlePreview = (e: MouseEvent) => {
@@ -285,9 +235,8 @@ export const Image = defineComponent({
 						!isLoading.value && !isError.value && (
 							<img
 								src={displaySrc.value}
-								// @ts-ignore
 								style={style.value}
-								class={[{ 'is-center': alignCenter.value }, 'vc-image__inner']}
+								class="vc-image__inner"
 								{
 									...{
 										// 包含所有on*都会被绑定, 且listeners中覆盖将由listener内触发（inheritAttrs: false）
