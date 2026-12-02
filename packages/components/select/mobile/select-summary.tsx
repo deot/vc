@@ -2,6 +2,7 @@
 
 import { defineComponent } from 'vue';
 import { useLocale } from '../../locale';
+import './select-summary.scss';
 
 const COMPONENT_NAME = 'vcm-select-summary';
 

@@ -3,6 +3,7 @@
 import { defineComponent, computed } from 'vue';
 import { getInstance } from '@deot/vc-hooks';
 import { useLocale } from '../../locale';
+import './select-all.scss';
 
 const COMPONENT_NAME = 'vc-select-all';
 

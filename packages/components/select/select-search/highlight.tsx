@@ -1,6 +1,7 @@
 /** @jsxImportSource vue */
 
 import type { SearchRegex } from '../utils';
+import './highlight.scss';
 
 /**
  * 高亮 label 中命中关键词的部分

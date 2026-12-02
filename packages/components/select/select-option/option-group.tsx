@@ -4,6 +4,7 @@ import { defineComponent, computed } from 'vue';
 import { props as optionGroupProps } from './option-group-props';
 import { getOptionText } from '../utils';
 import { Customer } from '../../customer';
+import './option-group.scss';
 
 const COMPONENT_NAME = 'vc-select-option-group';
 

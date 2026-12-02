@@ -9,6 +9,7 @@ import { SelectList } from '../../select/select-list';
 import type { SelectListAlign, SelectListExposed } from '../../select/select-list';
 import { findIndexByValue } from '../../select/utils';
 import type { TreeData, TreeValue } from '../../select/utils';
+import './cascader-columns.scss';
 
 const COMPONENT_NAME = 'vc-cascader-columns';
 

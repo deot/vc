@@ -9,6 +9,7 @@ import { RecycleList } from '../../recycle-list/index';
 import { isScrollOf, useScrollIdle } from '../../scroller/core/scroll-idle';
 import { resolveListCarrier, scrollIntoScroller } from './scroll';
 import { resolvePortalElement } from '../../portal/utils';
+import './select-list.scss';
 
 const COMPONENT_NAME = 'vc-select-list';
 // 虚拟化时的初始预估行高（桌面端 px、移动端 750 稿）；行渲染出来后改用实际高度，见 handleRowResize

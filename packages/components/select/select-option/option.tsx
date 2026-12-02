@@ -8,6 +8,7 @@ import { props as optionProps } from './option-props';
 import { getOptionText } from '../utils';
 import { OPTION_OWNER_KEY } from './owner';
 import type { OptionOwner } from './owner';
+import './option.scss';
 
 const COMPONENT_NAME = 'vc-select-option';
 

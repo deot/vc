@@ -9,6 +9,7 @@ import { Customer } from '../../customer/index';
 import { valueType } from '../../customer/customer-props';
 import { SelectTags } from './select-tags';
 import type { SelectTag } from './select-tags';
+import './select-trigger.scss';
 
 const COMPONENT_NAME = 'vc-select-trigger';
 

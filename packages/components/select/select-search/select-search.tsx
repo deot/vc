@@ -2,6 +2,7 @@
 
 import { defineComponent, ref, nextTick, onMounted } from 'vue';
 import { InputSearch } from '../../input/index';
+import './select-search.scss';
 
 const COMPONENT_NAME = 'vc-select-search';
 

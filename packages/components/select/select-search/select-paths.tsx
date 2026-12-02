@@ -8,6 +8,7 @@ import type { TreeData, SearchRegex, SelectPath } from '../utils';
 import { useNavigate } from '../hooks/use-navigate';
 import { SelectList } from '../select-list';
 import { renderHighlight } from './highlight';
+import './select-paths.scss';
 
 const COMPONENT_NAME = 'vc-select-paths';
 

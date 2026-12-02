@@ -1,6 +1,5 @@
 @use '../../style/helper' as *;
 @use '../../style/shared/m-option' as *;
-@use './select-summary';
 
 $component-name: vcm-select-view;
 $color-dark-extralight: varfix(color-dark-extralight, select-view);

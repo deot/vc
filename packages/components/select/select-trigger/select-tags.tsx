@@ -8,6 +8,7 @@ import { Scroller } from '../../scroller/index';
 import { useHoverPopover } from '../../popover/use-hover-popover';
 import { fitTags } from './utils';
 import type { FitTagsResult } from './utils';
+import './select-tags.scss';
 
 const COMPONENT_NAME = 'vc-select-tags';
 
