@@ -16,7 +16,7 @@
     "docs:dev": "doc dev --workspace .",
     "dev": "ddc dev --vue-package 'components,hooks,index'",
     "update": "ddc update",
-    "build": "ddc build --vue-package 'components,hooks,index' --umd-package 'index' --umd-external 'vue'",
+    "build": "ddc build --vue-package 'components,hooks,index' --modules-package 'components' --umd-package 'index' --umd-external 'vue'",
     "test": "ddc test --vue-package 'components,hooks,index'",
     "add": "ddc add",
     "release": "ddc release",

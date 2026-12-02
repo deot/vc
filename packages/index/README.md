@@ -17,7 +17,9 @@ pnpm add @deot/vc vue
 | `@deot/vc/desktop` | 同上，仅注册桌面端组件（如 `Button`） | 不支持 |
 | `@deot/vc/mobile` | 同上，仅注册移动端组件（如 `MButton`） | 不支持 |
 
-样式统一引入 `@deot/vc-components/style.css`；按端入口只减少 JS 体积，样式仍为完整样式。
+样式随组件自动引入：只用到 `Button` 时，产物里只有 `Button` 及其依赖组件的样式与全局变量，无需手动引入 CSS。`full` / `desktop` / `mobile` 会引用全部组件，样式也随之接近完整样式。
+
+消费方的打包工具需要支持 JS 中的 CSS import（Vite、webpack 等）。不支持的环境（Node 直接加载、SSR、Jest 等）改用 `@deot/vc-components/legacy` 并手动引入完整样式 `@deot/vc-components/style.css`，详见 [@deot/vc-components](../components/README.md#样式)。
 
 ## 按需使用
 

@@ -16,6 +16,25 @@ import { Button, MButton } from '@deot/vc-components';
 
 各组件的示例与 API 按使用场景收录在文档站侧栏中。应用项目通常可以直接从聚合包 `@deot/vc` 引入。
 
+也可以从组件子入口引入，`/mobile` 对应移动端组件；与根入口混用时仍是同一份实现：
+
+```ts
+import { Button } from '@deot/vc-components/button';
+import { MButton } from '@deot/vc-components/button/mobile';
+```
+
+## 样式
+
+样式随组件自动引入，无需手动引入 CSS：每个组件在 JS 中 import 自己及依赖组件的样式，全局变量与 reset 随任一组件一起带上，未使用组件的样式不会进入产物。消费方的打包工具需要支持 JS 中的 CSS import（Vite、webpack 等）。
+
+| 入口 | 说明 |
+| --- | --- |
+| `@deot/vc-components`、`@deot/vc-components/<name>`、`@deot/vc-components/<name>/mobile` | 按需样式 |
+| `@deot/vc-components/legacy` | 单文件、不含 CSS import，与改造前的产物一致 |
+| `@deot/vc-components/style.css` | 完整样式，配合 `legacy` 使用 |
+
+不支持 JS 中 CSS import 的环境（Node 直接加载、SSR、Jest 等），使用 `legacy` 并手动引入 `style.css`。两套产物不要在同一应用中混用：实例、状态和类型会分成两份；按需入口再引入 `style.css` 也会让样式重复。
+
 ## VcInstance
 
 完整的配置契约、运行时示例与 API 请参阅 [全局配置（VcInstance）](./vc/README.md)。

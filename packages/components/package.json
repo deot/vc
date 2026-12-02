@@ -6,11 +6,27 @@
   "types": "dist/index.d.ts",
   "exports": {
     ".": {
-      "import": "./dist/index.js",
-      "types": "./dist/index.d.ts"
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
     },
-    "./style.css": "./dist/index.style.css"
+    "./legacy": {
+      "types": "./dist/index.legacy.d.ts",
+      "import": "./dist/index.legacy.js"
+    },
+    "./style.css": "./dist/index.style.css",
+    "./*/mobile": {
+      "types": "./dist/*/index.m.d.ts",
+      "import": "./dist/*/index.m.js"
+    },
+    "./*": {
+      "types": "./dist/*/index.d.ts",
+      "import": "./dist/*/index.js"
+    }
   },
+  "sideEffects": [
+    "**/*.css",
+    "**/*.style.js"
+  ],
   "files": [
     "dist"
   ],
