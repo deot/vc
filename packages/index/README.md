@@ -62,6 +62,16 @@ createApp(App)
 
 需要更细粒度的依赖边界时，可分别使用 `@deot/vc-components`、`@deot/vc-hooks`、`@deot/vc-locale` 和 `@deot/vc-shared`。
 
+## AI 编码助手
+
+`@deot/vc` 随包附带供 AI 编码助手阅读的文档，内容与安装的版本一致：`node_modules/@deot/vc/docs/llms.txt` 是索引，每个组件对应一篇 Markdown（含用法示例和 API 表）。在项目的 `AGENTS.md`、`CLAUDE.md` 或 `.cursor/rules` 中加入：
+
+```md
+使用 @deot/vc 前，先读 node_modules/@deot/vc/docs/llms.txt，再按需读取其中链接的组件文档。
+```
+
+线上版本见 [llms.txt](https://deot.github.io/vc/llms.txt)，另有合并全部文档的 [llms-full.txt](https://deot.github.io/vc/llms-full.txt) 供检索工具使用。
+
 ## 迁移
 
 `createVcPlugin` 与 `Components` 已从主入口移至 `@deot/vc/full`：

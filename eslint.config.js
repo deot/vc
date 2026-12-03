@@ -17,7 +17,10 @@ const HTML_SINKS = [
 ];
 
 export default configure(
-	{},
+	{
+		// scripts/llms.ts 的生成物
+		ignores: ['llms', 'packages/index/docs']
+	},
 	{
 		files: ['packages/components/**/*.{ts,tsx}'],
 		ignores: [

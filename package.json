@@ -14,6 +14,7 @@
     "lint:style": "stylelint '**/*.{css,scss}' --cache --cache-location node_modules/.cache/stylelint/",
     "link": "ddc link",
     "docs:dev": "doc dev --workspace .",
+    "docs:llms": "node scripts/llms.ts",
     "dev": "ddc dev --vue-package 'components,hooks,index'",
     "update": "ddc update",
     "build": "ddc build --vue-package 'components,hooks,index' --modules-package 'components' --umd-package 'index' --umd-external 'vue'",

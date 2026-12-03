@@ -66,3 +66,7 @@ package-lock.json
 
 # AI
 .claude
+
+# llms（scripts/llms.ts 生成）
+/llms
+packages/index/docs
