@@ -1,12 +1,15 @@
 /**
  * 生成给 LLM 读取的文档（llms.txt 约定）
  *
- * 用法：node scripts/llms.ts [输出目录，默认 llms] [--no-full]
+ * 用法：node scripts/llms.ts [输出目录，默认 llms] [--package]
+ *
+ * --package：生成随 `@deot/vc` 发布的副本（npm prepack 使用），不含 llms-full.txt，索引标注为发布版本；
+ * 默认生成文档站使用的版本，索引标注为跟随 main 分支
  *
  * 输出：
  * - llms.txt：索引，按文档站分组列出每篇文档
  * - packages/<name>.md、components/<name>.md：清洗后的 README（去掉 playground 包裹、配置注释和演示样式）
- * - llms-full.txt：全部文档拼接（体量大，只适合 RAG / 检索工具；--no-full 不生成，npm 包内置时使用）
+ * - llms-full.txt：全部文档拼接（体量大，只适合 RAG / 检索工具；--package 时不生成）
  *
  * 文档清单唯一来源是 index.html 内联脚本中的 packageDocuments / componentGroups
  */
@@ -30,7 +33,9 @@ interface Doc {
 const root = path.resolve(import.meta.dirname, '..');
 const args = process.argv.slice(2);
 const outDir = path.resolve(root, args.find(arg => !arg.startsWith('--')) || 'llms');
-const full = !args.includes('--no-full');
+const packaged = args.includes('--package');
+const full = !packaged;
+const { version } = JSON.parse(fs.readFileSync(path.resolve(root, 'packages/index/package.json'), 'utf-8'));
 const repositoryBlob = 'https://github.com/deot/vc/blob/main/';
 
 const fail = (message: string): never => {
@@ -153,6 +158,11 @@ const main = () => {
 		'# @deot/vc',
 		'',
 		`> ${description}`,
+		'',
+		packaged
+			? `版本：@deot/vc@${version}，与安装的包一致。`
+			: `文档跟随 main 分支（最近发布 @deot/vc@${version}），可能包含未发布的改动；与安装版本一致的文档见 \`node_modules/@deot/vc/docs/llms.txt\``
+				+ ` 或 \`https://cdn.jsdelivr.net/npm/@deot/vc@<版本>/docs/llms.txt\`。`,
 		'',
 		'文档语言为简体中文。每篇文档包含用法示例与 API（属性、事件、插槽、方法）表；写代码前先读对应组件的文档，不要凭其他组件库的经验猜测 API。',
 		'',

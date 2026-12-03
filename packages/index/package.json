@@ -42,7 +42,7 @@
     "docs"
   ],
   "scripts": {
-    "prepack": "node ../../scripts/llms.ts packages/index/docs --no-full"
+    "prepack": "node ../../scripts/llms.ts packages/index/docs --package"
   },
   "license": "MIT",
   "publishConfig": {

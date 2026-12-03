@@ -64,13 +64,13 @@ createApp(App)
 
 ## AI 编码助手
 
-`@deot/vc` 随包附带供 AI 编码助手阅读的文档，内容与安装的版本一致：`node_modules/@deot/vc/docs/llms.txt` 是索引，每个组件对应一篇 Markdown（含用法示例和 API 表）。在项目的 `AGENTS.md`、`CLAUDE.md` 或 `.cursor/rules` 中加入：
+`@deot/vc` 随包附带与版本一致的 LLM 文档，索引为 `node_modules/@deot/vc/docs/llms.txt`。在项目的 `AGENTS.md`、`CLAUDE.md` 等规则文件中加入：
 
 ```md
-使用 @deot/vc 前，先读 node_modules/@deot/vc/docs/llms.txt，再按需读取其中链接的组件文档。
+本项目使用 @deot/vc（Vue 3 组件库）。编写或修改用到它的代码前，先读 node_modules/@deot/vc/docs/llms.txt，再读其中链接的对应组件文档；属性、事件、插槽和默认值以文档为准，不要按其他组件库的经验推测。
 ```
 
-线上版本见 [llms.txt](https://deot.github.io/vc/llms.txt)，另有合并全部文档的 [llms-full.txt](https://deot.github.io/vc/llms-full.txt) 供检索工具使用。
+在线地址、各工具的规则文件和常见问题见 [AI 编码助手](../../docs/llms.md)。
 
 ## 迁移
 

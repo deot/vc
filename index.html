@@ -146,19 +146,25 @@
 			value,
 			source: `packages/components/${value}/README.md`
 		})));
+		// 指南：侧栏顶部的独立页面
+		const guides = [
+			{ value: 'guide', label: { zh: '简介', en: 'Introduction' }, route: '/packages/guide', source: 'README.md' },
+			{ value: 'llms', label: { zh: 'AI 编码助手', en: 'AI Coding Assistants' }, route: '/packages/llms', source: 'docs/llms.md' }
+		];
 		const readmes = Object.fromEntries([
-			['guide', 'README.md'],
+			...guides.map(item => [item.value, item.source]),
 			['component-vc', 'packages/components/vc/README.md'],
 			...packageDocuments.map(item => [`package-${item.value}`, item.source]),
 			...components.map(item => [`component-${item.value}`, item.source])
 		]);
+		const readmeSources = new Set(Object.values(readmes));
+		const routeOf = value => guides.find(item => item.value === value)?.route
+			|| (value.startsWith('package-')
+				? `/packages/${value.slice('package-'.length)}`
+				: `/components/${value.slice('component-'.length)}`);
 		const readmeRoutes = Object.fromEntries(Object.entries(readmes).flatMap(([value, source]) => {
-			const route = value === 'guide'
-				? '/packages/guide'
-				: value.startsWith('package-')
-					? `/packages/${value.slice('package-'.length)}`
-					: `/components/${value.slice('component-'.length)}`;
-			if (source === 'README.md') return [[source, route]];
+			const route = routeOf(value);
+			if (!source.endsWith('/README.md')) return [[source, route]];
 			const directory = source.slice(0, -'/README.md'.length);
 			return [[source, route], [directory, route], [`${directory}/`, route]];
 		}));
@@ -170,10 +176,10 @@
 		const sidebars = Object.fromEntries(Object.keys(locales).map(lang => [
 			lang,
 			[
-				{
-					label: lang === 'zh-CN' ? '简介' : 'Introduction',
-					value: '/packages/guide'
-				},
+				...guides.map(item => ({
+					label: lang === 'zh-CN' ? item.label.zh : item.label.en,
+					value: item.route
+				})),
 				{
 					label: lang === 'zh-CN' ? '包' : 'Packages',
 					children: packageDocuments.map(item => ({
@@ -424,17 +430,28 @@
 									'Chart、Editor、Snapshot 和文件预览中的图片预览分别使用 ECharts、Quill、snapdom 和 PhotoSwipe。用到对应能力时，按组件文档安装依赖，并准备好所需的浏览器环境。',
 									'Chart, Editor, Snapshot and image previews use ECharts, Quill, snapdom and PhotoSwipe respectively. Install the dependencies for the capabilities you use and provide the browser environment described in each component guide.'
 								)
+							},
+							{
+								question: t('如何让 AI 编码助手正确使用组件？', 'How do AI coding assistants learn the API?'),
+								answer: t(
+									'@deot/vc 随包附带与版本一致的 Markdown 文档，索引为 node_modules/@deot/vc/docs/llms.txt。在 AGENTS.md、CLAUDE.md 等规则文件中要求助手先读它，再读用到的组件文档；各工具的写法和在线地址见「AI 编码助手」。',
+									'@deot/vc ships version-matched Markdown docs indexed by node_modules/@deot/vc/docs/llms.txt. Ask your assistant to read it in AGENTS.md, CLAUDE.md or similar rule files, then the guides of the components it uses. See AI Coding Assistants for per-tool setup and online URLs.'
+								)
 							}
 						]
 					}),
 					block('home-cta', 'cta', {
 						eyebrow: t('组件文档', 'Component docs'),
 						title: t('从当前页面需要的交互开始', 'Start with the interaction your page needs'),
-						description: t('查看组件示例与 API，或先配置应用的语言、主题和全局默认行为。', 'Explore examples and APIs, or set up language, themes and component defaults for your app.'),
+						description: t(
+							'查看组件示例与 API，配置应用的语言、主题和全局默认行为，或让 AI 编码助手先读组件文档。',
+							'Explore examples and APIs, set up language, themes and component defaults, or point your AI coding assistant at the docs.'
+						),
 						align: 'center',
 						actions: [
 							action(t('浏览组件', 'Browse Components'), '/components/button'),
-							action(t('全局配置', 'Global configuration'), '/components/vc', 'outline')
+							action(t('全局配置', 'Global configuration'), '/components/vc', 'outline'),
+							action(t('AI 编码助手', 'AI Coding Assistants'), '/packages/llms', 'outline')
 						]
 					}, { ...stack, marginBottom: 0, fullWidth: true })
 				]
@@ -504,11 +521,7 @@
 					}
 				}],
 				...Object.keys(readmes).map(value => [
-					value === 'guide'
-						? '/packages/guide'
-						: value.startsWith('package-')
-							? `/packages/${value.slice('package-'.length)}`
-							: `/components/${value.slice('component-'.length)}`,
+					routeOf(value),
 					{
 						value,
 						content: 'default',
@@ -525,7 +538,7 @@
 					localeReadmes[lang] || localeReadmes['zh-CN']
 				)[value],
 				resource: ({ source, runtime }) => {
-					if (source === 'README.md' || /^packages\/(?:[^/]+|components\/[^/]+)\/README\.md$/.test(source)) {
+					if (readmeSources.has(source)) {
 						return runtime.mode === 'development'
 							? `/${source}`
 							: new URL(source, repositoryRaw).href;

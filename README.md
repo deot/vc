@@ -19,7 +19,7 @@ import { Button } from '@deot/vc';
 
 ## AI 编码助手
 
-包内附带与版本一致的 LLM 文档 `node_modules/@deot/vc/docs/llms.txt`，用法见 [@deot/vc](./packages/index/README.md)；线上版本见 [llms.txt](https://deot.github.io/vc/llms.txt)。
+包内附带与版本一致的 LLM 文档 `node_modules/@deot/vc/docs/llms.txt`，在线地址与各工具的配置见 [AI 编码助手](./docs/llms.md)。
 
 ## Monorepo
 
