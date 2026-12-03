@@ -1,6 +1,6 @@
 {
   "name": "@deot/vc",
-  "version": "1.2.10",
+  "version": "1.3.0",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -49,10 +49,10 @@
     "access": "public"
   },
   "dependencies": {
-    "@deot/vc-components": "^1.2.10",
-    "@deot/vc-hooks": "^1.2.10",
-    "@deot/vc-locale": "^1.2.10",
-    "@deot/vc-shared": "^1.2.10"
+    "@deot/vc-components": "^1.3.0",
+    "@deot/vc-hooks": "^1.3.0",
+    "@deot/vc-locale": "^1.3.0",
+    "@deot/vc-shared": "^1.3.0"
   },
   "peerDependencies": {
     "vue": "*"

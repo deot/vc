@@ -1,5 +1,13 @@
 # @deot/vc-locale ChangeLog
 
+## v1.3.0
+
+_2026-12-03_
+
+### Force Update Package
+
+- `1.2.10` -> `1.3.0`
+
 ## v1.2.10
 
 _2026-11-27_

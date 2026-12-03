@@ -1,5 +1,23 @@
 # @deot/vc ChangeLog
 
+## v1.3.0
+
+_2026-12-03_
+
+### Bugfixes
+
+- fix(components): image, apply object-fit directly instead of detecting support on DOMContentLoaded ([caf9d8c](https://github.com/deot/vc/commit/caf9d8c62b9922604a0a543fd2aa47ad91157c9f))
+- fix(components): select, cascader, tree, import shared sub-part styles from their own modules ([697a0b2](https://github.com/deot/vc/commit/697a0b240b83178c832d4c718db1cb5a92aa0997))
+
+### Features
+
+- feat: llms, ship LLM-readable docs and publish llms.txt on Pages ([e2bc416](https://github.com/deot/vc/commit/e2bc416d28cf2bcd245df698fceaafbca9d41ab2))
+- feat(components): build per-component entries that import their own styles ([97d547f](https://github.com/deot/vc/commit/97d547f055b6ec749eef46b6aa96798f68c31099))
+
+### Updates
+
+- chore(shared): force-publish `1.2.10` -> `1.3.0`
+
 ## v1.2.10
 
 _2026-11-27_
