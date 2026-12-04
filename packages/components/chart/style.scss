@@ -3,4 +3,16 @@
 $component-name: vc-chart;
 
 @include block($component-name) {
+	position: relative;
+
+	// Provider 没有实现 setLoading 时的加载态：与 Spin 包裹内容时的蒙层一致
+	@include element(loading) {
+		position: absolute;
+		z-index: 20;
+		display: flex;
+		inset: 0;
+		align-items: center;
+		justify-content: center;
+		backdrop-filter: blur(localfix(spin, mask-blur, 2px));
+	}
 }

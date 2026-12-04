@@ -1,6 +1,6 @@
 ## 图表（Chart）
 
-基于 ECharts 渲染图表，支持配置更新、容器尺寸监听和图表事件转发。
+通过 Provider 接入图表库（内置 ECharts），负责实例的创建、配置更新、容器尺寸监听、事件绑定与销毁。
 
 移动端入口导出的 `MChart` 与 `Chart` 是同一实现。
 
@@ -162,7 +162,7 @@ const handleResize = () => {
 
 ### 手动更新
 
-在挂载时设置 `manual-update`，通过组件 ref 的 `chart.setOption()` 更新实例。仍需传入初始 `options` 以创建实例；`ready` 在依赖加载完成和每次创建实例时触发；依赖加载完成时如果没有传入 `options`，其 `instance` 为 `null`。
+在挂载时设置 `manual-update`，通过组件 ref 的 `chart.setOption()` 更新实例。仍需传入初始 `options` 以创建实例；`ready` 在每次创建实例时触发。
 
 :::playground
 <!--
@@ -326,7 +326,7 @@ const handleLegendChange = ({ name, selected }) => {
 
 ### 主题与初始化选项
 
-`theme` 和 `initOptions` 分别作为 `echarts.init` 的第二、三个参数。`theme` 变化时通过 `chart.setTheme()` 原地切换（ECharts 6 起；更早的版本会重建实例），与 `options` 同时变化时只渲染一次；`initOptions` 的值变化时重建实例（模板里内联的对象值不变时不会重建）；`group` 设置实例分组，联动还需调用 ECharts 的 `connect`。默认插槽渲染在图表根容器内，适合放置叠加层；`refresh` 销毁并重建当前实例。
+`theme` 和 `initOptions` 在创建实例时交给 Provider，内置的 ECharts Provider 分别作为 `echarts.init` 的第二、三个参数。`theme` 变化时由 Provider 原地切换（ECharts 6 起为 `chart.setTheme()`；Provider 不支持时重建实例），与 `options` 同时变化时只渲染一次；`initOptions` 的值变化时重建实例（模板里内联的对象值不变时不会重建）。默认插槽渲染在图表根容器内，适合放置叠加层；`refresh` 销毁并重建当前实例。
 
 :::playground
 <!--
@@ -351,9 +351,8 @@ const handleLegendChange = ({ name, selected }) => {
 				:options="options"
 				:theme="isDark ? 'dark' : undefined"
 				:init-options="{ renderer }"
-				group="chart-demo"
 			>
-				<span class="chart-demo__badge">分组 chart-demo</span>
+				<span class="chart-demo__badge">{{ renderer }}</span>
 			</Chart>
 		</div>
 	</div>
@@ -425,7 +424,7 @@ const handleRefresh = () => {
 
 ### 加载状态
 
-`loading` 为 `true` 时调用 ECharts 的 `showLoading` 显示加载遮罩，为 `false` 时隐藏；实例创建或重建时按当前值同步。`loadingOptions` 作为 `showLoading('default', loadingOptions)` 的第二个参数，组件传入副本，不会改动外部对象。
+`loading` 交给 Provider 显示 / 隐藏加载态，实例创建或重建时按当前值同步；Provider 没有实现时，组件在图表上盖一层 `Spin`，`loadingOptions` 作为它的属性。内置的 ECharts Provider 调用 `showLoading` / `hideLoading`，`loadingOptions` 作为 `showLoading('default', loadingOptions)` 的第二个参数，传入的是副本，不会改动外部对象。
 
 :::playground
 <!--
@@ -495,7 +494,7 @@ const handleReload = async () => {
 
 ### 懒加载
 
-设置 `lazy` 后，图表进入所在滚动容器的可视区（含 200px 预加载距离）时才加载 ECharts 并创建实例，适合长页面中的大量图表；进入可视区一次后即不再监听。滚动容器自动查找：从图表向上最近的滚动容器（包括 vc Scroller），都没有时为浏览器视口。不支持 `IntersectionObserver` 的环境直接加载。
+设置 `lazy` 后，图表进入所在滚动容器的可视区（含 200px 预加载距离）时才加载图表库并创建实例，适合长页面中的大量图表；进入可视区一次后即不再监听。滚动容器自动查找：从图表向上最近的滚动容器（包括 vc Scroller），都没有时为浏览器视口。不支持 `IntersectionObserver` 的环境直接加载。
 
 :::playground
 <!--
@@ -651,51 +650,53 @@ const handleToggleTheme = () => {
 
 | 属性 | 说明 | 类型 | 可选值 | 默认值 |
 | --- | --- | --- | --- | --- |
-| options | ECharts 配置；未提供时不创建图表实例，已创建后置空等同于清空图表 | `object` | - | - |
-| initOptions | 传给 `echarts.init` 的第三个参数，如渲染器和像素比 | `object` | - | - |
-| theme | 传给 `echarts.init` 的主题名称或主题对象 | `string \| object` | ECharts 内置或已注册主题、主题对象 | - |
-| group | 图表实例分组；联动需另行调用 ECharts 的 `connect` | `string` | - | - |
+| provider | 图表库接入；不传时为 `VcInstance.options.Chart.provider`，再缺省为内置的 `echartsProvider` | `ChartProvider` | - | - |
+| options | 图表配置，由 Provider 解释（ECharts 为 `setOption` 的配置）；未提供时不创建图表实例，已创建后置空等同于清空图表 | `object` | - | - |
+| initOptions | 创建实例时交给 Provider；ECharts 为 `echarts.init` 的第三个参数，如渲染器和像素比 | `object` | - | - |
+| theme | 主题，创建时交给 Provider；ECharts 为 `echarts.init` 的第二个参数 | `string \| object` | ECharts 内置或已注册主题、主题对象 | - |
 | resize | 自动调整尺寸；数字表示防抖间隔（毫秒），`true` / `0` 不防抖，`false` 关闭 | `boolean \| number` | - | `100` |
 | watchShallow | 是否仅监听 `options` 引用变化；数据量大时建议开启，避免每次深度遍历 | `boolean` | - | `false` |
-| loading | 是否显示 ECharts 的加载遮罩 | `boolean` | - | `false` |
-| loadingOptions | `showLoading('default', loadingOptions)` 的第二个参数，如 `text`、`maskColor` | `object` | - | - |
-| lazy | 是否在进入所在滚动容器的可视区（含 200px 预加载距离）时才加载 ECharts 并创建实例 | `boolean` | - | `false` |
+| loading | 是否显示加载态；Provider 没有实现时显示 `Spin` 遮罩 | `boolean` | - | `false` |
+| loadingOptions | 交给 Provider 的加载态参数（ECharts 为 `showLoading('default', loadingOptions)` 的第二个参数，如 `text`、`maskColor`）；Provider 没有实现时作为 `Spin` 的属性 | `object` | - | - |
+| lazy | 是否在进入所在滚动容器的可视区（含 200px 预加载距离）时才加载图表库并创建实例 | `boolean` | - | `false` |
 | manualUpdate | 是否关闭 `options` 自动监听 | `boolean` | - | `false` |
 
 `manualUpdate` 和 `watchShallow` 可在运行时切换，只调整 `options` 的监听方式，不重建实例；`manualUpdate` 切回 `false` 时会以当前 `options` 同步一次。
 
-只有 `initOptions` 的值变化时会重建已有实例；`theme` 变化原地切换主题，`resize` 变化只重新绑定尺寸监听，`group` 变化直接同步到当前实例。`options` 变化时以 `lazyUpdate` 调用 `setOption`，在下一帧渲染。重建可能清除通过 ECharts 实例直接设置的配置和交互状态，应保留完整的 `options`。`manualUpdate` 为 `true` 时，后续仅提供 `options` 不会触发初始化。
+只有 `initOptions` 的值变化时会重建已有实例；`provider` 变化同样重建；`theme` 变化原地切换主题（Provider 不支持时重建），`resize` 变化只重新绑定尺寸监听。ECharts 下 `options` 变化时以 `lazyUpdate` 调用 `setOption`，在下一帧渲染。重建可能清除通过实例直接设置的配置和交互状态，应保留完整的 `options`。`manualUpdate` 为 `true` 时，后续仅提供 `options` 不会触发初始化。
 
 ### 事件
 
 | 事件名 | 说明 | 回调参数 | 参数说明 |
 | --- | --- | --- | --- |
-| ready | 每次创建 ECharts 实例时触发（含 `options` 晚到、`refresh` 与重建）；依赖加载完成时没有 `options` 也会触发一次 | `{ instance, dependencies: { echarts } }` | `instance` 为新创建的 ECharts 实例，未创建时为 `null`；`echarts` 为加载的 ECharts 模块 |
-| 下列 ECharts 事件 | 将实例事件以同名组件事件转发 | `params` | 原始 ECharts 事件参数，内容取决于事件类型 |
+| ready | 每次创建实例时触发（含 `options` 晚到、`refresh` 与重建） | `{ instance, dependencies }` | `instance` 为新创建的图表实例；`dependencies` 为 Provider 用到的图表库，ECharts 为 `{ echarts }` |
+| 其余事件 | 组件上监听的其余事件按原名交给 Provider 绑定到图表实例，不绑定在 DOM 上 | 由图表库决定 | 原始事件参数 |
 
-支持转发的事件名称（ECharts 6）：
+内置的 ECharts Provider 把事件名交给 `chart.on`；以 `zr:` 开头的交给 zrender，如 `@zr:click` 监听空白处点击。ECharts 6 派发的事件：
 
 - 鼠标事件：`click`、`dblclick`、`mousedown`、`mousemove`、`mouseup`、`mouseover`、`mouseout`、`globalout`、`contextmenu`。
 - 图例事件：`legendselectchanged`、`legendselected`、`legendunselected`、`legendselectall`、`legendinverseselect`、`legendscroll`。
-- 选中与高亮：`selectchanged`、`highlight`、`downplay`；已废弃的 `pieselectchanged`、`pieselected`、`pieunselected`、`mapselectchanged`、`mapselected`、`mapunselected` 仍会转发，推荐改用 `selectchanged`。
+- 选中与高亮：`selectchanged`、`highlight`、`downplay`；已废弃的 `pieselectchanged`、`pieselected`、`pieunselected`、`mapselectchanged`、`mapselected`、`mapunselected` 仍会派发，推荐改用 `selectchanged`。
 - 组件事件：`datazoom`、`datarangeselected`、`timelinechanged`、`timelineplaychanged`、`restore`、`dataviewchanged`、`magictypechanged`、`geoselectchanged`、`geoselected`、`geounselected`、`georoam`、`axisareaselected`、`focusnodeadjacency`、`unfocusnodeadjacency`、`treeexpandandcollapse`、`brush`、`brushend`、`brushselected`、`globalcursortaken`、`showtip`、`hidetip`、`updateaxispointer`。
 - 渲染事件：`rendered`、`finished`。
 
-实际是否触发取决于图表配置。初次 `setOption` 早于事件注册，不应依赖首次渲染事件判定组件就绪。
+实际是否触发取决于图表配置。初次渲染早于事件绑定，不应依赖首次渲染事件判定组件就绪。
+
+多个图表联动：去掉了 `group` 属性，在 `ready` 里设置分组并调用 `connect`，如 `({ instance, dependencies }) => { instance.group = 'x'; dependencies.echarts.connect('x'); }`。
 
 ### 插槽
 
 | 名称 | 说明 | 参数 |
 | --- | --- | --- |
-| default | 渲染在图表根容器内；布局需避免影响 ECharts 画布 | - |
+| default | 渲染在图表根容器内；布局需避免影响图表画布 | - |
 
 ### 方法
 
 | 方法名 | 说明 | 参数 | 返回值 |
 | --- | --- | --- | --- |
-| refresh | 销毁并重建已有 ECharts 实例；尚未初始化时无操作 | - | `void` |
+| refresh | 销毁并重建已有实例；尚未初始化时无操作 | - | `void` |
 
-组件 ref 同时暴露 `chart`，其值为 ECharts 实例，尚未初始化或销毁后为 `null`。可调用 `chart.setOption()`、`chart.resize()` 等 ECharts 实例方法。实例重建后应重新读取 `chart`，避免持有已销毁的实例。
+组件 ref 同时暴露 `chart`，其值为 Provider 创建的图表实例（ECharts 实例），尚未初始化或销毁后为 `null`。可调用 `chart.setOption()`、`chart.resize()` 等 ECharts 实例方法。实例重建后应重新读取 `chart`，避免持有已销毁的实例。
 
 ### 主题与依赖
 
@@ -717,7 +718,7 @@ window.echarts = echarts;
 
 ### 避免内存泄漏
 
-- 组件卸载时会 `dispose` 实例并移除尺寸监听；ECharts 尚未加载完成就卸载时不会再创建实例。
+- 组件卸载时会销毁实例（ECharts 为 `dispose`）并移除尺寸监听；图表库尚未加载完成就卸载时，Provider 返回的实例会立即销毁。
 - 读取实例时使用组件 ref 的 `chart`，或在每次 `ready` 时更新引用；不要长期保存旧实例，实例重建后旧实例已销毁。
 - 数据量大的 `options` 建议用 `shallowRef` 或 `computed` 提供，并开启 `watchShallow`，避免 `ref()` 为整份数据创建深层代理以及每次变化时的深度遍历；组件会以原始对象调用 `setOption`。
 - 被 `<KeepAlive>` 缓存的页面中，图表实例随页面一起保留；页面很多时可通过 `KeepAlive` 的 `max` 限制缓存数量。

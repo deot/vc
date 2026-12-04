@@ -7,6 +7,7 @@ import type { DescriptionsOptions } from '../descriptions/types';
 import type { FilePreviewOptions } from '../file-preview/types';
 import type { ImageFormatter } from '../image/image-props';
 import type { SnapshotDownload } from '../snapshot/snapshot-props';
+import type { ChartProvider } from '../chart/provider/types';
 import type { TourConfig } from '../tour/types';
 import type { UploadCallback, UploadEnhancer } from '../upload/types';
 import type { PickerEnhancer } from '../upload-picker/types';
@@ -64,6 +65,10 @@ export type Options = Partial<{
 	TableColumn: {
 		line?: number;
 		headerLine?: number;
+	};
+	// 组件未传 provider 时使用，仍缺省为内置的 echartsProvider
+	Chart: {
+		provider?: ChartProvider;
 	};
 	Snapshot: {
 		options?: Record<string, any>;
@@ -132,6 +137,9 @@ export const defaults: ResolvedOptions = {
 		renderLoading: nil,
 		renderComplete: nil,
 		renderEmpty: nil
+	},
+	Chart: {
+		provider: nil
 	},
 	Snapshot: {
 		options: nil,
