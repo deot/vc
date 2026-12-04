@@ -67,7 +67,7 @@ export const DateRangePanel = defineComponent({
 	],
 	setup(props, { emit }) {
 		const { t } = useLocale();
-		const { dates, leftPanelDate, rightPanelDate, rangeState } = useRangeValue(props, { unit: 'month' });
+		const { dates, leftPanelDate, rightPanelDate, rangeState, setValue } = useRangeValue(props, { unit: 'month' });
 		const rightCurrentView = ref('daterange');
 		const leftCurrentView = ref('daterange');
 
@@ -285,19 +285,10 @@ export const DateRangePanel = defineComponent({
 		const handleOK = () => {
 			emit('ok', dates.value);
 		};
-		const handleShortcutPick = (value: any[]) => {
-			// if (type === 'disabled') {
-			// 	return;
-			// }
-			if (props.disabledDate(value[0]) || props.disabledDate(value[1])) {
-				return;
-			}
-			handlePick(value[0], { type: props.disabledDate(value[0]) ? 'disabled' : 'normal' }, 'left');
-			handlePick(value[1], { type: props.disabledDate(value[1]) ? 'disabled' : 'normal' }, 'right');
-			leftPanelDate.value = value[0];
-			rightPanelDate.value = value[1];
-			dates.value = value;
-			// emit('pick', dates.value);
+		// 快捷项直接给出起止：写入并定位左右面板，发出选择（是否提交、关闭由 picker 按 confirm 决定）
+		const handleShortcutPick = (value: Date[]) => {
+			setValue(value);
+			emit('pick', dates.value);
 		};
 
 		return () => {
@@ -305,12 +296,11 @@ export const DateRangePanel = defineComponent({
 				<div class="vc-daterange-panel">
 					{
 						props.shortcuts && props.shortcuts.length > 0 && (
-							<div style="width: 100px">
-								<ShortcutsSelect
-									config={props.shortcuts}
-									onPick={handleShortcutPick}
-								/>
-							</div>
+							<ShortcutsSelect
+								config={props.shortcuts}
+								disabledDate={props.disabledDate}
+								onPick={handleShortcutPick}
+							/>
 						)
 					}
 					<div class={[{ 'is-with-seconds': showSeconds.value }, 'vc-daterange-panel__body']}>

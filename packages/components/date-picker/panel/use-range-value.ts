@@ -46,5 +46,5 @@ export const useRangeValue = (props: RangeValueProps, options: RangeValueOptions
 	setValue(props.value!);
 	watch(() => props.value!, v => !isEqual(v, dates.value) && setValue(v));
 
-	return { dates, leftPanelDate, rightPanelDate, rangeState };
+	return { dates, leftPanelDate, rightPanelDate, rangeState, setValue };
 };

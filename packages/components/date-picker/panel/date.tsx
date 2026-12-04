@@ -150,17 +150,12 @@ export const DatePanel = defineComponent({
 			emit('ok', props.value);
 		};
 
-		const handleShortcutPick = (date: Date[]) => {
-			// 判断时候在禁用
-			const type = props.disabledDate(date) ? 'disabled' : 'normal';
-			if (type === 'disabled') {
-				return;
-			}
+		const handleShortcutPick = (date: Date | Date[]) => {
 			if (currentView.value === 'quarter') {
-				panelDate.value = date[0];
-				handleQuarterPick(date);
+				panelDate.value = (date as Date[])[0];
+				handleQuarterPick(date as Date[]);
 			} else {
-				handlePick(date, { type });
+				handlePick(date, { type: 'normal' });
 			}
 		};
 
@@ -169,13 +164,11 @@ export const DatePanel = defineComponent({
 				<div class="vc-date-panel">
 					{
 						props.shortcuts && props.shortcuts.length > 0 && (
-							<div style="width: 100px">
-								<ShortcutsSelect
-									panelDate={panelDate.value}
-									config={props.shortcuts}
-									onPick={handleShortcutPick}
-								/>
-							</div>
+							<ShortcutsSelect
+								config={props.shortcuts}
+								disabledDate={props.disabledDate}
+								onPick={handleShortcutPick}
+							/>
 						)
 					}
 					<div class={[{ 'is-with-seconds': showSeconds.value }, 'vc-date-panel__body']}>

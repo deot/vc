@@ -3,9 +3,13 @@
 $color-neutral-light: varfix(color-neutral-light, date-picker);
 $background-color: varfix(background-color, date-picker);
 $background-color-primary-light: varfix(background-color-primary-light, date-picker);
+$color-dark-extralight: varfix(color-dark-extralight, date-picker);
+$width: localfix(date-picker, shortcuts-width, 100px); // 快捷栏宽度，局部变量 --vc-date-picker-shortcuts-width
 $block: vc-date-shortcuts;
 
 @include block($block) {
+	flex-shrink: 0;
+	width: $width;
 	height: 100%;
 	background: $background-color;
 	border-right: 1px solid $color-neutral-light;
@@ -23,6 +27,15 @@ $block: vc-date-shortcuts;
 
 			&:hover {
 				background: $background-color-primary-light;
+			}
+
+			@include when(disabled) {
+				color: $color-dark-extralight;
+				cursor: not-allowed;
+
+				&:hover {
+					background: none;
+				}
 			}
 		}
 	}

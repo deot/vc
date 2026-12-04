@@ -27,7 +27,7 @@ export const MonthRangePanel = defineComponent({
 		'ok'
 	],
 	setup(props, { emit }) {
-		const { dates, leftPanelDate, rightPanelDate, rangeState } = useRangeValue(props, { unit: 'year' });
+		const { dates, leftPanelDate, rightPanelDate, rangeState, setValue } = useRangeValue(props, { unit: 'year' });
 		const currentView = ref('monthrange');
 
 		const handlePanelChange = (panelDate: Date, type: string, position: string) => {
@@ -113,15 +113,10 @@ export const MonthRangePanel = defineComponent({
 			emit('ok', dates.value);
 		};
 
+		// 快捷项直接给出起止：写入并定位左右面板，发出选择（是否提交、关闭由 picker 按 confirm 决定）
 		const handleShortcutPick = (value: Date[]) => {
-			if (props.disabledDate(value[0]) || props.disabledDate(value[1])) {
-				return;
-			}
-			leftPanelDate.value = value[0];
-			rightPanelDate.value = value[1];
-			handlePick(value[0]);
-			handlePick(value[1]);
-			dates.value = value;
+			setValue(value);
+			emit('pick', dates.value);
 		};
 
 		return () => {
@@ -129,12 +124,11 @@ export const MonthRangePanel = defineComponent({
 				<div class="vc-monthrange-panel">
 					{
 						props.shortcuts && props.shortcuts.length > 0 && (
-							<div style="width: 100px">
-								<ShortcutsSelect
-									config={props.shortcuts}
-									onPick={handleShortcutPick}
-								/>
-							</div>
+							<ShortcutsSelect
+								config={props.shortcuts}
+								disabledDate={props.disabledDate}
+								onPick={handleShortcutPick}
+							/>
 						)
 					}
 					<div class="vc-monthrange-panel__body">

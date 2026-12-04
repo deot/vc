@@ -27,7 +27,7 @@ export const QuarterRangePanel = defineComponent({
 		'ok'
 	],
 	setup(props, { emit }) {
-		const { dates, leftPanelDate, rightPanelDate, rangeState } = useRangeValue(props, { unit: 'year' });
+		const { dates, leftPanelDate, rightPanelDate, rangeState, setValue } = useRangeValue(props, { unit: 'year' });
 		const currentView = ref('quarterrange');
 
 		const handlePanelChange = (panelDate: Date, type: string, position: string) => {
@@ -113,19 +113,10 @@ export const QuarterRangePanel = defineComponent({
 			emit('ok', dates.value);
 		};
 
+		// 快捷项直接给出起止：写入并定位左右面板，发出选择（是否提交、关闭由 picker 按 confirm 决定）
 		const handleShortcutPick = (value: Date[]) => {
-			leftPanelDate.value = value[0];
-			rightPanelDate.value = value[1];
-			handlePick(value[0]);
-			handlePick(value[1]);
-			dates.value = value;
-			rangeState.value = {
-				from: value[0],
-				marker: value,
-				selecting: true,
-				to: value[1]
-			};
-			handleRangeChange(value);
+			setValue(value);
+			emit('pick', dates.value);
 		};
 
 		return () => {
@@ -133,13 +124,11 @@ export const QuarterRangePanel = defineComponent({
 				<div class="vc-quarterrange-panel">
 					{
 						props.shortcuts && props.shortcuts.length > 0 && (
-							<div style="width: 100px">
-								<ShortcutsSelect
-									panelDate={leftPanelDate.value}
-									config={props.shortcuts}
-									onPick={handleShortcutPick}
-								/>
-							</div>
+							<ShortcutsSelect
+								config={props.shortcuts}
+								disabledDate={props.disabledDate}
+								onPick={handleShortcutPick}
+							/>
 						)
 					}
 					<div class="vc-quarterrange-panel__body">
