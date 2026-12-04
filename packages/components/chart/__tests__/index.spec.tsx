@@ -4,7 +4,7 @@ import { Chart } from '@deot/vc-components';
 import { Resize } from '@deot/helper-resize';
 import { mount } from '@vue/test-utils';
 import * as echarts from 'echarts';
-import { defineComponent, nextTick, ref } from 'vue';
+import { defineComponent, nextTick, ref, reactive, isReactive, toRaw } from 'vue';
 import { vi, beforeEach, afterEach } from 'vitest';
 
 // 捕获组件注册到 Resize 上的回调，便于手动触发 handleResize。
@@ -686,6 +686,79 @@ describe('options 置空', () => {
 		await flush();
 		expect(setOption).toHaveBeenLastCalledWith({}, { notMerge: true, lazyUpdate: true });
 		expect(error).not.toHaveBeenCalled();
+		wrapper.unmount();
+	});
+});
+
+describe('实例生命周期', () => {
+	it('echarts 加载完成前卸载：不创建实例、不注册 Resize', async () => {
+		const wrapper = mount(Chart, {
+			attachTo: document.body,
+			props: { options: pieOptions() }
+		});
+		mockSize(wrapper.element, 200);
+		const el = wrapper.element as HTMLElement;
+
+		// 动态 import 尚未 resolve 时卸载
+		wrapper.unmount();
+		await flush();
+
+		expect(echarts.getInstanceByDom(el)).toBeUndefined();
+		expect(Resize.on).not.toHaveBeenCalled();
+	});
+
+	it('ready: options 晚到时随实例创建发出', async () => {
+		const onReady = vi.fn();
+		const wrapper = mountChart({
+			attrs: { onReady }
+		});
+		await flush();
+
+		await wrapper.setProps({ options: pieOptions() });
+		await flush();
+
+		const last = onReady.mock.calls.at(-1)![0];
+		expect(last.instance).toBeTruthy();
+		expect(last.instance).toBe(getExposedChart(wrapper));
+
+		wrapper.unmount();
+	});
+
+	it('ready: refresh 重建后再次发出新实例', async () => {
+		const onReady = vi.fn();
+		const wrapper = mountChart({
+			props: { options: {} },
+			attrs: { onReady }
+		});
+		await flush();
+
+		const first = getExposedChart(wrapper);
+		(wrapper.vm as any).refresh();
+		await flush();
+
+		const last = onReady.mock.calls.at(-1)![0];
+		expect(last.instance).not.toBe(first);
+		expect(last.instance).toBe(getExposedChart(wrapper));
+
+		wrapper.unmount();
+	});
+
+	it('options 为响应式对象时以原始对象调用 setOption', async () => {
+		const options = reactive<any>(pieOptions(1));
+		const wrapper = mountChart({
+			props: { options }
+		});
+		await flush();
+
+		const chart = getExposedChart(wrapper);
+		const setOption = vi.spyOn(chart, 'setOption');
+		options.series[0].data[0].value = 2;
+		await flush();
+
+		expect(setOption).toHaveBeenCalledTimes(1);
+		expect(isReactive(setOption.mock.calls[0][0])).toBe(false);
+		expect(setOption.mock.calls[0][0]).toBe(toRaw(options));
+
 		wrapper.unmount();
 	});
 });

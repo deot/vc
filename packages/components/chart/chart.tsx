@@ -1,6 +1,6 @@
 /** @jsxImportSource vue */
 
-import { defineComponent, shallowRef, getCurrentInstance, onMounted, onUnmounted, watch } from 'vue';
+import { defineComponent, shallowRef, getCurrentInstance, onMounted, onUnmounted, watch, toRaw } from 'vue';
 import { debounce, isEqual } from 'lodash-es';
 import { Resize } from '@deot/helper-resize';
 import { EVENTS } from './constants';
@@ -62,8 +62,17 @@ export const Chart = defineComponent({
 			Resize.on(instance.vnode.el as any, resizeHandler);
 		};
 
+		const emitReady = () => {
+			emit('ready', {
+				instance: chart.value,
+				dependencies: {
+					echarts: echartsInstance.value
+				}
+			});
+		};
+
 		const init = () => {
-			if (chart.value || !echartsInstance.value) {
+			if (chart.value || !echartsInstance.value || instance.isUnmounted) {
 				return;
 			}
 
@@ -72,7 +81,8 @@ export const Chart = defineComponent({
 				chart.value.group = props.group;
 			}
 
-			chart.value.setOption(props.options || {}, true);
+			// 响应式 options 先取原始对象：echarts 会深拷贝 option，经 Proxy 拷贝大数据很慢
+			chart.value.setOption(toRaw(props.options) || {}, true);
 			// 用容器尺寸判断：0 尺寸时 zrender 会退回读取 computed style（如 100% → 100），getWidth() 不可靠
 			const el = instance.vnode.el as HTMLElement;
 			hasSize = !!(el.clientWidth && el.clientHeight);
@@ -85,6 +95,8 @@ export const Chart = defineComponent({
 			});
 
 			bindResize();
+			// 每次创建实例都通知（含 options 晚到、refresh 重建），避免外部持有已销毁的实例
+			emitReady();
 		};
 
 		const destroy = () => {
@@ -119,7 +131,7 @@ export const Chart = defineComponent({
 						return;
 					}
 					// lazyUpdate：渲染推迟到下一帧，同一轮里的 setTheme 会吸收这次挂起的更新，只渲染一次
-					chart.value.setOption(val || {}, { notMerge: val !== oldVal, lazyUpdate: true });
+					chart.value.setOption(toRaw(val) || {}, { notMerge: val !== oldVal, lazyUpdate: true });
 				},
 				{ deep: !props.watchShallow }
 			);
@@ -150,20 +162,14 @@ export const Chart = defineComponent({
 
 		onMounted(async () => {
 			const echarts = (window as any).echarts || await import('echarts');
-			// 兼容webpack 3.0/4.0 写法
+			// 加载期间已卸载：不再创建实例，否则实例建在游离节点上且永远不会 dispose
+			if (instance.isUnmounted) return;
 			echartsInstance.value = echarts.default ? echarts.default : echarts;
 
-			props.options && init();
-
-			emit('ready', {
-				instance: chart.value,
-				dependencies: {
-					echarts: echartsInstance.value
-				}
-			});
+			// 没有 options 时不创建实例，仍通知 echarts 已就绪；之后创建实例时会再次发出
+			props.options ? init() : emitReady();
 		});
 
-		// 如果存在内存泄漏，chart.value.getOption() 获取配置项，查看series参数等情况
 		expose({
 			chart,
 			refresh

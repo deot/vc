@@ -162,7 +162,7 @@ const handleResize = () => {
 
 ### 手动更新
 
-在挂载时设置 `manual-update`，通过组件 ref 的 `chart.setOption()` 更新实例。仍需传入初始 `options` 以创建实例；`ready` 表示依赖已加载，此时如果没有传入 `options`，其 `instance` 为 `null`。
+在挂载时设置 `manual-update`，通过组件 ref 的 `chart.setOption()` 更新实例。仍需传入初始 `options` 以创建实例；`ready` 在依赖加载完成和每次创建实例时触发；依赖加载完成时如果没有传入 `options`，其 `instance` 为 `null`。
 
 :::playground
 <!--
@@ -529,7 +529,7 @@ const handleToggleTheme = () => {
 
 | 事件名 | 说明 | 回调参数 | 参数说明 |
 | --- | --- | --- | --- |
-| ready | 挂载后 ECharts 依赖加载完成时触发一次；重建实例不重复触发 | `{ instance, dependencies: { echarts } }` | `instance` 为当前 ECharts 实例或 `null`；`echarts` 为加载的 ECharts 模块 |
+| ready | 每次创建 ECharts 实例时触发（含 `options` 晚到、`refresh` 与重建）；依赖加载完成时没有 `options` 也会触发一次 | `{ instance, dependencies: { echarts } }` | `instance` 为新创建的 ECharts 实例，未创建时为 `null`；`echarts` 为加载的 ECharts 模块 |
 | 下列 ECharts 事件 | 将实例事件以同名组件事件转发 | `params` | 原始 ECharts 事件参数，内容取决于事件类型 |
 
 支持转发的事件名称：
@@ -560,3 +560,10 @@ const handleToggleTheme = () => {
 图表颜色和内置提示由 ECharts 的配置与主题决定；组件不会自动将 `@deot/vc` 的亮暗主题或 locale 同步给 ECharts。可通过 `theme` 和 `options` 显式配置，ECharts 初始化选项通过 `pluginOptions` 传入。
 
 组件优先使用 `window.echarts`，否则动态导入 `echarts`。使用已注册的自定义主题时，需在初始化前向实际使用的 ECharts 模块注册。
+
+### 避免内存泄漏
+
+- 组件卸载时会 `dispose` 实例并移除尺寸监听；ECharts 尚未加载完成就卸载时不会再创建实例。
+- 读取实例时使用组件 ref 的 `chart`，或在每次 `ready` 时更新引用；不要长期保存旧实例，实例重建后旧实例已销毁。
+- 数据量大的 `options` 建议用 `shallowRef` 或 `computed` 提供，并开启 `watchShallow`，避免 `ref()` 为整份数据创建深层代理以及每次变化时的深度遍历；组件会以原始对象调用 `setOption`。
+- 被 `<KeepAlive>` 缓存的页面中，图表实例随页面一起保留；页面很多时可通过 `KeepAlive` 的 `max` 限制缓存数量。
