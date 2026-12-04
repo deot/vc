@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { DatePicker } from '@deot/vc-components';
+import { DatePicker, VcInstance } from '@deot/vc-components';
 import { mount } from '@vue/test-utils';
 import { nextTick } from 'vue';
 import { vi, onTestFinished } from 'vitest';
@@ -152,5 +152,76 @@ describe('DatePicker - shortcuts 复现', () => {
 		expect(li.classList.contains('is-disabled')).toBe(true);
 		await clickShortcut();
 		expect(onChange).not.toHaveBeenCalled();
+	});
+});
+
+describe('DatePicker - 全局 shortcuts', () => {
+	const setGlobal = (shortcuts: any) => {
+		const original = VcInstance.options.DatePicker;
+		VcInstance.options.DatePicker = { ...original, shortcuts };
+		onTestFinished(() => {
+			VcInstance.options.DatePicker = original;
+		});
+	};
+	const texts = () => Array.from(document.querySelectorAll('.vc-date-shortcuts__li')).map(li => li.textContent);
+
+	afterEach(() => {
+		document.body.innerHTML = '';
+	});
+
+	it('组件未传时使用全局数组', async () => {
+		setGlobal([{ text: '全局', value: () => new Date(2020, 0, 1) }]);
+		const { onChange, clickShortcut } = await mountPicker({ type: 'date', modelValue: '' });
+		expect(texts()).toEqual(['全局']);
+		await clickShortcut();
+		expect(onChange.mock.calls[0][0]).toBe('2020-01-01');
+	});
+
+	it('组件传了 shortcuts 时只用组件的，不与全局合并', async () => {
+		setGlobal([{ text: '全局', value: () => new Date(2020, 0, 1) }]);
+		await mountPicker({ type: 'date', modelValue: '', shortcuts: [{ text: '组件', value: () => new Date(2020, 0, 2) }] });
+		expect(texts()).toEqual(['组件']);
+	});
+
+	it('组件传 [] 关闭快捷栏', async () => {
+		setGlobal([{ text: '全局', value: () => new Date(2020, 0, 1) }]);
+		await mountPicker({ type: 'date', modelValue: '', shortcuts: [] });
+		expect(document.querySelector('.vc-date-shortcuts')).toBeNull();
+	});
+
+	it('函数按 type 返回，并收到 { type, instance }', async () => {
+		const config = vi.fn(({ type }: any) => {
+			if (type === 'monthrange') return [{ text: '月份', value: () => [new Date(2020, 0, 1), new Date(2020, 2, 1)] }];
+			if (type === 'date') return [{ text: '日期', value: () => new Date(2020, 0, 1) }];
+		});
+		setGlobal(config);
+
+		const monthrange = await mountPicker({ type: 'monthrange' });
+		expect(texts()).toEqual(['月份']);
+		expect(config.mock.calls.at(-1)![0].type).toBe('monthrange');
+		expect(config.mock.calls.at(-1)![0].instance.type.name).toBe('vc-date-picker');
+		await monthrange.clickShortcut();
+		expect(monthrange.onChange.mock.calls[0][0]).toEqual(['2020-01', '2020-03']);
+		monthrange.wrapper.unmount();
+		document.body.innerHTML = '';
+
+		await mountPicker({ type: 'date', modelValue: '' });
+		expect(texts()).toEqual(['日期']);
+		document.body.innerHTML = '';
+	});
+
+	it('函数返回 undefined 时不显示快捷栏', async () => {
+		setGlobal(() => undefined);
+		await mountPicker({ type: 'daterange' });
+		expect(document.querySelector('.vc-date-shortcuts')).toBeNull();
+	});
+
+	it('运行时修改全局配置即时生效', async () => {
+		setGlobal([{ text: 'A', value: () => new Date(2020, 0, 1) }]);
+		await mountPicker({ type: 'date', modelValue: '' });
+		expect(texts()).toEqual(['A']);
+		VcInstance.options.DatePicker = { ...VcInstance.options.DatePicker, shortcuts: [{ text: 'B', value: () => new Date(2020, 0, 1) }] };
+		await flush();
+		expect(texts()).toEqual(['B']);
 	});
 });

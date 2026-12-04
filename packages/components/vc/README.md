@@ -166,12 +166,13 @@ VcInstance.configure({
 
 ### Calendar / DatePicker 全局配置
 
-统一设置每周第一天，组件上的 `firstDayOfWeek` 优先，运行时修改会即时生效。两个组件各用一个键；MCalendar 读取 `Calendar`，MDatePicker 没有星期表头，不受影响。详见 [Calendar](../calendar/README.md)、[DatePicker](../date-picker/README.md)。
+统一设置每周第一天和 DatePicker 的快捷项，组件上的 `firstDayOfWeek`、`shortcuts` 优先，运行时修改会即时生效。两个组件各用一个键；MCalendar 读取 `Calendar`，MDatePicker 没有星期表头和快捷栏，不受影响。详见 [Calendar](../calendar/README.md)、[DatePicker](../date-picker/README.md)。
 
 | 配置项 | 具体作用 | 默认值 |
 | --- | --- | --- |
 | Calendar.firstDayOfWeek | Calendar / MCalendar 的每周第一天，`1` 至 `7` 表示周一至周日 | `undefined`，组件回退为 `7` |
 | DatePicker.firstDayOfWeek | DatePicker 日期面板（含范围）的每周第一天 | `undefined`，组件回退为 `7` |
+| DatePicker.shortcuts | DatePicker 的快捷项：数组所有 `type` 共用；函数按 `{ type, instance }` 返回 `DatePickerShortcut[]`，返回 `undefined` 不显示。组件传了 `shortcuts`（含 `[]`）时不读取，不合并，见 [DatePicker 快捷项](../date-picker/README.md#快捷项) | `undefined` |
 
 ```js
 import { VcInstance } from '@deot/vc';
@@ -181,7 +182,16 @@ VcInstance.configure({
 		firstDayOfWeek: 1
 	},
 	DatePicker: {
-		firstDayOfWeek: 1
+		firstDayOfWeek: 1,
+		// 按类型返回快捷项；月份范围只给月份口径
+		shortcuts: ({ type }) => {
+			if (type !== 'monthrange') return;
+			const now = new Date();
+			return [
+				{ text: '本月', value: () => [now, now] },
+				{ text: '今年', value: () => [new Date(now.getFullYear(), 0, 1), now] }
+			];
+		}
 	}
 });
 ```

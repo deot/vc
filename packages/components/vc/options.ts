@@ -11,6 +11,7 @@ import type { TourConfig } from '../tour/types';
 import type { UploadCallback, UploadEnhancer } from '../upload/types';
 import type { PickerEnhancer } from '../upload-picker/types';
 import type { SearchMatch } from '../select/utils';
+import type { DatePickerShortcuts } from '../date-picker/types';
 
 const nil = void 0;
 
@@ -40,8 +41,10 @@ export type Options = Partial<{
 	Calendar: {
 		firstDayOfWeek?: number;
 	};
+	// 组件未传对应的 prop 时使用；shortcuts 为数组时所有 type 共用，为函数时按 { type, instance } 返回
 	DatePicker: {
 		firstDayOfWeek?: number;
+		shortcuts?: DatePickerShortcuts;
 	};
 	// 搜索关键词的分隔符 { and, or }：组件未传 searchMatch 时使用，移动端（MSelect 等）读同名键
 	Select: { searchMatch?: SearchMatch };
@@ -107,7 +110,8 @@ export const defaults: ResolvedOptions = {
 		formatter: nil
 	},
 	DatePicker: {
-		firstDayOfWeek: nil
+		firstDayOfWeek: nil,
+		shortcuts: nil
 	},
 	Descriptions: {
 		renderValue: nil

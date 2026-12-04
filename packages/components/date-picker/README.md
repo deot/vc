@@ -371,6 +371,44 @@ const rangeShortcuts = [
 ```
 :::
 
+#### 全局快捷项
+
+多处共用同一套快捷项时，配置全局 `VcInstance.options.DatePicker.shortcuts`，见[全局配置](../vc/README.md)。组件传了 `shortcuts` 就只用组件的（不与全局合并），传 `[]` 关闭快捷栏，不传才读取全局配置。配置为数组时所有 `type` 共用；写成函数时按 `{ type, instance }` 返回各类型的快捷项，返回 `undefined` 或 `[]` 不显示快捷栏。具体口径（是否含今天、财年起始月等）由业务决定。
+
+```js
+import { VcInstance } from '@deot/vc';
+
+const DAY = 24 * 60 * 60 * 1000;
+
+VcInstance.configure({
+	DatePicker: {
+		shortcuts: ({ type }) => {
+			const now = new Date();
+			const month = offset => new Date(now.getFullYear(), now.getMonth() + offset, 1);
+			switch (type) {
+				case 'date':
+					return [
+						{ text: '今天', value: () => new Date() },
+						{ text: '昨天', value: () => new Date(Date.now() - DAY) }
+					];
+				case 'daterange':
+				case 'datetimerange':
+					return [
+						{ text: '最近 7 天', value: () => [new Date(Date.now() - 6 * DAY), new Date()] }
+					];
+				case 'monthrange':
+					return [
+						{ text: '本月', value: () => [month(0), month(0)] },
+						{ text: '上月', value: () => [month(-1), month(-1)] }
+					];
+				default:
+					return undefined;
+			}
+		}
+	}
+});
+```
+
 ### 手动输入
 
 默认可以直接在输入框里键入：值合法时面板跳到该值，按 Enter、焦点离开或点击外部时提交，输入框随后按 `format` 显示。数字可以不补零、分隔符可以不同，例如 `2024-3-5`、`2024/03/05` 都按 `YYYY-MM-DD` 解析为 3 月 5 日；超出范围（2 月 30 日、25 点）或被禁用的值不会生效，关闭后恢复原值。
@@ -968,7 +1006,7 @@ const timeOptions = { disabledHours: [0, 1, 2, 3, 4, 5, 6, 7, 8, 19, 20, 21, 22,
 | separator | 范围显示与字符串解析分隔符 | `string` | - | `' - '` |
 | firstDayOfWeek | 每周第一天；`1` 至 `7` 分别表示周一至周日。未传时读取全局 `DatePicker.firstDayOfWeek`，仍缺省为 `7`；仅桌面端 | `number` | `1`-`7` | `7` |
 | disabledDate | 判断日期是否禁用；季度表格传入 0–3 的季度索引；快捷项给出的日期逐个判断 | `(value: Date \| number) => boolean` | - | - |
-| shortcuts | 快捷项，见[快捷项](#快捷项) | `object[]` | - | - |
+| shortcuts | 快捷项，见[快捷项](#快捷项)；未传时读取全局 `DatePicker.shortcuts`，传 `[]` 关闭 | `DatePickerShortcut[]` | - | - |
 | timePickerOptions | 日期时间模式的时间配置，见下文 | `object` | - | `{}` |
 | steps | 时、分、秒的步长 | `number[]` | - | `[]` |
 | nullValue | 单值格式化结果为空时的替代值；范围清空通常返回空数组 | `string \| number \| object` | - | `''` |
@@ -980,7 +1018,7 @@ const timeOptions = { disabledHours: [0, 1, 2, 3, 4, 5, 6, 7, 8, 19, 20, 21, 22,
 | portal | 弹层是否挂载到 body；`false` 时挂到组件根节点内，随所在容器滚动，超出容器的部分会被其 `overflow` 裁剪 | `boolean` | - | `true` |
 | portalClass | 弹层附加 class | `string \| object \| unknown[]` | - | - |
 
-直接传入 `disabledDate`、`shortcuts`，不使用 `options` 包装。快捷项为 `{ text, value?: () => Date | [Date, Date], onClick?: () => void }`，至少提供一个回调；`value()` 返回单个日期或范围，随后执行 `onClick()`。
+直接传入 `disabledDate`、`shortcuts`，不使用 `options` 包装。快捷项类型 `DatePickerShortcut` 为 `{ text, value?: () => Date | [Date, Date], onClick?: () => void }`，至少提供一个回调；`value()` 返回单个日期或范围，随后执行 `onClick()`。
 
 `timePickerOptions` 支持 `disabledTime(date)`、`disabledHours`、`disabledMinutes`、`disabledSeconds`、`filterable`、`steps`。禁用列表为数字数组；`filterable: true` 隐藏禁用项，默认仅禁用。
 

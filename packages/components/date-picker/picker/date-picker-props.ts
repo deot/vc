@@ -1,4 +1,5 @@
-import type { ExtractPropTypes } from 'vue';
+import type { ExtractPropTypes, PropType } from 'vue';
+import type { DatePickerShortcut } from '../types';
 
 export const props = {
 	type: {
@@ -12,7 +13,8 @@ export const props = {
 		validator: (value: number) => Number.isInteger(value) && value >= 1 && value <= 7
 	},
 	disabledDate: Function,
-	shortcuts: Array,
+	// 快捷项；缺省读取全局 DatePicker.shortcuts，传 [] 关闭快捷栏
+	shortcuts: Array as PropType<DatePickerShortcut[]>,
 	timePickerOptions: {
 		type: Object,
 		default: () => ({})
