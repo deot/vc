@@ -6,7 +6,7 @@
 
 ### 何时使用
 
-需要在 Vue 页面中展示数据可视化内容时使用。通过 `options` 提供 ECharts 配置。图表根元素宽高均为 `100%`，父容器需要具有明确尺寸。
+需要在 Vue 页面中展示数据可视化内容时使用。通过 `options` 提供图表配置，默认由内置的 ECharts Provider 渲染；也可以通过 `provider` 接入其它图表库，见[接入其它图表库](#接入其它图表库)。图表根元素宽高均为 `100%`，父容器需要具有明确尺寸。
 
 ### 基础用法
 
@@ -644,6 +644,138 @@ const handleToggleTheme = () => {
 ```
 :::
 
+### 接入其它图表库
+
+`provider` 是一个函数：拿到容器、尺寸与当前配置，加载图表库并创建实例，返回操作句柄（见 [Provider 协议](#provider-协议)）。组件只通过句柄操作图表，懒加载、0 尺寸延迟创建、尺寸比较与防抖、`KeepAlive`、卸载竞态、`options` 监听策略、`ready` 与 `refresh` 对任何图表库都一样生效。
+
+下面以 G2 5 为例：图表库从 CDN 加载，不进依赖；没有实现 `setLoading`，加载态由组件用 `Spin` 兜底。需要全局替换时设置 `VcInstance.options.Chart.provider`。
+
+:::playground
+<!--
+<config lang="json5">
+{
+	previewInset: 16
+}
+</config>
+-->
+```vue
+<template>
+	<div class="chart-demo">
+		<div class="chart-demo__row">
+			<Button @click="isDark = !isDark">{{ isDark ? 'light 主题' : 'dark 主题' }}</Button>
+			<Button @click="handleReload">重新加载</Button>
+		</div>
+		<p class="chart-demo__result">{{ selected }}</p>
+		<div class="chart-demo__canvas">
+			<Chart
+				:provider="g2Provider"
+				:options="options"
+				:theme="isDark ? darkTheme : 'light'"
+				:loading="loading"
+				:loading-options="{ tip: '加载中' }"
+				@element:click="handleSelect"
+			/>
+		</div>
+	</div>
+</template>
+
+<script setup>
+import { ref, shallowRef } from 'vue';
+import { Chart, Button } from '@deot/vc';
+
+let loader;
+const load = () => {
+	if (window.G2) return window.G2;
+	loader ||= import('https://unpkg.com/@antv/g2@5.4.9/dist/g2.min.js').then(() => window.G2);
+	return loader;
+};
+
+const toTheme = value => (typeof value === 'object' ? value : { type: value || 'light' });
+
+const g2Provider = async ({ el, width, height, options, theme }) => {
+	const G2 = await load();
+	const chart = new G2.Chart({ container: el, width, height });
+	let current = toTheme(theme);
+
+	chart.options(options);
+	chart.theme(current);
+	await chart.render();
+
+	return {
+		instance: chart,
+		dependencies: { G2 },
+		update: (value, { replace }) => {
+			// options() 是合并：整体替换时先清空，再补回主题
+			if (replace) {
+				chart.clear();
+				chart.theme(current);
+			}
+			chart.options(value);
+			chart.render();
+		},
+		resize: size => chart.changeSize(size.width, size.height),
+		on: (event, handler) => {
+			chart.on(event, handler);
+			return () => chart.off(event, handler);
+		},
+		destroy: () => chart.destroy(),
+		setTheme: (value) => {
+			current = toTheme(value);
+			chart.theme(current);
+			chart.render();
+		}
+	};
+};
+
+// G2 的 dark 主题不填充背景，补上画布底色
+const darkTheme = { type: 'dark', view: { viewFill: '#141414' } };
+const createOptions = () => ({
+	type: 'interval',
+	data: ['A', 'B', 'C', 'D', 'E'].map(name => ({ name, value: Math.round(Math.random() * 60) + 20 })),
+	encode: { x: 'name', y: 'value', color: 'name' }
+});
+
+const options = shallowRef(createOptions());
+const isDark = ref(false);
+const loading = ref(false);
+const selected = ref('点击柱形查看数据');
+
+const handleSelect = (e) => {
+	const datum = e.data?.data;
+	datum && (selected.value = `${datum.name}：${datum.value}`);
+};
+
+const handleReload = async () => {
+	loading.value = true;
+	await new Promise(resolve => setTimeout(resolve, 1000));
+	options.value = createOptions();
+	loading.value = false;
+};
+</script>
+
+<style scoped>
+.chart-demo {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}
+
+.chart-demo__row {
+	display: flex;
+	gap: 8px;
+}
+
+.chart-demo__result {
+	margin: 0;
+}
+
+.chart-demo__canvas {
+	height: 280px;
+}
+</style>
+```
+:::
+
 ## API
 
 ### 属性
@@ -672,17 +804,7 @@ const handleToggleTheme = () => {
 | ready | 每次创建实例时触发（含 `options` 晚到、`refresh` 与重建） | `{ instance, dependencies }` | `instance` 为新创建的图表实例；`dependencies` 为 Provider 用到的图表库，ECharts 为 `{ echarts }` |
 | 其余事件 | 组件上监听的其余事件按原名交给 Provider 绑定到图表实例，不绑定在 DOM 上 | 由图表库决定 | 原始事件参数 |
 
-内置的 ECharts Provider 把事件名交给 `chart.on`；以 `zr:` 开头的交给 zrender，如 `@zr:click` 监听空白处点击。ECharts 6 派发的事件：
-
-- 鼠标事件：`click`、`dblclick`、`mousedown`、`mousemove`、`mouseup`、`mouseover`、`mouseout`、`globalout`、`contextmenu`。
-- 图例事件：`legendselectchanged`、`legendselected`、`legendunselected`、`legendselectall`、`legendinverseselect`、`legendscroll`。
-- 选中与高亮：`selectchanged`、`highlight`、`downplay`；已废弃的 `pieselectchanged`、`pieselected`、`pieunselected`、`mapselectchanged`、`mapselected`、`mapunselected` 仍会派发，推荐改用 `selectchanged`。
-- 组件事件：`datazoom`、`datarangeselected`、`timelinechanged`、`timelineplaychanged`、`restore`、`dataviewchanged`、`magictypechanged`、`geoselectchanged`、`geoselected`、`geounselected`、`georoam`、`axisareaselected`、`focusnodeadjacency`、`unfocusnodeadjacency`、`treeexpandandcollapse`、`brush`、`brushend`、`brushselected`、`globalcursortaken`、`showtip`、`hidetip`、`updateaxispointer`。
-- 渲染事件：`rendered`、`finished`。
-
-实际是否触发取决于图表配置。初次渲染早于事件绑定，不应依赖首次渲染事件判定组件就绪。
-
-多个图表联动：去掉了 `group` 属性，在 `ready` 里设置分组并调用 `connect`，如 `({ instance, dependencies }) => { instance.group = 'x'; dependencies.echarts.connect('x'); }`。
+内置 ECharts Provider 支持的事件见[内置 ECharts Provider](#内置-echarts-provider)。
 
 ### 插槽
 
@@ -696,13 +818,60 @@ const handleToggleTheme = () => {
 | --- | --- | --- | --- |
 | refresh | 销毁并重建已有实例；尚未初始化时无操作 | - | `void` |
 
-组件 ref 同时暴露 `chart`，其值为 Provider 创建的图表实例（ECharts 实例），尚未初始化或销毁后为 `null`。可调用 `chart.setOption()`、`chart.resize()` 等 ECharts 实例方法。实例重建后应重新读取 `chart`，避免持有已销毁的实例。
+组件 ref 同时暴露 `chart`，其值为 Provider 返回的 `instance`（内置 Provider 为 ECharts 实例），尚未初始化或销毁后为 `null`。ECharts 下可调用 `chart.setOption()`、`chart.resize()` 等实例方法。实例重建后应重新读取 `chart`，避免持有已销毁的实例。
 
-### 主题与依赖
+### Provider 协议
 
-图表颜色和内置提示由 ECharts 的配置与主题决定；组件不会自动将 `@deot/vc` 的亮暗主题或 locale 同步给 ECharts。可通过 `theme` 和 `options` 显式配置，ECharts 初始化选项通过 `initOptions` 传入。
+```ts
+type ChartProvider = (context: ChartProviderContext) => ChartHandle | Promise<ChartHandle>;
+```
 
-组件优先使用 `window.echarts`，否则动态导入完整的 `echarts`。需要按需引入以减小体积时，在图表挂载前把按需构建的模块赋给 `window.echarts`，此时不会再加载完整包：
+`ChartProviderContext`：
+
+| 属性 | 说明 | 类型 |
+| --- | --- | --- |
+| el | 图表容器，即组件根节点 | `HTMLElement` |
+| width / height | 创建时的容器尺寸；`resize` 为 `false` 且容器为 0 尺寸时可能为 `0` | `number` |
+| options | 当前配置，已取原始对象 | `object` |
+| theme | 当前主题 | `string \| object` |
+| initOptions | 初始化选项 | `object` |
+
+`ChartHandle`：
+
+| 成员 | 说明 | 类型 |
+| --- | --- | --- |
+| instance | 图表库的实例，作为组件 ref 的 `chart` 和 `ready` 的 `instance` | `any` |
+| dependencies | 用到的图表库，按名称索引，原样作为 `ready` 的 `dependencies` | `Record<string, any>` |
+| update | 更新配置；`replace` 为 `true` 时整体替换（`options` 引用变化），否则合并（同一对象的深层变化） | `(options: object, context: { replace: boolean }) => void` |
+| resize | 容器尺寸变化；组件已忽略 0 尺寸，并只在与上次不同时调用 | `(size: { width: number; height: number }) => void` |
+| on | 绑定事件，返回解绑函数；事件名为组件上监听的原名，如 `@element:click` 为 `element:click` | `(event: string, handler: Function) => () => void` |
+| destroy | 销毁实例 | `() => void` |
+| setTheme | 可选，原地切换主题；不实现时组件销毁并重建实例 | `(theme?: string \| object) => void` |
+| setLoading | 可选，显示 / 隐藏加载态；不实现时组件用 `Spin` 兜底，`loadingOptions` 作为它的属性 | `(loading: boolean, options?: object) => void` |
+
+调用顺序由组件保证：同一轮里 `options` 与 `theme` 同时变化时先 `update` 再 `setTheme`；创建是异步的，期间组件卸载或重建时，返回的句柄会立即 `destroy`；创建期间发生的配置和主题变化，在创建完成后补一次。
+
+全局替换默认 Provider：
+
+```js
+import { VcInstance } from '@deot/vc';
+// 项目里实现的 Provider，写法见 Chart 的「接入其它图表库」
+import { g2Provider } from './g2-provider';
+
+VcInstance.configure({
+	Chart: {
+		provider: g2Provider
+	}
+});
+```
+
+### 内置 ECharts Provider
+
+`echartsProvider` 从 `@deot/vc` 导出，是 `provider` 的缺省值。各属性的对应关系：`options` → `setOption`（引用变化时 `notMerge`，均为 `lazyUpdate`），`theme` / `initOptions` → `echarts.init` 的第二、三个参数，`theme` 变化 → `chart.setTheme()`（ECharts 6 起；更早的版本重建实例），`loading` / `loadingOptions` → `showLoading('default', loadingOptions)` / `hideLoading()`，`ready` 的 `dependencies` 为 `{ echarts }`。
+
+图表颜色和内置提示由 ECharts 的配置与主题决定；组件不会自动将 `@deot/vc` 的亮暗主题或 locale 同步给 ECharts，可通过 `theme` 和 `options` 显式配置。使用已注册的自定义主题时，需在初始化前向实际使用的 ECharts 模块注册。
+
+优先使用 `window.echarts`，否则动态导入完整的 `echarts`。需要按需引入以减小体积时，在图表挂载前把按需构建的模块赋给 `window.echarts`，此时不会再加载完整包：
 
 ```js
 import * as echarts from 'echarts/core';
@@ -714,7 +883,17 @@ echarts.use([LineChart, BarChart, GridComponent, TooltipComponent, CanvasRendere
 window.echarts = echarts;
 ```
 
-使用已注册的自定义主题时，需在初始化前向实际使用的 ECharts 模块注册。
+事件名原样交给 `chart.on`；以 `zr:` 开头的交给 zrender，如 `@zr:click` 监听空白处点击。ECharts 6 派发的事件：
+
+- 鼠标事件：`click`、`dblclick`、`mousedown`、`mousemove`、`mouseup`、`mouseover`、`mouseout`、`globalout`、`contextmenu`。
+- 图例事件：`legendselectchanged`、`legendselected`、`legendunselected`、`legendselectall`、`legendinverseselect`、`legendscroll`。
+- 选中与高亮：`selectchanged`、`highlight`、`downplay`；已废弃的 `pieselectchanged`、`pieselected`、`pieunselected`、`mapselectchanged`、`mapselected`、`mapunselected` 仍会派发，推荐改用 `selectchanged`。
+- 组件事件：`datazoom`、`datarangeselected`、`timelinechanged`、`timelineplaychanged`、`restore`、`dataviewchanged`、`magictypechanged`、`geoselectchanged`、`geoselected`、`geounselected`、`georoam`、`axisareaselected`、`focusnodeadjacency`、`unfocusnodeadjacency`、`treeexpandandcollapse`、`brush`、`brushend`、`brushselected`、`globalcursortaken`、`showtip`、`hidetip`、`updateaxispointer`。
+- 渲染事件：`rendered`、`finished`。
+
+实际是否触发取决于图表配置。初次渲染早于事件绑定，不应依赖首次渲染事件判定组件就绪。
+
+多个图表联动：在 `ready` 里设置分组并调用 `connect`，如 `({ instance, dependencies }) => { instance.group = 'x'; dependencies.echarts.connect('x'); }`。
 
 ### 避免内存泄漏
 

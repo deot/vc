@@ -221,6 +221,26 @@ VcInstance.configure({
 });
 ```
 
+### Chart 全局配置
+
+替换 Chart 的默认 Provider，组件上的 `provider` 优先。详见 [Chart](../chart/README.md#接入其它图表库)。
+
+| 配置项 | 具体作用 | 默认值 |
+| --- | --- | --- |
+| provider | 图表库接入：接收容器、尺寸与配置，返回操作句柄 | `undefined`，组件回退为内置的 `echartsProvider` |
+
+```js
+import { VcInstance } from '@deot/vc';
+// 项目里实现的 Provider，写法见 Chart 的「接入其它图表库」
+import { g2Provider } from './g2-provider';
+
+VcInstance.configure({
+	Chart: {
+		provider: g2Provider
+	}
+});
+```
+
 ### Customer 全局配置
 
 在渲染前转换 `{ type, value }` 的内容，用来支持自定义类型。详见 [Customer](../customer/README.md)。
