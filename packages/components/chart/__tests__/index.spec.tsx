@@ -354,10 +354,12 @@ describe('生命周期', () => {
 		});
 		await flush();
 
+		const el = wrapper.element;
 		wrapper.unmount();
 		expect(handles[0].destroy).toHaveBeenCalledTimes(1);
 		expect(handles[0].listeners.get('click').size).toBe(0);
-		expect(Resize.off).toHaveBeenCalled();
+		// 卸载时模板 ref 已置空：必须用绑定时的节点解绑
+		expect(Resize.off).toHaveBeenCalledWith(el, expect.any(Function));
 	});
 
 	it('refresh: 销毁旧实例、重新创建并再次发出 ready', async () => {

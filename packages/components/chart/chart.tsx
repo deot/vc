@@ -43,6 +43,8 @@ export const Chart = defineComponent({
 		// 上次交给 Provider 的尺寸
 		let size = { width: 0, height: 0 };
 		let resizeHandler: any;
+		// 绑定尺寸监听的节点：卸载时模板 ref 已置空，解绑要用绑定时的节点
+		let resizeTarget: HTMLElement | undefined;
 		const offEvents = new Map<string, () => void>();
 
 		const getSize = () => ({ width: current.value!.clientWidth, height: current.value!.clientHeight });
@@ -176,9 +178,10 @@ export const Chart = defineComponent({
 
 		const unbindResize = () => {
 			if (!resizeHandler) return;
-			Resize.off(current.value!, resizeHandler);
+			Resize.off(resizeTarget!, resizeHandler);
 			resizeHandler.cancel?.();
 			resizeHandler = null;
+			resizeTarget = void 0;
 		};
 
 		const bindResize = () => {
@@ -188,7 +191,8 @@ export const Chart = defineComponent({
 			resizeHandler = props.resize === 0 || props.resize === true
 				? handleResize
 				: debounce(handleResize, props.resize, { leading: true });
-			Resize.on(current.value!, resizeHandler);
+			resizeTarget = current.value!;
+			Resize.on(resizeTarget, resizeHandler);
 		};
 
 		// options 的监听策略随 manualUpdate / watchShallow 切换，无需重建实例
