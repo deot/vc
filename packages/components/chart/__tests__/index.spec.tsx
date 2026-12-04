@@ -137,13 +137,13 @@ describe('index.ts', () => {
 		wrapper.unmount();
 	});
 
-	it('theme & pluginOptions: 透传给 echarts.init', async () => {
-		const pluginOptions = { renderer: 'svg' };
+	it('theme & initOptions: 透传给 echarts.init', async () => {
+		const initOptions = { renderer: 'svg' };
 		const wrapper = mountChart({
 			props: {
 				options: {},
 				theme: 'dark',
-				pluginOptions
+				initOptions
 			}
 		});
 		await flush();
@@ -401,39 +401,60 @@ describe('index.ts', () => {
 		wrapper.unmount();
 	});
 
-	it('resize 触发: 在 0 尺寸容器中初始化，首次可见时 resize 并重播一次', async () => {
-		const options = pieOptions(3);
+	it('0 尺寸容器: 首次有尺寸时才创建实例并发出 ready', async () => {
+		const onReady = vi.fn();
 		const wrapper = mount(Chart, {
 			attachTo: document.body,
-			props: { options, resize: 0 }
+			props: { options: pieOptions(3), resize: 0 },
+			attrs: { onReady }
 		});
 		await flush();
 
-		const chart = getExposedChart(wrapper);
-		const resize = vi.spyOn(chart, 'resize');
-		const clear = vi.spyOn(chart, 'clear');
-		const setOption = vi.spyOn(chart, 'setOption');
+		// 依赖就绪但未创建实例
+		expect(getExposedChart(wrapper)).toBeNull();
+		expect(onReady).toHaveBeenCalledTimes(1);
+		expect(onReady.mock.calls[0][0].instance).toBeNull();
+
+		// 仍为 0 尺寸：继续等待
+		resizeHandlers[0]();
+		expect(getExposedChart(wrapper)).toBeNull();
 
 		mockSize(wrapper.element, 200);
 		resizeHandlers[0]();
 
-		expect(resize).toHaveBeenCalledTimes(1);
-		expect(clear).toHaveBeenCalledTimes(1);
-		expect(setOption.mock.calls.at(-1)![1]).toBe(true);
+		const chart = getExposedChart(wrapper);
+		expect(chart).toBe(echarts.getInstanceByDom(wrapper.element as HTMLElement));
 		expect(chart.getWidth()).toBe(200);
-		const count = setOption.mock.calls.length;
 		expect(chart.getOption().series[0].data[0].value).toBe(3);
+		expect(onReady).toHaveBeenCalledTimes(2);
+		expect(onReady.mock.calls[1][0].instance).toBe(chart);
 
-		// 之后隐藏再显示（尺寸变化）只 resize，不再重播
-		mockSize(wrapper.element, 0);
-		resizeHandlers[0]();
-		mockSize(wrapper.element, 240);
-		resizeHandlers[0]();
+		wrapper.unmount();
+	});
 
-		expect(resize).toHaveBeenCalledTimes(2);
-		expect(clear).toHaveBeenCalledTimes(1);
-		expect(setOption).toHaveBeenCalledTimes(count);
+	it('0 尺寸容器 + resize=false: 直接创建实例', async () => {
+		const wrapper = mount(Chart, {
+			attachTo: document.body,
+			props: { options: pieOptions(), resize: false }
+		});
+		await flush();
 
+		expect(getExposedChart(wrapper)).toBe(echarts.getInstanceByDom(wrapper.element as HTMLElement));
+		wrapper.unmount();
+	});
+
+	it('0 尺寸容器: resize 改为 false 时直接创建实例', async () => {
+		const wrapper = mount(Chart, {
+			attachTo: document.body,
+			props: { options: pieOptions(), resize: 0 }
+		});
+		await flush();
+		expect(getExposedChart(wrapper)).toBeNull();
+
+		await wrapper.setProps({ resize: false });
+		await flush();
+
+		expect(getExposedChart(wrapper)).toBeTruthy();
 		wrapper.unmount();
 	});
 
@@ -622,12 +643,12 @@ describe('index.ts', () => {
 		wrapper.unmount();
 	});
 
-	it('pluginOptions 内联对象值不变时不重建实例', async () => {
+	it('initOptions 内联对象值不变时不重建实例', async () => {
 		const chartRef = ref<any>();
 		const count = ref(0);
 		const wrapper = mount(defineComponent({
 			setup() {
-				return () => (<Chart ref={chartRef} options={{}} pluginOptions={{ renderer: 'svg' }} data-count={count.value} />);
+				return () => (<Chart ref={chartRef} options={{}} initOptions={{ renderer: 'svg' }} data-count={count.value} />);
 			}
 		}));
 		mockSize(wrapper.element, 200);
@@ -642,12 +663,12 @@ describe('index.ts', () => {
 		wrapper.unmount();
 	});
 
-	it('pluginOptions 变化触发 refresh 重建实例', async () => {
+	it('initOptions 变化触发 refresh 重建实例', async () => {
 		const chartRef = ref<any>();
-		const pluginOptions = ref<any>();
+		const initOptions = ref<any>();
 		const wrapper = mount(defineComponent({
 			setup() {
-				return () => (<Chart ref={chartRef} options={{}} pluginOptions={pluginOptions.value} />);
+				return () => (<Chart ref={chartRef} options={{}} initOptions={initOptions.value} />);
 			}
 		}));
 		mockSize(wrapper.element, 200);
@@ -655,7 +676,7 @@ describe('index.ts', () => {
 
 		const first = getExposedChart(chartRef);
 
-		pluginOptions.value = { renderer: 'svg' };
+		initOptions.value = { renderer: 'svg' };
 		await flush();
 
 		const second = getExposedChart(chartRef);
@@ -691,6 +712,59 @@ describe('options 置空', () => {
 });
 
 describe('实例生命周期', () => {
+	it('manualUpdate / watchShallow 变化: 切换监听策略，不重建实例', async () => {
+		const options = ref<any>(pieOptions(1));
+		const manualUpdate = ref(true);
+		const watchShallow = ref(false);
+		const chartRef = ref<any>();
+		const wrapper = mount(defineComponent({
+			setup() {
+				return () => (
+					<Chart
+						ref={chartRef}
+						options={options.value}
+						manualUpdate={manualUpdate.value}
+						watchShallow={watchShallow.value}
+					/>
+				);
+			}
+		}));
+		mockSize(wrapper.element, 200);
+		await flush();
+
+		const chart = getExposedChart(chartRef);
+		const setOption = vi.spyOn(chart, 'setOption');
+
+		// 手动模式：不跟随
+		options.value = pieOptions(2);
+		await flush();
+		expect(setOption).not.toHaveBeenCalled();
+
+		// 切回自动：同步一次当前 options，此后跟随深层变化
+		manualUpdate.value = false;
+		await flush();
+		expect(setOption).toHaveBeenCalledTimes(1);
+		expect(setOption.mock.calls[0][0]).toBe(toRaw(options.value));
+
+		options.value.series[0].data[0].value = 3;
+		await flush();
+		expect(setOption).toHaveBeenCalledTimes(2);
+
+		// 浅监听：深层变化不再触发，替换引用仍触发
+		watchShallow.value = true;
+		await flush();
+		options.value.series[0].data[0].value = 4;
+		await flush();
+		expect(setOption).toHaveBeenCalledTimes(2);
+
+		options.value = pieOptions(5);
+		await flush();
+		expect(setOption).toHaveBeenCalledTimes(3);
+
+		expect(getExposedChart(chartRef)).toBe(chart);
+		wrapper.unmount();
+	});
+
 	it('echarts 加载完成前卸载：不创建实例、不注册 Resize', async () => {
 		const wrapper = mount(Chart, {
 			attachTo: document.body,

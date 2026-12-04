@@ -1,6 +1,7 @@
 /** @jsxImportSource vue */
 
 import { defineComponent, shallowRef, getCurrentInstance, onMounted, onUnmounted, watch, toRaw } from 'vue';
+import type { WatchStopHandle } from 'vue';
 import { debounce, isEqual } from 'lodash-es';
 import { Resize } from '@deot/helper-resize';
 import { EVENTS } from './constants';
@@ -18,49 +19,13 @@ export const Chart = defineComponent({
 	setup(props, { emit, slots, expose }) {
 		const instance = getCurrentInstance()!;
 
+		const current = shallowRef<HTMLElement>();
 		const chart = shallowRef<any>(null);
 		const echartsInstance = shallowRef<any>(null);
 
 		let resizeHandler: any;
-		// 实例是否有过有效尺寸；在 0 尺寸容器中初始化的图表首次可见时重播一次入场动画
-		let hasSize = false;
 
-		const handleResize = () => {
-			const el = instance.vnode.el as HTMLElement;
-			const width = el.clientWidth;
-			const height = el.clientHeight;
-			// 0 尺寸（被 KeepAlive 移出 DOM、display: none）直接忽略，恢复后再与实例尺寸比较
-			if (!chart.value || !width || !height) return;
-			if (width === chart.value.getWidth() && height === chart.value.getHeight()) return;
-
-			if (hasSize) {
-				chart.value.resize();
-				return;
-			}
-
-			hasSize = true;
-			const option = chart.value.getOption();
-			chart.value.clear();
-			chart.value.resize();
-			option && chart.value.setOption(option, true);
-		};
-
-		const unbindResize = () => {
-			if (!resizeHandler) return;
-			Resize.off(instance.vnode.el as any, resizeHandler);
-			resizeHandler.cancel?.();
-			resizeHandler = null;
-		};
-
-		const bindResize = () => {
-			unbindResize();
-			if (!chart.value || props.resize === false) return;
-
-			resizeHandler = props.resize === 0 || props.resize === true
-				? handleResize
-				: debounce(handleResize, props.resize, { leading: true });
-			Resize.on(instance.vnode.el as any, resizeHandler);
-		};
+		const hasSize = () => !!(current.value!.clientWidth && current.value!.clientHeight);
 
 		const emitReady = () => {
 			emit('ready', {
@@ -72,29 +37,24 @@ export const Chart = defineComponent({
 		};
 
 		const init = () => {
-			if (chart.value || !echartsInstance.value || instance.isUnmounted) {
-				return;
-			}
+			if (chart.value || !echartsInstance.value || instance.isUnmounted) return;
+			// 容器为 0 尺寸（如祖先 display: none）时等首次有尺寸再创建，入场动画随之正常播放；关闭 resize 时无从得知，直接创建
+			if (props.resize !== false && !hasSize()) return;
 
-			chart.value = echartsInstance.value.init(instance.vnode.el, props.theme, props.pluginOptions);
+			chart.value = echartsInstance.value.init(current.value, props.theme, props.initOptions);
 			if (props.group) {
 				chart.value.group = props.group;
 			}
 
 			// 响应式 options 先取原始对象：echarts 会深拷贝 option，经 Proxy 拷贝大数据很慢
 			chart.value.setOption(toRaw(props.options) || {}, true);
-			// 用容器尺寸判断：0 尺寸时 zrender 会退回读取 computed style（如 100% → 100），getWidth() 不可靠
-			const el = instance.vnode.el as HTMLElement;
-			hasSize = !!(el.clientWidth && el.clientHeight);
 
-			// expose ECharts events as custom events
 			EVENTS.forEach((event) => {
-				chart.value.on(event, (params) => {
+				chart.value.on(event, (params: any) => {
 					emit(event, params);
 				});
 			});
 
-			bindResize();
 			// 每次创建实例都通知（含 options 晚到、refresh 重建），避免外部持有已销毁的实例
 			emitReady();
 		};
@@ -102,7 +62,6 @@ export const Chart = defineComponent({
 		const destroy = () => {
 			if (!chart.value) return;
 
-			unbindResize();
 			chart.value.dispose();
 			chart.value = null;
 		};
@@ -114,6 +73,37 @@ export const Chart = defineComponent({
 			init();
 		};
 
+		const handleResize = () => {
+			// 0 尺寸（被 KeepAlive 移出 DOM、display: none）直接忽略，恢复后再与实例尺寸比较
+			if (!hasSize()) return;
+			if (!chart.value) {
+				// 有 options 才创建；manualUpdate 下同样以初始 options 为准
+				props.options && init();
+				return;
+			}
+
+			const { clientWidth, clientHeight } = current.value!;
+			if (clientWidth === chart.value.getWidth() && clientHeight === chart.value.getHeight()) return;
+			chart.value.resize();
+		};
+
+		const unbindResize = () => {
+			if (!resizeHandler) return;
+			Resize.off(current.value!, resizeHandler);
+			resizeHandler.cancel?.();
+			resizeHandler = null;
+		};
+
+		const bindResize = () => {
+			unbindResize();
+			if (!echartsInstance.value || props.resize === false) return;
+
+			resizeHandler = props.resize === 0 || props.resize === true
+				? handleResize
+				: debounce(handleResize, props.resize, { leading: true });
+			Resize.on(current.value!, resizeHandler);
+		};
+
 		watch(
 			() => props.group,
 			(v) => {
@@ -121,8 +111,14 @@ export const Chart = defineComponent({
 			}
 		);
 
-		if (!props.manualUpdate) {
-			watch(
+		// options 的监听策略随 manualUpdate / watchShallow 切换，无需重建实例
+		let stopOptions: WatchStopHandle | undefined;
+		const watchOptions = () => {
+			stopOptions?.();
+			stopOptions = undefined;
+			if (props.manualUpdate) return;
+
+			stopOptions = watch(
 				() => props.options,
 				(val, oldVal) => {
 					// 未初始化（如 echarts 仍在加载）时只在有配置时初始化；清空配置等同于传入空对象
@@ -135,7 +131,18 @@ export const Chart = defineComponent({
 				},
 				{ deep: !props.watchShallow }
 			);
-		}
+		};
+		watchOptions();
+
+		watch(
+			() => props.manualUpdate,
+			(v) => {
+				watchOptions();
+				// 切回自动更新时同步一次当前 options
+				!v && chart.value && chart.value.setOption(toRaw(props.options) || {}, { notMerge: true, lazyUpdate: true });
+			}
+		);
+		watch(() => props.watchShallow, watchOptions);
 
 		// flush: 'post' 保证排在 options 的 watch 之后
 		watch(
@@ -150,24 +157,29 @@ export const Chart = defineComponent({
 			{ deep: true, flush: 'post' }
 		);
 
-		watch(() => props.resize, bindResize);
+		watch(() => props.resize, () => {
+			bindResize();
+			// 已有实例：尺寸可能在关闭期间变化，补一次比较；还没有实例：关闭 resize 后不再等尺寸，直接创建
+			chart.value ? handleResize() : props.options && init();
+		});
 
-		// 模板里内联的对象（如 :plugin-options="{ renderer }"）每次渲染都是新引用，值相同时不重建
-		const watched = ['pluginOptions', 'manualUpdate', 'watchShallow'];
-		watched.forEach(prop => watch(
-			() => props[prop],
+		// 模板里内联的对象（如 :init-options="{ renderer }"）每次渲染都是新引用，值相同时不重建
+		watch(
+			() => props.initOptions,
 			(v, oldV) => !isEqual(v, oldV) && refresh(),
 			{ deep: true }
-		));
+		);
 
 		onMounted(async () => {
 			const echarts = (window as any).echarts || await import('echarts');
 			// 加载期间已卸载：不再创建实例，否则实例建在游离节点上且永远不会 dispose
 			if (instance.isUnmounted) return;
-			echartsInstance.value = echarts.default ? echarts.default : echarts;
+			echartsInstance.value = echarts.default || echarts;
 
-			// 没有 options 时不创建实例，仍通知 echarts 已就绪；之后创建实例时会再次发出
-			props.options ? init() : emitReady();
+			bindResize();
+			props.options && init();
+			// 依赖已就绪但没有创建实例（无 options 或容器为 0 尺寸）时也通知一次；之后创建实例时会再次发出
+			!chart.value && emitReady();
 		});
 
 		expose({
@@ -175,11 +187,16 @@ export const Chart = defineComponent({
 			refresh
 		});
 
-		onUnmounted(destroy);
+		onUnmounted(() => {
+			stopOptions?.();
+			unbindResize();
+			destroy();
+		});
+
 		return () => {
 			return (
-				<div class="vc-chart" style="width: 100%; height: 100%">
-					{ slots?.default?.() }
+				<div ref={current} class="vc-chart" style="width: 100%; height: 100%">
+					{ slots.default?.() }
 				</div>
 			);
 		};

@@ -84,7 +84,7 @@ const handleSelect = ({ name, value }) => {
 
 `resize` 默认为 `100`，使用 100 毫秒防抖处理容器尺寸变化，并在首次调用时立即执行。设为 `true` 或 `0` 时不防抖，设为 `false` 时关闭自动调整。
 
-容器尺寸为 0（如所在页面被 `<KeepAlive>` 停用、祖先 `display: none`）时忽略；尺寸恢复后只有与实例当前尺寸不同时才调用 `chart.resize()`，因此切回缓存页面不会重新渲染。在 0 尺寸容器中初始化的图表首次可见时 resize，并重播一次入场动画。
+容器尺寸为 0（如所在页面被 `<KeepAlive>` 停用、祖先 `display: none`）时忽略；尺寸恢复后只有与实例当前尺寸不同时才调用 `chart.resize()`，因此切回缓存页面不会重新渲染。挂载时容器为 0 尺寸的图表会等到首次有尺寸时再创建实例，入场动画在可见后正常播放；`resize` 为 `false` 时无法感知尺寸，直接创建。
 
 :::playground
 <!--
@@ -326,7 +326,7 @@ const handleLegendChange = ({ name, selected }) => {
 
 ### 主题与初始化选项
 
-`theme` 和 `pluginOptions` 分别作为 `echarts.init` 的第二、三个参数。`theme` 变化时通过 `chart.setTheme()` 原地切换（ECharts 6 起；更早的版本会重建实例），与 `options` 同时变化时只渲染一次；`pluginOptions` 变化时重建实例；`group` 设置实例分组，联动还需调用 ECharts 的 `connect`。默认插槽渲染在图表根容器内，适合放置叠加层；`refresh` 销毁并重建当前实例。
+`theme` 和 `initOptions` 分别作为 `echarts.init` 的第二、三个参数。`theme` 变化时通过 `chart.setTheme()` 原地切换（ECharts 6 起；更早的版本会重建实例），与 `options` 同时变化时只渲染一次；`initOptions` 的值变化时重建实例（模板里内联的对象值不变时不会重建）；`group` 设置实例分组，联动还需调用 ECharts 的 `connect`。默认插槽渲染在图表根容器内，适合放置叠加层；`refresh` 销毁并重建当前实例。
 
 :::playground
 <!--
@@ -350,7 +350,7 @@ const handleLegendChange = ({ name, selected }) => {
 				ref="chartRef"
 				:options="options"
 				:theme="isDark ? 'dark' : undefined"
-				:plugin-options="{ renderer }"
+				:init-options="{ renderer }"
 				group="chart-demo"
 			>
 				<span class="chart-demo__badge">分组 chart-demo</span>
@@ -514,16 +514,16 @@ const handleToggleTheme = () => {
 | 属性 | 说明 | 类型 | 可选值 | 默认值 |
 | --- | --- | --- | --- | --- |
 | options | ECharts 配置；未提供时不创建图表实例，已创建后置空等同于清空图表 | `object` | - | - |
-| pluginOptions | 传给 `echarts.init` 的第三个参数，如渲染器和像素比 | `object` | - | - |
+| initOptions | 传给 `echarts.init` 的第三个参数，如渲染器和像素比 | `object` | - | - |
 | theme | 传给 `echarts.init` 的主题名称或主题对象 | `string \| object` | ECharts 内置或已注册主题、主题对象 | - |
 | group | 图表实例分组；联动需另行调用 ECharts 的 `connect` | `string` | - | - |
 | resize | 自动调整尺寸；数字表示防抖间隔（毫秒），`true` / `0` 不防抖，`false` 关闭 | `boolean \| number` | - | `100` |
-| watchShallow | 挂载时决定是否仅监听 `options` 引用变化；数据量大时建议开启，避免每次深度遍历 | `boolean` | - | `false` |
-| manualUpdate | 挂载时决定是否关闭 `options` 自动监听 | `boolean` | - | `false` |
+| watchShallow | 是否仅监听 `options` 引用变化；数据量大时建议开启，避免每次深度遍历 | `boolean` | - | `false` |
+| manualUpdate | 是否关闭 `options` 自动监听 | `boolean` | - | `false` |
 
-`manualUpdate` 和 `watchShallow` 的监听策略在 setup 时建立，运行时修改这两个属性只会重建已有实例，不会重新配置监听策略。需要切换策略时，通过 Vue `key` 重新挂载组件。
+`manualUpdate` 和 `watchShallow` 可在运行时切换，只调整 `options` 的监听方式，不重建实例；`manualUpdate` 切回 `false` 时会以当前 `options` 同步一次。
 
-`pluginOptions`、`manualUpdate` 和 `watchShallow` 变化时会重建已有实例；`theme` 变化原地切换主题，`resize` 变化只重新绑定尺寸监听，`group` 变化直接同步到当前实例。`options` 变化时以 `lazyUpdate` 调用 `setOption`，在下一帧渲染。重建可能清除通过 ECharts 实例直接设置的配置和交互状态，应保留完整的 `options`。`manualUpdate` 为 `true` 时，后续仅提供 `options` 不会触发初始化。
+只有 `initOptions` 的值变化时会重建已有实例；`theme` 变化原地切换主题，`resize` 变化只重新绑定尺寸监听，`group` 变化直接同步到当前实例。`options` 变化时以 `lazyUpdate` 调用 `setOption`，在下一帧渲染。重建可能清除通过 ECharts 实例直接设置的配置和交互状态，应保留完整的 `options`。`manualUpdate` 为 `true` 时，后续仅提供 `options` 不会触发初始化。
 
 ### 事件
 
@@ -532,14 +532,15 @@ const handleToggleTheme = () => {
 | ready | 每次创建 ECharts 实例时触发（含 `options` 晚到、`refresh` 与重建）；依赖加载完成时没有 `options` 也会触发一次 | `{ instance, dependencies: { echarts } }` | `instance` 为新创建的 ECharts 实例，未创建时为 `null`；`echarts` 为加载的 ECharts 模块 |
 | 下列 ECharts 事件 | 将实例事件以同名组件事件转发 | `params` | 原始 ECharts 事件参数，内容取决于事件类型 |
 
-支持转发的事件名称：
+支持转发的事件名称（ECharts 6）：
 
-- 鼠标事件：`click`、`dblclick`、`mouseover`、`mouseout`、`mousemove`、`mousedown`、`mouseup`、`globalout`、`contextmenu`。
-- 图例与数据事件：`legendselectchanged`、`legendselected`、`legendunselected`、`legendunscroll`、`datazoom`、`datarangeselected`、`timelinechanged`、`timelineplaychanged`、`restore`、`dataviewchanged`、`magictypechanged`。
-- 选择与关系事件：`geoselectchanged`、`geoselected`、`geounselected`、`pieselectchanged`、`pieselected`、`pieunselected`、`mapselectchanged`、`mapselected`、`mapunselected`、`axisareaselected`、`focusnodeadjacency`、`unfocusnodeadjacency`、`brush`、`brushselected`。
+- 鼠标事件：`click`、`dblclick`、`mousedown`、`mousemove`、`mouseup`、`mouseover`、`mouseout`、`globalout`、`contextmenu`。
+- 图例事件：`legendselectchanged`、`legendselected`、`legendunselected`、`legendselectall`、`legendinverseselect`、`legendscroll`。
+- 选中与高亮：`selectchanged`、`highlight`、`downplay`；已废弃的 `pieselectchanged`、`pieselected`、`pieunselected`、`mapselectchanged`、`mapselected`、`mapunselected` 仍会转发，推荐改用 `selectchanged`。
+- 组件事件：`datazoom`、`datarangeselected`、`timelinechanged`、`timelineplaychanged`、`restore`、`dataviewchanged`、`magictypechanged`、`geoselectchanged`、`geoselected`、`geounselected`、`georoam`、`axisareaselected`、`focusnodeadjacency`、`unfocusnodeadjacency`、`treeexpandandcollapse`、`brush`、`brushend`、`brushselected`、`globalcursortaken`、`showtip`、`hidetip`、`updateaxispointer`。
 - 渲染事件：`rendered`、`finished`。
 
-这些名称按当前组件注册列表列出，实际是否触发取决于所用 ECharts 版本和图表配置。初次 `setOption` 早于事件注册，不应依赖首次渲染事件判定组件就绪。
+实际是否触发取决于图表配置。初次 `setOption` 早于事件注册，不应依赖首次渲染事件判定组件就绪。
 
 ### 插槽
 
@@ -557,9 +558,21 @@ const handleToggleTheme = () => {
 
 ### 主题与依赖
 
-图表颜色和内置提示由 ECharts 的配置与主题决定；组件不会自动将 `@deot/vc` 的亮暗主题或 locale 同步给 ECharts。可通过 `theme` 和 `options` 显式配置，ECharts 初始化选项通过 `pluginOptions` 传入。
+图表颜色和内置提示由 ECharts 的配置与主题决定；组件不会自动将 `@deot/vc` 的亮暗主题或 locale 同步给 ECharts。可通过 `theme` 和 `options` 显式配置，ECharts 初始化选项通过 `initOptions` 传入。
 
-组件优先使用 `window.echarts`，否则动态导入 `echarts`。使用已注册的自定义主题时，需在初始化前向实际使用的 ECharts 模块注册。
+组件优先使用 `window.echarts`，否则动态导入完整的 `echarts`。需要按需引入以减小体积时，在图表挂载前把按需构建的模块赋给 `window.echarts`，此时不会再加载完整包：
+
+```js
+import * as echarts from 'echarts/core';
+import { LineChart, BarChart } from 'echarts/charts';
+import { GridComponent, TooltipComponent } from 'echarts/components';
+import { CanvasRenderer } from 'echarts/renderers';
+
+echarts.use([LineChart, BarChart, GridComponent, TooltipComponent, CanvasRenderer]);
+window.echarts = echarts;
+```
+
+使用已注册的自定义主题时，需在初始化前向实际使用的 ECharts 模块注册。
 
 ### 避免内存泄漏
 
