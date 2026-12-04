@@ -33,7 +33,7 @@ export const useAttrs = (options?: Options): ComputedRef<Attrs> => {
 			if (exclude.includes(key)) return pre;
 			if (!merge && /^on([A-Z])/.test(key)) {
 				pre.listeners[key] = val;
-			} else if (!merge && /(class|style)/.test(key)) {
+			} else if (!merge && /^(class|style)$/.test(key)) {
 				pre[key] = val;
 			} else {
 				pre.attrs[key] = val;
