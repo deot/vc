@@ -210,6 +210,20 @@ describe('DatePicker - 全局 shortcuts', () => {
 		document.body.innerHTML = '';
 	});
 
+	it('数组共用时，范围类型收到单个日期按起止相同处理', async () => {
+		setGlobal([{ text: '某天', value: () => new Date(2020, 0, 1) }]);
+		const { onChange, clickShortcut } = await mountPicker({ type: 'daterange' });
+		await clickShortcut();
+		expect(onChange.mock.calls[0][0]).toEqual(['2020-01-01', '2020-01-01']);
+	});
+
+	it('数组共用时，单日类型收到 [起, 止] 取起点', async () => {
+		setGlobal([{ text: '范围', value: () => [new Date(2020, 0, 1), new Date(2020, 0, 31)] }]);
+		const { onChange, clickShortcut } = await mountPicker({ type: 'date', modelValue: '' });
+		await clickShortcut();
+		expect(onChange.mock.calls[0][0]).toBe('2020-01-01');
+	});
+
 	it('函数返回 undefined 时不显示快捷栏', async () => {
 		setGlobal(() => undefined);
 		await mountPicker({ type: 'daterange' });

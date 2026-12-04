@@ -9,7 +9,8 @@
 			<Select v-model="width" :data="WIDTH_OPTIONS" style="width: 160px;" />
 		</div>
 
-		<div class="list" :style="{ '--vc-date-picker-shortcuts-width': width }">
+		<!-- 面板挂在 body 上，宽度变量经 portal-style 传给弹层 -->
+		<div class="list">
 			<div class="item">
 				<h3>date</h3>
 				<DatePicker
@@ -17,6 +18,7 @@
 					:shortcuts="dateShortcuts"
 					:confirm="confirm"
 					:disabled-date="disabledDate"
+					:portal-style="portalStyle"
 					clearable
 					style="width: 240px"
 				/>
@@ -30,6 +32,7 @@
 					:shortcuts="daterangeShortcuts"
 					:confirm="confirm"
 					:disabled-date="disabledDate"
+					:portal-style="portalStyle"
 					clearable
 					style="width: 280px"
 				/>
@@ -41,6 +44,7 @@
 					v-model="datetimerange"
 					type="datetimerange"
 					:shortcuts="datetimerangeShortcuts"
+					:portal-style="portalStyle"
 					clearable
 					style="width: 380px"
 				/>
@@ -53,6 +57,7 @@
 					type="monthrange"
 					:shortcuts="monthrangeShortcuts"
 					:confirm="confirm"
+					:portal-style="portalStyle"
 					clearable
 					style="width: 240px"
 				/>
@@ -65,6 +70,7 @@
 					type="quarterrange"
 					:shortcuts="quarterrangeShortcuts"
 					:confirm="confirm"
+					:portal-style="portalStyle"
 					clearable
 					style="width: 240px"
 				/>
@@ -75,6 +81,7 @@
 				<DatePicker
 					v-model="custom"
 					:shortcuts="customShortcuts"
+					:portal-style="portalStyle"
 					clearable
 					style="width: 240px"
 				/>
@@ -84,7 +91,7 @@
 	</div>
 </template>
 <script setup>
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { DatePicker } from '..';
 import { Select } from '../../select';
 
@@ -111,6 +118,7 @@ const endOfMonth = (offset = 0) => {
 
 const confirm = ref(false);
 const width = ref('100px');
+const portalStyle = computed(() => ({ '--vc-date-picker-shortcuts-width': width.value }));
 const date = ref('');
 const daterange = ref([]);
 const datetimerange = ref([]);
@@ -130,7 +138,7 @@ const dateShortcuts = [
 const daterangeShortcuts = [
 	{ text: '最近 7 天', value: () => [new Date(Date.now() - 6 * DAY), new Date()] },
 	{ text: '最近 30 天', value: () => [new Date(Date.now() - 29 * DAY), new Date()] },
-	{ text: '本月', value: () => [startOfMonth(), endOfMonth()] },
+	{ text: '本月至今', value: () => [startOfMonth(), new Date()] },
 	{ text: '上月', value: () => [startOfMonth(-1), endOfMonth(-1)] },
 	{ text: '三个月前', value: () => [startOfMonth(-3), endOfMonth(-3)] },
 	{ text: '下月（禁用）', value: () => [startOfMonth(1), endOfMonth(1)] }
@@ -181,6 +189,7 @@ const customShortcuts = [
 }
 
 .item h3 {
+	flex-shrink: 0;
 	width: 280px;
 	margin: 0;
 	font-size: 14px;

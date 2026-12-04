@@ -4,6 +4,7 @@ import { defineComponent, ref } from 'vue';
 import { dayjs } from '../helper/dayjs';
 import { props as dateProps } from './base-date-props';
 import { useRangeValue } from './use-range-value';
+import { value2Array } from '../helper/utils';
 import { Confirm, ShortcutsSelect, QuarterTable, DateHeader } from './base';
 
 const COMPONENT_NAME = 'vc-quarterrange-panel';
@@ -113,9 +114,10 @@ export const QuarterRangePanel = defineComponent({
 			emit('ok', dates.value);
 		};
 
-		// 快捷项直接给出起止：写入并定位左右面板，发出选择（是否提交、关闭由 picker 按 confirm 决定）
-		const handleShortcutPick = (value: Date[]) => {
-			setValue(value);
+		// 快捷项直接给出起止：写入并定位左右面板，发出选择（是否提交、关闭由 picker 按 confirm 决定）；给出单个日期时起止相同
+		const handleShortcutPick = (value: Date | Date[]) => {
+			const [start, end = start] = value2Array(value);
+			setValue([start, end]);
 			emit('pick', dates.value);
 		};
 

@@ -134,6 +134,7 @@ const ownShortcuts = [
 }
 
 .item h3 {
+	flex-shrink: 0;
 	width: 260px;
 	margin: 0;
 	font-size: 14px;

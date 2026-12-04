@@ -310,7 +310,7 @@ const range = ref([]);
 
 - 不带确认栏时，点快捷项直接提交并关闭；带确认栏（`confirm`、日期时间类型）时只填入面板，点确定才提交。
 - 快捷项给出的日期有一个被 `disabledDate` 命中时，该项显示为禁用，点击无效。
-- 快捷栏宽度为局部变量 `--vc-date-picker-shortcuts-width`，默认 `100px`。
+- 快捷栏宽度为局部变量 `--vc-date-picker-shortcuts-width`，默认 `100px`；面板默认挂在 body 上，单个组件经 `portal-style` 设置，全部组件设在 `:root` 上。
 
 :::playground
 <!--
@@ -328,8 +328,8 @@ const range = ref([]);
 			v-model="range"
 			:shortcuts="rangeShortcuts"
 			type="daterange"
+			:portal-style="{ '--vc-date-picker-shortcuts-width': '120px' }"
 			placeholder="加宽快捷栏"
-			style="--vc-date-picker-shortcuts-width: 120px;"
 		/>
 	</div>
 </template>
@@ -373,7 +373,7 @@ const rangeShortcuts = [
 
 #### 全局快捷项
 
-多处共用同一套快捷项时，配置全局 `VcInstance.options.DatePicker.shortcuts`，见[全局配置](../vc/README.md)。组件传了 `shortcuts` 就只用组件的（不与全局合并），传 `[]` 关闭快捷栏，不传才读取全局配置。配置为数组时所有 `type` 共用；写成函数时按 `{ type, instance }` 返回各类型的快捷项，返回 `undefined` 或 `[]` 不显示快捷栏。具体口径（是否含今天、财年起始月等）由业务决定。
+多处共用同一套快捷项时，配置全局 `VcInstance.options.DatePicker.shortcuts`，见[全局配置](../vc/README.md)。组件传了 `shortcuts` 就只用组件的（不与全局合并），传 `[]` 关闭快捷栏，不传才读取全局配置。配置为数组时所有 `type` 共用（单个日期用在范围类型里起止相同，`[起, 止]` 用在单日类型里取起点）；写成函数时按 `{ type, instance }` 返回各类型的快捷项，返回 `undefined` 或 `[]` 不显示快捷栏。具体口径（是否含今天、财年起始月等）由业务决定。
 
 ```js
 import { VcInstance } from '@deot/vc';
@@ -980,7 +980,9 @@ const timeOptions = { disabledHours: [0, 1, 2, 3, 4, 5, 6, 7, 8, 19, 20, 21, 22,
 
 ### 局部
 
-当前组件没有额外的局部 CSS 主题参数。
+| 参数 | 说明 | 默认值 |
+| --- | --- | --- |
+| `--vc-date-picker-shortcuts-width` | 快捷栏宽度；面板挂在 body 上，单个组件经 `portal-style` 设置 | `100px` |
 
 ## API
 

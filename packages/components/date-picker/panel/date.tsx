@@ -3,7 +3,7 @@
 import { defineComponent, ref, computed, watch, toRaw } from 'vue';
 import { props as dateProps } from './base-date-props';
 import { YearTable, MonthTable, DateTable, DateHeader, Confirm, TimeSelect, ShortcutsSelect, QuarterTable } from './base';
-import { getDateOfTime, changeYearMonthAndClampDate } from '../helper/utils';
+import { getDateOfTime, changeYearMonthAndClampDate, value2Array } from '../helper/utils';
 
 const COMPONENT_NAME = 'vc-date-panel';
 
@@ -150,12 +150,14 @@ export const DatePanel = defineComponent({
 			emit('ok', props.value);
 		};
 
-		const handleShortcutPick = (date: Date | Date[]) => {
+		// 快捷项可能给出单个日期或 [起, 止]（如全局配置共用一份）：季度取起止（单个日期时起止相同），其余取起点
+		const handleShortcutPick = (value: Date | Date[]) => {
+			const [start, end = start] = value2Array(value);
 			if (currentView.value === 'quarter') {
-				panelDate.value = (date as Date[])[0];
-				handleQuarterPick(date as Date[]);
+				panelDate.value = start;
+				handleQuarterPick([start, end]);
 			} else {
-				handlePick(date, { type: 'normal' });
+				handlePick(start, { type: 'normal' });
 			}
 		};
 
