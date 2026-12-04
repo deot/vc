@@ -424,7 +424,7 @@ const handleRefresh = () => {
 
 ### 加载状态
 
-`loading` 交给 Provider 显示 / 隐藏加载态，实例创建或重建时按当前值同步；Provider 没有实现时，组件在图表上盖一层 `Spin`，`loadingOptions` 作为它的属性。内置的 ECharts Provider 调用 `showLoading` / `hideLoading`，`loadingOptions` 作为 `showLoading('default', loadingOptions)` 的第二个参数，传入的是副本，不会改动外部对象。
+`loading` 交给 Provider 显示 / 隐藏加载态，实例创建或重建时按当前值同步；Provider 没有实现时，组件用 `Spin` 盖住图表，效果与 `Spin` 包裹内容时一致（图表变淡并模糊），`loadingOptions` 作为它的属性，如 `tip`、`delay`、`mask`。内置的 ECharts Provider 调用 `showLoading` / `hideLoading`，`loadingOptions` 作为 `showLoading('default', loadingOptions)` 的第二个参数，传入的是副本，不会改动外部对象。
 
 :::playground
 <!--

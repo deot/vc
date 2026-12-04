@@ -649,12 +649,28 @@ describe('Provider 协议', () => {
 		const wrapper = mountChart({ props: { provider, options: {}, loading: true, loadingOptions: { tip: '加载中' } } });
 		await flush();
 
-		expect(wrapper.find('.vc-chart__loading .vc-spin').exists()).toBe(true);
-		expect(wrapper.find('.vc-chart__loading').text()).toContain('加载中');
+		// 与 Spin 包裹内容时一致：蒙层带 is-masked（样式据此让图表变淡）
+		const loading = wrapper.find('.vc-chart__loading');
+		expect(loading.classes()).toContain('is-masked');
+		expect(loading.attributes('aria-busy')).toBe('true');
+		expect(loading.find('.vc-spin').exists()).toBe(true);
+		expect(loading.text()).toContain('加载中');
 
 		await wrapper.setProps({ loading: false });
 		await flush();
-		expect(wrapper.find('.vc-chart__loading').exists()).toBe(false);
+		expect(wrapper.find('.vc-chart__loading').classes()).not.toContain('is-masked');
+		expect(wrapper.find('.vc-chart__loading .vc-spin').exists()).toBe(false);
+		wrapper.unmount();
+	});
+
+	it('没有 setLoading: loadingOptions.mask 为 false 时只显示图标，不加蒙层', async () => {
+		const { provider } = createProvider();
+		const wrapper = mountChart({ props: { provider, options: {}, loading: true, loadingOptions: { mask: false } } });
+		await flush();
+
+		const loading = wrapper.find('.vc-chart__loading');
+		expect(loading.classes()).not.toContain('is-masked');
+		expect(loading.find('.vc-spin').exists()).toBe(true);
 		wrapper.unmount();
 	});
 

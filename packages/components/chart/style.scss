@@ -5,14 +5,21 @@ $component-name: vc-chart;
 @include block($component-name) {
 	position: relative;
 
-	// Provider 没有实现 setLoading 时的加载态：与 Spin 包裹内容时的蒙层一致
-	@include element(loading) {
+	// Provider 没有实现 setLoading 时的加载态：Spin 包裹空内容盖满图表（带上父级以压过 vc-spin-wrapper 的定位）
+	> .vc-chart__loading {
 		position: absolute;
 		z-index: 20;
-		display: flex;
+		pointer-events: none;
 		inset: 0;
-		align-items: center;
-		justify-content: center;
-		backdrop-filter: blur(localfix(spin, mask-blur, 2px));
+	}
+
+	// 与 Spin 包裹内容时一致：蒙层出现（含 delay 之后）时图表变淡
+	&:has(> .vc-chart__loading) > :not(.vc-chart__loading) {
+		transition: opacity .2s;
+	}
+
+	&:has(> .vc-chart__loading.is-masked) > :not(.vc-chart__loading) {
+		opacity: localfix(spin, mask-opacity, .5);
+		user-select: none;
 	}
 }

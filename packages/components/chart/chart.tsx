@@ -8,7 +8,6 @@ import { useAttrs } from '@deot/vc-hooks';
 import { IntersectionManager } from '../intersection/core/manager';
 import { getScroller } from '../scroller/utils';
 import { Spin } from '../spin';
-import { TransitionFade } from '../transition';
 import { VcInstance } from '../vc/index';
 import { echartsProvider } from './provider/echarts';
 import type { ChartHandle } from './provider/types';
@@ -305,8 +304,8 @@ export const Chart = defineComponent({
 		});
 
 		return () => {
-			// Provider 没有实现 setLoading 时用 Spin 兜底
-			const isSpinning = props.loading && !!handle.value && !handle.value.setLoading;
+			// Provider 没有实现 setLoading：用 Spin 包裹空内容盖在图表上，延迟、蒙层、提示与过渡都交给 Spin
+			const hasFallback = !!handle.value && !handle.value.setLoading;
 			return (
 				<div
 					ref={current}
@@ -315,15 +314,13 @@ export const Chart = defineComponent({
 					{...its.value.attrs}
 				>
 					{ slots.default?.() }
-					<TransitionFade duration={200}>
-						{
-							isSpinning && (
-								<div class="vc-chart__loading">
-									<Spin {...props.loadingOptions} />
-								</div>
-							)
-						}
-					</TransitionFade>
+					{
+						hasFallback && (
+							<Spin {...props.loadingOptions} loading={props.loading} class="vc-chart__loading">
+								{{ default: () => null }}
+							</Spin>
+						)
+					}
 				</div>
 			);
 		};
