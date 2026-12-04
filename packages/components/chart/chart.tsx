@@ -1,7 +1,7 @@
 /** @jsxImportSource vue */
 
 import { defineComponent, shallowRef, getCurrentInstance, onMounted, onUnmounted, watch } from 'vue';
-import { debounce } from 'lodash-es';
+import { debounce, isEqual } from 'lodash-es';
 import { Resize } from '@deot/helper-resize';
 import { EVENTS } from './constants';
 import { props as chartProps } from './chart-props';
@@ -20,35 +20,46 @@ export const Chart = defineComponent({
 
 		const chart = shallowRef<any>(null);
 		const echartsInstance = shallowRef<any>(null);
-		const manualOptions = shallowRef<any>(null);
 
 		let resizeHandler: any;
-		let lastArea = 0;
-
-		const getArea = () => {
-			const el = instance.vnode.el!;
-			return el.offsetWidth * el.offsetHeight;
-		};
-
-		const mergeOptions = (options: any, notMerge: any, lazyUpdate?: any) => {
-			if (props.manualUpdate) {
-				manualOptions.value = options;
-			}
-
-			if (!chart.value) return;
-			chart.value.setOption(options, notMerge, lazyUpdate);
-		};
+		// 实例是否有过有效尺寸；在 0 尺寸容器中初始化的图表首次可见时重播一次入场动画
+		let hasSize = false;
 
 		const handleResize = () => {
-			if (lastArea === 0) {
-				// emulate initial render for initially hidden charts
-				mergeOptions({}, true);
+			const el = instance.vnode.el as HTMLElement;
+			const width = el.clientWidth;
+			const height = el.clientHeight;
+			// 0 尺寸（被 KeepAlive 移出 DOM、display: none）直接忽略，恢复后再与实例尺寸比较
+			if (!chart.value || !width || !height) return;
+			if (width === chart.value.getWidth() && height === chart.value.getHeight()) return;
+
+			if (hasSize) {
 				chart.value.resize();
-				mergeOptions(props.options || manualOptions.value || {}, true);
-			} else {
-				chart.value.resize();
+				return;
 			}
-			lastArea = getArea();
+
+			hasSize = true;
+			const option = chart.value.getOption();
+			chart.value.clear();
+			chart.value.resize();
+			option && chart.value.setOption(option, true);
+		};
+
+		const unbindResize = () => {
+			if (!resizeHandler) return;
+			Resize.off(instance.vnode.el as any, resizeHandler);
+			resizeHandler.cancel?.();
+			resizeHandler = null;
+		};
+
+		const bindResize = () => {
+			unbindResize();
+			if (!chart.value || props.resize === false) return;
+
+			resizeHandler = props.resize === 0 || props.resize === true
+				? handleResize
+				: debounce(handleResize, props.resize, { leading: true });
+			Resize.on(instance.vnode.el as any, resizeHandler);
 		};
 
 		const init = () => {
@@ -61,7 +72,10 @@ export const Chart = defineComponent({
 				chart.value.group = props.group;
 			}
 
-			chart.value.setOption(manualOptions.value || props.options || {}, true);
+			chart.value.setOption(props.options || {}, true);
+			// 用容器尺寸判断：0 尺寸时 zrender 会退回读取 computed style（如 100% → 100），getWidth() 不可靠
+			const el = instance.vnode.el as HTMLElement;
+			hasSize = !!(el.clientWidth && el.clientHeight);
 
 			// expose ECharts events as custom events
 			EVENTS.forEach((event) => {
@@ -70,22 +84,13 @@ export const Chart = defineComponent({
 				});
 			});
 
-			if (props.resize !== false) {
-				lastArea = getArea();
-				resizeHandler && Resize.off(instance.vnode.el as any, resizeHandler);
-				resizeHandler = props.resize === 0 || props.resize === true ? handleResize : debounce(handleResize, props.resize, { leading: true });
-
-				Resize.on(instance.vnode.el as any, resizeHandler);
-			}
+			bindResize();
 		};
 
 		const destroy = () => {
 			if (!chart.value) return;
 
-			if (props.resize !== false) {
-				resizeHandler && Resize.off(instance.vnode.el as any, resizeHandler);
-				resizeHandler = null;
-			}
+			unbindResize();
 			chart.value.dispose();
 			chart.value = null;
 		};
@@ -113,14 +118,35 @@ export const Chart = defineComponent({
 						val && init();
 						return;
 					}
-					chart.value.setOption(val || {}, val !== oldVal);
+					// lazyUpdate：渲染推迟到下一帧，同一轮里的 setTheme 会吸收这次挂起的更新，只渲染一次
+					chart.value.setOption(val || {}, { notMerge: val !== oldVal, lazyUpdate: true });
 				},
 				{ deep: !props.watchShallow }
 			);
 		}
 
-		const watched = ['theme', 'pluginOptions', 'resize', 'manualUpdate', 'watchShallow'];
-		watched.forEach(prop => watch(() => props[prop], refresh, { deep: true }));
+		// flush: 'post' 保证排在 options 的 watch 之后
+		watch(
+			() => props.theme,
+			(v) => {
+				if (!chart.value) return;
+				// echarts >= 6 原地切换主题；更早的版本只能重建
+				typeof chart.value.setTheme === 'function'
+					? chart.value.setTheme(v || 'default')
+					: refresh();
+			},
+			{ deep: true, flush: 'post' }
+		);
+
+		watch(() => props.resize, bindResize);
+
+		// 模板里内联的对象（如 :plugin-options="{ renderer }"）每次渲染都是新引用，值相同时不重建
+		const watched = ['pluginOptions', 'manualUpdate', 'watchShallow'];
+		watched.forEach(prop => watch(
+			() => props[prop],
+			(v, oldV) => !isEqual(v, oldV) && refresh(),
+			{ deep: true }
+		));
 
 		onMounted(async () => {
 			const echarts = (window as any).echarts || await import('echarts');

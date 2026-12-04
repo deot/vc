@@ -84,6 +84,8 @@ const handleSelect = ({ name, value }) => {
 
 `resize` 默认为 `100`，使用 100 毫秒防抖处理容器尺寸变化，并在首次调用时立即执行。设为 `true` 或 `0` 时不防抖，设为 `false` 时关闭自动调整。
 
+容器尺寸为 0（如所在页面被 `<KeepAlive>` 停用、祖先 `display: none`）时忽略；尺寸恢复后只有与实例当前尺寸不同时才调用 `chart.resize()`，因此切回缓存页面不会重新渲染。在 0 尺寸容器中初始化的图表首次可见时 resize，并重播一次入场动画。
+
 :::playground
 <!--
 <config lang="json5">
@@ -324,7 +326,7 @@ const handleLegendChange = ({ name, selected }) => {
 
 ### 主题与初始化选项
 
-`theme` 和 `pluginOptions` 分别作为 `echarts.init` 的第二、三个参数，变化时会重建实例；`group` 设置实例分组，联动还需调用 ECharts 的 `connect`。默认插槽渲染在图表根容器内，适合放置叠加层；`refresh` 销毁并重建当前实例。
+`theme` 和 `pluginOptions` 分别作为 `echarts.init` 的第二、三个参数。`theme` 变化时通过 `chart.setTheme()` 原地切换（ECharts 6 起；更早的版本会重建实例），与 `options` 同时变化时只渲染一次；`pluginOptions` 变化时重建实例；`group` 设置实例分组，联动还需调用 ECharts 的 `connect`。默认插槽渲染在图表根容器内，适合放置叠加层；`refresh` 销毁并重建当前实例。
 
 :::playground
 <!--
@@ -421,6 +423,90 @@ const handleRefresh = () => {
 ```
 :::
 
+### 缓存页面中的图表
+
+页面被 `<KeepAlive>` 停用时容器尺寸为 0，组件会忽略这次变化；切回页面时尺寸未变，不会重新 `setOption` 或 `resize`，也不会重播入场动画。切换主题时实例原地更新，不会重建。
+
+:::playground
+<!--
+<config lang="json5">
+{
+	previewInset: 16
+}
+</config>
+-->
+```vue
+<template>
+	<div class="chart-demo">
+		<div class="chart-demo__row">
+			<Button @click="handleTogglePage">切换到{{ page === 'charts' ? '空白页' : '图表页' }}</Button>
+			<Button @click="handleToggleTheme">{{ isDark ? '默认主题' : 'dark 主题' }}</Button>
+		</div>
+		<KeepAlive>
+			<component :is="page === 'charts' ? PageCharts : PageBlank" :dark="isDark" />
+		</KeepAlive>
+	</div>
+</template>
+
+<script setup>
+import { ref, h, defineComponent } from 'vue';
+import { Chart, Button } from '@deot/vc';
+
+const page = ref('charts');
+const isDark = ref(false);
+const list = Array.from({ length: 32 }, (_, index) => ({
+	grid: { left: 32, right: 8, top: 8, bottom: 24 },
+	xAxis: { type: 'category', data: ['A', 'B', 'C', 'D', 'E'] },
+	yAxis: { type: 'value' },
+	series: [{ type: index % 2 ? 'bar' : 'line', data: [32, 48, 24, 56, 40].map(v => v + index) }]
+}));
+
+// KeepAlive 只缓存组件，页面需包成组件
+const PageCharts = defineComponent({
+	props: { dark: Boolean },
+	setup(props) {
+		return () => h(
+			'div',
+			{ style: 'display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px;' },
+			list.map(item => h('div', { style: 'height: 120px;' }, [
+				h(Chart, { options: item, theme: props.dark ? 'dark' : undefined })
+			]))
+		);
+	}
+});
+
+const PageBlank = defineComponent({
+	setup() {
+		return () => h('div', { style: 'height: 120px; line-height: 120px; text-align: center;' }, '空白页');
+	}
+});
+
+const handleTogglePage = () => {
+	page.value = page.value === 'charts' ? 'blank' : 'charts';
+};
+
+const handleToggleTheme = () => {
+	isDark.value = !isDark.value;
+};
+</script>
+
+<style scoped>
+.chart-demo {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}
+
+.chart-demo__row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+</style>
+```
+:::
+
 ## API
 
 ### 属性
@@ -432,12 +518,12 @@ const handleRefresh = () => {
 | theme | 传给 `echarts.init` 的主题名称或主题对象 | `string \| object` | ECharts 内置或已注册主题、主题对象 | - |
 | group | 图表实例分组；联动需另行调用 ECharts 的 `connect` | `string` | - | - |
 | resize | 自动调整尺寸；数字表示防抖间隔（毫秒），`true` / `0` 不防抖，`false` 关闭 | `boolean \| number` | - | `100` |
-| watchShallow | 挂载时决定是否仅监听 `options` 引用变化 | `boolean` | - | `false` |
+| watchShallow | 挂载时决定是否仅监听 `options` 引用变化；数据量大时建议开启，避免每次深度遍历 | `boolean` | - | `false` |
 | manualUpdate | 挂载时决定是否关闭 `options` 自动监听 | `boolean` | - | `false` |
 
 `manualUpdate` 和 `watchShallow` 的监听策略在 setup 时建立，运行时修改这两个属性只会重建已有实例，不会重新配置监听策略。需要切换策略时，通过 Vue `key` 重新挂载组件。
 
-`theme`、`pluginOptions`、`resize`、`manualUpdate` 和 `watchShallow` 变化时会重建已有实例；`group` 变化直接同步到当前实例。重建可能清除通过 ECharts 实例直接设置的配置和交互状态，应保留完整的 `options`。`manualUpdate` 为 `true` 时，后续仅提供 `options` 不会触发初始化。
+`pluginOptions`、`manualUpdate` 和 `watchShallow` 变化时会重建已有实例；`theme` 变化原地切换主题，`resize` 变化只重新绑定尺寸监听，`group` 变化直接同步到当前实例。`options` 变化时以 `lazyUpdate` 调用 `setOption`，在下一帧渲染。重建可能清除通过 ECharts 实例直接设置的配置和交互状态，应保留完整的 `options`。`manualUpdate` 为 `true` 时，后续仅提供 `options` 不会触发初始化。
 
 ### 事件
 
