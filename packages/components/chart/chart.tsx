@@ -4,6 +4,8 @@ import { defineComponent, shallowRef, getCurrentInstance, onMounted, onUnmounted
 import type { WatchStopHandle } from 'vue';
 import { debounce, isEqual } from 'lodash-es';
 import { Resize } from '@deot/helper-resize';
+import { IntersectionManager } from '../intersection/core/manager';
+import { getScroller } from '../scroller/utils';
 import { EVENTS } from './constants';
 import { props as chartProps } from './chart-props';
 
@@ -55,8 +57,18 @@ export const Chart = defineComponent({
 				});
 			});
 
+			props.loading && syncLoading();
+
 			// 每次创建实例都通知（含 options 晚到、refresh 重建），避免外部持有已销毁的实例
 			emitReady();
+		};
+
+		const syncLoading = () => {
+			if (!chart.value) return;
+			props.loading
+				// showLoading 会把默认值写进传入的对象，传副本以免改动外部的 loadingOptions
+				? chart.value.showLoading('default', { ...props.loadingOptions })
+				: chart.value.hideLoading();
 		};
 
 		const destroy = () => {
@@ -170,7 +182,19 @@ export const Chart = defineComponent({
 			{ deep: true }
 		);
 
-		onMounted(async () => {
+		watch(() => props.loading, syncLoading);
+		// 内联对象每次渲染都是新引用：值相同时不重新 showLoading（会重启加载动画）
+		watch(
+			() => props.loadingOptions,
+			(v, oldV) => props.loading && !isEqual(v, oldV) && syncLoading(),
+			{ deep: true }
+		);
+
+		let loaded = false;
+		const load = async () => {
+			if (loaded) return;
+			loaded = true;
+
 			const echarts = (window as any).echarts || await import('echarts');
 			// 加载期间已卸载：不再创建实例，否则实例建在游离节点上且永远不会 dispose
 			if (instance.isUnmounted) return;
@@ -180,7 +204,37 @@ export const Chart = defineComponent({
 			props.options && init();
 			// 依赖已就绪但没有创建实例（无 options 或容器为 0 尺寸）时也通知一次；之后创建实例时会再次发出
 			!chart.value && emitReady();
-		});
+		};
+
+		// lazy：进入可视区前不加载 echarts，也不创建实例；可见一次后即解除监听
+		let offLazy: (() => void) | undefined;
+		const unbindLazy = () => {
+			offLazy?.();
+			offLazy = void 0;
+		};
+		const bindLazy = () => {
+			unbindLazy();
+			if (loaded) return;
+			if (!props.lazy || !IntersectionManager.supported) {
+				load();
+				return;
+			}
+
+			// 从父节点开始找：自身是滚动容器时，参照的仍是外层
+			const scroller = getScroller(current.value!.parentElement);
+			offLazy = IntersectionManager.observe(current.value!, {
+				root: scroller instanceof HTMLElement ? scroller : null,
+				rootMargin: '200px',
+				threshold: 0
+			}, ({ visible }) => {
+				if (!visible) return;
+				unbindLazy();
+				load();
+			});
+		};
+
+		watch(() => props.lazy, bindLazy);
+		onMounted(bindLazy);
 
 		expose({
 			chart,
@@ -188,6 +242,7 @@ export const Chart = defineComponent({
 		});
 
 		onUnmounted(() => {
+			unbindLazy();
 			stopOptions?.();
 			unbindResize();
 			destroy();

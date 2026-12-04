@@ -2,6 +2,7 @@
 
 import { Chart } from '@deot/vc-components';
 import { Resize } from '@deot/helper-resize';
+import { IntersectionManager } from '../../intersection/core/manager';
 import { mount } from '@vue/test-utils';
 import * as echarts from 'echarts';
 import { defineComponent, nextTick, ref, reactive, isReactive, toRaw } from 'vue';
@@ -833,6 +834,126 @@ describe('实例生命周期', () => {
 		expect(isReactive(setOption.mock.calls[0][0])).toBe(false);
 		expect(setOption.mock.calls[0][0]).toBe(toRaw(options));
 
+		wrapper.unmount();
+	});
+});
+
+describe('loading', () => {
+	it('创建实例时按 loading 显示加载态，变化时切换', async () => {
+		const loadingOptions = { text: '加载中' };
+		const wrapper = mountChart({
+			props: { options: {}, loading: true, loadingOptions }
+		});
+		await flush();
+
+		const chart = getExposedChart(wrapper);
+		const show = vi.spyOn(chart, 'showLoading');
+		const hide = vi.spyOn(chart, 'hideLoading');
+		// 创建时已显示：loading 组件存在
+		expect((chart as any)._loadingFX).toBeTruthy();
+
+		await wrapper.setProps({ loading: false });
+		await flush();
+		expect(hide).toHaveBeenCalledTimes(1);
+
+		await wrapper.setProps({ loading: true });
+		await flush();
+		const [type, options] = show.mock.calls.at(-1)! as [string, any];
+		expect(type).toBe('default');
+		expect(options.text).toBe('加载中');
+		expect(options).not.toBe(loadingOptions);
+		// 不改动外部传入的对象
+		expect(loadingOptions).toEqual({ text: '加载中' });
+
+		wrapper.unmount();
+	});
+
+	it('loadingOptions 内联对象值不变时不重新 showLoading', async () => {
+		const count = ref(0);
+		const chartRef = ref<any>();
+		const wrapper = mount(defineComponent({
+			setup() {
+				return () => (<Chart ref={chartRef} options={{}} loading loadingOptions={{ text: 'a' }} data-count={count.value} />);
+			}
+		}));
+		mockSize(wrapper.element, 200);
+		await flush();
+
+		const show = vi.spyOn(getExposedChart(chartRef), 'showLoading');
+		count.value++;
+		await flush();
+		expect(show).not.toHaveBeenCalled();
+
+		wrapper.unmount();
+	});
+});
+
+describe('lazy', () => {
+	let listeners: Array<(change: any) => void>;
+	let off: ReturnType<typeof vi.fn<() => void>>;
+
+	beforeEach(() => {
+		listeners = [];
+		off = vi.fn<() => void>();
+		vi.spyOn(IntersectionManager, 'supported', 'get').mockReturnValue(true);
+		vi.spyOn(IntersectionManager, 'observe').mockImplementation((_el: any, _options: any, fn: any) => {
+			listeners.push(fn);
+			return off;
+		});
+	});
+
+	it('进入可视区前不加载、不创建实例；可见后创建并解除监听', async () => {
+		const onReady = vi.fn();
+		const wrapper = mountChart({
+			props: { options: pieOptions(), lazy: true },
+			attrs: { onReady }
+		});
+		await flush();
+
+		expect(IntersectionManager.observe).toHaveBeenCalledTimes(1);
+		expect((IntersectionManager.observe as any).mock.calls[0][1]).toMatchObject({ rootMargin: '200px', threshold: 0 });
+		expect(getExposedChart(wrapper)).toBeNull();
+		expect(onReady).not.toHaveBeenCalled();
+		expect(Resize.on).not.toHaveBeenCalled();
+
+		listeners[0]({ visible: false });
+		await flush();
+		expect(getExposedChart(wrapper)).toBeNull();
+
+		listeners[0]({ visible: true });
+		await flush();
+
+		expect(off).toHaveBeenCalledTimes(1);
+		expect(getExposedChart(wrapper)).toBe(echarts.getInstanceByDom(wrapper.element as HTMLElement));
+		expect(onReady).toHaveBeenCalledTimes(1);
+
+		wrapper.unmount();
+	});
+
+	it('可见前卸载：取消监听，不创建实例', async () => {
+		const wrapper = mountChart({
+			props: { options: pieOptions(), lazy: true }
+		});
+		await flush();
+		const el = wrapper.element as HTMLElement;
+
+		wrapper.unmount();
+		expect(off).toHaveBeenCalledTimes(1);
+		expect(echarts.getInstanceByDom(el)).toBeUndefined();
+	});
+
+	it('lazy 改为 false 时立即加载', async () => {
+		const wrapper = mountChart({
+			props: { options: pieOptions(), lazy: true }
+		});
+		await flush();
+		expect(getExposedChart(wrapper)).toBeNull();
+
+		await wrapper.setProps({ lazy: false });
+		await flush();
+
+		expect(off).toHaveBeenCalledTimes(1);
+		expect(getExposedChart(wrapper)).toBeTruthy();
 		wrapper.unmount();
 	});
 });

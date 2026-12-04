@@ -423,6 +423,144 @@ const handleRefresh = () => {
 ```
 :::
 
+### 加载状态
+
+`loading` 为 `true` 时调用 ECharts 的 `showLoading` 显示加载遮罩，为 `false` 时隐藏；实例创建或重建时按当前值同步。`loadingOptions` 作为 `showLoading('default', loadingOptions)` 的第二个参数，组件传入副本，不会改动外部对象。
+
+:::playground
+<!--
+<config lang="json5">
+{
+	previewInset: 16
+}
+</config>
+-->
+```vue
+<template>
+	<div class="chart-demo">
+		<div class="chart-demo__row">
+			<Button @click="handleReload">重新加载</Button>
+		</div>
+		<div class="chart-demo__canvas">
+			<Chart
+				:options="options"
+				:loading="loading"
+				:loading-options="{ text: '加载中', maskColor: 'rgba(255, 255, 255, 0.6)' }"
+			/>
+		</div>
+	</div>
+</template>
+
+<script setup>
+import { ref, shallowRef } from 'vue';
+import { Chart, Button } from '@deot/vc';
+
+const loading = ref(false);
+const createOptions = () => ({
+	grid: { left: 48, right: 20, top: 24, bottom: 32 },
+	xAxis: { type: 'category', data: ['A', 'B', 'C', 'D', 'E'] },
+	yAxis: { type: 'value' },
+	series: [{ type: 'bar', data: Array.from({ length: 5 }, () => Math.round(Math.random() * 60) + 20) }]
+});
+const options = shallowRef(createOptions());
+
+const handleReload = async () => {
+	loading.value = true;
+	await new Promise(resolve => setTimeout(resolve, 1000));
+	options.value = createOptions();
+	loading.value = false;
+};
+</script>
+
+<style scoped>
+.chart-demo {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}
+
+.chart-demo__row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+
+.chart-demo__canvas {
+	height: 280px;
+}
+</style>
+```
+:::
+
+### 懒加载
+
+设置 `lazy` 后，图表进入所在滚动容器的可视区（含 200px 预加载距离）时才加载 ECharts 并创建实例，适合长页面中的大量图表；进入可视区一次后即不再监听。滚动容器自动查找：从图表向上最近的滚动容器（包括 vc Scroller），都没有时为浏览器视口。不支持 `IntersectionObserver` 的环境直接加载。
+
+:::playground
+<!--
+<config lang="json5">
+{
+	previewInset: 16
+}
+</config>
+-->
+```vue
+<template>
+	<div class="chart-demo">
+		<p class="chart-demo__result">已创建 {{ count }} / {{ list.length }} 个图表，向下滚动查看</p>
+		<div class="chart-demo__scroller">
+			<div v-for="(item, index) in list" :key="index" class="chart-demo__canvas">
+				<Chart :options="item" lazy @ready="handleReady" />
+			</div>
+		</div>
+	</div>
+</template>
+
+<script setup>
+import { ref } from 'vue';
+import { Chart } from '@deot/vc';
+
+const count = ref(0);
+const list = Array.from({ length: 12 }, (_, index) => ({
+	grid: { left: 40, right: 16, top: 16, bottom: 28 },
+	xAxis: { type: 'category', data: ['A', 'B', 'C', 'D', 'E'] },
+	yAxis: { type: 'value' },
+	series: [{ type: index % 2 ? 'bar' : 'line', data: [32, 48, 24, 56, 40].map(v => v + index * 4) }]
+}));
+
+const handleReady = ({ instance }) => {
+	instance && count.value++;
+};
+</script>
+
+<style scoped>
+.chart-demo {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}
+
+.chart-demo__result {
+	margin: 0;
+}
+
+.chart-demo__scroller {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	height: 320px;
+	overflow: auto;
+}
+
+.chart-demo__canvas {
+	flex: none;
+	height: 200px;
+}
+</style>
+```
+:::
+
 ### 缓存页面中的图表
 
 页面被 `<KeepAlive>` 停用时容器尺寸为 0，组件会忽略这次变化；切回页面时尺寸未变，不会重新 `setOption` 或 `resize`，也不会重播入场动画。切换主题时实例原地更新，不会重建。
@@ -519,6 +657,9 @@ const handleToggleTheme = () => {
 | group | 图表实例分组；联动需另行调用 ECharts 的 `connect` | `string` | - | - |
 | resize | 自动调整尺寸；数字表示防抖间隔（毫秒），`true` / `0` 不防抖，`false` 关闭 | `boolean \| number` | - | `100` |
 | watchShallow | 是否仅监听 `options` 引用变化；数据量大时建议开启，避免每次深度遍历 | `boolean` | - | `false` |
+| loading | 是否显示 ECharts 的加载遮罩 | `boolean` | - | `false` |
+| loadingOptions | `showLoading('default', loadingOptions)` 的第二个参数，如 `text`、`maskColor` | `object` | - | - |
+| lazy | 是否在进入所在滚动容器的可视区（含 200px 预加载距离）时才加载 ECharts 并创建实例 | `boolean` | - | `false` |
 | manualUpdate | 是否关闭 `options` 自动监听 | `boolean` | - | `false` |
 
 `manualUpdate` 和 `watchShallow` 可在运行时切换，只调整 `options` 的监听方式，不重建实例；`manualUpdate` 切回 `false` 时会以当前 `options` 同步一次。

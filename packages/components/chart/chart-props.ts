@@ -26,6 +26,11 @@ export const props = {
 		default: 100
 	},
 	watchShallow: Boolean,
-	manualUpdate: Boolean
+	manualUpdate: Boolean,
+	loading: Boolean,
+	// chart.showLoading('default', loadingOptions) 的第二个参数
+	loadingOptions: Object as PropType<Record<string, any>>,
+	// 进入所在滚动容器的可视区（含 200px 预加载距离）时才加载 echarts 并创建实例
+	lazy: Boolean
 };
 export type Props = ExtractPropTypes<typeof props>;
