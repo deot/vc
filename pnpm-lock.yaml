@@ -12,8 +12,8 @@ importers:
         specifier: ^2.10.2
         version: 2.10.2(@testing-library/dom@9.3.4)(@types/node@26.6.5)(@typescript-eslint/utils@8.71.2(eslint@10.12.0)(typescript@6.0.3))(@vue/compiler-dom@3.5.44)(@vue/compiler-sfc@3.5.44)(@vue/server-renderer@3.5.43)(esbuild@0.28.1)(eslint@10.12.0)(postcss-html@1.8.1)(postcss@8.5.29)(sass@1.105.1)(stylelint-config-html@1.1.0(postcss-html@1.8.1)(stylelint@17.16.0(typescript@6.0.3)))(stylelint-config-recommended-scss@17.0.1(postcss@8.5.29)(stylelint@17.16.0(typescript@6.0.3)))(stylelint-config-recommended@18.0.0(stylelint@17.16.0(typescript@6.0.3)))(stylelint@17.16.0(typescript@6.0.3))(tsx@4.23.15)(typescript@6.0.3)(vite@8.3.4(@types/node@26.6.5)(esbuild@0.28.1)(sass@1.105.1)(tsx@4.23.15)(yaml@2.9.1))(vue-eslint-parser@10.4.1(eslint@10.12.0))(yaml@2.9.1)
       '@deot/docs':
-        specifier: ^1.2.14
-        version: 1.2.14(@deot/vc@1.2.10(@deot/helper@1.1.24)(@zumer/snapdom@3.1.0)(echarts@6.1.0)(lodash-es@4.18.1)(quill@2.0.3)(vue@3.5.43(typescript@6.0.3)))(@types/markdown-it@14.2.0)(@types/node@26.6.5)(@zumer/snapdom@3.1.0)(echarts@6.1.0)(esbuild@0.28.1)(lodash-es@4.18.1)(pinia@4.0.3(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.43(typescript@6.0.3)))(postcss@8.5.29)(puppeteer@25.13.0)(quill@2.0.3)(rolldown@1.2.13)(tsx@4.23.15)(vite@8.3.4(@types/node@26.6.5)(esbuild@0.28.1)(sass@1.105.1)(tsx@4.23.15)(yaml@2.9.1))(vue@3.5.43(typescript@6.0.3))(yaml@2.9.1)
+        specifier: ^1.3.0
+        version: 1.3.0(@deot/vc@packages+index)(@types/markdown-it@14.2.0)(@types/node@26.6.5)(@zumer/snapdom@3.1.0)(echarts@6.1.0)(esbuild@0.28.1)(lodash-es@4.18.1)(puppeteer@25.13.0)(quill@2.0.3)(tsx@4.23.15)(vue-router@5.4.0(@vue/compiler-sfc@3.5.44)(esbuild@0.28.1)(pinia@4.0.3(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.43(typescript@6.0.3)))(rolldown@1.2.13)(vite@8.3.4(@types/node@26.6.5)(esbuild@0.28.1)(sass@1.105.1)(tsx@4.23.15)(yaml@2.9.1))(vue@3.5.43(typescript@6.0.3)))(vue@3.5.43(typescript@6.0.3))(yaml@2.9.1)
 
   packages/components:
     dependencies:
@@ -443,52 +443,56 @@ packages:
   '@deot/dev@2.10.2':
     resolution: {integrity: sha512-4avfr1JHYPpHaVu4HCTiv5nmONgqYrtujb9tQC7cFPKDStHQcFoYeMYuimC7GBQHhoPSuRfubunxsVY6NObIog==}
 
-  '@deot/docs-cli@1.2.14':
-    resolution: {integrity: sha512-1U73txHqL31EC5wNipd/woDb56XEwIBI3W+sW7E4hHazGBnKQ5xxAAE3cxyOz2Ky87wI4+dzIS9It5o2Q9UeGQ==}
+  '@deot/docs-cli@1.3.0':
+    resolution: {integrity: sha512-G+QzwXgV/1Rerr6HuUSerO5U9CQeNbzIK1WoNBONR6WkiPTQYWoMXQjMG8bPvjlsxVzYU+H0mUWy1zvLuEVeDw==}
     hasBin: true
 
-  '@deot/docs-client@1.2.14':
-    resolution: {integrity: sha512-KePLgJMGaln2HuEjSuBmIt+r3CPRWj0ds6TA2muAJ5rtDBZvkjBt1DXUYbcIFem3nnTJ0AhX/s6D+RHid96PcQ==}
+  '@deot/docs-client@1.3.0':
+    resolution: {integrity: sha512-7geR3nL6E3VFqYkZnG86ERwj7Oib9nN+e962f85GEwpxvj7TMlOmEEec76YlDbi0gp3aPsYjh//MXEsD6h/yjg==}
+    peerDependencies:
+      vue: ^3.5.39
+      vue-router: ^5.4.0
 
-  '@deot/docs-dever@1.2.14':
-    resolution: {integrity: sha512-F4tnQ8BtvO4AcVm9FKvuVdOZFJvpKTqOsR6xcOuugecUasMF8yXw9AtyaJWe9/ge3p5tLBRrHvgZgtiQHYavbg==}
+  '@deot/docs-dever@1.3.0':
+    resolution: {integrity: sha512-TaCxc3bToFEjp1blWFoFTSXfQoZQro+xLzPSBzNGR5L8cTzn4Km9Sllsrrsq3W1leQ9HJlWZK+Nvb4EtOVk6JQ==}
     peerDependencies:
       puppeteer: '>=24'
     peerDependenciesMeta:
       puppeteer:
         optional: true
 
-  '@deot/docs-launch@1.2.14':
-    resolution: {integrity: sha512-cv5Wpui452q5g12W+qwEbPwcahMbWILL2RqQeOiTqm7zaKpo+ZTnGHW2smkTRdHfBFgd7PYinlptiFvuGK2vVA==}
+  '@deot/docs-launch@1.3.0':
+    resolution: {integrity: sha512-vxvZAmSnKpr1wMufQRAf8CXjxie/2v5R4oIkgCixQtF6NC9H9gzeALgk7toUOUqD+cCsYOBBCnpKpqfRmiMc1A==}
 
-  '@deot/docs-locale@1.2.14':
-    resolution: {integrity: sha512-D3j0jyvh59XPSUICdm8JHTMXt+s1NhCuS531S923Ya8vcpFqH6G62WupfwGZYUQ1jvN/sRhucam0Uj83gr4ZsQ==}
+  '@deot/docs-locale@1.3.0':
+    resolution: {integrity: sha512-YKUxg95MGrAYi5771886EOmP5Eln2AGDYzWmxKFYKxQ5aiPaze10CFI+aZoBkzbtegobUVmNttwiltwmbpxkmQ==}
     peerDependencies:
       vue: ^3.5.39
 
-  '@deot/docs-markdown@1.2.14':
-    resolution: {integrity: sha512-LPfTBiWFuMQCV4l7WWZTkT22vVornZAkw22rkgg22IS3cz0C3ly/t/S8dbEoW0EhWqwboJdrRaQWeVVrnfsXwg==}
+  '@deot/docs-markdown@1.3.0':
+    resolution: {integrity: sha512-5HDU/n/w42eMtndHoVilqARQiqB94mqSWxs9wqDc79Z6sKVgDXlDcMw6eRybAhyg0ryHsBdFZoREzqCJRU6pag==}
     peerDependencies:
-      '@deot/vc': ^1.2.7
+      '@deot/vc': ^1.3.0
       vue: ^3.5.39
 
-  '@deot/docs-playground@1.2.14':
-    resolution: {integrity: sha512-HweYyNd+tCoSFM37LljQ1n4kcwvpTS1yQLkp7Rcd2eeyHIqN/qwri99CiGuKT7vWGQxexAa47niSE5JiPSVfJQ==}
+  '@deot/docs-playground@1.3.0':
+    resolution: {integrity: sha512-a2A+zHoMlRmJ+0OxbSlhne36cShqvKoowq5TBIHAMLTfmCFG9RdUmdOi6DNifQcIVTPd+K7CaxEqE9K94EmMgw==}
     peerDependencies:
-      '@deot/vc': ^1.2.7
+      '@deot/vc': ^1.3.0
+      vue: ^3.5.39
+      vue-router: ^5.4.0
+
+  '@deot/docs-renderer@1.3.0':
+    resolution: {integrity: sha512-BoaN1i0V1gFq0llVfmpWatgMzMSqNQxhy0bsjphpU0x+FYKgX9AGYvXRTkLOct66SjEZtetdQVd6XIyiVRJI7Q==}
+    peerDependencies:
+      '@deot/vc': ^1.3.0
       vue: ^3.5.39
 
-  '@deot/docs-renderer@1.2.14':
-    resolution: {integrity: sha512-a/XGQhSTD5pQX4MG+9+exXK0u92moT/Fo4ndIRyyRfAkq8R64VUnGuy37reMvtFWWAbp6SxQMdJPHqYov5y25Q==}
-    peerDependencies:
-      '@deot/vc': ^1.2.7
-      vue: ^3.5.39
+  '@deot/docs-theme@1.3.0':
+    resolution: {integrity: sha512-qbOwLxqO2+gP39GOMqgkKtpKvFuKYqSPOPeq1Ro2+i81WJK+j+QCtrDnhO8KvvUhKj7B0skHlDj+DXDOJ/Cq0g==}
 
-  '@deot/docs-theme@1.2.14':
-    resolution: {integrity: sha512-an5j5TKxjysglv+6VG4w8fZlHSETSdfQ7Wh3Q7622FaKfcbsBgsWEohXf27wNKnzuZtgES8aQyBWotN6sFUnAw==}
-
-  '@deot/docs@1.2.14':
-    resolution: {integrity: sha512-JtDkBvBZtGnOr2EBgD3VYRab+u28M8b8HlbNII5zI9kXsPmwnwUFrLQ9dU9cNNT9JZ2M7xxRgVsE9ppkOeQ4gw==}
+  '@deot/docs@1.3.0':
+    resolution: {integrity: sha512-WN5GIEUtHSrLGlGYBy43i1PPatblZ++sESTfabDb+80mkUxgAhFzXRkNqctN+w6SO05eyU8itW2wBt1sHpWzSQ==}
 
   '@deot/helper-cache@1.1.11':
     resolution: {integrity: sha512-ATGydSd70b5TCIshO5zXP3gKp14aMSdwDHM0VepzS/WNJgvo7KzoAIkQ9FTCJBVIO0I21wHRth/h4DZbrI7pCA==}
@@ -556,8 +560,8 @@ packages:
   '@deot/style@1.3.2':
     resolution: {integrity: sha512-Q+AP+w9Uzu9kvzwpg18e3D/Ik9X/vEmJkcnipZHAIWvXSeA+NmbEve0PSE/ZM6ocUxJH4uxfHy5umJN4j+CAkw==}
 
-  '@deot/vc-components@1.2.10':
-    resolution: {integrity: sha512-Lw/0FBpdaDo4KezecyrZwrhEj37z72Hb+CXHj5vdOJdydyCr8MEOGTzezLefd1RBwSYMcJxfzLrfEzH8qUsCPA==}
+  '@deot/vc-components@1.3.0':
+    resolution: {integrity: sha512-qIvRH9t+oHfePd8DqroCDn8s3kWSmw2zIqNgmRnA6bK1ZKHqt6DXW8s5ut7Lu9ov2Uhj0wtF+b/25y3SrT8HAg==}
     peerDependencies:
       '@deot/helper': '*'
       '@zumer/snapdom': '*'
@@ -579,8 +583,8 @@ packages:
       vue:
         optional: true
 
-  '@deot/vc-hooks@1.2.10':
-    resolution: {integrity: sha512-2bMri6FDppaJRCxD/+r68QZn44dK65uv4OwlOgnH/dcyKPVRk5oYvqXbvSstMOM8LmBWIACXcr60W99Vvf3ORw==}
+  '@deot/vc-hooks@1.3.0':
+    resolution: {integrity: sha512-APg1w3T2S6bOBezyeIS/Yj3O+/UyfwaJYu0B/O6TDt4xexYUkshJA5p6rj79yOsAESoe43UHUpr1/cAyxgqrNg==}
     peerDependencies:
       '@deot/helper': '*'
       vue: '*'
@@ -590,14 +594,14 @@ packages:
       vue:
         optional: true
 
-  '@deot/vc-locale@1.2.10':
-    resolution: {integrity: sha512-a8HjgZKOskAb/ikEsxWqwD8D46+PuFxIgG4UQeEP/hWKUNkrSuKGi+GavAEZ5pZ1mT6lQHQvnF9Ubk085PEAOQ==}
+  '@deot/vc-locale@1.3.0':
+    resolution: {integrity: sha512-3BlILPylsMsyfmMsYluUvFodqy+pglxGuQ6XYmaY9iNju7gzDZpLfnw5+Wm/NM6Iccag80v+tUo8gdPVNoNdOA==}
 
-  '@deot/vc-shared@1.2.10':
-    resolution: {integrity: sha512-EasS7uu61VeTuaD2LG19P3bE/YUBUCuxRSL50RcmrVNJTxsoj+gtbVe/z5+cK9+TBl0hMISnhMJS5/jS7O+9MQ==}
+  '@deot/vc-shared@1.3.0':
+    resolution: {integrity: sha512-KJXULRt/vZFgyORKY7b3d+Tbzmr8NbBJxKFqsRWwVYn4YVp2gWWBgCaGbLA22DAT0BVZJI2Htu5+YQZ9FdbfzQ==}
 
-  '@deot/vc@1.2.10':
-    resolution: {integrity: sha512-WsCIapifIv/3EnWokpA7Zg8kPpx0VjOTvgh4nXWtAqITQM6XzzyGE1pdYX970O803DBoNmrf2zwsuZLJq7b7Yw==}
+  '@deot/vc@1.3.0':
+    resolution: {integrity: sha512-dWwDpdzf+lLe4TS5hYwQci7yD0RqMmjWkeoZvNP3fAJ7Fa5lZ/Ydw8bM82CZvIw5c7qYyRFsooGTyTHeGnv13g==}
     peerDependencies:
       vue: '*'
     peerDependenciesMeta:
@@ -5445,9 +5449,9 @@ snapshots:
       - yaml
       - yauzl
 
-  '@deot/docs-cli@1.2.14(@types/node@26.6.5)(esbuild@0.28.1)(postcss@8.5.29)(puppeteer@25.13.0)(tsx@4.23.15)(yaml@2.9.1)':
+  '@deot/docs-cli@1.3.0(@types/node@26.6.5)(esbuild@0.28.1)(puppeteer@25.13.0)(tsx@4.23.15)(vue@3.5.43(typescript@6.0.3))(yaml@2.9.1)':
     dependencies:
-      '@deot/docs-dever': 1.2.14(@types/node@26.6.5)(esbuild@0.28.1)(postcss@8.5.29)(puppeteer@25.13.0)(tsx@4.23.15)(yaml@2.9.1)
+      '@deot/docs-dever': 1.3.0(@types/node@26.6.5)(esbuild@0.28.1)(puppeteer@25.13.0)(tsx@4.23.15)(vue@3.5.43(typescript@6.0.3))(yaml@2.9.1)
       commander: 15.0.0
     transitivePeerDependencies:
       - '@types/node'
@@ -5455,61 +5459,51 @@ snapshots:
       - esbuild
       - jiti
       - less
-      - postcss
       - puppeteer
       - sass-embedded
       - stylus
       - sugarss
+      - supports-color
       - terser
       - tsx
+      - vue
       - yaml
 
-  '@deot/docs-client@1.2.14(@types/markdown-it@14.2.0)(@zumer/snapdom@3.1.0)(echarts@6.1.0)(esbuild@0.28.1)(lodash-es@4.18.1)(pinia@4.0.3(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.43(typescript@6.0.3)))(quill@2.0.3)(rolldown@1.2.13)(vite@8.3.4(@types/node@26.6.5)(esbuild@0.28.1)(sass@1.105.1)(tsx@4.23.15)(yaml@2.9.1))(vue@3.5.43(typescript@6.0.3))':
+  '@deot/docs-client@1.3.0(@types/markdown-it@14.2.0)(@zumer/snapdom@3.1.0)(echarts@6.1.0)(lodash-es@4.18.1)(quill@2.0.3)(vue-router@5.4.0(@vue/compiler-sfc@3.5.44)(esbuild@0.28.1)(pinia@4.0.3(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.43(typescript@6.0.3)))(rolldown@1.2.13)(vite@8.3.4(@types/node@26.6.5)(esbuild@0.28.1)(sass@1.105.1)(tsx@4.23.15)(yaml@2.9.1))(vue@3.5.43(typescript@6.0.3)))(vue@3.5.43(typescript@6.0.3))':
     dependencies:
       '@codemirror/lang-json': 6.0.2
       '@codemirror/lang-markdown': 6.5.2
       '@codemirror/state': 6.7.6
-      '@codemirror/view': 6.43.14
-      '@deot/docs-locale': 1.2.14(vue@3.5.43(typescript@6.0.3))
-      '@deot/docs-markdown': 1.2.14(@deot/vc@1.2.10(@deot/helper@1.1.24)(@zumer/snapdom@3.1.0)(echarts@6.1.0)(lodash-es@4.18.1)(quill@2.0.3)(vue@3.5.43(typescript@6.0.3)))(@types/markdown-it@14.2.0)(esbuild@0.28.1)(pinia@4.0.3(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.43(typescript@6.0.3)))(rolldown@1.2.13)(vite@8.3.4(@types/node@26.6.5)(esbuild@0.28.1)(sass@1.105.1)(tsx@4.23.15)(yaml@2.9.1))(vue@3.5.43(typescript@6.0.3))
-      '@deot/docs-playground': 1.2.14(@deot/vc@1.2.10(@deot/helper@1.1.24)(@zumer/snapdom@3.1.0)(echarts@6.1.0)(lodash-es@4.18.1)(quill@2.0.3)(vue@3.5.43(typescript@6.0.3)))(esbuild@0.28.1)(pinia@4.0.3(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.43(typescript@6.0.3)))(rolldown@1.2.13)(vite@8.3.4(@types/node@26.6.5)(esbuild@0.28.1)(sass@1.105.1)(tsx@4.23.15)(yaml@2.9.1))(vue@3.5.43(typescript@6.0.3))
-      '@deot/docs-renderer': 1.2.14(@deot/vc@1.2.10(@deot/helper@1.1.24)(@zumer/snapdom@3.1.0)(echarts@6.1.0)(lodash-es@4.18.1)(quill@2.0.3)(vue@3.5.43(typescript@6.0.3)))(vue@3.5.43(typescript@6.0.3))
-      '@deot/docs-theme': 1.2.14
+      '@deot/docs-locale': 1.3.0(vue@3.5.43(typescript@6.0.3))
+      '@deot/docs-markdown': 1.3.0(@deot/vc@1.3.0(@deot/helper@1.1.24)(@zumer/snapdom@3.1.0)(echarts@6.1.0)(lodash-es@4.18.1)(quill@2.0.3)(vue@3.5.43(typescript@6.0.3)))(@types/markdown-it@14.2.0)(vue-router@5.4.0(@vue/compiler-sfc@3.5.44)(esbuild@0.28.1)(pinia@4.0.3(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.43(typescript@6.0.3)))(rolldown@1.2.13)(vite@8.3.4(@types/node@26.6.5)(esbuild@0.28.1)(sass@1.105.1)(tsx@4.23.15)(yaml@2.9.1))(vue@3.5.43(typescript@6.0.3)))(vue@3.5.43(typescript@6.0.3))
+      '@deot/docs-playground': 1.3.0(@deot/vc@1.3.0(@deot/helper@1.1.24)(@zumer/snapdom@3.1.0)(echarts@6.1.0)(lodash-es@4.18.1)(quill@2.0.3)(vue@3.5.43(typescript@6.0.3)))(vue-router@5.4.0(@vue/compiler-sfc@3.5.44)(esbuild@0.28.1)(pinia@4.0.3(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.43(typescript@6.0.3)))(rolldown@1.2.13)(vite@8.3.4(@types/node@26.6.5)(esbuild@0.28.1)(sass@1.105.1)(tsx@4.23.15)(yaml@2.9.1))(vue@3.5.43(typescript@6.0.3)))(vue@3.5.43(typescript@6.0.3))
+      '@deot/docs-renderer': 1.3.0(@deot/vc@1.3.0(@deot/helper@1.1.24)(@zumer/snapdom@3.1.0)(echarts@6.1.0)(lodash-es@4.18.1)(quill@2.0.3)(vue@3.5.43(typescript@6.0.3)))(vue@3.5.43(typescript@6.0.3))
+      '@deot/docs-theme': 1.3.0
       '@deot/helper': 1.1.24
+      '@deot/helper-cache': 1.1.11
+      '@deot/helper-dom': 1.1.7
+      '@deot/helper-fp': 1.1.6
+      '@deot/helper-unicode': 1.1.4
       '@deot/http': 1.1.10
-      '@deot/vc': 1.2.10(@deot/helper@1.1.24)(@zumer/snapdom@3.1.0)(echarts@6.1.0)(lodash-es@4.18.1)(quill@2.0.3)(vue@3.5.43(typescript@6.0.3))
+      '@deot/vc': 1.3.0(@deot/helper@1.1.24)(@zumer/snapdom@3.1.0)(echarts@6.1.0)(lodash-es@4.18.1)(quill@2.0.3)(vue@3.5.43(typescript@6.0.3))
       codemirror: 6.0.2
       es-module-lexer: 3.0.3
+      vue: 3.5.43(typescript@6.0.3)
+      vue-router: 5.4.0(@vue/compiler-sfc@3.5.44)(esbuild@0.28.1)(pinia@4.0.3(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.43(typescript@6.0.3)))(rolldown@1.2.13)(vite@8.3.4(@types/node@26.6.5)(esbuild@0.28.1)(sass@1.105.1)(tsx@4.23.15)(yaml@2.9.1))(vue@3.5.43(typescript@6.0.3))
     transitivePeerDependencies:
-      - '@farmfe/core'
-      - '@pinia/colada'
-      - '@rsbuild/core'
-      - '@rspack/core'
       - '@types/markdown-it'
       - '@zumer/snapdom'
-      - bun-types-no-globals
       - debug
       - echarts
-      - esbuild
       - lodash-es
-      - pinia
       - quill
-      - rolldown
-      - rollup
-      - unloader
-      - vite
-      - vue
-      - webpack
 
-  '@deot/docs-dever@1.2.14(@types/node@26.6.5)(esbuild@0.28.1)(postcss@8.5.29)(puppeteer@25.13.0)(tsx@4.23.15)(yaml@2.9.1)':
+  '@deot/docs-dever@1.3.0(@types/node@26.6.5)(esbuild@0.28.1)(puppeteer@25.13.0)(tsx@4.23.15)(vue@3.5.43(typescript@6.0.3))(yaml@2.9.1)':
     dependencies:
       '@deot/dev-shared': 2.10.0
-      autoprefixer: 10.6.1(postcss@8.5.29)
-      cssnano: 9.7.0(postcss@8.5.29)
-      ejs: 7.0.1
+      '@vitejs/plugin-vue': 6.0.10(vite@8.3.4(@types/node@26.6.5)(esbuild@0.28.1)(sass@1.105.1)(tsx@4.23.15)(yaml@2.9.1))(vue@3.5.43(typescript@6.0.3))
+      '@vitejs/plugin-vue-jsx': 5.1.6(vite@8.3.4(@types/node@26.6.5)(esbuild@0.28.1)(sass@1.105.1)(tsx@4.23.15)(yaml@2.9.1))(vue@3.5.43(typescript@6.0.3))
       fs-extra: 11.4.1
-      inquirer: 14.2.3(@types/node@26.6.5)
-      lodash-es: 4.18.1
       sass: 1.105.1
       vite: 8.3.4(@types/node@26.6.5)(esbuild@0.28.1)(sass@1.105.1)(tsx@4.23.15)(yaml@2.9.1)
     optionalDependencies:
@@ -5520,27 +5514,28 @@ snapshots:
       - esbuild
       - jiti
       - less
-      - postcss
       - sass-embedded
       - stylus
       - sugarss
+      - supports-color
       - terser
       - tsx
+      - vue
       - yaml
 
-  '@deot/docs-launch@1.2.14': {}
+  '@deot/docs-launch@1.3.0': {}
 
-  '@deot/docs-locale@1.2.14(vue@3.5.43(typescript@6.0.3))':
+  '@deot/docs-locale@1.3.0(vue@3.5.43(typescript@6.0.3))':
     dependencies:
       vue: 3.5.43(typescript@6.0.3)
 
-  '@deot/docs-markdown@1.2.14(@deot/vc@1.2.10(@deot/helper@1.1.24)(@zumer/snapdom@3.1.0)(echarts@6.1.0)(lodash-es@4.18.1)(quill@2.0.3)(vue@3.5.43(typescript@6.0.3)))(@types/markdown-it@14.2.0)(esbuild@0.28.1)(pinia@4.0.3(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.43(typescript@6.0.3)))(rolldown@1.2.13)(vite@8.3.4(@types/node@26.6.5)(esbuild@0.28.1)(sass@1.105.1)(tsx@4.23.15)(yaml@2.9.1))(vue@3.5.43(typescript@6.0.3))':
+  '@deot/docs-markdown@1.3.0(@deot/vc@1.3.0(@deot/helper@1.1.24)(@zumer/snapdom@3.1.0)(echarts@6.1.0)(lodash-es@4.18.1)(quill@2.0.3)(vue@3.5.43(typescript@6.0.3)))(@types/markdown-it@14.2.0)(vue-router@5.4.0(@vue/compiler-sfc@3.5.44)(esbuild@0.28.1)(pinia@4.0.3(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.43(typescript@6.0.3)))(rolldown@1.2.13)(vite@8.3.4(@types/node@26.6.5)(esbuild@0.28.1)(sass@1.105.1)(tsx@4.23.15)(yaml@2.9.1))(vue@3.5.43(typescript@6.0.3)))(vue@3.5.43(typescript@6.0.3))':
     dependencies:
-      '@deot/docs-locale': 1.2.14(vue@3.5.43(typescript@6.0.3))
-      '@deot/docs-playground': 1.2.14(@deot/vc@1.2.10(@deot/helper@1.1.24)(@zumer/snapdom@3.1.0)(echarts@6.1.0)(lodash-es@4.18.1)(quill@2.0.3)(vue@3.5.43(typescript@6.0.3)))(esbuild@0.28.1)(pinia@4.0.3(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.43(typescript@6.0.3)))(rolldown@1.2.13)(vite@8.3.4(@types/node@26.6.5)(esbuild@0.28.1)(sass@1.105.1)(tsx@4.23.15)(yaml@2.9.1))(vue@3.5.43(typescript@6.0.3))
-      '@deot/docs-theme': 1.2.14
+      '@deot/docs-locale': 1.3.0(vue@3.5.43(typescript@6.0.3))
+      '@deot/docs-playground': 1.3.0(@deot/vc@1.3.0(@deot/helper@1.1.24)(@zumer/snapdom@3.1.0)(echarts@6.1.0)(lodash-es@4.18.1)(quill@2.0.3)(vue@3.5.43(typescript@6.0.3)))(vue-router@5.4.0(@vue/compiler-sfc@3.5.44)(esbuild@0.28.1)(pinia@4.0.3(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.43(typescript@6.0.3)))(rolldown@1.2.13)(vite@8.3.4(@types/node@26.6.5)(esbuild@0.28.1)(sass@1.105.1)(tsx@4.23.15)(yaml@2.9.1))(vue@3.5.43(typescript@6.0.3)))(vue@3.5.43(typescript@6.0.3))
+      '@deot/docs-theme': 1.3.0
       '@deot/helper-dom': 1.1.7
-      '@deot/vc': 1.2.10(@deot/helper@1.1.24)(@zumer/snapdom@3.1.0)(echarts@6.1.0)(lodash-es@4.18.1)(quill@2.0.3)(vue@3.5.43(typescript@6.0.3))
+      '@deot/vc': 1.3.0(@deot/helper@1.1.24)(@zumer/snapdom@3.1.0)(echarts@6.1.0)(lodash-es@4.18.1)(quill@2.0.3)(vue@3.5.43(typescript@6.0.3))
       json5: 2.2.3
       markdown-it: 15.0.2
       markdown-it-anchor: 10.0.0(@types/markdown-it@14.2.0)(markdown-it@15.0.2)
@@ -5548,111 +5543,85 @@ snapshots:
       markdown-it-container: 4.0.0
       vue: 3.5.43(typescript@6.0.3)
     transitivePeerDependencies:
-      - '@farmfe/core'
-      - '@pinia/colada'
-      - '@rsbuild/core'
-      - '@rspack/core'
       - '@types/markdown-it'
-      - bun-types-no-globals
-      - debug
-      - esbuild
-      - pinia
-      - rolldown
-      - rollup
-      - unloader
-      - vite
-      - webpack
+      - vue-router
 
-  '@deot/docs-playground@1.2.14(@deot/vc@1.2.10(@deot/helper@1.1.24)(@zumer/snapdom@3.1.0)(echarts@6.1.0)(lodash-es@4.18.1)(quill@2.0.3)(vue@3.5.43(typescript@6.0.3)))(esbuild@0.28.1)(pinia@4.0.3(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.43(typescript@6.0.3)))(rolldown@1.2.13)(vite@8.3.4(@types/node@26.6.5)(esbuild@0.28.1)(sass@1.105.1)(tsx@4.23.15)(yaml@2.9.1))(vue@3.5.43(typescript@6.0.3))':
+  '@deot/docs-playground@1.3.0(@deot/vc@1.3.0(@deot/helper@1.1.24)(@zumer/snapdom@3.1.0)(echarts@6.1.0)(lodash-es@4.18.1)(quill@2.0.3)(vue@3.5.43(typescript@6.0.3)))(vue-router@5.4.0(@vue/compiler-sfc@3.5.44)(esbuild@0.28.1)(pinia@4.0.3(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.43(typescript@6.0.3)))(rolldown@1.2.13)(vite@8.3.4(@types/node@26.6.5)(esbuild@0.28.1)(sass@1.105.1)(tsx@4.23.15)(yaml@2.9.1))(vue@3.5.43(typescript@6.0.3)))(vue@3.5.43(typescript@6.0.3))':
     dependencies:
       '@codemirror/lang-css': 6.3.1
       '@codemirror/lang-javascript': 6.2.5
       '@codemirror/lang-vue': 0.1.3
       '@codemirror/view': 6.43.14
-      '@deot/docs-locale': 1.2.14(vue@3.5.43(typescript@6.0.3))
-      '@deot/docs-theme': 1.2.14
+      '@deot/docs-locale': 1.3.0(vue@3.5.43(typescript@6.0.3))
+      '@deot/docs-theme': 1.3.0
       '@deot/helper': 1.1.24
-      '@deot/http': 1.1.10
-      '@deot/vc': 1.2.10(@deot/helper@1.1.24)(@zumer/snapdom@3.1.0)(echarts@6.1.0)(lodash-es@4.18.1)(quill@2.0.3)(vue@3.5.43(typescript@6.0.3))
+      '@deot/vc': 1.3.0(@deot/helper@1.1.24)(@zumer/snapdom@3.1.0)(echarts@6.1.0)(lodash-es@4.18.1)(quill@2.0.3)(vue@3.5.43(typescript@6.0.3))
       '@vue/compiler-sfc': 3.5.44
       '@vue/repl': 4.7.2
       codemirror: 6.0.2
       es-module-lexer: 3.0.3
-      highlight.js: 11.12.0
       sass: 1.105.1
       sucrase: 3.35.1
       vue: 3.5.43(typescript@6.0.3)
       vue-router: 5.4.0(@vue/compiler-sfc@3.5.44)(esbuild@0.28.1)(pinia@4.0.3(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.43(typescript@6.0.3)))(rolldown@1.2.13)(vite@8.3.4(@types/node@26.6.5)(esbuild@0.28.1)(sass@1.105.1)(tsx@4.23.15)(yaml@2.9.1))(vue@3.5.43(typescript@6.0.3))
-    transitivePeerDependencies:
-      - '@farmfe/core'
-      - '@pinia/colada'
-      - '@rsbuild/core'
-      - '@rspack/core'
-      - bun-types-no-globals
-      - debug
-      - esbuild
-      - pinia
-      - rolldown
-      - rollup
-      - unloader
-      - vite
-      - webpack
 
-  '@deot/docs-renderer@1.2.14(@deot/vc@1.2.10(@deot/helper@1.1.24)(@zumer/snapdom@3.1.0)(echarts@6.1.0)(lodash-es@4.18.1)(quill@2.0.3)(vue@3.5.43(typescript@6.0.3)))(vue@3.5.43(typescript@6.0.3))':
+  '@deot/docs-renderer@1.3.0(@deot/vc@1.3.0(@deot/helper@1.1.24)(@zumer/snapdom@3.1.0)(echarts@6.1.0)(lodash-es@4.18.1)(quill@2.0.3)(vue@3.5.43(typescript@6.0.3)))(vue@3.5.43(typescript@6.0.3))':
     dependencies:
-      '@deot/docs-locale': 1.2.14(vue@3.5.43(typescript@6.0.3))
-      '@deot/docs-theme': 1.2.14
+      '@deot/docs-locale': 1.3.0(vue@3.5.43(typescript@6.0.3))
+      '@deot/docs-theme': 1.3.0
       '@deot/helper': 1.1.24
-      '@deot/vc': 1.2.10(@deot/helper@1.1.24)(@zumer/snapdom@3.1.0)(echarts@6.1.0)(lodash-es@4.18.1)(quill@2.0.3)(vue@3.5.43(typescript@6.0.3))
-      highlight.js: 11.12.0
+      '@deot/helper-cache': 1.1.11
+      '@deot/helper-resize': 1.1.6
+      '@deot/vc': 1.3.0(@deot/helper@1.1.24)(@zumer/snapdom@3.1.0)(echarts@6.1.0)(lodash-es@4.18.1)(quill@2.0.3)(vue@3.5.43(typescript@6.0.3))
       markdown-it: 15.0.2
       vue: 3.5.43(typescript@6.0.3)
 
-  '@deot/docs-theme@1.2.14': {}
-
-  '@deot/docs@1.2.14(@deot/vc@1.2.10(@deot/helper@1.1.24)(@zumer/snapdom@3.1.0)(echarts@6.1.0)(lodash-es@4.18.1)(quill@2.0.3)(vue@3.5.43(typescript@6.0.3)))(@types/markdown-it@14.2.0)(@types/node@26.6.5)(@zumer/snapdom@3.1.0)(echarts@6.1.0)(esbuild@0.28.1)(lodash-es@4.18.1)(pinia@4.0.3(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.43(typescript@6.0.3)))(postcss@8.5.29)(puppeteer@25.13.0)(quill@2.0.3)(rolldown@1.2.13)(tsx@4.23.15)(vite@8.3.4(@types/node@26.6.5)(esbuild@0.28.1)(sass@1.105.1)(tsx@4.23.15)(yaml@2.9.1))(vue@3.5.43(typescript@6.0.3))(yaml@2.9.1)':
+  '@deot/docs-renderer@1.3.0(@deot/vc@packages+index)(vue@3.5.43(typescript@6.0.3))':
     dependencies:
-      '@deot/docs-cli': 1.2.14(@types/node@26.6.5)(esbuild@0.28.1)(postcss@8.5.29)(puppeteer@25.13.0)(tsx@4.23.15)(yaml@2.9.1)
-      '@deot/docs-client': 1.2.14(@types/markdown-it@14.2.0)(@zumer/snapdom@3.1.0)(echarts@6.1.0)(esbuild@0.28.1)(lodash-es@4.18.1)(pinia@4.0.3(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.43(typescript@6.0.3)))(quill@2.0.3)(rolldown@1.2.13)(vite@8.3.4(@types/node@26.6.5)(esbuild@0.28.1)(sass@1.105.1)(tsx@4.23.15)(yaml@2.9.1))(vue@3.5.43(typescript@6.0.3))
-      '@deot/docs-dever': 1.2.14(@types/node@26.6.5)(esbuild@0.28.1)(postcss@8.5.29)(puppeteer@25.13.0)(tsx@4.23.15)(yaml@2.9.1)
-      '@deot/docs-launch': 1.2.14
-      '@deot/docs-locale': 1.2.14(vue@3.5.43(typescript@6.0.3))
-      '@deot/docs-markdown': 1.2.14(@deot/vc@1.2.10(@deot/helper@1.1.24)(@zumer/snapdom@3.1.0)(echarts@6.1.0)(lodash-es@4.18.1)(quill@2.0.3)(vue@3.5.43(typescript@6.0.3)))(@types/markdown-it@14.2.0)(esbuild@0.28.1)(pinia@4.0.3(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.43(typescript@6.0.3)))(rolldown@1.2.13)(vite@8.3.4(@types/node@26.6.5)(esbuild@0.28.1)(sass@1.105.1)(tsx@4.23.15)(yaml@2.9.1))(vue@3.5.43(typescript@6.0.3))
-      '@deot/docs-playground': 1.2.14(@deot/vc@1.2.10(@deot/helper@1.1.24)(@zumer/snapdom@3.1.0)(echarts@6.1.0)(lodash-es@4.18.1)(quill@2.0.3)(vue@3.5.43(typescript@6.0.3)))(esbuild@0.28.1)(pinia@4.0.3(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.43(typescript@6.0.3)))(rolldown@1.2.13)(vite@8.3.4(@types/node@26.6.5)(esbuild@0.28.1)(sass@1.105.1)(tsx@4.23.15)(yaml@2.9.1))(vue@3.5.43(typescript@6.0.3))
-      '@deot/docs-renderer': 1.2.14(@deot/vc@1.2.10(@deot/helper@1.1.24)(@zumer/snapdom@3.1.0)(echarts@6.1.0)(lodash-es@4.18.1)(quill@2.0.3)(vue@3.5.43(typescript@6.0.3)))(vue@3.5.43(typescript@6.0.3))
-      '@deot/docs-theme': 1.2.14
+      '@deot/docs-locale': 1.3.0(vue@3.5.43(typescript@6.0.3))
+      '@deot/docs-theme': 1.3.0
+      '@deot/helper': 1.1.24
+      '@deot/helper-cache': 1.1.11
+      '@deot/helper-resize': 1.1.6
+      '@deot/vc': link:packages/index
+      markdown-it: 15.0.2
+      vue: 3.5.43(typescript@6.0.3)
+
+  '@deot/docs-theme@1.3.0':
+    dependencies:
+      highlight.js: 11.12.0
+
+  '@deot/docs@1.3.0(@deot/vc@packages+index)(@types/markdown-it@14.2.0)(@types/node@26.6.5)(@zumer/snapdom@3.1.0)(echarts@6.1.0)(esbuild@0.28.1)(lodash-es@4.18.1)(puppeteer@25.13.0)(quill@2.0.3)(tsx@4.23.15)(vue-router@5.4.0(@vue/compiler-sfc@3.5.44)(esbuild@0.28.1)(pinia@4.0.3(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.43(typescript@6.0.3)))(rolldown@1.2.13)(vite@8.3.4(@types/node@26.6.5)(esbuild@0.28.1)(sass@1.105.1)(tsx@4.23.15)(yaml@2.9.1))(vue@3.5.43(typescript@6.0.3)))(vue@3.5.43(typescript@6.0.3))(yaml@2.9.1)':
+    dependencies:
+      '@deot/docs-cli': 1.3.0(@types/node@26.6.5)(esbuild@0.28.1)(puppeteer@25.13.0)(tsx@4.23.15)(vue@3.5.43(typescript@6.0.3))(yaml@2.9.1)
+      '@deot/docs-client': 1.3.0(@types/markdown-it@14.2.0)(@zumer/snapdom@3.1.0)(echarts@6.1.0)(lodash-es@4.18.1)(quill@2.0.3)(vue-router@5.4.0(@vue/compiler-sfc@3.5.44)(esbuild@0.28.1)(pinia@4.0.3(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.43(typescript@6.0.3)))(rolldown@1.2.13)(vite@8.3.4(@types/node@26.6.5)(esbuild@0.28.1)(sass@1.105.1)(tsx@4.23.15)(yaml@2.9.1))(vue@3.5.43(typescript@6.0.3)))(vue@3.5.43(typescript@6.0.3))
+      '@deot/docs-dever': 1.3.0(@types/node@26.6.5)(esbuild@0.28.1)(puppeteer@25.13.0)(tsx@4.23.15)(vue@3.5.43(typescript@6.0.3))(yaml@2.9.1)
+      '@deot/docs-launch': 1.3.0
+      '@deot/docs-locale': 1.3.0(vue@3.5.43(typescript@6.0.3))
+      '@deot/docs-renderer': 1.3.0(@deot/vc@packages+index)(vue@3.5.43(typescript@6.0.3))
+      '@deot/docs-theme': 1.3.0
     transitivePeerDependencies:
       - '@deot/vc'
-      - '@farmfe/core'
-      - '@pinia/colada'
-      - '@rsbuild/core'
-      - '@rspack/core'
       - '@types/markdown-it'
       - '@types/node'
       - '@vitejs/devtools'
       - '@zumer/snapdom'
-      - bun-types-no-globals
       - debug
       - echarts
       - esbuild
       - jiti
       - less
       - lodash-es
-      - pinia
-      - postcss
       - puppeteer
       - quill
-      - rolldown
-      - rollup
       - sass-embedded
       - stylus
       - sugarss
+      - supports-color
       - terser
       - tsx
-      - unloader
-      - vite
       - vue
-      - webpack
+      - vue-router
       - yaml
 
   '@deot/helper-cache@1.1.11':
@@ -5746,11 +5715,11 @@ snapshots:
 
   '@deot/style@1.3.2': {}
 
-  '@deot/vc-components@1.2.10(@deot/helper@1.1.24)(@zumer/snapdom@3.1.0)(echarts@6.1.0)(lodash-es@4.18.1)(quill@2.0.3)(vue@3.5.43(typescript@6.0.3))':
+  '@deot/vc-components@1.3.0(@deot/helper@1.1.24)(@zumer/snapdom@3.1.0)(echarts@6.1.0)(lodash-es@4.18.1)(quill@2.0.3)(vue@3.5.43(typescript@6.0.3))':
     dependencies:
-      '@deot/vc-hooks': 1.2.10(@deot/helper@1.1.24)(vue@3.5.43(typescript@6.0.3))
-      '@deot/vc-locale': 1.2.10
-      '@deot/vc-shared': 1.2.10
+      '@deot/vc-hooks': 1.3.0(@deot/helper@1.1.24)(vue@3.5.43(typescript@6.0.3))
+      '@deot/vc-locale': 1.3.0
+      '@deot/vc-shared': 1.3.0
     optionalDependencies:
       '@deot/helper': 1.1.24
       '@zumer/snapdom': 3.1.0
@@ -5759,23 +5728,23 @@ snapshots:
       quill: 2.0.3
       vue: 3.5.43(typescript@6.0.3)
 
-  '@deot/vc-hooks@1.2.10(@deot/helper@1.1.24)(vue@3.5.43(typescript@6.0.3))':
+  '@deot/vc-hooks@1.3.0(@deot/helper@1.1.24)(vue@3.5.43(typescript@6.0.3))':
     dependencies:
-      '@deot/vc-shared': 1.2.10
+      '@deot/vc-shared': 1.3.0
     optionalDependencies:
       '@deot/helper': 1.1.24
       vue: 3.5.43(typescript@6.0.3)
 
-  '@deot/vc-locale@1.2.10': {}
+  '@deot/vc-locale@1.3.0': {}
 
-  '@deot/vc-shared@1.2.10': {}
+  '@deot/vc-shared@1.3.0': {}
 
-  '@deot/vc@1.2.10(@deot/helper@1.1.24)(@zumer/snapdom@3.1.0)(echarts@6.1.0)(lodash-es@4.18.1)(quill@2.0.3)(vue@3.5.43(typescript@6.0.3))':
+  '@deot/vc@1.3.0(@deot/helper@1.1.24)(@zumer/snapdom@3.1.0)(echarts@6.1.0)(lodash-es@4.18.1)(quill@2.0.3)(vue@3.5.43(typescript@6.0.3))':
     dependencies:
-      '@deot/vc-components': 1.2.10(@deot/helper@1.1.24)(@zumer/snapdom@3.1.0)(echarts@6.1.0)(lodash-es@4.18.1)(quill@2.0.3)(vue@3.5.43(typescript@6.0.3))
-      '@deot/vc-hooks': 1.2.10(@deot/helper@1.1.24)(vue@3.5.43(typescript@6.0.3))
-      '@deot/vc-locale': 1.2.10
-      '@deot/vc-shared': 1.2.10
+      '@deot/vc-components': 1.3.0(@deot/helper@1.1.24)(@zumer/snapdom@3.1.0)(echarts@6.1.0)(lodash-es@4.18.1)(quill@2.0.3)(vue@3.5.43(typescript@6.0.3))
+      '@deot/vc-hooks': 1.3.0(@deot/helper@1.1.24)(vue@3.5.43(typescript@6.0.3))
+      '@deot/vc-locale': 1.3.0
+      '@deot/vc-shared': 1.3.0
     optionalDependencies:
       vue: 3.5.43(typescript@6.0.3)
     transitivePeerDependencies:

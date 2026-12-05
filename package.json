@@ -44,6 +44,6 @@
   "homepage": "https://github.com/deot/vc#readme",
   "devDependencies": {
     "@deot/dev": "^2.10.2",
-    "@deot/docs": "^1.2.14"
+    "@deot/docs": "^1.3.0"
   }
 }
