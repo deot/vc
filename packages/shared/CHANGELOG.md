@@ -1,5 +1,13 @@
 # @deot/vc-shared ChangeLog
 
+## v1.3.1
+
+_2026-12-07_
+
+### Force Update Package
+
+- `1.3.0` -> `1.3.1`
+
 ## v1.3.0
 
 _2026-12-03_

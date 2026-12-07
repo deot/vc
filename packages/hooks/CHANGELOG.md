@@ -1,5 +1,17 @@
 # @deot/vc-hooks ChangeLog
 
+## v1.3.1
+
+_2026-12-07_
+
+### Bugfixes
+
+- fix: use-attrs, keep attrs whose names contain class or style ([0a422dc](https://github.com/deot/vc/commit/0a422dc190f48b51ab279bde45112e18fab7132e))
+
+### Updates
+
+- chore(shared): force-publish `1.3.0` -> `1.3.1`
+
 ## v1.3.0
 
 _2026-12-03_

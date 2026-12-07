@@ -1,5 +1,30 @@
 # @deot/vc-components ChangeLog
 
+## v1.3.1
+
+_2026-12-07_
+
+### Bugfixes
+
+- fix: chart, match the fallback loading to a wrapping Spin ([7930b99](https://github.com/deot/vc/commit/7930b990d16ca8ef1be668332119aeabac736803))
+- fix: chart, unbind resize from the element it was bound to on unmount ([064e42d](https://github.com/deot/vc/commit/064e42da0b92ea19eea872738e28d54e57912a79))
+- fix: chart, release instances created after unmount and emit ready per instance ([53b8596](https://github.com/deot/vc/commit/53b85968b1bdbaf11a8b1856d84a9d506195a25e))
+- fix: date-picker, accept either shortcut shape and set the shortcuts width through portal-style ([4cced1c](https://github.com/deot/vc/commit/4cced1c289d7ebc5336054cdff90d34248a6edb0))
+- fix: date-picker, commit range shortcuts and mark disabled ones ([28d1a6f](https://github.com/deot/vc/commit/28d1a6f08893c4e0d42f342619b1f92eb961c62c))
+- fix: chart, skip zero-size resizes and switch theme in place ([030c3eb](https://github.com/deot/vc/commit/030c3eb83760549867fa622edaef05c9468f242a))
+- fix(hooks): use-attrs, keep attrs whose names contain class or style ([0a422dc](https://github.com/deot/vc/commit/0a422dc190f48b51ab279bde45112e18fab7132e))
+
+### Features
+
+- feat: chart, connect chart libraries through a provider with echarts built in ([1ff6405](https://github.com/deot/vc/commit/1ff6405d61ba3fdda0c12e8fb2d02487d930fe18))
+- feat: chart, add loading, loadingOptions and lazy ([f9714fe](https://github.com/deot/vc/commit/f9714feb62faa5df585ab28aa6a7f7c5e69c9695))
+- feat: date-picker, read default shortcuts from the global config ([a6ec49d](https://github.com/deot/vc/commit/a6ec49d6885478e7bfdcc1fa6fb3e0e848e17e58))
+
+### Updates
+
+- style: chart, rename pluginOptions to initOptions and defer init until the container has size ([fe680f4](https://github.com/deot/vc/commit/fe680f4fd6f538659509571826ef120af259fbe8))
+- chore(shared): force-publish `1.3.0` -> `1.3.1`
+
 ## v1.3.0
 
 _2026-12-03_
