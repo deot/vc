@@ -1,15 +1,12 @@
-import { defineComponent, ref, getCurrentInstance, computed, inject } from 'vue';
+import { defineComponent, computed, inject } from 'vue';
 import type { Nullable } from '@deot/helper-shared';
-import { IS_SERVER } from '@deot/vc-shared';
-import { useDrag } from '@deot/vc-hooks';
-import type { DragPoint } from '@deot/vc-hooks';
 import { Icon } from '../../icon';
 import { useStates } from '../store';
 import { TableGrid } from '../table-grid';
 import { TableSort } from './table-sort';
 import { getColumnLine } from '../table-column/table-column-config';
 import { useTextLineTooltip } from '../hooks/use-text-line-tooltip';
-import type { TableColumnResizePayload, TableHeaderEventPayload, TableProvide } from '../types';
+import type { TableHeaderEventPayload, TableProvide } from '../types';
 import type { TableColumnNode, TableColumnStates } from '../table-column/table-column-node';
 import type { PortalLeaf } from '../../portal/portal-leaf';
 
@@ -26,22 +23,12 @@ export const TableHeader = defineComponent({
 
 	setup(props) {
 		const table = inject<TableProvide>('vc-table')!;
-		const instance = getCurrentInstance()!;
 		const { mobile } = table;
 		const { Filter, Popover } = table.components;
 
-		const draggingColumn = ref<Nullable<TableColumnNode>>(null);
-		const dragging = ref(false);
-		const dragState = ref<Record<string, number>>({});
-		// 按下的表头列
-		let resizeColumn: Nullable<TableColumnNode> = null;
-
-		// 拖动调整列宽（resizable 第二项，触屏不支持）
-		const allowDrag = computed(() => table.store.layout.resizable.value[1]);
-
-		// 没有纵向边框时，表头用拖拽提示线标出可拖动的右缘
+		// 可拖动列宽（resizable 第二项，触屏不支持）且没有纵向边框时，表头用拖拽提示线标出可拖动的右缘；拖动见 useResize
 		const dragLineClass = computed(() => {
-			if (!allowDrag.value || props.border) return;
+			if (!table.store.layout.resizable.value[1] || props.border) return;
 
 			return 'has-drag-line';
 		});
@@ -124,116 +111,6 @@ export const TableHeader = defineComponent({
 
 		const handleHeaderContextMenu = (e: MouseEvent, column: TableColumnNode) => {
 			table.emit('header-contextmenu', { column: column.states, event: e } satisfies TableHeaderEventPayload);
-		};
-
-		// 列宽拖动结束：隐藏辅助线并复位
-		const resetResize = () => {
-			document.body.style.cursor = '';
-			dragging.value = false;
-			draggingColumn.value = null;
-			dragState.value = {};
-
-			table.resizeProxyVisible.value = false;
-			table.store.states.dragging = false;
-		};
-
-		const handleResizeStart = (e: DragPoint) => {
-			const column = resizeColumn!;
-			if (column.childNodes.length > 0) return false;
-			if (!draggingColumn.value || !allowDrag.value) return false;
-
-			dragging.value = true;
-
-			table.resizeProxyVisible.value = true;
-			// 调整中不做 hover 高亮、不弹出提示，也不发起列拖拽（根节点的按下处理在表头之后）
-			table.store.states.dragging = true;
-
-			const tableEl = table.tableWrapper.value!;
-			const tableLeft = tableEl.getBoundingClientRect().left;
-			const columnEl: HTMLElement = instance.vnode.el!.querySelector(`.vc-table__th.${column.states.id}`);
-			const columnRect = columnEl.getBoundingClientRect();
-
-			dragState.value = {
-				startMouseLeft: e.clientX,
-				startLeft: columnRect.right - tableLeft,
-				startColumnLeft: columnRect.left - tableLeft,
-				minLeft: columnRect.left - tableLeft + 30
-			};
-
-			table.resizeProxy.value!.style.left = dragState.value.startLeft + 'px';
-			return true;
-		};
-
-		const handleResizeMove = (e: DragPoint) => {
-			const { startMouseLeft, startLeft, minLeft } = dragState.value;
-			const proxyLeft = startLeft + e.clientX - startMouseLeft;
-
-			table.resizeProxy.value!.style.left = Math.max(minLeft, proxyLeft) + 'px';
-		};
-
-		const handleResizeEnd = () => {
-			const column = resizeColumn!;
-			const {
-				startColumnLeft,
-				startLeft
-			} = dragState.value;
-			const finalLeft = parseInt(table.resizeProxy.value!.style.left, 10);
-			const columnWidth = finalLeft - startColumnLeft;
-			column.states.width = column.states.minWidth = column.states.realWidth = columnWidth;
-			column.states.resized = true;
-			table.emit('column-resize', {
-				column: column.states,
-				width: columnWidth,
-				oldWidth: startLeft - startColumnLeft
-			} satisfies TableColumnResizePayload);
-
-			table.store.scheduleLayout();
-			resetResize();
-		};
-
-		// 列宽只用鼠标拖动；mouseup 丢失时的指针位置不作数，放弃这次调整
-		const drag = useDrag({
-			selectable: false,
-			start: (_, point) => handleResizeStart(point),
-			move: (_, point) => handleResizeMove(point),
-			end: handleResizeEnd,
-			cancel: resetResize
-		});
-
-		const handleMouseDown = (e: MouseEvent, column: TableColumnNode) => {
-			// 拖动中不受理新的按下（如按住主键时又按了右键）
-			if (dragging.value) return;
-
-			resizeColumn = column;
-			drag.listeners.onMousedown(e);
-		};
-
-		const handleMouseMove = (event: MouseEvent, column: TableColumnNode) => {
-			if (column.childNodes.length > 0) return;
-			let target = event.target as Nullable<HTMLElement>;
-			while (target && !target.classList?.contains?.('vc-table__th')) {
-				target = target.parentNode as Nullable<HTMLElement>;
-			}
-
-			if (!column || !column.states.resizable || !target) return;
-
-			if (!dragging.value && allowDrag.value) {
-				const rect = target.getBoundingClientRect();
-
-				const bodyStyle = document.body.style;
-				// rect 为视口坐标，须与 clientX 比较（pageX 含页面滚动）
-				// 列宽拖拽区：单元格自身的光标（如可拖动列的 move）由 is-resize-zone 改为 col-resize
-				const zone = rect.width > 12 && rect.right - event.clientX < 8;
-				target.classList.toggle('is-resize-zone', zone);
-				bodyStyle.cursor = zone ? 'col-resize' : '';
-				draggingColumn.value = zone ? column : null;
-			}
-		};
-
-		// 离开表头单元格时复位光标；调整列宽中指针常会移出单元格，光标保持 col-resize 到松开
-		const handleMouseOut = () => {
-			if (IS_SERVER || dragging.value) return;
-			document.body.style.cursor = '';
 		};
 
 		const handleSort = (prop: string, order: string) => {
@@ -419,14 +296,6 @@ export const TableHeader = defineComponent({
 							column.states.stickyStyle
 						],
 						attrs: {
-							// 列宽拖拽的鼠标监听：移动端不绑定
-							...(mobile
-								? null
-								: {
-										onMousemove: (e: MouseEvent) => handleMouseMove(e, column),
-										onMouseout: handleMouseOut,
-										onMousedown: (e: MouseEvent) => handleMouseDown(e, column)
-									}),
 							onClick: (e: MouseEvent) => handleHeaderClick(e, column),
 							onContextmenu: (e: MouseEvent) => handleHeaderContextMenu(e, column)
 						},

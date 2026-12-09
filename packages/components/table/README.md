@@ -1941,7 +1941,7 @@ const getSpan = ({ rowIndex, columnIndex }) => {
 
 ### 多级表头与文本截断
 
-嵌套 `TableColumn` 形成分组表头。`header-line` 控制默认标题行数，`line` 控制默认单元格内容行数，截断后悬停可查看完整文本。`tooltip` 在表头显示帮助图标；`render-header` 与 `header` 插槽自定义表头，`formatter` 自定义单元格内容，它们的排版由调用方负责。`resizable` 时拖动表头右缘调整列宽，松开后触发 `column-resize`。
+嵌套 `TableColumn` 形成分组表头。`header-line` 控制默认标题行数，`line` 控制默认单元格内容行数，截断后悬停可查看完整文本。`tooltip` 在表头显示帮助图标；`render-header` 与 `header` 插槽自定义表头，`formatter` 自定义单元格内容，它们的排版由调用方负责。`resizable` 时拖动表头右缘调整列宽，松开且列宽有变化时生效并触发 `column-resize`，原地按下松开不算调整。
 
 :::playground
 <!--
@@ -2393,7 +2393,7 @@ const handleSize = (value) => {
 | header-click | 当某一列的表头被点击时会触发该事件 | `({ column, event }) => void 0` | `column`：所在列；`event`：事件对象 |
 | header-contextmenu | 当某一列的表头被鼠标右键点击时触发该事件 | `({ column, event }) => void 0` | `column`：所在列；`event`：事件对象 |
 | current-change | 当表格的当前行发生变化的时候会触发该事件，如果要高亮当前行，请打开表格的 `highlight` 属性 | `({ row, oldRow }) => void 0` | `row`：改变后的当前行；`oldRow`：改变前的当前行 |
-| column-resize | 拖动表头边缘改变列宽，松开时触发 | `({ column, width, oldWidth }) => void 0` | `column`：所在列；`width`：拖拽后的宽度；`oldWidth`：拖拽前的宽度 |
+| column-resize | 拖动表头边缘改变列宽，松开且列宽有变化时触发 | `({ column, width, oldWidth }) => void 0` | `column`：所在列；`width`：拖拽后的宽度；`oldWidth`：拖拽前的宽度 |
 | row-resize | 拖动单元格下缘改变行高，松开且行高有变化时触发 | `({ row, rowIndex, height, oldHeight }) => void 0` | `row`：所在行；`rowIndex`：行号；`height`：拖拽后的行高；`oldHeight`：拖拽前的行高 |
 | expand-change | 展开或收起某一行时触发（展开行与树形表格共用） | 展开行：`({ type: 'expand', row, expanded, expandedRows }) => void 0`；树形：`({ type: 'tree', row, expanded, maxLevel }) => void 0` | `type`：`expand` 为展开行（`type="expand"` 的列），`tree` 为树形节点；`row`：展开或收起的行；`expanded`：是否展开；`expandedRows`：当前展开的行（按显示顺序）；`maxLevel`：当前可见行的最大层级（根为 `0`） |
 | update:sort | 排序交互后同步状态 | `(sort) => void` | `{ prop, order }` |

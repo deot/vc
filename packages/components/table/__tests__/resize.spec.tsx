@@ -4,6 +4,7 @@ import { MTable, MTableColumn, Table, TableColumn } from '@deot/vc-components';
 import { mount } from '@vue/test-utils';
 import { nextTick, ref } from 'vue';
 import { vi } from 'vitest';
+import * as drag from '../../../hooks/__tests__/fixtures/drag';
 
 const sleep = (ms = 0) => new Promise<void>(r => setTimeout(r, ms));
 
@@ -53,6 +54,31 @@ const mockRects = (wrapper: any) => {
 	(wrapper.find('.vc-table').element as HTMLElement).getBoundingClientRect = () => ({ top: 0, left: 0 } as DOMRect);
 };
 
+/**
+ * jsdom 没有排版：表头单元格按出现顺序排成每列 100px、高 30px，表格根节点在 (0, 0)
+ * @param wrapper ~
+ */
+const mockHeaderRects = (wrapper: any) => {
+	wrapper.findAll('.vc-table__th').forEach((item: any, index: number) => {
+		const rect = { top: 0, bottom: 30, height: 30, left: index * 100, right: (index + 1) * 100, width: 100 };
+		(item.element as HTMLElement).getBoundingClientRect = () => rect as DOMRect;
+	});
+	(wrapper.find('.vc-table').element as HTMLElement).getBoundingClientRect = () => ({ top: 0, left: 0 } as DOMRect);
+};
+
+const getHeaderCell = (wrapper: any, index = 0) => wrapper.findAll('.vc-table__th')[index].element as HTMLElement;
+
+/**
+ * 横向的鼠标事件（列宽）：按下、移动时按着主键，可覆盖 button / buttons
+ * @param el 派发到的目标
+ * @param type 事件名
+ * @param clientX 横坐标
+ * @param init 其它事件选项
+ */
+const mouseX = (el: EventTarget, type: string, clientX: number, init: MouseEventInit = {}) => {
+	drag.fireMouse(el, type, { clientX, clientY: 15, ...init });
+};
+
 const mouse = (el: EventTarget, type: string, clientY: number) => {
 	el.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, buttons: 1, clientX: 10, clientY }));
 };
@@ -73,7 +99,7 @@ const dragEdge = async (wrapper: any, cell: HTMLElement, fromY: number, toY: num
 	await flush();
 };
 
-describe('table/row-resize', () => {
+describe('table/resize', () => {
 	describe('resizable', () => {
 		it('缺省时带 border 也不能拖动列宽或行高', async () => {
 			const { wrapper, tableRef } = mountTable({ border: true });
@@ -297,5 +323,212 @@ describe('table/row-resize', () => {
 			expect(cell.classList.contains('is-resize-zone')).toBe(false);
 			wrapper.unmount();
 		});
+	});
+
+	describe('列宽', () => {
+		const mountColumns = async (props: Record<string, any> = {}) => {
+			const onColumnResize = vi.fn();
+			const { wrapper, tableRef } = mountTable({ resizable: true, border: true, onColumnResize, ...props });
+			await flush();
+			mockHeaderRects(wrapper);
+			return {
+				wrapper,
+				tableRef,
+				onColumnResize,
+				th: getHeaderCell(wrapper),
+				columns: () => tableRef.value.store.states.columns.map((column: any) => column.states),
+				// 辅助线是否显示及其位置
+				proxy: () => {
+					const el = wrapper.find('.vc-table__column-resize-proxy').element as HTMLElement;
+					return el.style.display === 'none' ? null : el.style.left;
+				}
+			};
+		};
+
+		it('右缘为拖拽区：辅助线跟随，松开后写入列宽并发出 column-resize', async () => {
+			const { wrapper, tableRef, th, onColumnResize, columns, proxy } = await mountColumns();
+
+			// 离右缘 20px：不是拖拽区
+			mouseX(th, 'mousemove', 80);
+			expect(th.classList.contains('is-resize-zone')).toBe(false);
+			mouseX(th, 'mousemove', 95);
+			expect(th.classList.contains('is-resize-zone')).toBe(true);
+			// 悬停只靠类名改光标，不改 body
+			expect(document.body.style.cursor).toBe('');
+
+			mouseX(th, 'mousedown', 95);
+			await flush();
+			expect(proxy()).toBe('100px');
+			expect(document.body.style.cursor).toBe('col-resize');
+			expect(tableRef.value.store.states.dragging).toBe(true);
+
+			// 指针移出表头单元格，光标仍是 col-resize：body 带拖拽的公用类，其余元素一律继承 body 上的光标
+			mouseX(document, 'mousemove', 150);
+			expect(proxy()).toBe('155px');
+			expect(document.body.style.getPropertyValue('cursor')).toBe('col-resize');
+			expect(document.body.style.getPropertyPriority('cursor')).toBe('important');
+			expect(document.body.classList.contains('vc-dragging')).toBe(true);
+			mouseX(document, 'mouseup', 150);
+			await flush();
+
+			expect(proxy()).toBe(null);
+			expect(document.body.style.cursor).toBe('');
+			expect(document.body.classList.contains('vc-dragging')).toBe(false);
+			expect(tableRef.value.store.states.dragging).toBe(false);
+			expect(th.classList.contains('is-resize-zone')).toBe(false);
+			expect(onColumnResize).toHaveBeenCalledTimes(1);
+			expect(onColumnResize).toHaveBeenCalledWith({ column: expect.objectContaining({ prop: 'name' }), width: 155, oldWidth: 100 });
+			expect(columns()[0]).toMatchObject({ width: 155, realWidth: 155, resized: true });
+			// 拖过的列不再吸收剩余宽度，其它列照旧
+			expect(columns()[1].resized).toBeFalsy();
+			wrapper.unmount();
+		});
+
+		it('最小 30px；原地按下松开不发事件，也不标记为调整过', async () => {
+			const { wrapper, th, onColumnResize, columns } = await mountColumns();
+
+			mouseX(th, 'mousedown', 95);
+			mouseX(document, 'mousemove', -100);
+			mouseX(document, 'mouseup', -100);
+			await flush();
+			expect(onColumnResize).toHaveBeenLastCalledWith(expect.objectContaining({ width: 30, oldWidth: 100 }));
+
+			onColumnResize.mockClear();
+			mockHeaderRects(wrapper);
+			const second = getHeaderCell(wrapper, 1);
+			mouseX(second, 'mousedown', 195);
+			mouseX(document, 'mouseup', 195);
+			await flush();
+			expect(onColumnResize).not.toHaveBeenCalled();
+			expect(columns()[1].resized).toBeFalsy();
+			wrapper.unmount();
+		});
+
+		it('只有可调整的叶子列：分组表头、resizable 为 false 的列不是拖拽区', async () => {
+			const wrapper = mount(() => (
+				<Table data={buildData()} resizable border>
+					<TableColumn label="分组">
+						<TableColumn label="名称" prop="name" />
+						<TableColumn label="数值" prop="value" resizable={false} />
+					</TableColumn>
+				</Table>
+			), { attachTo: document.body });
+			await flush();
+			const find = (label: string) => wrapper.findAll('.vc-table__th').find(item => item.text() === label)!.element as HTMLElement;
+			const isZone = (el: HTMLElement) => {
+				el.getBoundingClientRect = () => ({ top: 0, bottom: 30, height: 30, left: 0, right: 100, width: 100 }) as DOMRect;
+				mouseX(el, 'mousemove', 95);
+				return el.classList.contains('is-resize-zone');
+			};
+			expect(isZone(find('分组'))).toBe(false);
+			expect(isZone(find('数值'))).toBe(false);
+			expect(isZone(find('名称'))).toBe(true);
+			wrapper.unmount();
+		});
+
+		it('没开启列宽拖拽时右缘不是拖拽区', async () => {
+			const { wrapper, th } = await mountColumns({ resizable: [true, false] });
+			mouseX(th, 'mousemove', 95);
+			expect(th.classList.contains('is-resize-zone')).toBe(false);
+			wrapper.unmount();
+		});
+
+		it('只认主键；主键已松开却没收到 mouseup 时放弃这次调整', async () => {
+			const { wrapper, th, onColumnResize, columns, proxy } = await mountColumns();
+
+			mouseX(th, 'mousedown', 95, { button: 2, buttons: 2 });
+			mouseX(document, 'mousemove', 150, { buttons: 2 });
+			await flush();
+			expect(proxy()).toBe(null);
+			mouseX(document, 'mouseup', 150, { button: 2 });
+
+			mouseX(th, 'mousedown', 95);
+			mouseX(document, 'mousemove', 150);
+			await flush();
+			expect(proxy()).toBe('155px');
+			// 右键菜单、原生拖拽等吞掉了 mouseup：此时的指针位置不作数
+			mouseX(document, 'mousemove', 180, { buttons: 0 });
+			await flush();
+			expect(proxy()).toBe(null);
+			expect(document.body.style.cursor).toBe('');
+
+			mouseX(document, 'mousemove', 190);
+			mouseX(document, 'mouseup', 190);
+			expect(onColumnResize).not.toHaveBeenCalled();
+			expect(columns()[0].resized).toBeFalsy();
+			wrapper.unmount();
+		});
+
+		it('调整中阻止选中文本，不占用 document.onselectstart；卸载后不再跟踪', async () => {
+			const { wrapper, th, onColumnResize } = await mountColumns();
+			const own = () => {};
+			document.onselectstart = own;
+
+			mouseX(th, 'mousedown', 95);
+			expect(drag.blocked('selectstart')).toBe(true);
+			expect(drag.blocked('dragstart')).toBe(true);
+			expect(document.onselectstart).toBe(own);
+
+			wrapper.unmount();
+			expect(drag.blocked('selectstart')).toBe(false);
+			mouseX(document, 'mousemove', 150);
+			mouseX(document, 'mouseup', 150);
+			expect(onColumnResize).not.toHaveBeenCalled();
+			document.onselectstart = null;
+			document.body.style.cursor = '';
+		});
+
+		it('开启列拖拽时，在拖拽区按下只调整列宽，随后的 header-click 被吞掉', async () => {
+			const onStart = vi.fn();
+			const onHeaderClick = vi.fn();
+			const { wrapper, th, onColumnResize } = await mountColumns({
+				draggable: [false, true],
+				onColumnDragstart: onStart,
+				onHeaderClick
+			});
+
+			mouseX(th, 'mousemove', 95);
+			mouseX(th, 'mousedown', 95);
+			mouseX(document, 'mousemove', 150);
+			mouseX(document, 'mouseup', 150);
+			th.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+			await flush();
+			expect(onStart).not.toHaveBeenCalled();
+			expect(onHeaderClick).not.toHaveBeenCalled();
+			expect(onColumnResize).toHaveBeenCalledTimes(1);
+
+			await sleep(10);
+			th.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+			expect(onHeaderClick).toHaveBeenCalledTimes(1);
+			wrapper.unmount();
+		});
+	});
+
+	it('关闭某一项时清掉它残留的拖拽区', async () => {
+		const resizable = ref<any>([true, true]);
+		const wrapper = mount(() => (
+			<Table data={buildData()} primaryKey="id" resizable={resizable.value} rowHeight={40} border>
+				<TableColumn label="名称" prop="name" />
+				<TableColumn label="数值" prop="value" />
+			</Table>
+		), { attachTo: document.body });
+		await flush();
+		mockRects(wrapper);
+		mockHeaderRects(wrapper);
+		const cell = getCell(wrapper, 1);
+		const th = getHeaderCell(wrapper);
+
+		mouse(cell, 'mousemove', 78);
+		expect(cell.classList.contains('is-resize-zone')).toBe(true);
+		resizable.value = [false, true];
+		await flush();
+		expect(cell.classList.contains('is-resize-zone')).toBe(false);
+
+		mouseX(th, 'mousemove', 95);
+		expect(th.classList.contains('is-resize-zone')).toBe(true);
+		resizable.value = [true, false];
+		await flush();
+		expect(th.classList.contains('is-resize-zone')).toBe(false);
+		wrapper.unmount();
 	});
 });

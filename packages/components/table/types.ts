@@ -51,8 +51,6 @@ export interface TableProvide {
 	emit: (event: string, ...args: unknown[]) => void;
 	hiddenColumns: Ref<Nullable<HTMLElement>>;
 	isReady: Ref<boolean>;
-	resizeProxyVisible: Ref<boolean>;
-	resizeProxy: Ref<Nullable<HTMLElement>>;
 	tableWrapper: Ref<Nullable<HTMLElement>>;
 	// 表体的滚动容器（横向、纵向为同一个元素）
 	bodyXWrapper: Ref<Nullable<HTMLElement>>;
@@ -150,7 +148,7 @@ export interface TableCurrentChangePayload {
 }
 
 /**
- * column-resize 的参数：拖动表头边缘改变列宽后触发
+ * column-resize 的参数：拖动表头边缘改变列宽，松开且列宽有变化时触发
  */
 export interface TableColumnResizePayload {
 	column: TableColumnStates;
@@ -159,7 +157,7 @@ export interface TableColumnResizePayload {
 }
 
 /**
- * row-resize 的参数：拖动行的下缘改变行高后触发
+ * row-resize 的参数：拖动行的下缘改变行高，松开且行高有变化时触发
  */
 export interface TableRowResizePayload {
 	row: any;

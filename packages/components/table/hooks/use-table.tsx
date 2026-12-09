@@ -33,7 +33,7 @@ import { useScrollSync } from './use-scroll-sync';
 import { useWheelForward } from './use-wheel-forward';
 import { useBlockDrag } from './use-block-drag';
 import { useColumnDrag } from './use-column-drag';
-import { useRowResize } from './use-row-resize';
+import { useResize } from './use-resize';
 import type { Nullable } from '@deot/helper-shared';
 import { resolvePortalElement } from '../../portal/utils';
 
@@ -90,7 +90,6 @@ export const useTable = (
 		});
 	}
 
-	const resizeProxyVisible = ref(false);
 	const resizeState = ref({
 		width: null,
 		height: null
@@ -109,8 +108,6 @@ export const useTable = (
 	const barAnchor = ref<Nullable<HTMLElement>>(null);
 	const affixHeader = ref<any>(null);
 	const affixFooter = ref<any>(null);
-
-	const resizeProxy = ref<Nullable<HTMLElement>>(null);
 
 	const isReady = ref(false);
 
@@ -313,7 +310,7 @@ export const useTable = (
 
 	const handleMouseLeave = () => {
 		store.row.setHoverIndex(null);
-		rowResize.handleMouseleave();
+		resize.handleMouseleave();
 	};
 
 	/**
@@ -403,12 +400,12 @@ export const useTable = (
 		bodyXWrapper
 	});
 
-	// 拖动调整行高（resizable 第一项）：表体单元格的下缘
-	const rowResize = useRowResize({ store, emit, tableWrapper });
+	// 拖动调整行高与列宽（resizable）：表体单元格的下缘、表头叶子单元格的右缘
+	const resize = useResize({ store, emit, tableWrapper });
 
-	// 按下：单元格下缘的拖拽区交给行高调整，其余表体单元格交给行拖拽，表头单元格交给列拖拽
+	// 按下：拖拽区交给尺寸调整，其余表体单元格交给行拖拽，表头单元格交给列拖拽
 	const handleMousedown = (e: MouseEvent) => {
-		rowResize.handleMousedown(e) || blockDrag.handleMousedown(e) || columnDrag.handleMousedown(e);
+		resize.handleMousedown(e) || blockDrag.handleMousedown(e) || columnDrag.handleMousedown(e);
 	};
 	const handleTouchstart = (e: TouchEvent) => {
 		blockDrag.handleTouchstart(e) || columnDrag.handleTouchstart(e);
@@ -467,9 +464,7 @@ export const useTable = (
 		isReady,
 		hiddenColumns,
 		props,
-		emit,
-		resizeProxy,
-		resizeProxyVisible
+		emit
 	};
 	expose(exposed);
 	provide('vc-table', exposed);
@@ -484,7 +479,7 @@ export const useTable = (
 				aria-colcount={layout.columnVirtualized.value ? states.columns.length : void 0}
 				onMouseleave={handleMouseLeave}
 				onMousedown={handleMousedown}
-				onMousemove={layout.resizable.value[0] ? rowResize.handleMousemove : void 0}
+				onMousemove={layout.resizable.value.includes(true) ? resize.handleMousemove : void 0}
 				// 触摸按下不阻止默认行为，以 passive 监听
 				{...({ onTouchstartPassive: handleTouchstart })}
 			>
@@ -571,14 +566,14 @@ export const useTable = (
 				}
 				<div
 					// @ts-ignore
-					vShow={resizeProxyVisible.value}
-					ref={resizeProxy}
+					vShow={resize.session.value?.zone.axis === 'column'}
+					ref={resize.proxies.column}
 					class="vc-table__column-resize-proxy"
 				/>
 				<div
 					// @ts-ignore
-					vShow={!!rowResize.session.value}
-					ref={rowResize.proxy}
+					vShow={resize.session.value?.zone.axis === 'row'}
+					ref={resize.proxies.row}
 					class="vc-table__row-resize-proxy"
 				/>
 			</div>

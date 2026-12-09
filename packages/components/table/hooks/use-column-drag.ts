@@ -8,6 +8,7 @@ import type { TableColumnDropPosition, TableColumnMove } from '../store/modules/
 import type { TableColumnNode } from '../table-column/table-column-node';
 import type { TableColumnDragPayload, TableColumnDragEndPayload, TableColumnDropPayload } from '../types';
 import { X_KEYS, createGhost, createIndicator, getEdgeDelta, isInteractive, toRootOffset, useDragDrop } from '../../drag';
+import { findColumnByCell, resolveHeaderCell } from '../utils';
 import { ExternalCarrier } from '../../scroller/core/carrier';
 import type { DragDropState, RootOffset } from '../../drag';
 
@@ -287,14 +288,12 @@ export const useColumnDrag = (options: Options) => {
 	 */
 	const resolveSource = (target: HTMLElement) => {
 		const root = tableWrapper.value;
-		const header = headerWrapper.value;
-		if (!store.drag.draggable.value[1] || store.states.dragging || !root || !header || !target?.closest) return null;
+		if (!store.drag.draggable.value[1] || store.states.dragging || !root) return null;
 
-		const cell = target.closest<HTMLElement>('.vc-table__th');
-		if (!cell || !header.contains(cell) || cell.closest('.vc-table') !== root) return null;
-		if (isInteractive(target, cell)) return null;
+		const cell = resolveHeaderCell(target, root);
+		if (!cell || isInteractive(target, cell)) return null;
 
-		const column = getAllColumnNodes(store.states._columns).find(item => cell.classList.contains(item.states.id));
+		const column = findColumnByCell(getAllColumnNodes(store.states._columns), cell);
 		if (!column || !store.drag.canDragColumn(column)) return null;
 		return { source: column, byHandle: false };
 	};

@@ -70,6 +70,27 @@ export const resolveBodyCell = (target: Nullable<Element>, root: Element) => {
 };
 
 /**
+ * 事件目标所在的、本表格表头的单元格：排除嵌套表格与列拖拽的跟随块
+ * @param target 事件目标
+ * @param root 表格根节点
+ * @returns 单元格；不在本表格表头的单元格上时为 null
+ */
+export const resolveHeaderCell = (target: Nullable<Element>, root: Element) => {
+	const cell = target?.closest?.<HTMLElement>('.vc-table__header-wrapper .vc-table__th');
+	return cell && cell.closest('.vc-table') === root ? cell : null;
+};
+
+/**
+ * 表头单元格对应的列：单元格带列的 id 类名
+ * @param columns 候选列
+ * @param cell 表头单元格
+ * @returns 列；不在候选列中时为 undefined
+ */
+export const findColumnByCell = <T extends TableColumnNode>(columns: readonly T[], cell: Element) => {
+	return columns.find(column => cell.classList.contains(column.states.id));
+};
+
+/**
  * 叶子列的宽度（与 grid 模板一致）
  * @param column 叶子列
  * @returns 宽度（px）

@@ -18,7 +18,6 @@ import {
 import { TableSort } from '../table-header/table-sort';
 import { TableGrid } from '../table-grid';
 import { TableColumnNode } from '../table-column/table-column-node';
-import * as drag from '../../../hooks/__tests__/fixtures/drag';
 
 const sleep = (ms = 0) => new Promise<void>(r => setTimeout(r, ms));
 
@@ -1584,136 +1583,6 @@ describe('TableHeader sort & resize', () => {
 		expect(onSort).toHaveBeenCalled();
 		expect(onUpdateSort).toHaveBeenCalled();
 		wrapper.unmount();
-	});
-
-	describe('column resize gesture', () => {
-		const mountResizable = async () => {
-			const onColumnResize = vi.fn();
-			const data = buildData(2);
-			const tableRef = ref<any>();
-			const wrapper = mount(() => (
-				<Table ref={tableRef} data={data} border resizable onColumnResize={onColumnResize}>
-					<TableColumn label="名称" prop="name" />
-					<TableColumn label="地址" prop="address" />
-				</Table>
-			), { attachTo: document.body });
-			await flush();
-
-			const th = wrapper.findAll('.vc-table__th')[0].element as HTMLElement;
-			vi.spyOn(th, 'getBoundingClientRect').mockReturnValue({
-				left: 0, right: 100, top: 0, bottom: 30, width: 100, height: 30, x: 0, y: 0, toJSON: () => ({})
-			} as DOMRect);
-			vi.spyOn(wrapper.find('.vc-table').element, 'getBoundingClientRect').mockReturnValue({
-				left: 0, right: 200, top: 0, bottom: 100, width: 200, height: 100, x: 0, y: 0, toJSON: () => ({})
-			} as DOMRect);
-			const proxy = wrapper.find('.vc-table__column-resize-proxy').element as HTMLElement;
-
-			// 指针先移到列右缘的拖拽区
-			th.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: 95 }));
-			await flush();
-
-			return {
-				wrapper,
-				th,
-				onColumnResize,
-				columns: () => tableRef.value.store.states.columns.map((column: any) => column.states),
-				// 辅助线是否显示及其位置
-				proxy: () => (proxy.style.display === 'none' ? null : proxy.style.left)
-			};
-		};
-		const fireMouse = async (
-			el: EventTarget,
-			type: 'mousedown' | 'mousemove' | 'mouseup',
-			clientX: number,
-			init: MouseEventInit = {}
-		) => {
-			drag.fireMouse(el, type, { clientX, ...init });
-			await flush();
-		};
-		const { blocked } = drag;
-
-		afterEach(() => {
-			vi.restoreAllMocks();
-			document.onselectstart = null;
-		});
-
-		it('emits column-resize with the new width after dragging the column edge', async () => {
-			const { wrapper, th, onColumnResize, columns } = await mountResizable();
-
-			await fireMouse(th, 'mousedown', 95);
-			await fireMouse(document, 'mousemove', 150);
-			await fireMouse(document, 'mouseup', 150);
-			// 起点为列右缘 100，拖动 55px：新宽度 155，原宽度 100
-			expect(onColumnResize).toHaveBeenCalledWith({ column: expect.objectContaining({ prop: 'name' }), width: 155, oldWidth: 100 });
-			// 拖过的列不再吸收剩余宽度
-			expect(columns()[0].resized).toBe(true);
-			expect(columns()[1].resized).toBeFalsy();
-
-			th.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }));
-			await flush();
-			wrapper.unmount();
-		});
-
-		it('ignores non-primary buttons', async () => {
-			const { wrapper, th, onColumnResize, proxy } = await mountResizable();
-
-			await fireMouse(th, 'mousedown', 95, { button: 2, buttons: 2 });
-			await fireMouse(document, 'mousemove', 150, { buttons: 2 });
-			// 未进入拖动
-			expect(proxy()).toBe(null);
-
-			await fireMouse(document, 'mouseup', 150, { button: 2 });
-			expect(onColumnResize).not.toHaveBeenCalled();
-			wrapper.unmount();
-		});
-
-		it('abandons the resize when the primary button is no longer pressed without a mouseup', async () => {
-			const { wrapper, th, onColumnResize, columns, proxy } = await mountResizable();
-
-			await fireMouse(th, 'mousedown', 95);
-			await fireMouse(document, 'mousemove', 150);
-			expect(proxy()).toBe('155px');
-
-			// 右键菜单、原生拖拽等吞掉了 mouseup：此时的指针位置不作数，放弃这次调整
-			await fireMouse(document, 'mousemove', 180, { buttons: 0 });
-			expect(proxy()).toBe(null);
-			expect(document.body.style.cursor).toBe('');
-
-			// 之后的点击不会再提交列宽
-			await fireMouse(document, 'mousemove', 190);
-			await fireMouse(document, 'mouseup', 190);
-			expect(onColumnResize).not.toHaveBeenCalled();
-			expect(columns()[0].resized).toBeFalsy();
-			wrapper.unmount();
-		});
-
-		it('blocks text selection while resizing without taking over document.onselectstart', async () => {
-			const { wrapper, th } = await mountResizable();
-			const own = () => {};
-			document.onselectstart = own;
-
-			await fireMouse(th, 'mousedown', 95);
-			expect(blocked('selectstart')).toBe(true);
-			expect(blocked('dragstart')).toBe(true);
-			expect(document.onselectstart).toBe(own);
-
-			await fireMouse(document, 'mouseup', 95);
-			expect(blocked('selectstart')).toBe(false);
-			expect(document.onselectstart).toBe(own);
-			wrapper.unmount();
-		});
-
-		it('stops tracking the document when unmounted while resizing', async () => {
-			const { wrapper, th, onColumnResize } = await mountResizable();
-
-			await fireMouse(th, 'mousedown', 95);
-			wrapper.unmount();
-
-			expect(blocked('selectstart')).toBe(false);
-			await fireMouse(document, 'mousemove', 150);
-			await fireMouse(document, 'mouseup', 150);
-			expect(onColumnResize).not.toHaveBeenCalled();
-		});
 	});
 });
 
@@ -3317,27 +3186,6 @@ describe('Additional source-path coverage', () => {
 		w2.unmount();
 	});
 
-	it('TableSort callback orders + handleMouseOut on header', async () => {
-		const onSort = vi.fn();
-		const data = buildData(2);
-		const wrapper = mount(() => (
-			<Table data={data} resizable border onSortChange={onSort}>
-				<TableColumn label="A" prop="name" sortable />
-				<TableColumn label="B" prop="count" />
-			</Table>
-		), { attachTo: document.body });
-		await flush();
-		const ths = wrapper.findAll('.vc-table__th');
-		// mouseout 触发 handleMouseOut
-		const thEl = ths[0].element as HTMLElement;
-		thEl.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }));
-		await flush();
-		// 在 sortable header 上 mousemove，draggingColumn=null 分支
-		thEl.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: 50 } as any));
-		await flush();
-		wrapper.unmount();
-	});
-
 	it('header column with custom renderHeader prop function', async () => {
 		const data = buildData(1);
 		const wrapper = mount(() => (
@@ -3637,43 +3485,6 @@ describe('Additional source-path coverage', () => {
 		// 当 sort.prop 命中 column.prop 时，asc icon 上附加 is-ascending 状态类
 		expect(wrapper.find('.vc-table-sort__icon--ascending').classes()).toContain('is-ascending');
 		expect(wrapper.find('.vc-table-sort__icon--descending').classes()).not.toContain('is-descending');
-		wrapper.unmount();
-	});
-
-	it('header mousemove on resize zone sets draggingColumn (border + resizable)', async () => {
-		const wrapper = mount(() => (
-			<Table data={buildData(2)} border resizable>
-				<TableColumn label="名称" prop="name" width={120} sortable />
-			</Table>
-		), { attachTo: document.body });
-		await flush();
-		const th = wrapper.find('.vc-table__th');
-		const thEl = th.element as HTMLElement;
-		// 模拟 boundingClientRect 让 mousemove 命中 resize 区域 (rect.right - clientX < 8)
-		thEl.getBoundingClientRect = () => ({
-			width: 120, height: 30, left: 0, top: 0, right: 120, bottom: 30, x: 0, y: 0,
-			toJSON: () => ({})
-		} as any);
-
-		document.body.style.cursor = '';
-		// 页面横向滚动了 300px：pageX 与视口坐标 clientX 不同，命中判断须以 clientX 为准
-		// （jsdom 的 pageX 恒等于 clientX，这里手动覆盖以模拟页面滚动）
-		const moveTo = async (clientX: number) => {
-			const event = new MouseEvent('mousemove', { clientX, bubbles: true });
-			Object.defineProperty(event, 'pageX', { value: clientX + 300 });
-			thEl.dispatchEvent(event);
-			await flush();
-		};
-		await moveTo(115);
-		// 进入 resize 区 → body cursor 变为 col-resize
-		expect(document.body.style.cursor).toBe('col-resize');
-
-		await moveTo(50);
-		// 离开 resize 区 → body cursor 还原
-		expect(document.body.style.cursor).toBe('');
-
-		await th.trigger('mouseout');
-		await flush();
 		wrapper.unmount();
 	});
 
