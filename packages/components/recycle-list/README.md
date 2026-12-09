@@ -1215,7 +1215,7 @@ const handleType = (value) => {
 | disabled | 是否禁止触发远程 `loadData`；不阻止本地 `data` 分批构建 | `boolean` | - | `false` |
 | batchCount | 每次构建/测量的节点批次大小；有 placeholder 时亦作为请求期间预分配的占位节点数 | `number` | - | `20` |
 | bufferCount | 在可见数据索引前后额外渲染的节点数量 | `number` | - | `0` |
-| estimateSize | 预估尺寸（主轴，px；`MRecycleList` 为 750 稿长度），数字或 `({ row, index }) => number \| undefined`（`row` 为 `data` 中的一项，`index` 为它的下标，与默认插槽一致）。给出尺寸的项不进隐藏池测量，本地数据一次构建全部，内容尺寸从一开始就完整；渲染出来后按实际尺寸校正（按锚点补偿，画面不跳）。返回 `undefined` 的项照常测量。取值或函数变化时，只有预估值变了的项换用新值（之前测过的尺寸也随之作废），预估值没变的项不动，因此可以直接写内联函数 | `number \| Function` | - | - |
+| estimateSize | 预估尺寸（主轴，px；`MRecycleList` 为 750 稿长度），数字或 `({ row, index }) => number \| undefined`（`row` 为 `data` 中的一项，`index` 为它的下标，与默认插槽一致）。给出尺寸的项不进隐藏池测量，本地数据一次构建全部，内容尺寸从一开始就完整；渲染出来后按实际尺寸校正（按锚点补偿，画面不跳）。返回 `undefined` 的项照常测量。取值或函数变化时，只有预估值变了的项换用新值（之前测过的尺寸也随之作废），预估值没变的项不动，因此可以直接写内联函数。函数在构建、重估时调用，函数里读取的响应式数据不会被订阅：这些数据变化后不会重估，需要立即生效时换一个函数 | `number \| Function` | - | - |
 | overscan | 视口上下（横向时左右）额外预渲染距离，单位 px；默认原生滚动时 scroll 事件晚于实际滚动，留出余量避免快速滚动时边缘露白，滚轮驱动（`scrollerOptions.wheel`）时可调小 | `number` | - | `300` |
 | threshold | 距离列表加载边缘小于等于该值时触发加载，单位 px | `number` | - | `100` |
 | loadData | 获取更多数据，签名为 `({ page, loaded }) => response` | `Function` | - | `() => false` |

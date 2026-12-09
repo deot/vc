@@ -26,7 +26,8 @@ export const props = {
 	},
 
 	// 预估尺寸（px）：给出尺寸的项不进隐藏池测量，本地数据一次构建完；渲染后按实际尺寸校正。
-	// 函数入参与默认插槽一致：row 为 data 中的一项，index 为它的下标；返回 undefined 的项照常测量
+	// 函数入参与默认插槽一致：row 为 data 中的一项，index 为它的下标；返回 undefined 的项照常测量。
+	// 函数在构建、重估时调用，不在响应式上下文中：函数里读取的响应式数据不会被订阅，变化后不重估（换一个函数才会）
 	estimateSize: [Number, Function] as PropType<number | ((data: { row: any; index: number }) => number | undefined)>,
 
 	// 视口外额外预渲染距离（px）；默认原生滚动时 scroll 事件晚于实际滚动，留出余量避免快速滚动时边缘露白

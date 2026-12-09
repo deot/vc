@@ -188,6 +188,24 @@ describe('table/resize', () => {
 			wrapper.unmount();
 		});
 
+		it('预估尺寸不订阅调整过的行高：调整行高不会让行高函数对其它行重新求值', async () => {
+			const rowHeight = vi.fn(() => 40);
+			const { wrapper, tableRef } = mountTable({ data: buildData(50), resizable: [true, false], rowHeight, height: 200 });
+			await flush();
+			const { store } = tableRef.value;
+			expect(rowHeight).toHaveBeenCalled();
+			rowHeight.mockClear();
+
+			// 一行渲染着、一行还没渲染：只有前者所在的块重新渲染，它的行高已调整过，不再问行高函数；
+			// 预估尺寸在构建时调用，没有任何 effect 因它订阅行高，后者不会引起重估
+			store.layout.setRowHeight(store.states.data[1], 60);
+			store.layout.setRowHeight(store.states.data[40], 80);
+			await flush();
+			expect(rowHeight).not.toHaveBeenCalled();
+			expect(getGrids(wrapper)[1].style.gridTemplateRows).toBe('60px');
+			wrapper.unmount();
+		});
+
 		it('有主键时数据换成新对象后保留，已删除的行随之清理；关闭行高拖拽后清空', async () => {
 			const data = ref(buildData());
 			const resizable = ref<any>([true, false]);

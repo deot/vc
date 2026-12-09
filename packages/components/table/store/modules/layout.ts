@@ -1,4 +1,4 @@
-import { reactive, shallowReactive, toRaw, computed, nextTick } from 'vue';
+import { reactive, shallowReactive, computed, nextTick } from 'vue';
 import type { Nullable } from '@deot/helper-shared';
 import { IS_SERVER, Utils } from '@deot/vc-shared';
 import { parseHeight, getRowHeight, computeGridTemplateColumns, getColumnWidth, parseBooleanPair } from '../../utils';
@@ -334,15 +334,14 @@ export class Layout {
 	}
 
 	/**
-	 * 某一行的行高：拖动调整过的优先，其次为 rowHeight
+	 * 某一行的行高：拖动调整过的优先，其次为 rowHeight。
+	 * 在渲染中调用时只订阅这一行调整过的行高；虚拟列表的预估尺寸在响应式上下文之外调用，不订阅（见 RecycleList 的 estimateSize）
 	 * @param row 行数据
 	 * @param rowIndex 行号
-	 * @param track 是否订阅调整过的行高；虚拟列表构建时逐项调用，不让它随行高变化重新求值（渲染出来的行另有实测）
 	 * @returns 行高（px）；null 表示由内容撑开
 	 */
-	getRowHeight(row: any, rowIndex: number, track = true) {
-		const key = this.store.row.getKey(row);
-		const height = (track ? this.rowHeights : toRaw(this.rowHeights)).get(key);
+	getRowHeight(row: any, rowIndex: number) {
+		const height = this.rowHeights.get(this.store.row.getKey(row));
 		return height ?? getRowHeight(this.table.props.rowHeight, row, rowIndex, this.store.states.unit);
 	}
 

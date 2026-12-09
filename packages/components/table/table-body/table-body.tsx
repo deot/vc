@@ -160,7 +160,7 @@ export const TableBody = defineComponent({
 			return ({ row: block }: { row: any }) => {
 				let size = 0;
 				for (const { data, index } of block.rows) {
-					const height = layout.getRowHeight(data, index, false);
+					const height = layout.getRowHeight(data, index);
 					if (!height) return void 0;
 					size += height;
 				}
