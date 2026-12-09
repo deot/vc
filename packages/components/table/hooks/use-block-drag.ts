@@ -515,6 +515,9 @@ export const useBlockDrag = (options: Options) => {
 		updateGhost(current, session, visible, offset, body.scrollLeft);
 
 		updateDimmed(current, session);
+		// 横向虚拟化：树形列滚出列窗口后仍要渲染，层级按指针在树形列上的横向位置选取（见 getTreeContentLeft）
+		const { treeColumnIndex } = store.states;
+		session.tree && treeColumnIndex >= 0 && store.layout.pinColumns({ start: treeColumnIndex, end: treeColumnIndex });
 		store.states.dragging = true;
 		store.row.setHoverIndex(null);
 		return session;
@@ -538,6 +541,7 @@ export const useBlockDrag = (options: Options) => {
 		session.hover.timer && clearTimeout(session.hover.timer);
 		session.dimmed.forEach(item => (item.dragging = false));
 		store.states.dragging = false;
+		store.layout.pinColumns(null);
 
 		const { drop } = session;
 		let dropped = false;

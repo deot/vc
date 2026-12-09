@@ -231,4 +231,131 @@ describe('table/virtualized-columns', () => {
 		expect(getRowColumns(wrapper)).toHaveLength(6);
 		wrapper.unmount();
 	});
+
+	it('pinColumns：钉住的列不受窗口影响', async () => {
+		const { wrapper, tableRef } = mountTable({ virtualized: [false, true] });
+		await flush();
+		const { layout } = tableRef.value.store;
+		layout.pinColumns({ start: 20, end: 21 });
+		await flush();
+		expect(getRowColumns(wrapper)).toEqual([0, ...range(1, 4), 20, 21, COUNT + 1]);
+		layout.pinColumns(null);
+		await flush();
+		expect(getRowColumns(wrapper)).toEqual([0, ...range(1, 4), COUNT + 1]);
+		wrapper.unmount();
+	});
+
+	describe('拖拽', () => {
+		// jsdom 没有排版：表头单元格按叶子列下标 × WIDTH 减去表体的 scrollLeft 定位，表体为 (0, 0, VIEW, 200)
+		let rectSpy: ReturnType<typeof vi.spyOn>;
+		let current: any = null;
+		const toRect = (left: number, top: number, width: number, height: number) => ({
+			left, top, width, height, right: left + width, bottom: top + height, x: left, y: top, toJSON: () => ({})
+		}) as DOMRect;
+		beforeEach(() => {
+			rectSpy = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+				const el = this as HTMLElement;
+				const vm = current;
+				if (!vm) return toRect(0, 0, 0, 0);
+				const body = vm.bodyXWrapper as HTMLElement;
+				if (el === body) return toRect(0, 40, VIEW, 200);
+				if (el.classList.contains('vc-table__th')) {
+					const index = vm.store.states.columns.findIndex((column: any) => el.classList.contains(column.states.id));
+					return index < 0 ? toRect(0, 0, 0, 0) : toRect(index * WIDTH - (body.scrollLeft || 0), 0, WIDTH, 40);
+				}
+				return toRect(0, 0, 0, 0);
+			});
+		});
+		afterEach(() => {
+			rectSpy.mockRestore();
+			current = null;
+		});
+
+		const press = (el: Element, clientX: number) => {
+			el.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0, buttons: 1, clientX, clientY: 10 }));
+		};
+		const moveTo = async (clientX: number) => {
+			window.dispatchEvent(new MouseEvent('mousemove', { cancelable: true, buttons: 1, clientX, clientY: 10 }));
+			await sleep(30);
+		};
+		const thOf = (wrapper: any, label: string) => wrapper.findAll('.vc-table__thead .vc-table__th')
+			.find((th: any) => th.text() === label)?.element as HTMLElement | undefined;
+
+		it('列拖拽：被拖列滚出列窗口后仍渲染，横向滚动后新渲染的列可作为落点', async () => {
+			const onDrop = vi.fn();
+			const { wrapper, tableRef } = mountTable({ virtualized: [false, true], draggable: [false, true], onColumnDrop: onDrop }, () => (
+				Array.from({ length: COUNT }, (_, c) => (
+					<TableColumn key={`c${c}`} label={`C${c}`} prop={`c${c}`} width={WIDTH} />
+				))
+			));
+			await flush();
+			current = tableRef.value;
+			const { layout } = current.store;
+			const body = current.bodyXWrapper as HTMLElement;
+			Object.defineProperty(body, 'scrollLeft', { configurable: true, writable: true, value: 0 });
+			expect(thOf(wrapper, 'C12')).toBeUndefined();
+
+			// 按住 C1（中心 150）拖动
+			press(thOf(wrapper, 'C1')!, 150);
+			await moveTo(160);
+			await moveTo(200);
+			expect(layout.states.pinnedColumns).toEqual({ start: 1, end: 1 });
+
+			// 横向滚动到 1000：窗口换到 C8 起，C1 仍渲染（钉住），C12 新渲染
+			body.scrollLeft = 1000;
+			wrapper.findComponent({ name: 'vc-table-body' }).vm.$emit('scroll', { target: body });
+			await flush();
+			expect(layout.states.columnRange.start).toBeGreaterThan(1);
+			expect(thOf(wrapper, 'C1')).toBeDefined();
+			expect(thOf(wrapper, 'C12')).toBeDefined();
+
+			// 指针移到 C12 的右半边（1275 - 1000）：插入线落在 C12 右缘
+			await moveTo(275);
+			const indicator = wrapper.element.querySelector('.vc-table__drop-indicator') as HTMLElement;
+			expect(indicator.style.left).toBe('300px');
+
+			window.dispatchEvent(new MouseEvent('mouseup', {}));
+			await flush();
+			expect(onDrop).toHaveBeenCalledWith(expect.objectContaining({ position: 'after' }));
+			expect(onDrop.mock.calls[0][0].targetColumn.label).toBe('C12');
+			expect(current.store.states.columns[12].states.label).toBe('C1');
+			expect(layout.states.pinnedColumns).toBeNull();
+			wrapper.unmount();
+		});
+
+		it('树形表格的行拖拽：拖动期间钉住树形列', async () => {
+			const data = [
+				{ id: 1, c0: 'a', children: [{ id: 11, c0: 'a-1' }] },
+				{ id: 2, c0: 'b' }
+			];
+			const tableRef = ref<any>();
+			const wrapper = mount(() => (
+				<Table ref={tableRef} data={data} primaryKey="id" fit={false} defaultExpandAll draggable virtualized={[false, true]}>
+					{
+						Array.from({ length: COUNT }, (_, c) => (
+							<TableColumn key={`c${c}`} label={`C${c}`} prop={`c${c}`} width={WIDTH} />
+						))
+					}
+				</Table>
+			), { attachTo: document.body });
+			await flush();
+			current = tableRef.value;
+			const { layout } = current.store;
+			expect(current.store.states.treeColumnIndex).toBe(0);
+
+			const cell = wrapper.find('.vc-table__tbody .vc-table__td[data-row="2"]').element;
+			cell.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0, buttons: 1, clientX: 50, clientY: 100 }));
+			window.dispatchEvent(new MouseEvent('mousemove', { cancelable: true, buttons: 1, clientX: 50, clientY: 120 }));
+			await sleep(30);
+			window.dispatchEvent(new MouseEvent('mousemove', { cancelable: true, buttons: 1, clientX: 50, clientY: 60 }));
+			await sleep(30);
+			expect(current.store.states.dragging).toBe(true);
+			expect(layout.states.pinnedColumns).toEqual({ start: 0, end: 0 });
+
+			window.dispatchEvent(new MouseEvent('mouseup', {}));
+			await flush();
+			expect(layout.states.pinnedColumns).toBeNull();
+			wrapper.unmount();
+		});
+	});
 });

@@ -31,6 +31,8 @@ export class Layout {
 		 * 固定列始终渲染，不在区间内
 		 */
 		columnRange: null as Nullable<TableColumnRange>,
+		// 始终渲染的叶子列区间，不受列窗口影响（列拖拽中的被拖列）
+		pinnedColumns: null as Nullable<TableColumnRange>,
 	});
 
 	/**
@@ -72,15 +74,19 @@ export class Layout {
 	columnVirtualized = computed(() => parseBooleanPair(this.table.props.virtualized)[1]);
 
 	/**
-	 * 参与渲染的叶子列区间（升序、互不相接的闭区间）：左固定列、列窗口与右固定列；
+	 * 参与渲染的叶子列区间（升序、互不相接的闭区间）：左固定列、列窗口、右固定列与钉住的列；
 	 * 未开启列虚拟化时为 null，即全部列。renderedColumns 与 isColumnRendered 都由它得出
 	 */
 	renderedSegments = computed(() => {
 		const range = this.states.columnRange;
+		// 未开启时不读钉住的列：拖拽钉列不让所有块重渲染
 		if (!range) return null;
 		const count = this.store.states.columns.length;
 		const [left, right] = this.fixedBounds.value;
+		const pinned = this.states.pinnedColumns;
 		const segments = [[0, left - 1], [range.start, range.end], [right, count - 1]];
+		pinned && segments.push([pinned.start, pinned.end]);
+		segments.sort((a, b) => a[0] - b[0]);
 		return segments.reduce((pre, [start, end]) => {
 			end = Math.min(end, count - 1);
 			if (start > end) return pre;
@@ -255,7 +261,7 @@ export class Layout {
 	}
 
 	/**
-	 * 跨列 [start, start + colspan) 的格子是否渲染：固定列、与列窗口相交时渲染；未开启列虚拟化时恒渲染
+	 * 跨列 [start, start + colspan) 的格子是否渲染：固定列、与列窗口或钉住的列相交时渲染；未开启列虚拟化时恒渲染
 	 * @param start 起始叶子列下标
 	 * @param colspan 跨列数
 	 * @returns ~
@@ -305,6 +311,14 @@ export class Layout {
 		const end = left + Utils.bisectLast(count, i => offsets[left + i] < to);
 		if (range && range.start === start && range.end === end) return;
 		this.states.columnRange = { start, end };
+	}
+
+	/**
+	 * 钉住叶子列区间：不论列窗口如何都渲染（列拖拽中的被拖列），传 null 解除
+	 * @param range 叶子列区间
+	 */
+	pinColumns(range: Nullable<TableColumnRange>) {
+		this.states.pinnedColumns = range;
 	}
 
 	/**

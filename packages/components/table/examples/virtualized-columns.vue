@@ -36,6 +36,7 @@
 			:row-height="controls.rowHeight === 'fixed' ? 40 : undefined"
 			:get-span="controls.span === 'on' ? getSpan : undefined"
 			:affix="controls.mode === 'external'"
+			:draggable="[false, controls.drag === 'on']"
 		>
 			<TableColumn label="序号" type="index" :fixed="fixed" :width="70" />
 			<TableColumn label="名称" prop="name" :fixed="fixed" :width="120" />
@@ -92,7 +93,8 @@ const CONTROLS = [
 	{ key: 'rowHeight', label: '行高', data: [{ value: 'fixed', label: '固定 40' }, { value: 'auto', label: '不固定' }] },
 	{ key: 'fixed', label: '固定列', data: [{ value: 'on', label: '左右固定' }, { value: 'off', label: '无' }] },
 	{ key: 'span', label: '合并', data: [{ value: 'off', label: '无' }, { value: 'on', label: '分组列纵向合并 + 首行横向合并' }] },
-	{ key: 'group', label: '分组表头', data: [{ value: 'off', label: '无' }, { value: 'on', label: '每 10 列一组' }] }
+	{ key: 'group', label: '分组表头', data: [{ value: 'off', label: '无' }, { value: 'on', label: '每 10 列一组' }] },
+	{ key: 'drag', label: '列拖拽', data: [{ value: 'off', label: '关闭' }, { value: 'on', label: '开启（拖到边缘横向滚动）' }] }
 ];
 const controls = reactive(Object.fromEntries(CONTROLS.map(({ key, data }) => [key, data[0].value])));
 const tableKey = computed(() => JSON.stringify(controls));

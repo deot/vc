@@ -60,7 +60,10 @@ type DragSession = {
 	scrollable: boolean;
 	// 表体的横向滚动
 	inner: ExternalCarrier;
+	// 候选列（按列 id）与它们已渲染的表头单元格；rendered 为收集时参与渲染的列（Layout#renderedColumns），变了就重新收集
+	targets: Map<string, TableColumnNode>;
 	candidates: Candidate[];
+	rendered: number[];
 	// 左右固定列与滚动区域的边界单元格（最后一个左固定列、第一个右固定列）
 	edges: { left: Nullable<HTMLElement>; right: Nullable<HTMLElement> };
 	drop: Nullable<Drop>;
@@ -124,6 +127,30 @@ export const useColumnDrag = (options: Options) => {
 	};
 
 	/**
+	 * 候选列中已渲染的表头单元格。横向虚拟化时表头只渲染列窗口内的格子，拖到边缘横向滚动后格子随之增删，
+	 * 列窗口变了就重新收集；命中只看可见范围，可见范围内的列一定已渲染
+	 * @param session 拖拽会话
+	 * @returns 候选落点
+	 */
+	const getCandidates = (session: DragSession) => {
+		const rendered = store.layout.renderedColumns.value;
+		if (session.rendered === rendered) return session.candidates;
+		const candidates: Candidate[] = [];
+		headerWrapper.value?.querySelectorAll<HTMLElement>('.vc-table__th').forEach((cell) => {
+			for (const name of Array.from(cell.classList)) {
+				const column = session.targets.get(name);
+				if (column) {
+					candidates.push({ column, cell });
+					break;
+				}
+			}
+		});
+		session.rendered = rendered;
+		session.candidates = candidates;
+		return candidates;
+	};
+
+	/**
 	 * 命中落点：在候选列中取指针所在（或最近）的列，以其在范围内可见部分的中线区分之前 / 之后
 	 * @param current 拖拽状态
 	 * @param session 拖拽会话
@@ -134,7 +161,7 @@ export const useColumnDrag = (options: Options) => {
 		const x = current.clientX;
 		let hit: Nullable<{ column: TableColumnNode; rect: DOMRect; left: number; right: number }> = null;
 		let distance = Infinity;
-		for (const { column, cell } of session.candidates) {
+		for (const { column, cell } of getCandidates(session)) {
 			const rect = cell.getBoundingClientRect();
 			const left = Math.max(rect.left, range.left);
 			const right = Math.min(rect.right, range.right);
@@ -182,15 +209,13 @@ export const useColumnDrag = (options: Options) => {
 	 * 透明度与被拖块一致（--vc-table-dragging-opacity）
 	 * @param root 表格根节点
 	 * @param column 被拖动的列
+	 * @param leaves 被拖列的叶子列号
 	 * @returns 样式元素
 	 */
-	const createDimmedStyle = (root: HTMLElement, column: TableColumnNode) => {
+	const createDimmedStyle = (root: HTMLElement, column: TableColumnNode, leaves: number[]) => {
 		const scope = `.vc-table.${ROOT_DRAGGING_CLASS}`;
-		const { columns } = store.states;
 		const heads = getAllColumnNodes([column]).map(item => `${scope} .vc-table__header-wrapper .vc-table__th.${item.states.id}`);
-		const cells = flattenColumnNodes([column])
-			.map(leaf => columns.indexOf(leaf))
-			.filter(index => index >= 0)
+		const cells = leaves
 			.flatMap(index => [
 				`[data-column="${index}"]`,
 				...store.block.getSpansCovering(index).map(({ start, colspan }) => `[data-column="${start}"][aria-colspan="${colspan}"]`)
@@ -285,21 +310,28 @@ export const useColumnDrag = (options: Options) => {
 
 		const offset = toRootOffset(root);
 		const ghost = createColumnGhost(root, cell);
-		const { leftFixedLeafColumns: left, rightFixedLeafColumns: right } = store.states;
-		const candidates = store.column.getSiblings(column.parentNode)
-			.filter(item => item === column || store.drag.isColumnTarget(column, item))
-			.map(item => ({ column: item, cell: getHeaderCell(item) }))
-			.filter((item): item is Candidate => !!item.cell);
+		const { leftFixedLeafColumns: left, rightFixedLeafColumns: right, columns } = store.states;
+		const targets = new Map(
+			store.column.getSiblings(column.parentNode)
+				.filter(item => item === column || store.drag.isColumnTarget(column, item))
+				.map(item => [item.states.id, item])
+		);
+		// 被拖列（分组为其全部子列）的叶子列号，升序且相邻
+		const leaves = flattenColumnNodes([column]).map(leaf => columns.indexOf(leaf)).filter(index => index >= 0);
+		// 横向虚拟化：被拖列滚出列窗口后仍要渲染，跟随块每帧与它的表头单元格对齐
+		leaves.length && store.layout.pinColumns({ start: leaves[0], end: leaves[leaves.length - 1] });
 		const session: DragSession = {
 			cell,
 			grabOffset: current.startX - cell.getBoundingClientRect().left,
 			ghost,
 			ghostWidth: ghost.offsetWidth,
 			indicator: createIndicator(root, 'vc-table__drop-indicator is-vertical'),
-			style: createDimmedStyle(root, column),
+			style: createDimmedStyle(root, column, leaves),
 			scrollable: !store.drag.getColumnSide(column),
 			inner: new ExternalCarrier(body, X_KEYS),
-			candidates,
+			targets,
+			candidates: [],
+			rendered: [],
 			edges: { left: getHeaderCell(left[left.length - 1]), right: getHeaderCell(right[0]) },
 			drop: null
 		};
@@ -353,6 +385,7 @@ export const useColumnDrag = (options: Options) => {
 		session.style.remove();
 		tableWrapper.value?.classList.remove(ROOT_DRAGGING_CLASS);
 		store.states.dragging = false;
+		store.layout.pinColumns(null);
 
 		const { drop } = session;
 		let dropped = false;
