@@ -17,7 +17,24 @@ export interface DragOptions {
 	cancel?: DragHandler;
 	// 为 false 时，鼠标拖动期间不选中文本、不触发原生拖拽
 	selectable?: boolean;
+	// 松手后吞掉随之而来的 click（见 suppressClick）：true 为移动过就吞，数字为移动距离（横纵取大，px）超过该值才吞；手势被打断时不吞
+	suppressClick?: boolean | number;
 }
+
+/**
+ * 吞掉紧随其后的那一次 click：拖动松手后浏览器仍会派发 click（落在按下与松开处共同的祖先上），
+ * 会误触拖动起点上的点击处理（行点击、幻灯片里的链接等）。
+ * 在 document 上以捕获阶段拦下；同一任务结束后撤掉，没有随之而来的 click 时不影响之后的点击
+ */
+export const suppressClick = () => {
+	const options = { capture: true, once: true };
+	const swallow = (e: Event) => {
+		e.preventDefault();
+		e.stopImmediatePropagation();
+	};
+	document.addEventListener('click', swallow, options);
+	setTimeout(() => document.removeEventListener('click', swallow, options), 0);
+};
 
 /**
  * 拖动手势：鼠标与触摸共用一组回调，move / end / cancel 只出现在被接受的 start 之后
@@ -28,8 +45,42 @@ export interface DragOptions {
  * @returns 绑到元素上的监听
  */
 export const useDrag = (options: DragOptions) => {
-	const cancel: DragHandler = (e, point) => (options.cancel || options.end)?.(e, point);
 	const preventDefault = (e: Event) => e.preventDefault();
+
+	// 吞 click 的移动阈值（px）；不吞时为 null，不记录位移
+	const threshold = options.suppressClick === true
+		? 0
+		: typeof options.suppressClick === 'number' ? options.suppressClick : null;
+	// 本次手势的起点与最大位移
+	let origin: { x: number; y: number } | null = null;
+	let distance = 0;
+
+	const begin = (point: DragPoint) => {
+		if (threshold === null) return;
+		origin = { x: point.clientX, y: point.clientY };
+		distance = 0;
+	};
+
+	const track = (point: DragPoint) => {
+		if (!origin) return;
+		distance = Math.max(distance, Math.abs(point.clientX - origin.x), Math.abs(point.clientY - origin.y));
+	};
+
+	const finish = (point: DragPoint, commit: boolean) => {
+		track(point);
+		commit && origin && distance > threshold! && suppressClick();
+		origin = null;
+	};
+
+	const end: DragHandler = (e, point) => {
+		finish(point, true);
+		options.end?.(e, point);
+	};
+
+	const cancel: DragHandler = (e, point) => {
+		finish(point, false);
+		(options.cancel || options.end)?.(e, point);
+	};
 
 	// 鼠标拖动期间的 document 监听
 	const toggleMouseListeners = (add: boolean) => {
@@ -49,17 +100,19 @@ export const useDrag = (options: DragOptions) => {
 			cancel(e, e);
 			return;
 		}
+		track(e);
 		options.move?.(e, e);
 	};
 
 	const handleMouseUp = (e: MouseEvent) => {
 		if (e.button !== 0) return;
 		toggleMouseListeners(false);
-		options.end?.(e, e);
+		end(e, e);
 	};
 
 	const handleMouseDown = (e: MouseEvent) => {
 		if (e.button !== 0 || options.start?.(e, e) === false) return;
+		begin(e);
 		toggleMouseListeners(true);
 	};
 
@@ -78,11 +131,14 @@ export const useDrag = (options: DragOptions) => {
 
 		const point = e.changedTouches?.[0] || e.touches?.[0];
 		touchId = point && options.start?.(e, point) !== false ? point.identifier : null;
+		touchId !== null && begin(point!);
 	};
 
 	const handleTouchMove = (e: TouchEvent) => {
 		const point = findTouch(e.touches);
-		point && options.move?.(e, point);
+		if (!point) return;
+		track(point);
+		options.move?.(e, point);
 	};
 
 	const createTouchEnd = (handler: DragHandler) => (e: TouchEvent) => {
@@ -100,7 +156,7 @@ export const useDrag = (options: DragOptions) => {
 			onMousedown: handleMouseDown,
 			onTouchstart: handleTouchStart,
 			onTouchmove: handleTouchMove,
-			onTouchend: createTouchEnd((e, point) => options.end?.(e, point)),
+			onTouchend: createTouchEnd(end),
 			onTouchcancel: createTouchEnd(cancel)
 		} as Record<DragListenerName, DragListener>
 	};

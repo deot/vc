@@ -1,7 +1,7 @@
 import { h, defineComponent } from 'vue';
 import { mount } from '@vue/test-utils';
 import { vi } from 'vitest';
-import { useDrag } from '@deot/vc-hooks';
+import { useDrag, suppressClick } from '@deot/vc-hooks';
 import type { DragOptions } from '@deot/vc-hooks';
 import { fireMouse, fireTouch, blocked } from './fixtures/drag';
 
@@ -274,6 +274,88 @@ describe('use-drag.ts', () => {
 			fireMouse(el, 'mousedown');
 			expect(blocked('selectstart')).toBe(false);
 			root.unmount();
+		});
+	});
+
+	describe('suppressClick', () => {
+		// 松手后派发到元素上的 click 是否被吞掉
+		const clicked = (el: Element) => {
+			const onClick = vi.fn();
+			el.addEventListener('click', onClick);
+			el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+			el.removeEventListener('click', onClick);
+			return onClick.mock.calls.length > 0;
+		};
+		const drag = (el: Element, distance: number) => {
+			fireMouse(el, 'mousedown', { clientX: 10, clientY: 10 });
+			fireMouse(document.body, 'mousemove', { clientX: 10 + distance, clientY: 10 });
+			fireMouse(document.body, 'mouseup', { clientX: 10, clientY: 10 });
+		};
+
+		it('keeps the click by default', () => {
+			const { root, el } = mountDrag(createOptions());
+			drag(el, 20);
+			expect(clicked(el)).toBe(true);
+			root.unmount();
+		});
+
+		it('swallows the click after any movement when true, keeps it for a press in place', () => {
+			const { root, el } = mountDrag({ ...createOptions(), suppressClick: true });
+			// 移动过又回到起点：按最大位移算
+			drag(el, 3);
+			expect(clicked(el)).toBe(false);
+
+			fireMouse(el, 'mousedown', { clientX: 10, clientY: 10 });
+			fireMouse(document.body, 'mouseup', { clientX: 10, clientY: 10 });
+			expect(clicked(el)).toBe(true);
+			root.unmount();
+		});
+
+		it('swallows only when the movement exceeds a numeric threshold', () => {
+			const { root, el } = mountDrag({ ...createOptions(), suppressClick: 5 });
+			drag(el, 5);
+			expect(clicked(el)).toBe(true);
+			drag(el, 6);
+			expect(clicked(el)).toBe(false);
+			root.unmount();
+		});
+
+		it('swallows only the click that follows within the same task', async () => {
+			const { root, el } = mountDrag({ ...createOptions(), suppressClick: true });
+			drag(el, 20);
+			await new Promise(r => setTimeout(r, 0));
+			expect(clicked(el)).toBe(true);
+			root.unmount();
+		});
+
+		it('keeps the click when the gesture is cancelled', () => {
+			const options = { ...createOptions(), suppressClick: true };
+			const { root, el } = mountDrag(options);
+			fireMouse(el, 'mousedown', { clientX: 10, clientY: 10 });
+			fireMouse(document.body, 'mousemove', { clientX: 40, clientY: 10 });
+			// 主键已松开但没收到 mouseup
+			fireMouse(document.body, 'mousemove', { clientX: 40, clientY: 10, buttons: 0 });
+			expect(options.cancel).toHaveBeenCalledTimes(1);
+			expect(clicked(el)).toBe(true);
+			root.unmount();
+		});
+
+		it('applies to touch gestures as well', () => {
+			const { root, el } = mountDrag({ ...createOptions(), suppressClick: true });
+			fireTouch(el, 'touchstart', { clientX: 10, clientY: 10 });
+			fireTouch(el, 'touchmove', { clientX: 10, clientY: 30 });
+			fireTouch(el, 'touchend', { clientX: 10, clientY: 30 });
+			expect(clicked(el)).toBe(false);
+			root.unmount();
+		});
+
+		it('can be called on its own', () => {
+			const el = document.createElement('div');
+			document.body.appendChild(el);
+			suppressClick();
+			expect(clicked(el)).toBe(false);
+			expect(clicked(el)).toBe(true);
+			el.remove();
 		});
 	});
 
