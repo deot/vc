@@ -3642,7 +3642,7 @@ describe('Additional source-path coverage', () => {
 
 	it('header mousemove on resize zone sets draggingColumn (border + resizable)', async () => {
 		const wrapper = mount(() => (
-			<Table data={buildData(2)} border>
+			<Table data={buildData(2)} border resizable>
 				<TableColumn label="名称" prop="name" width={120} sortable />
 			</Table>
 		), { attachTo: document.body });

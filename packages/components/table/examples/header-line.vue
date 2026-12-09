@@ -17,6 +17,7 @@
 			:height="360"
 			primary-key="id"
 			border
+			resizable
 			show-summary
 			:sort="sort"
 			@sort-change="(v) => (sort = v)"

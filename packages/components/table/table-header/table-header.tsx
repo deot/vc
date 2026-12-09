@@ -24,7 +24,7 @@ export const TableHeader = defineComponent({
 		},
 		resizable: {
 			type: Boolean,
-			default: void 0
+			default: false
 		}
 	},
 
@@ -41,13 +41,11 @@ export const TableHeader = defineComponent({
 		let resizeColumn: Nullable<TableColumnNode> = null;
 
 		// 触屏不支持拖动调整列宽：表头右缘的拖拽区太窄，且与横向滚动冲突
-		const allowDrag = computed(() => {
-			if (mobile) return false;
-			return typeof props.resizable === 'boolean' ? props.resizable : props.border;
-		});
+		const allowDrag = computed(() => !mobile && props.resizable);
 
+		// 没有纵向边框时，表头用拖拽提示线标出可拖动的右缘
 		const dragLineClass = computed(() => {
-			if (mobile || props.border || !props.resizable) return;
+			if (!allowDrag.value || props.border) return;
 
 			return 'has-drag-line';
 		});

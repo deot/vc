@@ -21,6 +21,7 @@
 			:draggable="[false, true]"
 			primary-key="id"
 			border
+			resizable
 			@column-dragstart="log('column-dragstart', $event)"
 			@column-drop="log('column-drop', $event)"
 			@column-dragend="log('column-dragend', $event)"

@@ -2288,7 +2288,7 @@ const handleSize = (value) => {
 | getSpan | 合并行或列的计算方法；开启 / 关闭（传入与否）立即生效，换成另一个函数时在 data 或列变化后按新规则生效 | `(context: { row: any; column: any; rowIndex: number; columnIndex: number }) => number[] \| { rowspan?: number; colspan?: number } \| undefined` | - | - |
 | indeterminate | 在多选表格中，当仅有部分行被选中时，点击表头的多选框时的行为。若为 `true`，则选中所有行；若为 `false`，则取消选择所有行 | `boolean` | - | `true` |
 | sort | 当前排序状态，支持 `v-model:sort`；数据排序由外部处理 | `{ prop?: string; order?: string }` | `ascending`、`descending`、`''` | `{}` |
-| resizable | 调整列宽的总开关；缺省跟随 `border`，还需列本身 `resizable=true` | `boolean` | - | `undefined` |
+| resizable | 拖动表头右缘调整列宽，还需列本身 `resizable=true`；缺省不开启，不随 `border` 开启。触屏不支持 | `boolean` | - | `false` |
 | affix | 流式高度下（含 `virtualized` 外部虚拟化，未设置 `height`/`max-height`）表头吸顶、底部 dock（横向滚动条 + 合计行）吸底。`boolean` 同时作用于两端；`array` 为 `[top, bottom]`，每项可为 `boolean` 或 [Affix](../affix) 配置对象；`object` 同时作用于两端。没有合计行时 bottom 项只控制横向滚动条。设置了 `height`/`max-height` 时强制失效。 | `boolean \| object \| [boolean \| object, boolean \| object]` | - | `false` |
 | columns | `v-model` 暴露 Table 收集到的全部 leaf 列（含 `selection`/`expand`/`index` 等无 `prop` 的结构列），每项为 `{ id, prop, label, type, hidden }`。外部可写回两个维度：调整数组顺序（按 `id` 重排，多级表头下逐层生效）、把某项 `hidden` 置 `true/false`（按 `id` 控制该列是否渲染，被隐藏列仍出现在暴露快照中）。列拖拽后的新顺序同样经此发出。其它列属性请用 `TableColumn` 的 props 控制。 | `Array` | - | `[]` |
 | draggable | 拖拽排序，数组依次为 `[整行拖拽, 列拖拽]`，`true` 等于 `[true, false]`。整行拖拽按住行内任意位置拖动（以块为单位，`get-span` 纵向合并的行整体移动），只从把手拖动时使用 `type="drag"` 的列（不受第一项影响）；新顺序经 `update:data` 发出，配合 `v-model:data` 使用；树形表格会先原地修改 `data`，同时配置 `get-span` 时不可拖拽。列拖拽按住表头拖动，新顺序在表格内部生效并经 `update:columns` 发出。见[拖拽排序](#拖拽排序) | `boolean`、`[boolean, boolean]` | - | `false` |
@@ -2367,7 +2367,7 @@ const handleSize = (value) => {
 | minWidth | 对应列的最小宽度，与 `width` 的区别是 `width` 是固定的，`min-width`把剩余宽度按比例分配给设置了 `min-width` 的列 | `string`、`number` | - | - |
 | fixed | 列是否固定在左侧或者右侧，`true` 表示固定在左侧 | `string`, `boolean` | `true`, `left`, `right` | - |
 | renderHeader | 列标题 `Label` 区域渲染使用的 `Function` | `(context: { column: any; columnIndex: number; store: any }) => VNodeChild` | - | - |
-| resizable | 当前列允许调整宽度，还需 Table 的 resizable 或 border 启用；selection/expand/drag 列不允许调整 | `boolean` | - | `true` |
+| resizable | 当前列允许调整宽度，还需 Table 的 `resizable` 开启；selection/expand/drag 列不允许调整 | `boolean` | - | `true` |
 | formatter | 自定义单元格内容；参数与默认单元格插槽相同，无 `cellValue` 或 `$index` 字段 | `(context: { row: any; column: any; rowIndex: number; columnIndex: number; store: any; selected?: boolean; level?: number; treeNode?: object }) => VNodeChild` | - | - |
 | line | 默认单元格最多显示行数，截断时显示悬停提示；缺省读取全局 TableColumn.line，仍缺省则不限行 | `number` | `0` 表示不限行 | `undefined` |
 | headerLine | 表头文本行数，超出省略并在 hover 时展示完整内容，`0` 为不限行数。取值顺序：列上的值 → 全局配置 `TableColumn.headerLine` → `1`。仅对 `label` 生效：`header` 插槽、`render-header` 及 `selection`/`index`/`expand` 列保持单行省略，高度由内容撑开 | `number` | - | `1` |

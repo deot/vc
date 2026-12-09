@@ -137,9 +137,12 @@ export const props = {
 		default: () => ({})
 	},
 
+	/**
+	 * 拖动表头右缘调整列宽（还需列本身 resizable），缺省不开启，不随 border 开启；触屏不支持
+	 */
 	resizable: {
 		type: Boolean,
-		default: void 0
+		default: false
 	},
 	/**
 	 * 流式高度下（未设置 height/max-height）表头吸顶、合计行吸底

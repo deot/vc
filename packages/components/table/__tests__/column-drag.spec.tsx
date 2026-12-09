@@ -452,10 +452,15 @@ describe('table/column-drag', () => {
 			expect(onClick).toHaveBeenCalledTimes(1);
 		});
 
-		it('不发起：排序图标、列宽拖拽区（border 时表头右缘 8px 内）、结构列、draggable 第二项为 false', async () => {
+		it('不发起：排序图标、列宽拖拽区（resizable 时表头右缘 8px 内）、结构列、draggable 第二项为 false', async () => {
 			const onStart = vi.fn();
 			const draggable = ref<any>([false, true]);
-			const { wrapper, vm } = await mountLayout(() => ({ border: true, draggable: draggable.value, onColumnDragstart: onStart }));
+			const { wrapper, vm } = await mountLayout(() => ({
+				border: true,
+				resizable: true,
+				draggable: draggable.value,
+				onColumnDragstart: onStart
+			}));
 
 			// 排序图标
 			const sort = thOf(wrapper, 'A').querySelector('.vc-table-sort')!;
