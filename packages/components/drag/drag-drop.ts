@@ -44,8 +44,8 @@ export const isInteractive = (target: Element, container: Element) => {
 	return !!el && container.contains(el);
 };
 
-// 拖拽中挂在 body 上的公用类：全局 move 光标、禁止选中文本
-const BODY_DRAGGING_CLASS = 'vc-dragging';
+// 拖拽中挂在 body 上的公用类：光标全局一致（缺省 move）、禁止选中文本，见 style.scss
+export const BODY_DRAGGING_CLASS = 'vc-dragging';
 
 const preventDefault = (e: Event) => e.preventDefault();
 
