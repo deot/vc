@@ -8,6 +8,7 @@ import type { TableDropPosition, TableMove } from '../store/modules';
 import type { Props } from '../table-props';
 import type { TableBlockDragPayload, TableBlockDragEndPayload, TableBlockDropPayload } from '../types';
 import { clamp } from 'lodash-es';
+import { resolveBodyCell } from '../utils';
 import {
 	Y_KEYS,
 	autoScrollOuter,
@@ -572,9 +573,8 @@ export const useBlockDrag = (options: Options) => {
 		const root = tableWrapper.value;
 		if (!root || !target?.closest) return null;
 
-		const cell = target.closest<HTMLElement>('.vc-table__td[data-column]');
-		// 只处理本表格表体的单元格：排除嵌套表格、展开内容、表头与合计行
-		if (!cell || cell.closest('.vc-table') !== root) return null;
+		const cell = resolveBodyCell(target, root);
+		if (!cell) return null;
 
 		const handle = target.closest('.vc-table__drag-handle');
 		const byHandle = !!handle && cell.contains(handle);

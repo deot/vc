@@ -1,11 +1,9 @@
-import { toRaw } from 'vue';
-import { getRowValue } from '../../utils';
 import type { Store } from '../store';
 import type { TableExpandChangePayload } from '../../types';
 
 /**
  * 展开行（type="expand" 列）：
- * 展开状态按行记录在 store.states.expandMap（key 为字符串化的行值，无行值时为行对象），
+ * 展开状态按行记录在 store.states.expandMap（key 见 Row#getKey），
  * 未记录的行取 defaultExpandAll，数据刷新后状态自然保留
  */
 export class Expand {
@@ -15,16 +13,9 @@ export class Expand {
 		this.store = store;
 	}
 
-	getKey(row: any) {
-		const { primaryKey } = this.store.table.props;
-		const value = primaryKey ? getRowValue(row, primaryKey) : void 0;
-		// 缺少行值时退回行对象，避免这些行共用同一个 key
-		return value == null ? toRaw(row) : `${value}`;
-	}
-
 	isExpanded(row: any) {
 		const { expandMap } = this.store.states;
-		const key = this.getKey(row);
+		const key = this.store.row.getKey(row);
 		return expandMap.has(key) ? !!expandMap.get(key) : !!this.store.table.props.defaultExpandAll;
 	}
 
@@ -43,7 +34,7 @@ export class Expand {
 		const value = typeof expanded === 'boolean' ? expanded : !current;
 		if (value === current) return;
 
-		this.store.states.expandMap.set(this.getKey(row), value);
+		this.store.states.expandMap.set(this.store.row.getKey(row), value);
 		this.store.table.emit('expand-change', {
 			type: 'expand',
 			row,
@@ -61,16 +52,5 @@ export class Expand {
 		const { expandMap } = this.store.states;
 		expandMap.clear();
 		values.forEach(value => expandMap.set(`${value}`, true));
-	}
-
-	/**
-	 * 清理已不存在的行的展开状态
-	 */
-	prune() {
-		const { expandMap } = this.store.states;
-		if (!expandMap.size) return;
-		const keys = new Set(this.store.tree.rows.map((row: any) => this.getKey(row)));
-		// 遍历原始 Map：响应式 Map 的 forEach 会把对象 key 转为代理，与原始行对象比对不上
-		toRaw(expandMap).forEach((_, key) => !keys.has(key) && expandMap.delete(key));
 	}
 }

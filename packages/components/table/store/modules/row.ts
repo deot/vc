@@ -1,3 +1,4 @@
+import { toRaw } from 'vue';
 import { getRowValue } from '../../utils';
 import type { Store } from '../store';
 import type { TableCurrentChangePayload } from '../../types';
@@ -7,6 +8,29 @@ export class Row {
 
 	constructor(store: Store) {
 		this.store = store;
+	}
+
+	/**
+	 * 行的标识：有行值（primaryKey）时为字符串化的行值，数据刷新后同一行的状态（如展开）得以保留
+	 * @param row 行数据
+	 * @returns 行值字符串；缺少行值时为行对象，避免这些行共用同一个 key
+	 */
+	getKey(row: any) {
+		const { primaryKey } = this.store.table.props;
+		const value = primaryKey ? getRowValue(row, primaryKey) : void 0;
+		return value == null ? toRaw(row) : `${value}`;
+	}
+
+	/**
+	 * 清理按行记录的状态（如展开）中已不存在的行
+	 * @param maps 以 getKey 为 key 的 Map
+	 */
+	prune(maps: Map<unknown, unknown>[]) {
+		const targets = maps.filter(map => map.size);
+		if (!targets.length) return;
+		const keys = new Set(this.store.tree.rows.map((row: any) => this.getKey(row)));
+		// 遍历原始 Map：响应式 Map 的 forEach 会把对象 key 转为代理，与原始行对象比对不上
+		targets.forEach(map => toRaw(map).forEach((_, key) => !keys.has(key) && map.delete(key)));
 	}
 
 	setHoverIndex(index: any) {

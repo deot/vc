@@ -56,7 +56,7 @@ class Store extends BaseWatcher {
 
 		// 清理已不存在的行的展开 / 加载状态，再按展开状态重建渲染块
 		this.tree.prune();
-		this.expand.prune();
+		this.row.prune([this.states.expandMap]);
 		this.updateList();
 
 		// 当前行、选中项随数据同步

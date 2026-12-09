@@ -1,4 +1,5 @@
 import { VcError } from '../vc/index';
+import type { Nullable } from '@deot/helper-shared';
 import type { TableColumnNode } from './table-column/table-column-node';
 /**
  * 数字长度换算成 px 并取整（布局按整数 px 累加，避免固定列之间出现半像素的缝）；字符串原样返回
@@ -53,6 +54,17 @@ export type TableVirtualized = boolean | [boolean, boolean];
  */
 export const parseBooleanPair = (v?: boolean | [boolean, boolean]): [boolean, boolean] => {
 	return Array.isArray(v) ? [!!v[0], !!v[1]] : [!!v, false];
+};
+
+/**
+ * 事件目标所在的、本表格表体的单元格：排除嵌套表格、展开内容、表头与合计行
+ * @param target 事件目标
+ * @param root 表格根节点
+ * @returns 单元格；不在本表格表体的单元格上时为 null
+ */
+export const resolveBodyCell = (target: Nullable<Element>, root: Element) => {
+	const cell = target?.closest?.<HTMLElement>('.vc-table__td[data-row]');
+	return cell && cell.closest('.vc-table') === root ? cell : null;
 };
 
 /**

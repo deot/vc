@@ -3375,7 +3375,7 @@ describe('Additional source-path coverage', () => {
 		wrapper.unmount();
 	});
 
-	it('store.expand.prune / getRows without data still safe', async () => {
+	it('store.row.prune / expand.getRows without data still safe', async () => {
 		const tableRef = ref<any>();
 		const wrapper = mount(() => (
 			<Table ref={tableRef} data={[]} primaryKey="id">
@@ -3387,7 +3387,7 @@ describe('Additional source-path coverage', () => {
 		), { attachTo: document.body });
 		await flush();
 		const vm = tableRef.value!;
-		vm.store.expand.prune();
+		vm.store.row.prune([vm.store.states.expandMap]);
 		expect(vm.store.expand.getRows()).toEqual([]);
 		wrapper.unmount();
 	});
