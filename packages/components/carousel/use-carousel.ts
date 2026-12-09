@@ -7,22 +7,10 @@ import type { Props } from './carousel-props';
 import { hasCustomerValue } from '../customer/utils';
 
 /**
- * 与切换幻灯片的位移阈值一致；超过则视为拖动，吞掉随后的 click，避免子元素误触
+ * 拖动的位移阈值（px）：松手时超过则切换幻灯片；
+ * 也是 useDrag 的 suppressClick，移动超过它视为拖动，吞掉随后的 click，避免子元素误触
  */
-const DRAG_CLICK_SUPPRESS_PX = 5;
-const swallowNextClickFromDrag = () => {
-	let invoked = false;
-	const options = { capture: true, once: true };
-	const swallow = (e: Event) => {
-		invoked = true;
-		e.preventDefault();
-		e.stopPropagation();
-		e.stopImmediatePropagation();
-	};
-
-	document.addEventListener('click', swallow, options);
-	setTimeout(() => !invoked && document.removeEventListener('click', swallow, options), 0);
-};
+export const DRAG_THRESHOLD = 5;
 
 export const useCarousel = (props: Props, context: SetupContext<['change']>): any => {
 	const { emit, expose } = context;
@@ -37,7 +25,6 @@ export const useCarousel = (props: Props, context: SetupContext<['change']>): an
 	const start = ref();
 	const startX = ref();
 	const startY = ref();
-	const dragMovedPastThreshold = ref(false);
 
 	// 主要给slide滑动时1和-1添加转场动画
 	const allowTransition = ref(false);
@@ -133,7 +120,6 @@ export const useCarousel = (props: Props, context: SetupContext<['change']>): an
 		pauseTimer();
 
 		start.value = true;
-		dragMovedPastThreshold.value = false;
 		startX.value = e.screenX;
 		startY.value = e.screenY;
 		return true;
@@ -145,39 +131,26 @@ export const useCarousel = (props: Props, context: SetupContext<['change']>): an
 			? (e.screenX - startX.value)
 			: (e.screenY - startY.value);
 
-		if (Math.abs(offset.value) > DRAG_CLICK_SUPPRESS_PX) {
-			dragMovedPastThreshold.value = true;
-		}
-
 		resetItems();
 	};
 
 	const handleEnd = () => {
-		const shouldSwallowClick = dragMovedPastThreshold.value;
-
 		start.value = false;
 		startTimer();
 		const $offset = Math.abs(offset.value);
 		const $direction = offset.value > 0;
 		offset.value = 0;
-		if ($offset > 5) {
+		if ($offset > DRAG_THRESHOLD) {
 			$direction && previous();
 			!$direction && next();
 		} else {
 			resetItems();
 		}
-
-		if (shouldSwallowClick) {
-			swallowNextClickFromDrag();
-		}
-
-		dragMovedPastThreshold.value = false;
 	};
 
 	// 手势被打断（touchcancel、mouseup 丢失）：位移清零后按松开处理，即回弹、不切换
 	const handleCancel = () => {
 		offset.value = 0;
-		dragMovedPastThreshold.value = false;
 		handleEnd();
 	};
 

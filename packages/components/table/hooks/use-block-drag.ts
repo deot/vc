@@ -588,7 +588,7 @@ export const useBlockDrag = (options: Options) => {
 		return { source: block, byHandle };
 	};
 
-	const drag = useDragDrop({ root: tableWrapper, resolve: resolveSource, activate, start, update, finish });
+	const drag = useDragDrop({ resolve: resolveSource, activate, start, update, finish });
 
 	/**
 	 * 拖拽期间块列表重建（数据或列变化、树形表格展开 / 收起、懒加载完成）：

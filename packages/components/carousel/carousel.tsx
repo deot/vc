@@ -6,7 +6,7 @@ import { throttle } from 'lodash-es';
 import { useDrag } from '@deot/vc-hooks';
 import { Icon } from '../icon';
 import { TransitionSlide } from '../transition';
-import { useCarousel } from './use-carousel';
+import { useCarousel, DRAG_THRESHOLD } from './use-carousel';
 import { CustomerProp } from '../customer/customer-prop';
 
 import { props as carouselProps } from './carousel-props';
@@ -30,7 +30,8 @@ export const Carousel = defineComponent({
 			start: carousel.handleStart,
 			move: carousel.handleMove,
 			end: carousel.handleEnd,
-			cancel: carousel.handleCancel
+			cancel: carousel.handleCancel,
+			suppressClick: DRAG_THRESHOLD
 		});
 		const itemInStage = (item: ComponentInternalInstance, index: number, items: ComponentInternalInstance[]) => {
 			const length = items.length;

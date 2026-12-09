@@ -329,7 +329,7 @@ export const useDragNode = (options: DragOptions) => {
 		toggleRootClass('is-drop-inner', false);
 	};
 
-	const drag = useDragDrop<TreeNode, DragSession>({ root, resolve, activate, start, update, finish });
+	const drag = useDragDrop<TreeNode, DragSession>({ resolve, activate, start, update, finish });
 
 	return {
 		handleMousedown: drag.handleMousedown,

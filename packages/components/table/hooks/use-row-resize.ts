@@ -3,7 +3,7 @@ import type { Ref } from 'vue';
 import type { Nullable } from '@deot/helper-shared';
 import { useDrag } from '@deot/vc-hooks';
 import type { DragPoint } from '@deot/vc-hooks';
-import { suppressClick, toRootOffset } from '../../drag';
+import { toRootOffset } from '../../drag';
 import { resolveBodyCell } from '../utils';
 import type { Store } from '../store';
 import type { TableRowResizePayload } from '../types';
@@ -35,7 +35,7 @@ type Session = Zone & {
 
 /**
  * 拖动调整行高（resizable 第一项）：表体单元格的下缘为拖拽区，按下后显示横向辅助线，松开后写入行高并发出 row-resize。
- * 只用鼠标；调整中置 states.dragging（不做 hover 高亮、不弹出提示、不发起拖拽排序），松开后吞掉随之而来的 click
+ * 只用鼠标；调整中置 states.dragging（不做 hover 高亮、不弹出提示、不发起拖拽排序），拖动过就吞掉松开后随之而来的 click
  * @param options 表格的 store、根节点与事件
  * @returns 根节点上的指针处理，辅助线与调整中的会话
  */
@@ -113,6 +113,7 @@ export const useRowResize = (options: Options) => {
 
 	const drag = useDrag({
 		selectable: false,
+		suppressClick: true,
 		// 只从 handleMousedown 发起：拖拽区已判定
 		start: (_, point: DragPoint) => {
 			const row = store.states.renderData[zone!.rowIndex];
@@ -130,11 +131,8 @@ export const useRowResize = (options: Options) => {
 		},
 		end: (_, point: DragPoint) => {
 			const current = session.value;
-			const root = tableWrapper.value;
 			reset();
 			if (!current) return;
-			// 拖动过才吞掉 click；原地按下松开仍是一次普通的点击
-			point.clientY !== current.startY && root && suppressClick(root);
 			const oldHeight = Math.round(current.oldHeight);
 			const height = Math.round(resolveHeight(current, point));
 			if (height === oldHeight) return;

@@ -1,8 +1,8 @@
 import { onBeforeUnmount } from 'vue';
-import type { Ref } from 'vue';
 import { raf, caf } from '@deot/helper-utils';
 import { getScroller } from '@deot/helper-dom';
 import type { Nullable } from '@deot/helper-shared';
+import { suppressClick } from '@deot/vc-hooks';
 import { SCROLLER_REG, isWindow } from '../scroller/utils';
 import { ExternalCarrier, getAxisKeys } from '../scroller/core/carrier';
 
@@ -219,8 +219,6 @@ export type DragDropState<T, S> = {
 };
 
 type DragDropOptions<T, S> = {
-	// 组件根节点：松手后吞掉落在其中的 click
-	root: Ref<Nullable<HTMLElement>>;
 	/**
 	 * 按下位置对应的拖拽源
 	 * @param target 按下的元素
@@ -260,24 +258,11 @@ type DragDropOptions<T, S> = {
 };
 
 /**
- * 吞掉紧随拖动之后、落在根节点内的 click（松手处与按下处在同一元素上时浏览器仍会派发），避免触发 row-click / node-click 等
- * @param root 组件根节点
- */
-export const suppressClick = (root: HTMLElement) => {
-	const handler = (e: Event) => {
-		e.stopPropagation();
-		e.preventDefault();
-	};
-	root.addEventListener('click', handler, true);
-	setTimeout(() => root.removeEventListener('click', handler, true), 0);
-};
-
-/**
  * 拖放的生命周期（单纯的拖动手势见 `@deot/vc-hooks` 的 useDrag）：
  * 	- 鼠标移动超过阈值后激活；触摸从把手发起同鼠标，其余需长按，长按前移动视为滚动；
  * 	- 激活后每帧最多更新一次；拖拽中页面或容器滚动时随之更新；
  * 	- 左键松开（或触摸结束）提交；Esc、失焦、touchcancel、卸载时取消；
- * 	- 松手后吞掉紧随其后、落在组件内的 click，避免触发 row-click / node-click 等。
+ * 	- 松手后吞掉紧随其后的 click（见 `@deot/vc-hooks` 的 suppressClick），避免触发 row-click / node-click 等。
  * 按下时不阻止默认行为（焦点照常切换），文本选择与原生拖拽在按下期间阻止
  * @param options 拖拽源解析与激活、更新、结束的处理
  * @returns 根节点上的按下处理，以及当前状态与取消、安排更新的方法
@@ -335,7 +320,7 @@ export const useDragDrop = <T, S>(options: DragDropOptions<T, S>) => {
 		cancelUpdate();
 		if (!current.session) return;
 		document.body.classList.remove(BODY_DRAGGING_CLASS);
-		options.root.value && suppressClick(options.root.value);
+		suppressClick();
 		options.finish(current, current.session, commit);
 	}
 

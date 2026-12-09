@@ -397,7 +397,7 @@ export const useColumnDrag = (options: Options) => {
 		emit('column-dragend', { ...payload, dropped } satisfies TableColumnDragEndPayload);
 	};
 
-	const drag = useDragDrop({ root: tableWrapper, resolve: resolveSource, activate, start, update, finish });
+	const drag = useDragDrop({ resolve: resolveSource, activate, start, update, finish });
 
 	// 拖拽期间列变化（增删、隐藏、外部写回顺序）：取消
 	watch(() => store.states.originColumns, drag.cancel);

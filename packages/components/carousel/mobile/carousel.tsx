@@ -2,7 +2,7 @@
 
 import { defineComponent, withModifiers } from 'vue';
 import { useDrag } from '@deot/vc-hooks';
-import { useCarousel } from '../use-carousel';
+import { useCarousel, DRAG_THRESHOLD } from '../use-carousel';
 import { CustomerProp } from '../../customer/customer-prop';
 import { props as carouselProps } from '../carousel-props';
 import { toRem } from '@deot/vc-shared';
@@ -31,6 +31,7 @@ export const MCarousel = defineComponent({
 		let scrollStatus = 0;
 
 		const drag = useDrag({
+			suppressClick: DRAG_THRESHOLD,
 			start: (_, point) => {
 				scrollStatus = 0;
 				return carousel.handleStart(point);

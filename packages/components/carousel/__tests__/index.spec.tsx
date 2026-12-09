@@ -57,7 +57,8 @@ const fireMouse = (
 	screenY = 0,
 	init: MouseEventInit = {}
 ) => {
-	drag.fireMouse(el, type, { screenX, screenY, ...init });
+	// 真实事件的 screen 与 client 坐标同步移动：useDrag 按 client 坐标判断是否吞掉 click
+	drag.fireMouse(el, type, { screenX, screenY, clientX: screenX, clientY: screenY, ...init });
 };
 
 const fireTouch = (
