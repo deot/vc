@@ -33,6 +33,7 @@ import { useScrollSync } from './use-scroll-sync';
 import { useWheelForward } from './use-wheel-forward';
 import { useBlockDrag } from './use-block-drag';
 import { useColumnDrag } from './use-column-drag';
+import { useRowResize } from './use-row-resize';
 import type { Nullable } from '@deot/helper-shared';
 import { resolvePortalElement } from '../../portal/utils';
 
@@ -77,7 +78,7 @@ export const useTable = (
 	const { t } = useLocale();
 	const instance = getCurrentInstance()!;
 
-	const store = new Store({ table: instance });
+	const store = new Store({ table: instance, mobile });
 	const { layout } = store;
 
 	// 移动端的数字长度（列宽、高度、行高）是 750 稿：按 unit（1 个单位的 px）换算成 px 后进入布局，之后的计算两端相同
@@ -312,6 +313,7 @@ export const useTable = (
 
 	const handleMouseLeave = () => {
 		store.row.setHoverIndex(null);
+		rowResize.handleMouseleave();
 	};
 
 	/**
@@ -401,9 +403,12 @@ export const useTable = (
 		bodyXWrapper
 	});
 
-	// 按下：表体单元格交给行拖拽，表头单元格交给列拖拽
+	// 拖动调整行高（resizable 第一项）：表体单元格的下缘
+	const rowResize = useRowResize({ store, emit, tableWrapper });
+
+	// 按下：单元格下缘的拖拽区交给行高调整，其余表体单元格交给行拖拽，表头单元格交给列拖拽
 	const handleMousedown = (e: MouseEvent) => {
-		blockDrag.handleMousedown(e) || columnDrag.handleMousedown(e);
+		rowResize.handleMousedown(e) || blockDrag.handleMousedown(e) || columnDrag.handleMousedown(e);
 	};
 	const handleTouchstart = (e: TouchEvent) => {
 		blockDrag.handleTouchstart(e) || columnDrag.handleTouchstart(e);
@@ -479,6 +484,7 @@ export const useTable = (
 				aria-colcount={layout.columnVirtualized.value ? states.columns.length : void 0}
 				onMouseleave={handleMouseLeave}
 				onMousedown={handleMousedown}
+				onMousemove={layout.resizable.value[0] ? rowResize.handleMousemove : void 0}
 				// 触摸按下不阻止默认行为，以 passive 监听
 				{...({ onTouchstartPassive: handleTouchstart })}
 			>
@@ -494,7 +500,6 @@ export const useTable = (
 							>
 								<TableHeader
 									border={props.border}
-									resizable={props.resizable}
 									sort={props.sort}
 									style={bodyWidthStyle.value}
 								/>
@@ -569,6 +574,12 @@ export const useTable = (
 					vShow={resizeProxyVisible.value}
 					ref={resizeProxy}
 					class="vc-table__column-resize-proxy"
+				/>
+				<div
+					// @ts-ignore
+					vShow={!!rowResize.session.value}
+					ref={rowResize.proxy}
+					class="vc-table__row-resize-proxy"
 				/>
 			</div>
 		);

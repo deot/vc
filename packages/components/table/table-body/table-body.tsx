@@ -3,7 +3,7 @@ import type { Nullable } from '@deot/helper-shared';
 import { NormalList } from './normal-list';
 
 import { useStates } from '../store';
-import { parseHeight, getRowHeight } from '../utils';
+import { parseHeight } from '../utils';
 import { RECYCLE_LIST_RESERVED_KEYS } from '../table-props';
 import { getColumnLine } from '../table-column/table-column-config';
 import { useRowHover, resolveCellEl } from '../hooks/use-row-hover';
@@ -65,7 +65,7 @@ export const TableBody = defineComponent({
 		};
 
 		const handleMouseOver = (e: MouseEvent) => {
-			// 拖动中（拖拽排序、调整列宽）不做 hover 高亮，也不弹出省略提示
+			// 拖动中（拖拽排序、调整行高 / 列宽）不做 hover 高亮，也不弹出省略提示
 			if (table.store.states.dragging) return;
 			const cellEl = resolveCellEl(e.target as Element, e.currentTarget as Element);
 			if (cellEl && cellEl === activeCell?.cell) return;
@@ -144,7 +144,7 @@ export const TableBody = defineComponent({
 
 		/**
 		 * 行高已知时块的尺寸可以直接算出：虚拟列表跳过隐藏池测量，一次构建全部行；合并块按行数计。
-		 * 行高是函数时取块内各行之和，任一行没给出高度，整块照常测量。
+		 * 行高逐行给出（函数或有拖动调整过的行）时取块内各行之和，任一行没给出高度，整块照常测量。
 		 * 展开行的内容高度事先不可知，与渲染后才展开的行一样，由渲染出来后的实测校正。
 		 * 虚拟列表的数据项（row）是内部的渲染块，不对外暴露
 		 */
@@ -153,14 +153,14 @@ export const TableBody = defineComponent({
 			const { unit } = table.store.states;
 			// 行高换算成 px 后与表体的 grid 行高一致；MRecycleList 的预估尺寸是 750 稿，再换算回去
 			const toSize = (height: number) => (table.mobile ? height / unit : height);
-			if (typeof rowHeight !== 'function') {
+			if (!layout.rowHeightVaries.value) {
 				const height = parseHeight(rowHeight, unit);
 				return height ? ({ row: block }: { row: any }) => toSize(block.rows.length * height) : void 0;
 			}
 			return ({ row: block }: { row: any }) => {
 				let size = 0;
 				for (const { data, index } of block.rows) {
-					const height = getRowHeight(rowHeight, data, index, unit);
+					const height = layout.getRowHeight(data, index, false);
 					if (!height) return void 0;
 					size += height;
 				}

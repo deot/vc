@@ -138,10 +138,11 @@ export const props = {
 	},
 
 	/**
-	 * 拖动表头右缘调整列宽（还需列本身 resizable），缺省不开启，不随 border 开启；触屏不支持
+	 * 拖动调整尺寸：[行高, 列宽]，缺省都不开启；boolean 只作用于列宽（列宽最常用）。
+	 * 行高拖动表体单元格的下缘，列宽拖动表头的右缘（还需列本身 resizable）；触屏不支持
 	 */
 	resizable: {
-		type: Boolean,
+		type: [Boolean, Array] as PropType<boolean | [boolean, boolean]>,
 		default: false
 	},
 	/**
@@ -195,6 +196,7 @@ export const emits = [
 	'header-contextmenu',
 	'current-change',
 	'column-resize',
+	'row-resize',
 	'expand-change',
 	'sort-change',
 	'update:sort',

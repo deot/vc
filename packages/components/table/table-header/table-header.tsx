@@ -21,10 +21,6 @@ export const TableHeader = defineComponent({
 		sort: {
 			type: Object,
 			default: () => ({})
-		},
-		resizable: {
-			type: Boolean,
-			default: false
 		}
 	},
 
@@ -40,8 +36,8 @@ export const TableHeader = defineComponent({
 		// 按下的表头列
 		let resizeColumn: Nullable<TableColumnNode> = null;
 
-		// 触屏不支持拖动调整列宽：表头右缘的拖拽区太窄，且与横向滚动冲突
-		const allowDrag = computed(() => !mobile && props.resizable);
+		// 拖动调整列宽（resizable 第二项，触屏不支持）
+		const allowDrag = computed(() => table.store.layout.resizable.value[1]);
 
 		// 没有纵向边框时，表头用拖拽提示线标出可拖动的右缘
 		const dragLineClass = computed(() => {
@@ -261,7 +257,7 @@ export const TableHeader = defineComponent({
 
 		// 表头说明（tooltip）：桌面端悬停图标弹出；移动端点图标弹出，再点图标或点别处关闭
 		const handleTooltip = (e: MouseEvent, column: TableColumnStates) => {
-			// 拖动中（拖拽排序、调整列宽）不弹出提示
+			// 拖动中（拖拽排序、调整行高 / 列宽）不弹出提示
 			if (table.store.states.dragging) return;
 			const trigger = e.currentTarget;
 			// 再点同一个图标：这次点按已把弹层关掉（弹层按外部点击处理），不再重新打开

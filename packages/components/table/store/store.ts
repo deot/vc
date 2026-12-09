@@ -14,6 +14,9 @@ import {
 
 class Store extends BaseWatcher {
 	table: any;
+
+	// 移动端（MTable）：触屏不支持拖动调整行高 / 列宽
+	mobile: boolean;
 	row: Row;
 	expand: Expand;
 	tree: Tree;
@@ -37,6 +40,7 @@ class Store extends BaseWatcher {
 			throw new VcError('table', 'table必传');
 		}
 		this.table = options.table;
+		this.mobile = !!options.mobile;
 
 		this.row = new Row(this);
 		this.expand = new Expand(this);
@@ -56,7 +60,7 @@ class Store extends BaseWatcher {
 
 		// 清理已不存在的行的展开 / 加载状态，再按展开状态重建渲染块
 		this.tree.prune();
-		this.row.prune([this.states.expandMap]);
+		this.row.prune([this.states.expandMap, this.layout.rowHeights]);
 		this.updateList();
 
 		// 当前行、选中项随数据同步

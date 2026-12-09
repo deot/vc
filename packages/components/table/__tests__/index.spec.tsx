@@ -3387,7 +3387,7 @@ describe('Additional source-path coverage', () => {
 		), { attachTo: document.body });
 		await flush();
 		const vm = tableRef.value!;
-		vm.store.row.prune([vm.store.states.expandMap]);
+		vm.store.row.prune([vm.store.states.expandMap, vm.store.layout.rowHeights]);
 		expect(vm.store.expand.getRows()).toEqual([]);
 		wrapper.unmount();
 	});

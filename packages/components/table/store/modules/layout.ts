@@ -1,7 +1,7 @@
-import { reactive, computed, nextTick } from 'vue';
+import { reactive, shallowReactive, toRaw, computed, nextTick } from 'vue';
 import type { Nullable } from '@deot/helper-shared';
 import { IS_SERVER, Utils } from '@deot/vc-shared';
-import { parseHeight, computeGridTemplateColumns, getColumnWidth, parseBooleanPair } from '../../utils';
+import { parseHeight, getRowHeight, computeGridTemplateColumns, getColumnWidth, parseBooleanPair } from '../../utils';
 import { VcError } from '../../../vc';
 import type { Store } from '../store';
 import type { TableColumnNode } from '../../table-column/table-column-node';
@@ -72,6 +72,26 @@ export class Layout {
 	});
 
 	columnVirtualized = computed(() => parseBooleanPair(this.table.props.virtualized)[1]);
+
+	/**
+	 * 规整后的 resizable：[行高, 列宽]，缺省都不开启；boolean 只作用于列宽（列宽最常用）。
+	 * 触屏（移动端）不支持：拖拽区太窄，且与滚动冲突
+	 */
+	resizable = computed<[boolean, boolean]>(() => {
+		return this.store.mobile ? [false, false] : parseBooleanPair(this.table.props.resizable, 1);
+	});
+
+	/**
+	 * 拖动调整过的行高（px），key 见 Row#getKey；按 key 订阅，改一行只让它所在的块重渲染。
+	 * 数据刷新时清理已不存在的行，关闭行高拖拽时清空
+	 */
+	rowHeights = shallowReactive(new Map<unknown, number>());
+
+	/**
+	 * 行高逐行给出：row-height 为函数，或有拖动调整过的行。
+	 * 否则所有行按 row-height 统一（固定或由内容撑开），表体块与虚拟列表的预估尺寸都走单值的快速路径
+	 */
+	rowHeightVaries = computed(() => typeof this.table.props.rowHeight === 'function' || this.rowHeights.size > 0);
 
 	/**
 	 * 参与渲染的叶子列区间（升序、互不相接的闭区间）：左固定列、列窗口、右固定列与钉住的列；
@@ -311,6 +331,28 @@ export class Layout {
 		const end = left + Utils.bisectLast(count, i => offsets[left + i] < to);
 		if (range && range.start === start && range.end === end) return;
 		this.states.columnRange = { start, end };
+	}
+
+	/**
+	 * 某一行的行高：拖动调整过的优先，其次为 rowHeight
+	 * @param row 行数据
+	 * @param rowIndex 行号
+	 * @param track 是否订阅调整过的行高；虚拟列表构建时逐项调用，不让它随行高变化重新求值（渲染出来的行另有实测）
+	 * @returns 行高（px）；null 表示由内容撑开
+	 */
+	getRowHeight(row: any, rowIndex: number, track = true) {
+		const key = this.store.row.getKey(row);
+		const height = (track ? this.rowHeights : toRaw(this.rowHeights)).get(key);
+		return height ?? getRowHeight(this.table.props.rowHeight, row, rowIndex, this.store.states.unit);
+	}
+
+	/**
+	 * 写入拖动调整后的行高
+	 * @param row 行数据
+	 * @param height 行高（px）
+	 */
+	setRowHeight(row: any, height: number) {
+		this.rowHeights.set(this.store.row.getKey(row), height);
 	}
 
 	/**

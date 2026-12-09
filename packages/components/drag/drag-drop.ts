@@ -260,6 +260,19 @@ type DragDropOptions<T, S> = {
 };
 
 /**
+ * 吞掉紧随拖动之后、落在根节点内的 click（松手处与按下处在同一元素上时浏览器仍会派发），避免触发 row-click / node-click 等
+ * @param root 组件根节点
+ */
+export const suppressClick = (root: HTMLElement) => {
+	const handler = (e: Event) => {
+		e.stopPropagation();
+		e.preventDefault();
+	};
+	root.addEventListener('click', handler, true);
+	setTimeout(() => root.removeEventListener('click', handler, true), 0);
+};
+
+/**
  * 拖放的生命周期（单纯的拖动手势见 `@deot/vc-hooks` 的 useDrag）：
  * 	- 鼠标移动超过阈值后激活；触摸从把手发起同鼠标，其余需长按，长按前移动视为滚动；
  * 	- 激活后每帧最多更新一次；拖拽中页面或容器滚动时随之更新；
@@ -298,17 +311,6 @@ export const useDragDrop = <T, S>(options: DragDropOptions<T, S>) => {
 		frame = null;
 	};
 
-	const suppressClick = () => {
-		const root = options.root.value;
-		if (!root) return;
-		const handler = (e: Event) => {
-			e.stopPropagation();
-			e.preventDefault();
-		};
-		root.addEventListener('click', handler, true);
-		setTimeout(() => root.removeEventListener('click', handler, true), 0);
-	};
-
 	const activate = (current: DragDropState<T, S>) => {
 		const session = options.activate(current);
 		if (!session) return false;
@@ -333,7 +335,7 @@ export const useDragDrop = <T, S>(options: DragDropOptions<T, S>) => {
 		cancelUpdate();
 		if (!current.session) return;
 		document.body.classList.remove(BODY_DRAGGING_CLASS);
-		suppressClick();
+		options.root.value && suppressClick(options.root.value);
 		options.finish(current, current.session, commit);
 	}
 

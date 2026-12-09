@@ -48,12 +48,14 @@ export const getRowHeight = (rowHeight: TableRowHeight | undefined, row: any, ro
 export type TableVirtualized = boolean | [boolean, boolean];
 
 /**
- * 规整 boolean | [boolean, boolean] 形式的成对开关（draggable、virtualized）：boolean 只作用于第一项
+ * 规整 boolean | [boolean, boolean] 形式的成对开关（draggable、virtualized、resizable）：boolean 只作用于其中一项
  * @param v 开关
+ * @param index boolean 作用的项，缺省为第一项
  * @returns [第一项, 第二项]
  */
-export const parseBooleanPair = (v?: boolean | [boolean, boolean]): [boolean, boolean] => {
-	return Array.isArray(v) ? [!!v[0], !!v[1]] : [!!v, false];
+export const parseBooleanPair = (v?: boolean | [boolean, boolean], index: 0 | 1 = 0): [boolean, boolean] => {
+	if (Array.isArray(v)) return [!!v[0], !!v[1]];
+	return index ? [false, !!v] : [!!v, false];
 };
 
 /**

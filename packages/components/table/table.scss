@@ -298,11 +298,11 @@ $sizes: (
 		}
 	}
 
-	// 整行拖拽（无把手列时）：整行 move 光标，触摸长按发起拖拽时不弹出系统菜单；
+	// 整行拖拽（无把手列时）：整行 move 光标（行高拖拽区除外），触摸长按发起拖拽时不弹出系统菜单；
 	// 只作用于块根节点的直接单元格，不影响展开行里的嵌套表格
 	.vc-table__body-wrapper {
-		.vc-table__tr.is-draggable > .vc-table__td[data-column],
-		.vc-table__tr-group.is-draggable > .vc-table__td[data-column] {
+		.vc-table__tr.is-draggable > .vc-table__td[data-column]:not(.is-resize-zone),
+		.vc-table__tr-group.is-draggable > .vc-table__td[data-column]:not(.is-resize-zone) {
 			cursor: move;
 			-webkit-touch-callout: none;
 		}
@@ -314,9 +314,13 @@ $sizes: (
 		-webkit-touch-callout: none;
 	}
 
-	// 列宽拖拽区（表头右缘，由脚本标记）：优先于单元格自身的光标
+	// 列宽拖拽区（表头右缘）与行高拖拽区（表体单元格下缘），由脚本标记：优先于单元格自身的光标
 	.vc-table__th.is-resize-zone {
 		cursor: col-resize;
+	}
+
+	.vc-table__td.is-resize-zone {
+		cursor: row-resize;
 	}
 
 	// 被拖动的块（整体透明，固定列不会透出下方内容）及其展开行；限定块根节点，不影响单元格内其它组件的 is-dragging
@@ -614,6 +618,15 @@ $sizes: (
 		z-index: 10;
 		width: 0;
 		border-left: 1px solid $color-neutral-light;
+	}
+
+	@include element(row-resize-proxy) {
+		position: absolute;
+		right: 0;
+		left: 0;
+		z-index: 10;
+		height: 0;
+		border-top: 1px solid $color-neutral-light;
 	}
 
 

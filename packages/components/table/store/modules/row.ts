@@ -11,7 +11,7 @@ export class Row {
 	}
 
 	/**
-	 * 行的标识：有行值（primaryKey）时为字符串化的行值，数据刷新后同一行的状态（如展开）得以保留
+	 * 行的标识：有行值（primaryKey）时为字符串化的行值，数据刷新后同一行的状态（展开、拖动调整过的行高）得以保留
 	 * @param row 行数据
 	 * @returns 行值字符串；缺少行值时为行对象，避免这些行共用同一个 key
 	 */
@@ -22,7 +22,7 @@ export class Row {
 	}
 
 	/**
-	 * 清理按行记录的状态（如展开）中已不存在的行
+	 * 清理按行记录的状态（展开、拖动调整过的行高）中已不存在的行
 	 * @param maps 以 getKey 为 key 的 Map
 	 */
 	prune(maps: Map<unknown, unknown>[]) {

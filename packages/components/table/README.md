@@ -2001,6 +2001,80 @@ const handleResize = ({ column, width, oldWidth }) => {
 ```
 :::
 
+### 调整行高
+
+`resizable` 为 `[行高, 列宽]`：第一项开启后，拖动表体单元格的下缘调整这一行的行高，拖动时显示辅助线，松开后生效并触发 `row-resize`。`get-span` 合并格的下缘调整它跨过的最后一行。
+
+:::playground
+<!--
+<config lang="json5">
+{
+	previewInset: 16
+}
+</config>
+-->
+```vue
+<template>
+	<div class="table-demo">
+		<Table
+			:data="rows"
+			:resizable="[true, true]"
+			:row-height="getRowHeight"
+			primary-key="id"
+			border
+			@row-resize="handleResize"
+		>
+			<TableColumn prop="name" label="名称" width="120" />
+			<TableColumn prop="desc" label="说明（拖动单元格下缘调整行高）" :line="3" min-width="240" />
+			<TableColumn prop="value" label="数值" width="100" align="right" />
+		</Table>
+		<p class="table-demo__result">row-resize：{{ log }}</p>
+	</div>
+</template>
+
+<script setup>
+import { reactive, ref } from 'vue';
+import { Table, TableColumn } from '@deot/vc';
+
+const log = ref('-');
+// 保存调整过的行高，经 row-height 回填（如写入本地存储，下次打开时恢复）
+const heights = reactive({});
+const rows = Array.from({ length: 4 }, (_, i) => ({
+	id: i + 1,
+	name: `条目 ${i + 1}`,
+	value: i * 7,
+	desc: '这是一段较长的说明文字，拖高这一行后可以显示更多行内容，拖矮则按行数截断。'
+}));
+
+const getRowHeight = ({ row }) => heights[row.id] ?? 44;
+
+const handleResize = ({ row, rowIndex, height, oldHeight }) => {
+	heights[row.id] = height;
+	log.value = `第 ${rowIndex + 1} 行：${oldHeight} → ${height}`;
+};
+</script>
+
+<style scoped>
+.table-demo {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+
+.table-demo__result {
+	margin: 0;
+}
+</style>
+```
+:::
+
+- `resizable` 为 boolean 时只作用于列宽，`resizable` 等于 `[false, true]`；缺省都不开启，不随 `border` 开启。
+- 行高下限为 24px。调整后的行高按行记录：设置了 `primary-key` 时，数据刷新后同一行的行高仍保留；关闭第一项时清除。
+- 需要持久化时，在 `row-resize` 中保存，再经 `row-height` 函数返回保存的值。
+- 设置了 `row-height` 的虚拟化表格按调整后的行高算出尺寸；开启整行拖拽排序时，在下缘按下只调整行高，不发起拖拽排序；拖动结束后的 click 不触发 `row-click`。
+- 触屏不支持调整行高与列宽。
+- [行高拖拽示例（行高、纵向模式、合并、整行拖拽排序可切换）](./examples/row-resize.vue)
+
 ### 空状态与尾部内容
 
 `empty` 插槽优先于 `empty-text`；`append` 插槽位于表体之后、合计行之前。空状态容器不接收指针事件，需要交互时可将操作按钮放在表格外。
@@ -2167,6 +2241,7 @@ const handleSize = (value) => {
 | 表头说明（`tooltip`） | 悬停图标弹出 | 点图标弹出；再点图标或点别处关闭 |
 | 行悬停高亮 | 有 | 无；`cell-mouseenter` 等事件照常 |
 | 调整列宽 | 拖动表头右缘 | 不支持，`resizable` 不生效 |
+| 调整行高 | 拖动表体单元格下缘 | 不支持，`resizable` 不生效 |
 | 拖拽排序 | 鼠标按下后拖动 | 把手（`type="drag"`）直接拖动；整行拖拽、列拖拽（表头）长按约 300ms 后拖动，未长按的滑动照常滚动，拖完不触发排序 |
 | 吸顶 / 吸底（`affix`） | `Affix` | `MAffix`，配置对象里的数字 `offset` 为 750 稿 |
 
@@ -2288,7 +2363,7 @@ const handleSize = (value) => {
 | getSpan | 合并行或列的计算方法；开启 / 关闭（传入与否）立即生效，换成另一个函数时在 data 或列变化后按新规则生效 | `(context: { row: any; column: any; rowIndex: number; columnIndex: number }) => number[] \| { rowspan?: number; colspan?: number } \| undefined` | - | - |
 | indeterminate | 在多选表格中，当仅有部分行被选中时，点击表头的多选框时的行为。若为 `true`，则选中所有行；若为 `false`，则取消选择所有行 | `boolean` | - | `true` |
 | sort | 当前排序状态，支持 `v-model:sort`；数据排序由外部处理 | `{ prop?: string; order?: string }` | `ascending`、`descending`、`''` | `{}` |
-| resizable | 拖动表头右缘调整列宽，还需列本身 `resizable=true`；缺省不开启，不随 `border` 开启。触屏不支持 | `boolean` | - | `false` |
+| resizable | 拖动调整尺寸，数组依次为 `[行高, 列宽]`，`true` 等于 `[false, true]`（只调整列宽）；缺省都不开启，不随 `border` 开启。行高拖动表体单元格的下缘，见[调整行高](#调整行高)；列宽拖动表头右缘，还需列本身 `resizable=true`。触屏不支持 | `boolean`、`[boolean, boolean]` | - | `false` |
 | affix | 流式高度下（含 `virtualized` 外部虚拟化，未设置 `height`/`max-height`）表头吸顶、底部 dock（横向滚动条 + 合计行）吸底。`boolean` 同时作用于两端；`array` 为 `[top, bottom]`，每项可为 `boolean` 或 [Affix](../affix) 配置对象；`object` 同时作用于两端。没有合计行时 bottom 项只控制横向滚动条。设置了 `height`/`max-height` 时强制失效。 | `boolean \| object \| [boolean \| object, boolean \| object]` | - | `false` |
 | columns | `v-model` 暴露 Table 收集到的全部 leaf 列（含 `selection`/`expand`/`index` 等无 `prop` 的结构列），每项为 `{ id, prop, label, type, hidden }`。外部可写回两个维度：调整数组顺序（按 `id` 重排，多级表头下逐层生效）、把某项 `hidden` 置 `true/false`（按 `id` 控制该列是否渲染，被隐藏列仍出现在暴露快照中）。列拖拽后的新顺序同样经此发出。其它列属性请用 `TableColumn` 的 props 控制。 | `Array` | - | `[]` |
 | draggable | 拖拽排序，数组依次为 `[整行拖拽, 列拖拽]`，`true` 等于 `[true, false]`。整行拖拽按住行内任意位置拖动（以块为单位，`get-span` 纵向合并的行整体移动），只从把手拖动时使用 `type="drag"` 的列（不受第一项影响）；新顺序经 `update:data` 发出，配合 `v-model:data` 使用；树形表格会先原地修改 `data`，同时配置 `get-span` 时不可拖拽。列拖拽按住表头拖动，新顺序在表格内部生效并经 `update:columns` 发出。见[拖拽排序](#拖拽排序) | `boolean`、`[boolean, boolean]` | - | `false` |
@@ -2319,6 +2394,7 @@ const handleSize = (value) => {
 | header-contextmenu | 当某一列的表头被鼠标右键点击时触发该事件 | `({ column, event }) => void 0` | `column`：所在列；`event`：事件对象 |
 | current-change | 当表格的当前行发生变化的时候会触发该事件，如果要高亮当前行，请打开表格的 `highlight` 属性 | `({ row, oldRow }) => void 0` | `row`：改变后的当前行；`oldRow`：改变前的当前行 |
 | column-resize | 拖动表头边缘改变列宽，松开时触发 | `({ column, width, oldWidth }) => void 0` | `column`：所在列；`width`：拖拽后的宽度；`oldWidth`：拖拽前的宽度 |
+| row-resize | 拖动单元格下缘改变行高，松开且行高有变化时触发 | `({ row, rowIndex, height, oldHeight }) => void 0` | `row`：所在行；`rowIndex`：行号；`height`：拖拽后的行高；`oldHeight`：拖拽前的行高 |
 | expand-change | 展开或收起某一行时触发（展开行与树形表格共用） | 展开行：`({ type: 'expand', row, expanded, expandedRows }) => void 0`；树形：`({ type: 'tree', row, expanded, maxLevel }) => void 0` | `type`：`expand` 为展开行（`type="expand"` 的列），`tree` 为树形节点；`row`：展开或收起的行；`expanded`：是否展开；`expandedRows`：当前展开的行（按显示顺序）；`maxLevel`：当前可见行的最大层级（根为 `0`） |
 | update:sort | 排序交互后同步状态 | `(sort) => void` | `{ prop, order }` |
 | update:columns | 列收集、重排或显隐变化时同步列快照 | `(columns) => void` | `{ id, prop, label, type, hidden }[]` |
@@ -2367,7 +2443,7 @@ const handleSize = (value) => {
 | minWidth | 对应列的最小宽度，与 `width` 的区别是 `width` 是固定的，`min-width`把剩余宽度按比例分配给设置了 `min-width` 的列 | `string`、`number` | - | - |
 | fixed | 列是否固定在左侧或者右侧，`true` 表示固定在左侧 | `string`, `boolean` | `true`, `left`, `right` | - |
 | renderHeader | 列标题 `Label` 区域渲染使用的 `Function` | `(context: { column: any; columnIndex: number; store: any }) => VNodeChild` | - | - |
-| resizable | 当前列允许调整宽度，还需 Table 的 `resizable` 开启；selection/expand/drag 列不允许调整 | `boolean` | - | `true` |
+| resizable | 当前列允许调整宽度，还需 Table 的 `resizable` 开启列宽；selection/expand/drag 列不允许调整 | `boolean` | - | `true` |
 | formatter | 自定义单元格内容；参数与默认单元格插槽相同，无 `cellValue` 或 `$index` 字段 | `(context: { row: any; column: any; rowIndex: number; columnIndex: number; store: any; selected?: boolean; level?: number; treeNode?: object }) => VNodeChild` | - | - |
 | line | 默认单元格最多显示行数，截断时显示悬停提示；缺省读取全局 TableColumn.line，仍缺省则不限行 | `number` | `0` 表示不限行 | `undefined` |
 | headerLine | 表头文本行数，超出省略并在 hover 时展示完整内容，`0` 为不限行数。取值顺序：列上的值 → 全局配置 `TableColumn.headerLine` → `1`。仅对 `label` 生效：`header` 插槽、`render-header` 及 `selection`/`index`/`expand` 列保持单行省略，高度由内容撑开 | `number` | - | `1` |

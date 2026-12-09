@@ -159,6 +159,16 @@ export interface TableColumnResizePayload {
 }
 
 /**
+ * row-resize 的参数：拖动行的下缘改变行高后触发
+ */
+export interface TableRowResizePayload {
+	row: any;
+	rowIndex: number;
+	height: number;
+	oldHeight: number;
+}
+
+/**
  * expand-change 的参数：type 区分展开行（type="expand" 列）与树形节点
  */
 export type TableExpandChangePayload = {

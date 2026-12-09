@@ -3,7 +3,7 @@
 import { defineComponent, inject, Fragment } from 'vue';
 import { TableGrid } from '../table-grid';
 import { TableExpand } from './table-expand';
-import { getRowValue, getRowHeight, parseHeight } from '../utils';
+import { getRowValue, parseHeight } from '../utils';
 import { useMeasuring } from '../../measuring';
 import type { TableProvide } from '../types';
 import type { TableColumnStates } from '../table-column/table-column-node';
@@ -117,6 +117,7 @@ export const TableBodyBlock = defineComponent({
 			// 选中、展开、层级按行求值；用户 row-class/row-style 仅单行块挂 tr，合并块无效
 			const isTree = table.store.tree.isTree;
 			const { primaryKey, cellStyle, cellClass, rowHeight } = table.props;
+			const { layout } = table.store;
 			const { unit } = table.store.states;
 			const rowStates = rows.map((row: BlockRow) => {
 				const { data, index } = row;
@@ -204,10 +205,11 @@ export const TableBodyBlock = defineComponent({
 					aria-expanded={singleRow ? getAriaExpanded(table, singleRow, singleState!.expanded) : void 0}
 					columns={columns}
 					rowStart={rowStart}
-					// 行高是函数时逐行给出（合并块里各行可以不等高）
-					rowHeight={typeof rowHeight === 'function'
-						? rows.map((row: BlockRow) => getRowHeight(rowHeight, row.data, row.index, unit))
-						: (parseHeight(rowHeight, unit) ?? void 0)}
+					// 行高是函数或有拖动调整过的行时逐行给出（合并块里各行可以不等高）
+					rowHeight={layout.rowHeightVaries.value
+						? rows.map((row: BlockRow) => layout.getRowHeight(row.data, row.index))
+						// 单值时 rowHeight 不是函数（rowHeightVaries 已判定）
+						: (parseHeight(rowHeight as Exclude<typeof rowHeight, Function>, unit) ?? void 0)}
 					cells={cells}
 				/>
 			);
