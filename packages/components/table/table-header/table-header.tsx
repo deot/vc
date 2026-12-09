@@ -140,6 +140,7 @@ export const TableHeader = defineComponent({
 			dragState.value = {};
 
 			table.resizeProxyVisible.value = false;
+			table.store.states.dragging = false;
 		};
 
 		const handleResizeStart = (e: DragPoint) => {
@@ -150,6 +151,8 @@ export const TableHeader = defineComponent({
 			dragging.value = true;
 
 			table.resizeProxyVisible.value = true;
+			// 调整中不做 hover 高亮、不弹出提示，也不发起列拖拽（根节点的按下处理在表头之后）
+			table.store.states.dragging = true;
 
 			const tableEl = table.tableWrapper.value!;
 			const tableLeft = tableEl.getBoundingClientRect().left;
@@ -259,7 +262,7 @@ export const TableHeader = defineComponent({
 
 		// 表头说明（tooltip）：桌面端悬停图标弹出；移动端点图标弹出，再点图标或点别处关闭
 		const handleTooltip = (e: MouseEvent, column: TableColumnStates) => {
-			// 拖拽排序中不弹出提示
+			// 拖动中（拖拽排序、调整列宽）不弹出提示
 			if (table.store.states.dragging) return;
 			const trigger = e.currentTarget;
 			// 再点同一个图标：这次点按已把弹层关掉（弹层按外部点击处理），不再重新打开

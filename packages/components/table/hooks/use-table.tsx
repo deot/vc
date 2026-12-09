@@ -398,9 +398,7 @@ export const useTable = (
 		tableWrapper,
 		headerWrapper,
 		bottomWrapper,
-		bodyXWrapper,
-		// 表头按下列宽拖拽区时置位（先于根节点的按下处理），此时不发起列拖拽
-		resizing: resizeProxyVisible
+		bodyXWrapper
 	});
 
 	// 按下：表体单元格交给行拖拽，表头单元格交给列拖拽

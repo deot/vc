@@ -50,7 +50,7 @@ export type TableStates = {
 	hoverRowIndex: number | null;
 
 	/**
-	 * 拖拽排序（行或列）进行中：拖拽中不做 hover 高亮、不弹出提示
+	 * 拖动进行中（拖拽排序行或列、调整列宽）：拖动中不做 hover 高亮、不弹出提示，也不发起其它拖动
 	 */
 	dragging: boolean;
 

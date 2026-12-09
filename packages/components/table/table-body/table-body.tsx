@@ -65,7 +65,7 @@ export const TableBody = defineComponent({
 		};
 
 		const handleMouseOver = (e: MouseEvent) => {
-			// 拖拽排序中不做 hover 高亮，也不弹出省略提示
+			// 拖动中（拖拽排序、调整列宽）不做 hover 高亮，也不弹出省略提示
 			if (table.store.states.dragging) return;
 			const cellEl = resolveCellEl(e.target as Element, e.currentTarget as Element);
 			if (cellEl && cellEl === activeCell?.cell) return;

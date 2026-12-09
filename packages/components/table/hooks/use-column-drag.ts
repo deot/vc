@@ -18,8 +18,6 @@ type Options = {
 	headerWrapper: Ref<Nullable<HTMLElement>>;
 	bottomWrapper: Ref<Nullable<HTMLElement>>;
 	bodyXWrapper: Ref<Nullable<HTMLElement>>;
-	// 表头正在调整列宽（按下列宽拖拽区时由表头置位，先于根节点的按下处理）
-	resizing: Ref<boolean>;
 };
 
 // 视口坐标下的横向范围
@@ -89,7 +87,7 @@ const UNBOUNDED: Range = { left: -Infinity, right: Infinity };
  * @returns 根节点上的按下处理
  */
 export const useColumnDrag = (options: Options) => {
-	const { store, emit, tableWrapper, headerWrapper, bottomWrapper, bodyXWrapper, resizing } = options;
+	const { store, emit, tableWrapper, headerWrapper, bottomWrapper, bodyXWrapper } = options;
 
 	// ---------------------------------------------------------------------
 	// 几何
@@ -290,7 +288,7 @@ export const useColumnDrag = (options: Options) => {
 	const resolveSource = (target: HTMLElement) => {
 		const root = tableWrapper.value;
 		const header = headerWrapper.value;
-		if (!store.drag.draggable.value[1] || resizing.value || !root || !header || !target?.closest) return null;
+		if (!store.drag.draggable.value[1] || store.states.dragging || !root || !header || !target?.closest) return null;
 
 		const cell = target.closest<HTMLElement>('.vc-table__th');
 		if (!cell || !header.contains(cell) || cell.closest('.vc-table') !== root) return null;
