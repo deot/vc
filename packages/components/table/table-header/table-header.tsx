@@ -360,29 +360,48 @@ export const TableHeader = defineComponent({
 		};
 
 		/**
-		 * 把 states.headerRows（二维，多级表头）推导为 TableGrid 的 cells[]：
+		 * 多级表头的占位：每个表头格的起始叶子列号（grid 列坐标），只随 headerRows 变化。
 		 * 多级表头本质就是 rowspan/colspan（columnsToRowsEffect 已写在 column.states 上），
-		 * 这里只需按占位推导每个 cell 的起始叶子列号（grid 列坐标）。
+		 * 跨行（rowspan）的格子会占用后续行的列位
+		 */
+		const gridColumnStarts = computed(() => {
+			const rows = states.headerRows;
+			const taken: boolean[][] = rows.map(() => []);
+			return rows.map((columns, rowIndex) => {
+				let gridColumnIndex = 0;
+				return columns.map((column) => {
+					while (taken[rowIndex][gridColumnIndex]) gridColumnIndex++;
+					const start = gridColumnIndex;
+					const rowspan = column.states.rowspan || 1;
+					const colspan = column.states.colspan || 1;
+					for (let i = rowIndex; i < rowIndex + rowspan && i < rows.length; i++) {
+						for (let j = start; j < start + colspan; j++) {
+							taken[i][j] = true;
+						}
+					}
+					gridColumnIndex += colspan;
+					return start;
+				});
+			});
+		});
+
+		/**
+		 * 把 states.headerRows（二维，多级表头）推导为 TableGrid 的 cells[]。
+		 * 横向虚拟化时只输出与列窗口相交的格子（分组表头相交即整格渲染）。
 		 * 注意：headerRowStyle/Class 挂在 thead 内唯一 vc-table__tr 上，不再合并到 th。
 		 * @returns 表头 cells
 		 */
 		const buildHeaderCells = () => {
-			const rows = states.headerRows;
+			const starts = gridColumnStarts.value;
+			const { layout } = table.store;
 			const cells: Record<string, unknown>[] = [];
-			// 占位表：跨行（rowspan）的 cell 会占用后续行的列位
-			const taken: boolean[][] = rows.map(() => []);
 
-			rows.forEach((columns, rowIndex) => {
-				let gridColumnIndex = 0;
+			states.headerRows.forEach((columns, rowIndex) => {
 				columns.forEach((column, columnIndex) => {
-					while (taken[rowIndex][gridColumnIndex]) gridColumnIndex++;
+					const gridColumnIndex = starts[rowIndex][columnIndex];
 					const rowspan = column.states.rowspan || 1;
 					const colspan = column.states.colspan || 1;
-					for (let i = rowIndex; i < rowIndex + rowspan && i < rows.length; i++) {
-						for (let j = gridColumnIndex; j < gridColumnIndex + colspan; j++) {
-							taken[i][j] = true;
-						}
-					}
+					if (!layout.isColumnRendered(gridColumnIndex, colspan)) return;
 
 					cells.push({
 						key: column.states.id,
@@ -415,7 +434,6 @@ export const TableHeader = defineComponent({
 						},
 						render: () => renderCellContent(column, columnIndex)
 					});
-					gridColumnIndex += colspan;
 				});
 			});
 			return cells;

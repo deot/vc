@@ -87,6 +87,8 @@ class Store extends BaseWatcher {
 	updateColumns() {
 		this.column.update();
 		this.block.rebuildMergeList();
+		// 列数、列序变了，列窗口的下标随之失效：先按已知列宽重算，列宽随后由布局更新校正
+		this.layout.updateColumnRange(true);
 		this.column.syncToParent();
 	}
 

@@ -2,6 +2,7 @@ import { computed, reactive, toRaw } from 'vue';
 import type { Nullable } from '@deot/helper-shared';
 import { Utils } from '@deot/vc-shared';
 import { flattenColumnNodes } from '../utils';
+import { parseBooleanPair } from '../../utils';
 import type { Store } from '../store';
 import type { TableColumnNode } from '../../table-column/table-column-node';
 import type { TableBlockDragPayload, TableColumnDragPayload, TableColumnDropPayload } from '../../types';
@@ -76,8 +77,7 @@ export class Drag {
 	 * 规整后的 draggable：[整行拖拽, 列拖拽]，true 只开启整行拖拽
 	 */
 	draggable = computed<[boolean, boolean]>(() => {
-		const value = this.store.table.props.draggable;
-		return Array.isArray(value) ? [!!value[0], !!value[1]] : [!!value, false];
+		return parseBooleanPair(this.store.table.props.draggable);
 	});
 
 	/**

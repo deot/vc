@@ -1,8 +1,9 @@
-import { defineComponent, computed } from 'vue';
+import { defineComponent, computed, inject } from 'vue';
 import type { PropType } from 'vue';
 import { useStates } from '../store';
 import { TableGrid } from '../table-grid';
 import type { TableColumnStates } from '../table-column/table-column-node';
+import type { TableProvide } from '../types';
 
 export const TableFooter = defineComponent({
 	name: 'vc-table-footer',
@@ -11,6 +12,7 @@ export const TableFooter = defineComponent({
 		sumText: String
 	},
 	setup(props) {
+		const table = inject<TableProvide>('vc-table')!;
 		const states = useStates({
 			data: 'data',
 			columns: 'columns'
@@ -57,12 +59,12 @@ export const TableFooter = defineComponent({
 
 		/**
 		 * 与表头 / 表体共用 TableGrid：列宽走表根的 --vc-table-columns，首末列内边距由 is-grid-first/last 补；
-		 * 固定列由 layout 写入的 stickyClass（含交界阴影类）+ stickyStyle 表达
+		 * 固定列由 layout 写入的 stickyClass（含交界阴影类）+ stickyStyle 表达；横向虚拟化时只输出参与渲染的列
 		 * @returns 合计行 cells
 		 */
 		const buildCells = () => {
-			return states.columns.map((node, columnIndex) => {
-				const column = node.states;
+			return table.store.layout.renderedColumns.value.map((columnIndex) => {
+				const column = states.columns[columnIndex].states;
 				return {
 					key: column.id,
 					rowIndex: 0,

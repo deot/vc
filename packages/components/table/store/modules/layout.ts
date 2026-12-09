@@ -1,9 +1,16 @@
 import { reactive, computed, nextTick } from 'vue';
-import { IS_SERVER } from '@deot/vc-shared';
-import { parseHeight, computeGridTemplateColumns } from '../../utils';
+import type { Nullable } from '@deot/helper-shared';
+import { IS_SERVER, Utils } from '@deot/vc-shared';
+import { parseHeight, computeGridTemplateColumns, getColumnWidth, parseBooleanPair } from '../../utils';
 import { VcError } from '../../../vc';
 import type { Store } from '../store';
 import type { TableColumnNode } from '../../table-column/table-column-node';
+
+// 叶子列下标的闭区间；end < start 为空区间
+export type TableColumnRange = { start: number; end: number };
+
+// 横向虚拟化的预渲染距离：视区左右各多渲染的宽度，按视区宽度的比例计
+const COLUMN_OVERSCAN = 0.5;
 
 export class Layout {
 	table: any;
@@ -19,6 +26,11 @@ export class Layout {
 		appendHeight: 0, // Append Slot Height
 		footerHeight: 44, // Table Footer Height
 		bodyHeight: null as any, // Table Height - Table Header Height
+		/**
+		 * 列窗口（横向虚拟化，virtualized 第二项）：渲染的非固定叶子列区间；未开启时为 null，渲染全部列。
+		 * 固定列始终渲染，不在区间内
+		 */
+		columnRange: null as Nullable<TableColumnRange>,
 	});
 
 	/**
@@ -26,6 +38,70 @@ export class Layout {
 	 * header / body 的所有 TableGrid 消费 var()，列宽变化只写表根一个节点。
 	 */
 	templateColumns = computed(() => computeGridTemplateColumns(this.store.states.columns));
+
+	/**
+	 * 各叶子列左缘在内容坐标中的偏移（多一项为总宽），与 grid 模板同源
+	 */
+	columnOffsets = computed(() => {
+		const { columns } = this.store.states;
+		const offsets = [0];
+		for (let i = 0; i < columns.length; i++) {
+			offsets.push(offsets[i] + getColumnWidth(columns[i]));
+		}
+		return offsets;
+	});
+
+	/**
+	 * 固定列的边界：[左固定列数, 右固定列的起始下标]
+	 */
+	fixedBounds = computed(() => {
+		const { columns, leftFixedLeafColumns, rightFixedLeafColumns } = this.store.states;
+		return [leftFixedLeafColumns.length, columns.length - rightFixedLeafColumns.length] as const;
+	});
+
+	/**
+	 * 规整后的 virtualized（与 draggable 同形）拆成两个布尔：模板里的字面量数组每次渲染都是新引用，布尔不变就不触发依赖方
+	 * 	- 行项：只在没有 height / max-height 时决定是否以外部视口虚拟化（有高度时表体本就是虚拟列表）
+	 * 	- 列项：横向虚拟化，见 updateColumnRange
+	 */
+	externalVirtualized = computed(() => {
+		const { height, maxHeight, virtualized } = this.table.props;
+		return !height && !maxHeight && parseBooleanPair(virtualized)[0];
+	});
+
+	columnVirtualized = computed(() => parseBooleanPair(this.table.props.virtualized)[1]);
+
+	/**
+	 * 参与渲染的叶子列区间（升序、互不相接的闭区间）：左固定列、列窗口与右固定列；
+	 * 未开启列虚拟化时为 null，即全部列。renderedColumns 与 isColumnRendered 都由它得出
+	 */
+	renderedSegments = computed(() => {
+		const range = this.states.columnRange;
+		if (!range) return null;
+		const count = this.store.states.columns.length;
+		const [left, right] = this.fixedBounds.value;
+		const segments = [[0, left - 1], [range.start, range.end], [right, count - 1]];
+		return segments.reduce((pre, [start, end]) => {
+			end = Math.min(end, count - 1);
+			if (start > end) return pre;
+			const last = pre[pre.length - 1];
+			last && start <= last[1] + 1 ? (last[1] = Math.max(last[1], end)) : pre.push([start, end]);
+			return pre;
+		}, [] as number[][]);
+	});
+
+	/**
+	 * 参与渲染的叶子列下标（升序），由 renderedSegments 展开。
+	 * 所有块共用这一个数组，内容不变时引用不变（Block#getCells 据此沿用已构建的 cells）
+	 */
+	renderedColumns = computed((previous?: number[]) => {
+		const segments = this.renderedSegments.value || [[0, this.store.states.columns.length - 1]];
+		const result: number[] = [];
+		segments.forEach(([start, end]) => {
+			for (let i = start; i <= end; i++) result.push(i);
+		});
+		return previous && previous.length === result.length && previous.every((v, i) => v === result[i]) ? previous : result;
+	});
 
 	constructor(store: Store) {
 		this.store = store;
@@ -175,6 +251,60 @@ export class Layout {
 		}
 
 		this.syncStickyOffsets();
+		this.updateColumnRange(true);
+	}
+
+	/**
+	 * 跨列 [start, start + colspan) 的格子是否渲染：固定列、与列窗口相交时渲染；未开启列虚拟化时恒渲染
+	 * @param start 起始叶子列下标
+	 * @param colspan 跨列数
+	 * @returns ~
+	 */
+	isColumnRendered(start: number, colspan = 1) {
+		const segments = this.renderedSegments.value;
+		const end = start + colspan - 1;
+		return !segments || segments.some(segment => start <= segment[1] && end >= segment[0]);
+	}
+
+	/**
+	 * 按表体的横向滚动位置更新列窗口：视区仍在已渲染的范围内时不变（force 除外），
+	 * 否则重算为视区左右各加 COLUMN_OVERSCAN 个视区宽；区间不变时不写，免得所有可见块重渲染。
+	 * 表体由滚轮驱动，滚动位置与 scroll 事件在同一帧，窗口随之同帧更新
+	 * @param force 列宽、列数或表体宽度变化后强制重算
+	 */
+	updateColumnRange(force = false) {
+		if (IS_SERVER || !this.columnVirtualized.value) {
+			this.states.columnRange = null;
+			return;
+		}
+		const body: Nullable<HTMLElement> = this.table.exposed?.bodyXWrapper?.value;
+		// 表体挂载前（列首次收集完、表体还没渲染）按表格宽度、滚动位置 0 计
+		const width = body?.clientWidth || this.table.vnode.el?.clientWidth || 0;
+		const scrollLeft = body?.scrollLeft || 0;
+		const offsets = this.columnOffsets.value;
+		const [left, right] = this.fixedBounds.value;
+		const total = offsets[offsets.length - 1];
+		// 非固定列的视区（内容坐标）：去掉左右固定列盖住的部分
+		const viewLeft = scrollLeft + offsets[left];
+		const viewRight = scrollLeft + width - (total - offsets[right]);
+		const range = this.states.columnRange;
+		// 视区仍在已渲染的范围内时不换窗口；已到两端的一侧没有更多的列，不算越过
+		if (
+			!force
+			&& range
+			&& (range.start <= left || viewLeft >= offsets[range.start])
+			&& (range.end >= right - 1 || viewRight <= offsets[range.end + 1])
+		) return;
+
+		const overscan = width * COLUMN_OVERSCAN;
+		const from = viewLeft - overscan;
+		const to = viewRight + overscan;
+		const count = right - left;
+		// 右缘越过 from 的第一列，到左缘早于 to 的最后一列
+		const start = left + Utils.bisectFirst(count, i => offsets[left + i + 1] > from);
+		const end = left + Utils.bisectLast(count, i => offsets[left + i] < to);
+		if (range && range.start === start && range.end === end) return;
+		this.states.columnRange = { start, end };
 	}
 
 	/**
@@ -213,7 +343,7 @@ export class Layout {
 					if (column.childNodes.length) {
 						walk(column.childNodes, isEdge);
 					} else {
-						offset += column.states.realWidth || column.states.width || 0;
+						offset += getColumnWidth(column);
 					}
 					const stickyClass = side === 'left'
 						? 'is-fixed-left' + (isEdge ? ' is-fixed-left-tail' : '')

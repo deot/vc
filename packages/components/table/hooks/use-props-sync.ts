@@ -92,6 +92,9 @@ export const usePropsSync = (props: Props, store: Store, options: Options) => {
 		}
 	);
 
+	// 开启 / 关闭横向虚拟化
+	watch(layout.columnVirtualized, () => layout.updateColumnRange(true));
+
 	// 子行不可选择时，移出已选中的子行
 	watch(
 		() => props.expandSelectable,

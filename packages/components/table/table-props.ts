@@ -1,7 +1,7 @@
 import type { ExtractPropTypes, PropType } from 'vue';
 import type { TableColumnSyncItem } from './store/modules/column';
 import type { TableAllowDragPayload, TableAllowDropPayload } from './types';
-import type { TableRowHeight } from './utils';
+import type { TableRowHeight, TableVirtualized } from './utils';
 import type { Props as RecycleListProps } from '../recycle-list/recycle-list-props';
 import { valueType } from '../customer/customer-props';
 
@@ -35,8 +35,13 @@ export const props = {
 	width: [String, Number],
 	height: [String, Number],
 	maxHeight: [String, Number],
+	/**
+	 * 虚拟化：[行, 列]，true 等于 [true, false]。
+	 * 行：无 height/max-height 时启用外部视口行虚拟化（有 height 时行始终虚拟化）；
+	 * 列：只渲染视区附近的非固定列（固定列始终渲染），与纵向的三种模式都可叠加
+	 */
 	virtualized: {
-		type: Boolean,
+		type: [Boolean, Array] as PropType<TableVirtualized>,
 		default: false
 	},
 	// 延迟展示 append slot，直到数据全部进入虚拟列表；普通表格一次渲染完，视为已到末尾

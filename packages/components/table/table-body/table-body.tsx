@@ -186,9 +186,7 @@ export const TableBody = defineComponent({
 		};
 
 		return () => {
-			const externalVirtualized = !table.props.height
-				&& !table.props.maxHeight
-				&& table.props.virtualized;
+			const externalVirtualized = table.store.layout.externalVirtualized.value;
 			if (table.props.height || externalVirtualized) {
 				return (
 					<div class="vc-table__body-wrapper" {...listeners}>

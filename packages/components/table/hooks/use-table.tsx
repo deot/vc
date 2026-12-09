@@ -134,11 +134,8 @@ export const useTable = (
 	const scroller = computed(() => {
 		return body.value?.target;
 	});
-	const externalVirtualized = computed(() => {
-		return !props.height && !props.maxHeight && props.virtualized;
-	});
 	const usesRecycleList = computed(() => {
-		return !!props.height || externalVirtualized.value;
+		return !!props.height || layout.externalVirtualized.value;
 	});
 
 	const bodyScroller = computed(() => {
@@ -480,6 +477,8 @@ export const useTable = (
 				class={[classes.value, tableId, name]}
 				style={{ '--vc-table-columns': layout.templateColumns.value }}
 				role={store.tree.isTree ? 'treegrid' : 'table'}
+				// 横向虚拟化时只渲染部分列：给出总列数，格子带 aria-colindex（见 TableGrid）
+				aria-colcount={layout.columnVirtualized.value ? states.columns.length : void 0}
 				onMouseleave={handleMouseLeave}
 				onMousedown={handleMousedown}
 				// 触摸按下不阻止默认行为，以 passive 监听

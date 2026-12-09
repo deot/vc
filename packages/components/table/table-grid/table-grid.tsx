@@ -5,6 +5,7 @@ import type { PropType } from 'vue';
 import type { TableGridCell } from './table-grid-cell';
 import type { TableColumnNode } from '../table-column/table-column-node';
 import { parseHeight, computeGridTemplateColumns } from '../utils';
+import type { TableProvide } from '../types';
 
 const COMPONENT_NAME = 'vc-table-grid';
 
@@ -46,7 +47,7 @@ export const TableGrid = defineComponent({
 		}
 	},
 	setup(props) {
-		const table = inject('vc-table', null);
+		const table = inject<TableProvide | null>('vc-table', null);
 
 		// 独立使用时本地模板兜底；表格内走 CSS 变量
 		const localTemplateColumns = computed(() => computeGridTemplateColumns(props.columns));
@@ -63,6 +64,8 @@ export const TableGrid = defineComponent({
 
 		return () => {
 			const columnCount = props.columns.length;
+			// 横向虚拟化时只渲染部分列：格子带上列号（表格根节点带 aria-colcount）
+			const colIndexed = !!table?.store.layout.columnVirtualized.value;
 			return (
 				<div
 					class="vc-table__grid"
@@ -83,6 +86,7 @@ export const TableGrid = defineComponent({
 									role={props.cellRole}
 									aria-rowspan={rowspan > 1 ? rowspan : void 0}
 									aria-colspan={colspan > 1 ? colspan : void 0}
+									aria-colindex={colIndexed ? cell.columnIndex + 1 : void 0}
 									class={[
 										cell.class,
 										{

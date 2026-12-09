@@ -1613,14 +1613,14 @@ Window / Scroller
 - 动态行高、fixed columns、summary、append、empty、selection、expand、hover 等功能沿用固定高度虚拟表格的现有语义。
 - 数据变化、行尺寸变化、表格宽度变化都会自动处理：虚拟行由内部 RecycleList 按需测量，吸底 dock（横向滚动条 + 合计行）随行尺寸变化自动刷新。只有外部前置内容发生无法自动观察的位置变化时，才需要调用 `refreshLayout()`。
 
-渲染模式优先级如下：
+渲染模式优先级如下（只看 `virtualized` 的行项，列项见「横向虚拟化」）：
 
 | 配置 | 渲染路径 |
 | --- | --- |
 | 存在 `height` | 现有固定高度 RecycleList；`virtualized` 不改变行为 |
 | 无 `height`、存在 `max-height` | 现有 maxHeight + NormalList；忽略 `virtualized` |
-| 无 `height`/`max-height`、`virtualized=true` | 外部 viewport RecycleList |
-| 无高度且 `virtualized=false` | 现有流式 NormalList |
+| 无 `height`/`max-height`、`virtualized` 的行项为 `true` | 外部 viewport RecycleList |
+| 无高度且行项为 `false` | 现有流式 NormalList |
 
 同时传入 `height` 和 `max-height` 时继续由 `height` 优先。
 
@@ -1769,6 +1769,80 @@ onBeforeUnmount(() => {
 
 - [外部视口：Window / VC Scroller，前置内容—虚拟 Table—后置内容](./examples/virtualized.vue)
 - [500 条/页富单元格的性能对照（固定行高、bufferCount、滚动容器）](./examples/virtualized-performance.vue)
+
+### 横向虚拟化
+
+列很多时，`virtualized` 传数组 `[行, 列]`，第二项为 `true` 时只渲染视区附近的列：横向滚动时视区左右各多渲染半个视区宽，滚出已渲染的范围才换一批列。固定列始终渲染。列项与纵向的三种模式（`height`、外部视口、普通流式）都可以叠加，`virtualized` 为 `true` 时等于 `[true, false]`，只作用于行。
+
+:::playground
+<!--
+<config lang="json5">
+{
+	previewInset: 16
+}
+</config>
+-->
+```vue
+<template>
+	<div class="table-demo">
+		<p class="table-demo__result">200 列 × 1000 行：横向、纵向都只渲染视区附近的格子。</p>
+		<Table
+			primary-key="id"
+			border
+			:fit="false"
+			:height="320"
+			:row-height="40"
+			:virtualized="[false, true]"
+			:data="rows"
+		>
+			<TableColumn prop="name" label="名称" width="120" fixed="left" />
+			<TableColumn
+				v-for="column in columns"
+				:key="column.prop"
+				:prop="column.prop"
+				:label="column.label"
+				width="110"
+			/>
+			<TableColumn prop="status" label="状态" width="90" fixed="right" />
+		</Table>
+	</div>
+</template>
+
+<script setup>
+import { Table, TableColumn } from '@deot/vc';
+
+const STATUS = ['待处理', '进行中', '已完成', '已归档'];
+const columns = Array.from({ length: 200 }, (_, index) => ({ prop: `value${index}`, label: `数值 ${index + 1}` }));
+const rows = Array.from({ length: 1000 }, (_, rowIndex) => {
+	const row = { id: rowIndex + 1, name: `条目 ${rowIndex + 1}`, status: STATUS[rowIndex % 4] };
+	columns.forEach((column, index) => {
+		row[column.prop] = (rowIndex * 31 + index * 17) % 1000;
+	});
+	return row;
+});
+</script>
+
+<style scoped>
+.table-demo {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}
+
+.table-demo__result {
+	margin: 0;
+}
+</style>
+```
+:::
+
+- 列宽由 `width` / `min-width` 与 `fit` 的分配算出，不依赖内容，窗口按列偏移直接算出；表体由滚轮驱动，列与滚动位置在同一帧更新，不会露白。
+- 表头、表体与合计行共用一个列窗口。多级表头的分组格、`get-span` 横向合并的格子只要与窗口相交就整格渲染。
+- 普通流式表格（未设置 `height`，第一项为 `false`）换一批列要重渲染全部行，列和行都多时建议同时开启行虚拟化。
+- 无障碍：开启后表格根节点带 `aria-colcount`，格子带 `aria-colindex`。
+- 已知限制：未设置 `row-height` 时，行高由已渲染的列撑开，横向滚动到更高的单元格时行会随之变高（虚拟行按实测校正位置），建议固定行高；多行表头同理。页内查找、整表复制只覆盖已渲染的列，与纵向虚拟化相同。
+
+完整示例：[列数、纵向模式、固定列、合并与分组表头的对照](./examples/virtualized-columns.vue)
 
 ### 合计与自定义统计
 
@@ -2179,7 +2253,7 @@ const handleSize = (value) => {
 | data | 显示的数据；拖拽排序时使用 `v-model:data` 接收新顺序 | `Array` | - | `[]` |
 | height | `Table` 的高度，默认为自动高度。如果 `height` 为 `number` 类型，单位 px；如果 `height` 为 `string` 类型，则这个高度会设置为 `Table` 的 style.height 的值，Table 的高度会受控于外部样式。 | `string`、`number` | - | - |
 | maxHeight | `Table` 的最大高度 | `string`、`number` | - | - |
-| virtualized | 无 `height`/`max-height` 时启用外部 viewport 行虚拟化；存在 `height` 或 `max-height` 时不改变原有渲染路径 | `boolean` | - | `false` |
+| virtualized | 虚拟化，`[行, 列]`，`true` 等于 `[true, false]`。行：无 `height`/`max-height` 时启用外部 viewport 行虚拟化，存在 `height` 或 `max-height` 时不改变原有渲染路径；列：只渲染视区附近的非固定列（固定列始终渲染），与纵向的各模式都可叠加，见「横向虚拟化」 | `boolean`、`[boolean, boolean]` | - | `false` |
 | lazyTail | 延迟展示 `append` slot，直到数据全部进入虚拟列表；普通表格视为已到末尾，不影响合计行 | `boolean` | - | `false` |
 | stripe | 是否为斑马纹 `table` | `boolean` | - | `false` |
 | border | 是否带有纵向边框 | `boolean` | - | `false` |

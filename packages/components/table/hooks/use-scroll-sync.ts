@@ -28,6 +28,8 @@ export const useScrollSync = (options: Options) => {
 		const { scrollLeft, offsetWidth, scrollWidth } = bodyXWrapper.value;
 		if (headerWrapper.value) headerWrapper.value.scrollLeft = scrollLeft;
 		if (footerWrapper.value) footerWrapper.value.scrollLeft = scrollLeft;
+		// 横向虚拟化：按新的滚动位置更新列窗口，与滚动位置同帧渲染
+		layout.updateColumnRange();
 		const maxScrollLeftPosition = scrollWidth - offsetWidth - 1;
 		if (scrollLeft >= maxScrollLeftPosition) {
 			scrollPosition.value = 'right';

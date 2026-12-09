@@ -44,6 +44,27 @@ export const getRowHeight = (rowHeight: TableRowHeight | undefined, row: any, ro
 	return parseHeight(typeof rowHeight === 'function' ? rowHeight({ row, rowIndex }) : rowHeight, unit);
 };
 
+export type TableVirtualized = boolean | [boolean, boolean];
+
+/**
+ * 规整 boolean | [boolean, boolean] 形式的成对开关（draggable、virtualized）：boolean 只作用于第一项
+ * @param v 开关
+ * @returns [第一项, 第二项]
+ */
+export const parseBooleanPair = (v?: boolean | [boolean, boolean]): [boolean, boolean] => {
+	return Array.isArray(v) ? [!!v[0], !!v[1]] : [!!v, false];
+};
+
+/**
+ * 叶子列的宽度（与 grid 模板一致）
+ * @param column 叶子列
+ * @returns 宽度（px）
+ */
+export const getColumnWidth = (column: TableColumnNode) => {
+	const { states } = column;
+	return states.realWidth || states.width || 80;
+};
+
 export const parseWidth = (v?: number | string): null | number => {
 	if (typeof v === 'number') {
 		return v;
@@ -83,8 +104,7 @@ export const parseMinWidth = (v?: number | string): null | number => {
 export const computeGridTemplateColumns = (columns: TableColumnNode[] = []) => {
 	return columns
 		.map((column, index) => {
-			const { states } = column;
-			const width = states.realWidth || states.width || 80;
+			const width = getColumnWidth(column);
 			return index === columns.length - 1
 				? `minmax(${width}px, 1fr)`
 				: `${width}px`;
