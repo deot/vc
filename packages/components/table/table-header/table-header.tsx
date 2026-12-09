@@ -236,8 +236,9 @@ export const TableHeader = defineComponent({
 			}
 		};
 
+		// 离开表头单元格时复位光标；调整列宽中指针常会移出单元格，光标保持 col-resize 到松开
 		const handleMouseOut = () => {
-			if (IS_SERVER) return;
+			if (IS_SERVER || dragging.value) return;
 			document.body.style.cursor = '';
 		};
 
