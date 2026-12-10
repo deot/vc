@@ -270,6 +270,8 @@ type DragDropOptions<T, S> = {
 export const useDragDrop = <T, S>(options: DragDropOptions<T, S>) => {
 	let state: Nullable<DragDropState<T, S>> = null;
 	let frame: Nullable<number> = null;
+	// 激活后指针移动过、还没按最新位置更新（松手时补一次，否则同一帧内的最后一段移动会丢失）
+	let moved = false;
 
 	// 指针离按下点的距离（横纵取大）
 	const getDistance = (current: DragDropState<T, S>, x: number, y: number) => {
@@ -281,6 +283,7 @@ export const useDragDrop = <T, S>(options: DragDropOptions<T, S>) => {
 
 	const update = () => {
 		frame = null;
+		moved = false;
 		state?.session && options.update(state, state.session) && schedule();
 	};
 
@@ -315,10 +318,14 @@ export const useDragDrop = <T, S>(options: DragDropOptions<T, S>) => {
 		const current = state;
 		if (!current) return;
 		state = null;
+		const flush = commit && moved;
+		moved = false;
 		current.timer && clearTimeout(current.timer);
 		toggleListeners(false);
 		cancelUpdate();
 		if (!current.session) return;
+		// 提交前按松手时的位置补算一次落点
+		flush && options.update(current, current.session);
 		document.body.classList.remove(BODY_DRAGGING_CLASS);
 		suppressClick();
 		options.finish(current, current.session, commit);
@@ -343,6 +350,7 @@ export const useDragDrop = <T, S>(options: DragDropOptions<T, S>) => {
 				return false;
 			}
 		}
+		moved = true;
 		schedule();
 		return true;
 	};
