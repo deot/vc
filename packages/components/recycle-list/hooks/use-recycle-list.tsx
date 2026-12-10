@@ -257,7 +257,7 @@ export const useRecycleList = (
 	};
 
 	/**
-	 * 滚动到第 index 项；交叉轴归零
+	 * 滚动到第 index 项；交叉轴保持原位
 	 * @param index 数据索引（rebuildData 下标）
 	 * @param options 数字视为 offset；对象：
 	 * 	- offset：额外偏移，加在滚动目标上
@@ -287,7 +287,8 @@ export const useRecycleList = (
 			align === 'nearest' && isBelowStart && (target = end - state.clientSize);
 			align === 'center' && (target = Math.max(0, start - (state.clientSize - raw.size) / 2));
 		}
-		scrollTo({ [K.axis]: target + offset, [K.crossAxis]: 0 });
+		// 交叉轴保持原位（如表格横向滚动后定位某一行，不把横向滚动拉回开头）
+		scrollTo({ [K.axis]: target + offset, [K.crossAxis]: wrapper.value?.[K.crossScrollAxis] || 0 });
 		return true;
 	};
 

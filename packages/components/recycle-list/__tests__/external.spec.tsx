@@ -441,7 +441,8 @@ describe('RecycleList fill=false', () => {
 		inner.scrollLeft = 44;
 		listRef.value.scrollToIndex(1, -10);
 		expect(viewport.scrollTop).toBe(690);
-		expect(inner.scrollLeft).toBe(0);
+		// 交叉轴保持原位
+		expect(inner.scrollLeft).toBe(44);
 
 		contentStart = 720;
 		await listRef.value.refreshLayout();
@@ -493,7 +494,7 @@ describe('RecycleList fill=false', () => {
 		viewport.scrollTop = 300;
 		listRef.value.scrollToIndex(1, nearest);
 		expect(viewport.scrollTop).toBe(500);
-		expect(inner.scrollLeft).toBe(0);
+		expect(inner.scrollLeft).toBe(44);
 
 		// 在视口上方：置顶
 		viewport.scrollTop = 800;
@@ -550,7 +551,7 @@ describe('RecycleList fill=false', () => {
 		viewport.scrollTop = 300;
 		listRef.value.scrollToIndex(1, ifNeeded);
 		expect(viewport.scrollTop).toBe(660);
-		expect(inner.scrollLeft).toBe(0);
+		expect(inner.scrollLeft).toBe(44);
 
 		// 在视口上方：置顶
 		viewport.scrollTop = 800;
