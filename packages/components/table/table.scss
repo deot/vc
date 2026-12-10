@@ -13,6 +13,7 @@ $background-color-light: varfix(background-color-light, table);
 $background-color-lighter: varfix(background-color-lighter, table);
 $background-color-lightest: varfix(background-color-lightest, table);
 $background-color-error-light: varfix(background-color-error-light, table);
+$background-color-primary-light: varfix(background-color-primary-light, table);
 $foreground-color: varfix(foreground-color, table);
 $foreground-color-light: varfix(foreground-color-light, table);
 $box-shadow-floating: varfix(box-shadow-floating, table);
@@ -71,6 +72,13 @@ $sizes: (
 
 	// 与 transition 的初始值一致
 	--vc-table-td-transition: all 0s ease 0s;
+
+	// 区域选择（rangeSelectable）：区域的底色、外框，活动格（锚点）的底色；表头 / 序号格只铺同样的底色，文字色不变；
+	// 底色与 Pagination 激活页码一致（不透明的浅主色，随亮暗主题切换）
+	--vc-table-range-background: #{$background-color-primary-light};
+	--vc-table-range-border-width: 2px;
+	--vc-table-range-border-color: #{$color-primary};
+	--vc-table-range-active-background: transparent;
 
 	position: relative;
 	width: 100%;
@@ -564,12 +572,19 @@ $sizes: (
 		visibility: hidden;
 	}
 
-	// 固定列：单 DOM + position: sticky（偏移与类名由 layout 写到列上）
-	.vc-table__th,
-	.vc-table__td {
+	// 固定列：单 DOM + position: sticky（偏移与类名由 layout 写到列上）。
+	// 表体固定列高一层：区域选择的外框（z-index: 1）滚到固定列之下时不透出来
+	.vc-table__th {
 		&.is-fixed-left,
 		&.is-fixed-right {
 			z-index: 1;
+		}
+	}
+
+	.vc-table__td {
+		&.is-fixed-left,
+		&.is-fixed-right {
+			z-index: 2;
 		}
 	}
 
@@ -608,6 +623,83 @@ $sizes: (
 		.vc-table__td.vc-table__td.hover-related {
 			background: linear-gradient($surface-tint, $surface-tint) $background-color-light;
 		}
+
+		// 区域选择：
+		// 	- 底色铺在格子自身（background-image，内容之上不遮挡）；以 !important 叠在斑马纹、悬停、当前行、固定列
+		// 	  与 cellStyle 的底色之上，只改 image 层，原底色仍在下面；
+		// 	- 外框画在 ::after 上，四边各向外 1px 盖住网格线（同电子表格），z-index: 1 压过相邻格子；
+		// 	  固定列格子 z-index: 2（见固定列），滚到其下的外框不会透出来。
+		// 外框只画区域的外缘（is-range-top / right / bottom / left 由脚本按区域给出），格子之间不画。
+		// 边宽变量声明在伪元素上，不会继承进单元格里的嵌套表格
+		.vc-table__td.is-range {
+			background-image: linear-gradient(var(--vc-table-range-background), var(--vc-table-range-background)) !important;
+		}
+
+		// 活动格（锚点）不铺底色，只留外框，同电子表格
+		.vc-table__td.is-range-active {
+			background-image: linear-gradient(var(--vc-table-range-active-background), var(--vc-table-range-active-background)) !important;
+		}
+
+		.vc-table__td.is-range::after {
+			--vc-table-range-edge-top: 0px;
+			--vc-table-range-edge-right: 0px;
+			--vc-table-range-edge-bottom: 0px;
+			--vc-table-range-edge-left: 0px;
+
+			position: absolute;
+			z-index: 1;
+			pointer-events: none;
+			content: "";
+			box-shadow:
+				inset 0 var(--vc-table-range-edge-top) 0 0 var(--vc-table-range-border-color),
+				inset calc(var(--vc-table-range-edge-right) * -1) 0 0 0 var(--vc-table-range-border-color),
+				inset 0 calc(var(--vc-table-range-edge-bottom) * -1) 0 0 var(--vc-table-range-border-color),
+				inset var(--vc-table-range-edge-left) 0 0 0 var(--vc-table-range-border-color);
+			inset: -1px;
+		}
+
+		.vc-table__td.is-range-top::after {
+			--vc-table-range-edge-top: var(--vc-table-range-border-width);
+		}
+
+		.vc-table__td.is-range-right::after {
+			--vc-table-range-edge-right: var(--vc-table-range-border-width);
+		}
+
+		.vc-table__td.is-range-bottom::after {
+			--vc-table-range-edge-bottom: var(--vc-table-range-border-width);
+		}
+
+		.vc-table__td.is-range-left::after {
+			--vc-table-range-edge-left: var(--vc-table-range-border-width);
+		}
+
+		// 贴着表体外缘的边不向外伸出：滚动容器会裁掉伸出的部分，外框只剩一半宽
+		.vc-table__td.is-range[data-row="0"]::after {
+			top: 0;
+		}
+
+		.vc-table__td.is-range.is-range-last-row::after {
+			bottom: 0;
+		}
+
+		.vc-table__td.is-range.is-grid-first::after {
+			left: 0;
+		}
+
+		.vc-table__td.is-range.is-grid-last::after {
+			right: 0;
+		}
+
+		// 序号列：所在行与区域相交时高亮（同电子表格的行号），只铺底色
+		.vc-table__td.is-range-row {
+			background-image: linear-gradient(var(--vc-table-range-background), var(--vc-table-range-background)) !important;
+		}
+	}
+
+	// 区域选择：表头格与区域的列相交时高亮（同电子表格的列号）；叠在原底色上，盖过固定列表头的底色
+	.vc-table__thead .vc-table__th.vc-table__th.is-range-column {
+		background-image: linear-gradient(var(--vc-table-range-background), var(--vc-table-range-background));
 	}
 
 	@include element(column-resize-proxy) {
@@ -649,9 +741,10 @@ $sizes: (
 		}
 	}
 
+	// 表格的伪边框：高过表体固定列（z-index: 2），不被贴边的固定列盖住
 	@include share-rule(table-border-pseudo) {
 		position: absolute;
-		z-index: 1;
+		z-index: 3;
 		background-color: $color-neutral-light;
 		content: "";
 	}

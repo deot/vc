@@ -5,6 +5,7 @@ export type { TableDropPosition, TableMove } from './drag';
 export type { TableColumnSyncItem } from './column';
 export { Expand } from './expand';
 export { Layout } from './layout';
+export { Range } from './range';
 export { Row } from './row';
 export { Selection } from './selection';
 export { Tree } from './tree';

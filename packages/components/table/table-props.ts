@@ -1,6 +1,6 @@
 import type { ExtractPropTypes, PropType } from 'vue';
 import type { TableColumnSyncItem } from './store/modules/column';
-import type { TableAllowDragPayload, TableAllowDropPayload } from './types';
+import type { TableAllowDragPayload, TableAllowDropPayload, TableRange } from './types';
 import type { TableRowHeight, TableVirtualized } from './utils';
 import type { Props as RecycleListProps } from '../recycle-list/recycle-list-props';
 import { valueType } from '../customer/customer-props';
@@ -173,6 +173,13 @@ export const props = {
 		type: [Boolean, Array] as PropType<boolean | [boolean, boolean]>,
 		default: false
 	},
+	/**
+	 * 区域选择：按下单元格拖动框选，Shift 扩展、Ctrl / Cmd 追加区域，键盘移动，复制为 TSV + HTML。
+	 * 移动端（MTable）不支持；与整行拖拽（draggable 第一项）同时开启时，整行拖拽只能从 type="drag" 的把手列发起
+	 */
+	rangeSelectable: Boolean,
+	// v-model:ranges
+	ranges: Array as PropType<TableRange[]>,
 	// 块 / 列能否被拖动（type 区分）
 	allowDrag: Function as PropType<(data: TableAllowDragPayload) => boolean>,
 	// 能否放到落点（type 区分块与列）
@@ -208,7 +215,10 @@ export const emits = [
 	'block-dragend',
 	'column-dragstart',
 	'column-drop',
-	'column-dragend'
+	'column-dragend',
+	'update:ranges',
+	'range-change',
+	'range-copy'
 ] as const;
 export type TableEmits = (typeof emits)[number][];
 export type TableProps = Props;

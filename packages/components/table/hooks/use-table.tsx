@@ -1,6 +1,6 @@
 /** @jsxImportSource vue */
 
-import { provide, computed, ref, watch, getCurrentInstance, nextTick, onMounted, onUpdated, onUnmounted } from 'vue';
+import { provide, computed, ref, watch, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, onUpdated, onUnmounted } from 'vue';
 import type { SetupContext } from 'vue';
 import { debounce } from 'lodash-es';
 import { Resize } from '@deot/helper-resize';
@@ -34,6 +34,9 @@ import { useWheelForward } from './use-wheel-forward';
 import { useBlockDrag } from './use-block-drag';
 import { useColumnDrag } from './use-column-drag';
 import { useResize } from './use-resize';
+import { useRangeSelect } from './use-range-select';
+import { useRangePaint } from './use-range-paint';
+import { useRangeKeyboard } from './use-range-keyboard';
 import type { Nullable } from '@deot/helper-shared';
 import { resolvePortalElement } from '../../portal/utils';
 
@@ -403,9 +406,17 @@ export const useTable = (
 	// 拖动调整行高与列宽（resizable）：表体单元格的下缘、表头叶子单元格的右缘
 	const resize = useResize({ store, emit, tableWrapper });
 
-	// 按下：拖拽区交给尺寸调整，其余表体单元格交给行拖拽，表头单元格交给列拖拽
+	// 区域选择（rangeSelectable）：按下拖动框选；区域变化时刷新已渲染的格子
+	const rangeSelect = useRangeSelect({ store, tableWrapper, headerWrapper, bottomWrapper, bodyXWrapper, scroller, usesRecycleList });
+	useRangePaint({ store, tableWrapper });
+	useRangeKeyboard({ store, emit, tableWrapper, scrollToCell: rangeSelect.scrollToCell });
+
+	// 按下：拖拽区交给尺寸调整，表体单元格先交给行拖拽（开启区域选择时只认把手），其余交给区域选择，表头单元格交给列拖拽
 	const handleMousedown = (e: MouseEvent) => {
-		resize.handleMousedown(e) || blockDrag.handleMousedown(e) || columnDrag.handleMousedown(e);
+		resize.handleMousedown(e)
+		|| blockDrag.handleMousedown(e)
+		|| rangeSelect.handleMousedown(e)
+		|| columnDrag.handleMousedown(e);
 	};
 	const handleTouchstart = (e: TouchEvent) => {
 		blockDrag.handleTouchstart(e) || columnDrag.handleTouchstart(e);
@@ -424,11 +435,18 @@ export const useTable = (
 		};
 
 		isReady.value = true;
+		// 挂载前写入的 v-model:ranges 原样保留，列收集完成后按行列数整理
+		store.range.sync();
 	});
 
 	// 带 key 的列移动只移动 DOM、不触发列的挂载/卸载：Table 重渲染后按 DOM 顺序校正顶层列（分组内由分组列校正）
 	onUpdated(() => {
 		store.column.sort() && store.scheduleLayout(true);
+	});
+
+	// 卸载时子列逐个移除：先退出就绪，列不再逐个触发整表重算（列、合并、区域、update:columns 等）
+	onBeforeUnmount(() => {
+		isReady.value = false;
 	});
 
 	onUnmounted(() => {
@@ -474,11 +492,13 @@ export const useTable = (
 				ref={tableWrapper}
 				class={[classes.value, tableId, name]}
 				style={{ '--vc-table-columns': layout.templateColumns.value }}
-				role={store.tree.isTree ? 'treegrid' : 'table'}
+				role={store.tree.isTree ? 'treegrid' : store.range.enabled ? 'grid' : 'table'}
+				aria-multiselectable={store.range.enabled || void 0}
 				// 横向虚拟化时只渲染部分列：给出总列数，格子带 aria-colindex（见 TableGrid）
 				aria-colcount={layout.columnVirtualized.value ? states.columns.length : void 0}
 				onMouseleave={handleMouseLeave}
 				onMousedown={handleMousedown}
+				onClick={rangeSelect.handleClick}
 				onMousemove={layout.resizable.value.includes(true) ? resize.handleMousemove : void 0}
 				// 触摸按下不阻止默认行为，以 passive 监听
 				{...({ onTouchstartPassive: handleTouchstart })}

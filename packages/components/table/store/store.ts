@@ -7,6 +7,7 @@ import {
 	Drag,
 	Expand,
 	Layout,
+	Range,
 	Row,
 	Selection,
 	Tree
@@ -25,6 +26,7 @@ class Store extends BaseWatcher {
 	drag: Drag;
 	layout: Layout;
 	selection: Selection;
+	range: Range;
 
 	/**
 	 * 可选择的行：树形子行可选择（expandSelectable）时为全部行，否则为根行
@@ -50,12 +52,15 @@ class Store extends BaseWatcher {
 		this.drag = new Drag(this);
 		this.layout = new Layout(this);
 		this.selection = new Selection(this);
+		this.range = new Range(this);
 	}
 
 	setData(data: any[]) {
 		// 数据数组是否换了实例（原地增删时仍为同一实例）；拖拽排序后外部写回的新数组视为原地重排，保留选中项。
 		// 只在换了实例时识别：树形表格拖拽会先原地修改原数组，这次同步不能提前消耗待写回的记录
 		const dataInstanceChanged = this.states.data !== data && !this.drag.consume(data);
+		// 换了数据实例：区域清空（首次到达的数据不算），随后的 updateList 一并发出
+		dataInstanceChanged && this.states.data.length && this.range.clear();
 		this.states.data = data;
 
 		// 清理已不存在的行的展开 / 加载状态，再按展开状态重建渲染块
@@ -86,6 +91,8 @@ class Store extends BaseWatcher {
 		this.states.renderData = tree ? tree.data : this.states.data;
 		this.states.list = this.block.buildInitialList(this.states.renderData, tree?.levels);
 		this.block.rebuildMergeList();
+		// 行数、合并变了：区域钳到边界
+		this.range.sync();
 	}
 
 	updateColumns() {
@@ -93,6 +100,7 @@ class Store extends BaseWatcher {
 		this.block.rebuildMergeList();
 		// 列数、列序变了，列窗口的下标随之失效：先按已知列宽重算，列宽随后由布局更新校正
 		this.layout.updateColumnRange(true);
+		this.range.sync();
 		this.column.syncToParent();
 	}
 

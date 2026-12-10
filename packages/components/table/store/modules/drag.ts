@@ -81,11 +81,13 @@ export class Drag {
 	});
 
 	/**
-	 * 整行显示 move 光标（并禁用触摸长按的系统菜单）：开启了整行拖拽，且没有把手列（有把手时由把手提示）
+	 * 整行显示 move 光标（并禁用触摸长按的系统菜单）：开启了整行拖拽，且没有把手列（有把手时由把手提示）；
+	 * 开启区域选择时整行拖拽只能从把手发起，不显示
 	 */
 	rowCursor = computed(() => {
 		const { store } = this;
 		return this.draggable.value[0]
+			&& !store.range.enabled
 			&& !this.disabled
 			&& !store.states.columns.some(column => column.states.type === 'drag');
 	});

@@ -2075,6 +2075,91 @@ const handleResize = ({ row, rowIndex, height, oldHeight }) => {
 - 触屏不支持调整行高与列宽。
 - [行高拖拽示例（行高、纵向模式、合并、整行拖拽排序可切换）](./examples/row-resize.vue)
 
+### 区域选择
+
+开启 `range-selectable` 后，按下单元格即选中，拖动框选一个矩形区域，松开后触发 `range-change`。区域经 `v-model:ranges` 双向同步，每一项为 `{ start, end }`：`start` 是锚点（按下的格子），`end` 是对角，保留拖动方向。Ctrl / Cmd + C 把区域复制为制表符分隔的文本和 HTML 表格，可以直接粘贴进电子表格。
+
+:::playground
+<!--
+<config lang="json5">
+{
+	previewInset: 16
+}
+</config>
+-->
+```vue
+<template>
+	<div class="table-demo">
+		<Table
+			v-model:ranges="ranges"
+			:data="rows"
+			:get-span="getSpan"
+			primary-key="id"
+			border
+			range-selectable
+			@range-copy="handleCopy"
+		>
+			<TableColumn type="index" label="序号" width="70" />
+			<TableColumn prop="group" label="分组" width="100" />
+			<TableColumn prop="name" label="名称" width="120" />
+			<TableColumn prop="value" label="数值" width="100" align="right" />
+			<TableColumn prop="status" label="状态" min-width="120" />
+		</Table>
+		<p class="table-demo__result">ranges：{{ JSON.stringify(ranges) }}</p>
+		<p class="table-demo__result">range-copy：{{ copied }}</p>
+	</div>
+</template>
+
+<script setup>
+import { ref } from 'vue';
+import { Table, TableColumn } from '@deot/vc';
+
+const ranges = ref([{ start: { rowIndex: 1, columnIndex: 2 }, end: { rowIndex: 3, columnIndex: 3 } }]);
+const copied = ref('按 Ctrl / Cmd + C 复制');
+const rows = Array.from({ length: 6 }, (_, i) => ({
+	id: i + 1,
+	group: `分组 ${Math.floor(i / 2) + 1}`,
+	name: `条目 ${i + 1}`,
+	value: i * 7,
+	status: i % 2 ? '状态 A' : '状态 B'
+}));
+
+// 分组列两行合并：区域碰到合并格时扩展到包住整个合并块
+const getSpan = ({ rowIndex, columnIndex }) => {
+	if (columnIndex === 1) return rowIndex % 2 === 0 ? [2, 1] : [0, 0];
+};
+
+const handleCopy = ({ data }) => {
+	copied.value = data.map(line => line.join(' | ')).join(' / ');
+};
+</script>
+
+<style scoped>
+.table-demo {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+
+.table-demo__result {
+	margin: 0;
+	word-break: break-all;
+}
+</style>
+```
+:::
+
+- 指针：Shift + 按下从锚点扩展最后一个区域；Ctrl / Cmd + 按下追加一个区域（macOS 上按住 Ctrl 时不弹出右键菜单）。拖出表体边缘时自动滚动，区域终点随滚动继续变化；横向还能滚动时拖向固定列会先把列滚出来。
+- 表头：按下叶子表头选整列，分组表头选其下全部叶子列，拖动扩展列；列可拖拽排序（`draggable` 第二项）时，移动超过阈值是列拖拽，原地点击是选列。`type="index"` 列：按下选整行、拖动扩展行，它的表头全选。
+- 合并格：区域与 `get-span` 合并格相交时扩展到包住整个合并块，`ranges` 中的 `start` / `end` 即扩展后的两个对角。
+- 起点：输入框、按钮等可交互元素和 `vc-drag-ignore` 上按下不发起；`selection`、`expand`、`drag` 列可以被区域经过，但不能作为起点。
+- 键盘：最后一次按下在本表格内时生效，焦点在可编辑元素里时让出。方向键移动并收成单格，Shift + 方向键扩展，Ctrl / Cmd + 方向键跳到边缘；Tab / Shift + Tab 横向移动（行末换行，最后一格时交还给浏览器）；Ctrl / Cmd + A 全选；Esc 清空。移动后活动格滚进可视区。
+- 复制：只复制 `type="default"` 的列；列 `formatter` 返回字符串或数字时取它的结果，否则取字段原值（`null`、`undefined` 记为空）。插槽内容不参与复制，需要时在 `range-copy` 中调用 `event.clipboardData.setData(...)` 覆盖。存在文字选区（如单元格里的输入框）时让给浏览器的原生复制。
+- 数据：换成新的数组时清空区域；行数、列数变化时钳到边界，越界的区域丢弃；排序、展开收起保持行列位置（同电子表格）。
+- 与整行拖拽（`draggable` 第一项）同时开启时，整行拖拽只能从 `type="drag"` 的把手列发起，按下其余单元格是区域选择。
+- `rowIndex` 是渲染行（与 `cell-*` 事件的 `rowIndex` 相同，树形表格为展开后的可见行），`columnIndex` 是可见叶子列的下标。`MTable` 不支持。
+- [区域选择示例（纵向模式、行列数、合并、固定列、整行拖拽可切换）](./examples/range-select.vue)
+
 ### 空状态与尾部内容
 
 `empty` 插槽优先于 `empty-text`；`append` 插槽位于表体之后、合计行之前。空状态容器不接收指针事件，需要交互时可将操作按钮放在表格外。
@@ -2284,14 +2369,14 @@ const handleSize = (value) => {
 | color-error | 必填标记、不允许拖入的线框 | `#F53F3F` |
 | color-light-deepest | 展开、筛选、未激活排序图标及拖拽把手 | 亮色：`#C0C4CC`；暗色：`#E8E8E8` |
 | color-neutral-light | 边框、分隔线、列宽辅助线；筛选操作区分隔线（table-filter） | 亮色：`#EDEFF1`；暗色：`#3B4354` |
-| color-primary | 激活排序/筛选、单选选中项、拖拽落点线 | `#456CF6` |
+| color-primary | 激活排序/筛选、单选选中项、拖拽落点线、区域边框 | `#456CF6` |
 | color-primary-lighter | 树节点内部落点底色 | `rgb(45 140 240 / 20%)` |
 | color-shadow-fixed | 固定列边缘阴影 | 亮色：`rgb(0 0 0 / 6%)`；暗色：`rgb(0 0 0 / 24%)` |
 | background-color-light | 表头、合计、hover、当前行及关联高亮 | 亮色：`#F7F8FA`；暗色：`#2D3444` |
 | background-color-lighter | 斑马纹 | 亮色：`#FAFAFA`；暗色：`#292F3E` |
 | background-color-lightest | 表体、固定列、展开区、拖拽浮层 | 亮色：`#FFFFFF`；暗色：`#252B3A` |
 | background-color-error-light | 不允许拖入的底色 | `rgb(245 63 63 / 15%)` |
-| background-color-primary-light | 单选、多选筛选的可用选项 hover 背景（table-filter） | 亮色：`#E6F7FF`；暗色：`#273E5E` |
+| background-color-primary-light | 区域底色及对应表头、序号列的底色；单选、多选筛选的可用选项 hover 背景（table-filter） | 亮色：`#E6F7FF`；暗色：`#273E5E` |
 | foreground-color | 表体文字 | 亮色：`#080F20`；暗色：`#F8F8F8` |
 | foreground-color-light | 表头、合计文字 | 亮色：`#667383`；暗色：`#C9C9C9` |
 | foreground-color-inactive | 筛选禁用文字 | 亮色：`#C0C4CC`；暗色：`#737D8C` |
@@ -2311,6 +2396,8 @@ const handleSize = (value) => {
 | font-size | 表头、单元格字号 | medium：`13px`；large：`14px`；small / mini：`12px` |
 | footer-min-height | 合计单元格最小高度 | medium：`44px`；其他尺寸：`auto` |
 | line-height | 表头、单元格行高 | `20px` |
+| range-background / range-border-color | 区域底色（表头、序号列高亮同色）、外框颜色 | `background-color-primary-light` / `color-primary` |
+| range-border-width / range-active-background | 区域外框的宽度、活动格（锚点）的底色 | `2px` / `transparent` |
 | td-padding-y | 单元格上下内边距 | medium：`8px`；large：`12px`；small：`6px`；mini：`4px` |
 | th-padding-y | 表头上下内边距 | medium：`10px`；large：`12px`；small：`8px`；mini：`6px` |
 
@@ -2366,9 +2453,11 @@ const handleSize = (value) => {
 | resizable | 拖动调整尺寸，数组依次为 `[行高, 列宽]`，`true` 等于 `[false, true]`（只调整列宽）；缺省都不开启，不随 `border` 开启。行高拖动表体单元格的下缘，见[调整行高](#调整行高)；列宽拖动表头右缘，还需列本身 `resizable=true`。触屏不支持 | `boolean`、`[boolean, boolean]` | - | `false` |
 | affix | 流式高度下（含 `virtualized` 外部虚拟化，未设置 `height`/`max-height`）表头吸顶、底部 dock（横向滚动条 + 合计行）吸底。`boolean` 同时作用于两端；`array` 为 `[top, bottom]`，每项可为 `boolean` 或 [Affix](../affix) 配置对象；`object` 同时作用于两端。没有合计行时 bottom 项只控制横向滚动条。设置了 `height`/`max-height` 时强制失效。 | `boolean \| object \| [boolean \| object, boolean \| object]` | - | `false` |
 | columns | `v-model` 暴露 Table 收集到的全部 leaf 列（含 `selection`/`expand`/`index` 等无 `prop` 的结构列），每项为 `{ id, prop, label, type, hidden }`。外部可写回两个维度：调整数组顺序（按 `id` 重排，多级表头下逐层生效）、把某项 `hidden` 置 `true/false`（按 `id` 控制该列是否渲染，被隐藏列仍出现在暴露快照中）。列拖拽后的新顺序同样经此发出。其它列属性请用 `TableColumn` 的 props 控制。 | `Array` | - | `[]` |
-| draggable | 拖拽排序，数组依次为 `[整行拖拽, 列拖拽]`，`true` 等于 `[true, false]`。整行拖拽按住行内任意位置拖动（以块为单位，`get-span` 纵向合并的行整体移动），只从把手拖动时使用 `type="drag"` 的列（不受第一项影响）；新顺序经 `update:data` 发出，配合 `v-model:data` 使用；树形表格会先原地修改 `data`，同时配置 `get-span` 时不可拖拽。列拖拽按住表头拖动，新顺序在表格内部生效并经 `update:columns` 发出。见[拖拽排序](#拖拽排序) | `boolean`、`[boolean, boolean]` | - | `false` |
+| draggable | 拖拽排序，数组依次为 `[整行拖拽, 列拖拽]`，`true` 等于 `[true, false]`。整行拖拽按住行内任意位置拖动（开启 `range-selectable` 时只从把手列拖动；以块为单位，`get-span` 纵向合并的行整体移动），只从把手拖动时使用 `type="drag"` 的列（不受第一项影响）；新顺序经 `update:data` 发出，配合 `v-model:data` 使用；树形表格会先原地修改 `data`，同时配置 `get-span` 时不可拖拽。列拖拽按住表头拖动，新顺序在表格内部生效并经 `update:columns` 发出。见[拖拽排序](#拖拽排序) | `boolean`、`[boolean, boolean]` | - | `false` |
 | allowDrag | 块 / 列能否被拖动；返回 `false` 时不能拖动（块的把手置灰，表头不显示 `move` 光标）。`type` 为 `'block'`（行）或 `'column'`（列）；行：`rows` 为块的行（普通表格长度为 1），`rowIndex` 为块首行的行号；列：`column` 为列（分组时为分组本身），`columnIndex` 为列（分组时为其第一个可见叶子）在可见叶子列中的下标 | `(payload: any) => boolean` | - | - |
 | allowDrop | 能否放到落点；返回 `false` 时插入线显示为不可放置，松手不生效。`type` 为 `'block'`（行）或 `'column'`（列）。行：`targetRows` 为落点行（树形表格 `inner` 时为新的父行）；`position` 为相对落点行的位置，`before`、`after`，或 `inner`（成为子行，仅树形表格）；`from` / `to` 为移动前后的位置 `{ parent, index }`，`parent` 为 `null` 表示根级。列：`targetColumn` 为落点列（与被拖列同一父级）；`position` 为 `before` 或 `after`；`from` / `to` 的 `parent` 为父分组，顶层为 `null`，`index` 为兄弟列（含隐藏列）中的下标 | `(payload: any) => boolean` | - | - |
+| rangeSelectable | 区域选择：按下单元格拖动框选，表头选列、序号列选行，键盘移动，Ctrl / Cmd + C 复制；与整行拖拽同时开启时整行拖拽只从把手列发起。见[区域选择](#区域选择)；`MTable` 不支持 | `boolean` | - | `false` |
+| ranges | 当前区域，支持 `v-model:ranges`；`start` 为锚点，`end` 为对角，保留方向；行列号同 `cell-*` 事件 | `{ start: { rowIndex: number; columnIndex: number }; end: { rowIndex: number; columnIndex: number } }[]` | - | - |
 | width | 保留属性，当前实现未读取；控制表格宽度请使用外层布局或 style | `string \| number` | - | - |
 | divider | 显示横向分割线；`border` 也会启用 | `boolean` | - | `false` |
 | placeholder | 单元格内容（默认插槽、`formatter` 或字段值）为 `undefined`、`null` 或空字符串时显示的占位；传函数时无参数调用，返回值作为占位 | `string \| (() => any)` | - | `'-'` |
@@ -2407,6 +2496,9 @@ const handleSize = (value) => {
 | column-dragstart | 列拖拽开始时触发（鼠标移动超过阈值，或触摸长按后） | `({ column, columnIndex }) => void 0` | `column`：被拖动的列（分组时为分组本身）；`columnIndex`：列（分组时为其第一个可见叶子）在可见叶子列中的下标 |
 | column-drop | 列拖拽松手且顺序变化时触发，在新顺序生效、`update:columns` 发出之后 | `({ column, targetColumn, position, from, to, columns }) => void 0` | `targetColumn`：落点列；`position`：`before` 或 `after`；`from` / `to`：移动前后的位置 `{ parent, index }`，`parent` 为父分组，顶层为 `null`，`index` 为兄弟列（含隐藏列）中的下标；`columns`：新的列列表（同 `update:columns`） |
 | column-dragend | 列拖拽结束时触发，取消、顺序不变、不允许放置时也会触发 | `({ column, columnIndex, dropped }) => void 0` | `dropped`：是否按新顺序放下 |
+| update:ranges | 区域变化提交时同步（`v-model:ranges`） | `(ranges) => void` | 同 `ranges` 属性 |
+| range-change | 区域提交时触发：按下、松开、键盘、表头点击各一次，数据或列变化把区域钳到边界、清空时也触发；拖动过程中、外部写入 `ranges` 时不触发 | `({ ranges }) => void 0` | `ranges`：当前区域 |
+| range-copy | 原生 `copy` 事件写入剪贴板之后触发（Ctrl / Cmd + C 或浏览器菜单复制） | `({ ranges, data, event }) => void 0` | `data`：复制的单元格文本（`string[][]`，按行）；`event`：`ClipboardEvent`，调用 `event.clipboardData.setData` 可覆盖已写入的 `text/plain`（制表符分隔）、`text/html`（表格） |
 
 
 ### Table 方法

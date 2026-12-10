@@ -7,6 +7,7 @@ import { getRowValue, parseHeight } from '../utils';
 import { useMeasuring } from '../../measuring';
 import type { TableProvide } from '../types';
 import type { TableColumnStates } from '../table-column/table-column-node';
+import { isRangeSelected } from '../store/modules/range';
 
 type RowData = Record<string, unknown>;
 
@@ -117,7 +118,7 @@ export const TableBodyBlock = defineComponent({
 			// 选中、展开、层级按行求值；用户 row-class/row-style 仅单行块挂 tr，合并块无效
 			const isTree = table.store.tree.isTree;
 			const { primaryKey, cellStyle, cellClass, rowHeight } = table.props;
-			const { layout } = table.store;
+			const { layout, range } = table.store;
 			const { unit } = table.store.states;
 			const rowStates = rows.map((row: BlockRow) => {
 				const { data, index } = row;
@@ -143,6 +144,8 @@ export const TableBodyBlock = defineComponent({
 				if (!rowState || !columnNode) return pre;
 				const column = columnNode.states;
 				const row = rowState.data;
+				// 区域选择：不订阅区域（变化时由 use-range-paint 直接刷新已渲染的格子），这里给出渲染时的状态
+				const rangeClass = range.getCellClass(cell.rowIndex, cell.columnIndex, cell.rowspan, cell.colspan);
 
 				pre.push({
 					key: `${rowState.key}-${column.id}`,
@@ -153,6 +156,7 @@ export const TableBodyBlock = defineComponent({
 					class: [
 						rowState.class,
 						getCellClass(cellClass, cell.rowIndex, cell.columnIndex, row, column),
+						rangeClass,
 						'vc-table__td'
 					],
 					style: [
@@ -161,7 +165,8 @@ export const TableBodyBlock = defineComponent({
 					],
 					attrs: {
 						'data-row': cell.rowIndex,
-						'data-column': cell.columnIndex
+						'data-column': cell.columnIndex,
+						'aria-selected': isRangeSelected(rangeClass) ? 'true' : void 0
 					},
 					render: () => column.renderCell!({
 						row,
@@ -199,7 +204,8 @@ export const TableBodyBlock = defineComponent({
 					// 块的起始行号：拖拽排序与悬停高亮按块命中（测量池里的块不带）
 					data-row-start={measuring ? void 0 : rowStart}
 					role={isSingleRow ? 'row' : 'rowgroup'}
-					cellRole={isTree ? 'gridcell' : 'cell'}
+					// 树形表格、区域选择为 grid 语义（单元格可选中）
+					cellRole={isTree || range.enabled ? 'gridcell' : 'cell'}
 					// 无障碍：树形行的层级，以及可展开行的展开状态（树节点优先，其次为展开行）
 					aria-level={singleState && isTree ? singleState.level + 1 : void 0}
 					aria-expanded={singleRow ? getAriaExpanded(table, singleRow, singleState!.expanded) : void 0}

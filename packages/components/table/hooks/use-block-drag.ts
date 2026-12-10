@@ -579,7 +579,8 @@ export const useBlockDrag = (options: Options) => {
 		const handle = target.closest('.vc-table__drag-handle');
 		const byHandle = !!handle && cell.contains(handle);
 		if (!byHandle) {
-			if (!store.drag.draggable.value[0]) return null;
+			// 开启区域选择时按下单元格归区域选择，整行拖拽只能从把手发起
+			if (!store.drag.draggable.value[0] || store.range.enabled) return null;
 			if (isInteractive(target, cell)) return null;
 		}
 

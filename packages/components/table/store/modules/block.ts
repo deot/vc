@@ -301,6 +301,55 @@ export class Block {
 	}
 
 	/**
+	 * 格子所在的合并块
+	 * 	- 锚点：直接查 spans；
+	 * 	- 纵向被覆盖：查 covers 里覆盖该行、列范围含该列的锚点；
+	 * 	- 同一行横向被覆盖：在 wide 里二分到该行，找起点在左、跨过该列的锚点。
+	 * @param rowIndex 行号
+	 * @param columnIndex 列号
+	 * @returns 合并块的锚点与跨度；不在合并块里（含 span 归零被剔除的格子）时为 null
+	 */
+	getMergeAt(rowIndex: number, columnIndex: number) {
+		const plan = this._cache.plan;
+		if (!plan?.spans) return null;
+		const count = this.store.states.columns.length;
+		const key = rowIndex * count + columnIndex;
+		const toMerge = (anchorKey: number) => {
+			const { rowspan, colspan } = plan.spans.get(anchorKey);
+			return { rowIndex: Math.floor(anchorKey / count), columnIndex: anchorKey % count, rowspan, colspan };
+		};
+		if (plan.spans.has(key)) return toMerge(key);
+		if (!plan.skip.has(key)) return null;
+
+		const anchors: { rowIndex: number; columnIndex: number }[] = plan.covers?.get(rowIndex) || [];
+		for (const anchor of anchors) {
+			const anchorKey = anchor.rowIndex * count + anchor.columnIndex;
+			const { colspan } = plan.spans.get(anchorKey);
+			if (anchor.columnIndex <= columnIndex && anchor.columnIndex + colspan > columnIndex) return toMerge(anchorKey);
+		}
+
+		const wide: number[] = plan.wide;
+		const from = rowIndex * count;
+		for (let k = Utils.bisectFirst(wide.length, i => wide[i] >= from); k < wide.length && wide[k] < key; k++) {
+			if ((wide[k] % count) + plan.spans.get(wide[k]).colspan > columnIndex) return toMerge(wide[k]);
+		}
+		return null;
+	}
+
+	/**
+	 * 遍历合并块（锚点与跨度）
+	 * @param callback 回调
+	 */
+	forEachMerge(callback: (merge: { rowIndex: number; columnIndex: number; rowspan: number; colspan: number }) => void) {
+		const spans: Nullable<Map<number, { rowspan: number; colspan: number }>> = this._cache.plan?.spans;
+		if (!spans) return;
+		const count = this.store.states.columns.length;
+		spans.forEach(({ rowspan, colspan }, key) => {
+			callback({ rowIndex: Math.floor(key / count), columnIndex: key % count, rowspan, colspan });
+		});
+	}
+
+	/**
 	 * 横向合并中跨过某列、但不从该列开始的锚点格（列拖拽时随被拖列一起变暗）
 	 * @param columnIndex 列号
 	 * @returns 锚点格的起始列号与 colspan（去重）

@@ -106,6 +106,41 @@ export interface TableCellEventPayload {
 }
 
 /**
+ * 单元格坐标：rowIndex 为渲染行（树形表格为可见行的下标），columnIndex 为叶子列的下标，与 cell-* 事件一致
+ */
+export interface TableCellPosition {
+	rowIndex: number;
+	columnIndex: number;
+}
+
+/**
+ * 区域（v-model:ranges 的一项）：start 为锚点一侧的角，end 为对角，保留拖动方向。
+ * 与合并格相交时已扩展到包住整个合并块，start / end 即扩展后矩形的两个对角
+ */
+export interface TableRange {
+	start: TableCellPosition;
+	end: TableCellPosition;
+}
+
+/**
+ * range-change 的参数：按下、松开、键盘、表头点击等提交时触发，拖动过程中不触发
+ */
+export interface TableRangeChangePayload {
+	ranges: TableRange[];
+}
+
+/**
+ * range-copy 的参数：原生 copy 事件里写入 text/plain（TSV）与 text/html 之后触发，
+ * 要改写内容时在监听里调用 event.clipboardData.setData
+ */
+export interface TableRangeCopyPayload {
+	ranges: TableRange[];
+	// 复制的单元格文本，按行
+	data: string[][];
+	event: ClipboardEvent;
+}
+
+/**
  * header-click / header-contextmenu 的参数
  */
 export interface TableHeaderEventPayload {

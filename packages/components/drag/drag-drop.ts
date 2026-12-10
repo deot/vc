@@ -255,6 +255,10 @@ type DragDropOptions<T, S> = {
 	 * @param commit 是否按当前落点提交（Esc、失焦、数据变化等取消时为 false）
 	 */
 	finish: (state: DragDropState<T, S>, session: S, commit: boolean) => void;
+	/**
+	 * 拖拽中的全局光标，缺省 move（见 style.scss）；如区域选择为 cell
+	 */
+	cursor?: string;
 };
 
 /**
@@ -304,6 +308,8 @@ export const useDragDrop = <T, S>(options: DragDropOptions<T, S>) => {
 		if (!session) return false;
 		current.session = session;
 		document.body.classList.add(BODY_DRAGGING_CLASS);
+		// body 上带 !important 的内联光标优先于公用类的 move（见 style.scss）
+		options.cursor && document.body.style.setProperty('cursor', options.cursor, 'important');
 		window.getSelection?.()?.removeAllRanges();
 		schedule();
 		options.start(current, session);
@@ -327,6 +333,7 @@ export const useDragDrop = <T, S>(options: DragDropOptions<T, S>) => {
 		// 提交前按松手时的位置补算一次落点
 		flush && options.update(current, current.session);
 		document.body.classList.remove(BODY_DRAGGING_CLASS);
+		options.cursor && document.body.style.removeProperty('cursor');
 		suppressClick();
 		options.finish(current, current.session, commit);
 	}

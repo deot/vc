@@ -289,6 +289,8 @@ export const TableHeader = defineComponent({
 							column.states.resizable && dragLineClass.value,
 							column.states.stickyClass,
 							isColumnDraggable(column) && 'is-column-draggable',
+							// 区域选择：与区域的列相交时高亮（非响应式读取，区域变化时由 useRangePaint 局部刷新）
+							table.store.range.getHeaderCellClass(gridColumnIndex, colspan),
 							'vc-table__th'
 						],
 						style: [
@@ -296,8 +298,10 @@ export const TableHeader = defineComponent({
 							column.states.stickyStyle
 						],
 						attrs: {
-							onClick: (e: MouseEvent) => handleHeaderClick(e, column),
-							onContextmenu: (e: MouseEvent) => handleHeaderContextMenu(e, column)
+							// 起始叶子列：区域选择据此刷新表头的高亮
+							'data-column': gridColumnIndex,
+							'onClick': (e: MouseEvent) => handleHeaderClick(e, column),
+							'onContextmenu': (e: MouseEvent) => handleHeaderContextMenu(e, column)
 						},
 						render: () => renderCellContent(column, columnIndex)
 					});

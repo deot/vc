@@ -104,6 +104,16 @@ export const usePropsSync = (props: Props, store: Store, options: Options) => {
 		}
 	);
 
+	// v-model:ranges 外部写入；与当前区域相同（自己发出的回写）时跳过
+	watch(
+		() => props.ranges,
+		(v) => {
+			if (!v || isEqual(v, store.range.ranges)) return;
+			store.range.set(v);
+		},
+		{ immediate: true, deep: true }
+	);
+
 	// v-model:columns 外部写回：按 id 设置 hidden + 按 id 重排
 	// deep 以便外部仅修改某项 hidden 字段（数组引用不变）也能触发
 	// 回流（与当前列一致）与空值由 store.column.applyExternal 内部处理
