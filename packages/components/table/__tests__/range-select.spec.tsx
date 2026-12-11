@@ -178,9 +178,9 @@ describe('table range select: model', () => {
 		expect([...model.getCellClass(0, 0, 4, 2)].sort()).toEqual(
 			['is-range', 'is-range-active', 'is-range-bottom', 'is-range-left', 'is-range-right']
 		);
-		// 下边贴着最后一行：外框不向外伸出
+		// 扩展到最后一行：类名与其他行相同（外框不伸出由样式按边线宽决定）
 		model.extend(at(4, 1));
-		expect([...model.getCellClass(4, 1)].sort()).toEqual(['is-range', 'is-range-bottom', 'is-range-last-row', 'is-range-right']);
+		expect([...model.getCellClass(4, 1)].sort()).toEqual(['is-range', 'is-range-bottom', 'is-range-right']);
 		expect([...model.getCellClass(3, 1)].sort()).toEqual(['is-range', 'is-range-right']);
 		wrapper.unmount();
 	});

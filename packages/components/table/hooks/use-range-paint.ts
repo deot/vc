@@ -13,8 +13,7 @@ const RANGE_CLASSES = [
 	'is-range-bottom',
 	'is-range-left',
 	'is-range-active',
-	'is-range-row',
-	'is-range-last-row'
+	'is-range-row'
 ];
 
 type Options = {
