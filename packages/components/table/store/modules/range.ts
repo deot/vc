@@ -88,11 +88,6 @@ export class Range {
 		return !!this.store.table.props.rangeSelectable && !this.store.mobile;
 	}
 
-	// 列收集完、挂载后才有可靠的行列数：此前外部写入的区域原样保留，挂载时再整理
-	get ready() {
-		return !!this.store.table.exposed?.isReady?.value;
-	}
-
 	get rowCount() {
 		return this.store.states.renderData.length;
 	}
@@ -285,7 +280,8 @@ export class Range {
 	set(ranges: TableRange[]) {
 		const value = cloneDeep(ranges);
 		const last = value[value.length - 1];
-		if (!this.ready) {
+		// 列收集完、挂载后才有可靠的行列数：此前外部写入的区域原样保留，挂载时再整理
+		if (!this.store.isReady) {
 			this.ranges = value;
 			this.rects = value.map(toRectOf);
 			this.anchor = last ? { ...last.start } : null;
@@ -330,7 +326,7 @@ export class Range {
 	 * 行列数或合并计划变化后整理，有变化时发出（data、展开、列变化后调用）
 	 */
 	sync() {
-		if (!this.ready) return;
+		if (!this.store.isReady) return;
 		this.normalize(this.ranges, this.anchor, this.head);
 		this.commit();
 	}

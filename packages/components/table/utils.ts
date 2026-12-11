@@ -14,6 +14,16 @@ export const scaleLength = <T>(v: T, unit = 1): T => {
 };
 
 /**
+ * scaleLength 的逆运算：px 换回长度单位并取整（移动端为 750 稿）
+ * @param v px
+ * @param unit 见 scaleLength
+ * @returns ~
+ */
+export const unscaleLength = <T>(v: T, unit = 1): T => {
+	return (typeof v === 'number' && unit !== 1 ? Math.round(v / unit) : v) as T;
+};
+
+/**
  * 10px -> 10
  * 10 -> 10
  * @param v ~

@@ -167,11 +167,10 @@ export const useResize = (options: Options) => {
 			emit('row-resize', { row: current.row, rowIndex: target.rowIndex, height: size, oldHeight: oldSize });
 			return;
 		}
-		const { states } = target.column;
-		states.width = states.minWidth = states.realWidth = size;
-		// 拖过的列不再吸收剩余宽度
-		states.resized = true;
-		emit('column-resize', { column: states, width: size, oldWidth: oldSize });
+		// 拖过的列不再吸收剩余宽度；新列宽经 update:columnLayout 发出
+		target.column.setWidth(size);
+		store.column.syncToParent();
+		emit('column-resize', { column: target.column.states, width: size, oldWidth: oldSize });
 		store.scheduleLayout();
 	};
 

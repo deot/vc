@@ -275,7 +275,7 @@ describe('table range select: sync', () => {
 				primaryKey="id"
 				rangeSelectable
 				onRangeChange={(e: any) => changes.push(e)}
-				{...{ 'onUpdate:columns': (v: any) => columnUpdates.push(v) }}
+				{...{ 'onUpdate:columnLayout': (v: any) => columnUpdates.push(v) }}
 			>
 				<TableColumn label="名称" prop="name" />
 				<TableColumn label="数值" prop="value" />

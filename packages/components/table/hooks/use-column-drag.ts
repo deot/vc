@@ -83,7 +83,7 @@ const UNBOUNDED: Range = { left: -Infinity, right: Infinity };
  * 	- 只在同一父级内移动，分组表头连同子列一起移动；顶层不跨固定分组；
  * 	- 激活后被拖列（表头与表体单元格）变暗，竖向插入线标出落点，跟随块（表头单元格的克隆）随指针横向移动，
  * 	  非固定列靠近滚动区域左右边缘时横向滚动表体；
- * 	- 松手时顺序有变化则在表格内部生效，经 update:columns 发出新顺序，再发出 column-drop；之后总会发出 column-dragend。
+ * 	- 松手时顺序有变化则在表格内部生效，经 update:columnLayout 发出新的列布局，再发出 column-drop；之后总会发出 column-dragend。
  * @param options 表格 store、emit 与相关元素
  * @returns 根节点上的按下处理
  */
@@ -388,9 +388,9 @@ export const useColumnDrag = (options: Options) => {
 		let dropped = false;
 		if (commit && drop?.allowed) {
 			const dropPayload = store.drag.getColumnDropPayload(column, drop.target, drop.position, drop.move);
-			// 内部生效并经 update:columns 发出新顺序
-			const columns = store.column.move(drop.move);
-			emit('column-drop', { ...dropPayload, columns } satisfies TableColumnDropPayload);
+			// 内部生效并经 update:columnLayout 发出新的列布局
+			const columnLayout = store.column.move(drop.move);
+			emit('column-drop', { ...dropPayload, columnLayout } satisfies TableColumnDropPayload);
 			dropped = true;
 		}
 		emit('column-dragend', { ...payload, dropped } satisfies TableColumnDragEndPayload);

@@ -65,7 +65,7 @@ const isPlainColumn = (column: TableColumnNode) => column.states.type === 'defau
  * 	  data 由外部持有（v-model:data），这里只计算新顺序，并记录最近一次发出的顺序，
  * 	  外部写回时 setData 据此识别为重排，保留选中等状态；
  * 	- 树形表格每行一块，被拖行连同子孙移到新的父行下（before / after / inner）；
- * 	- 列拖拽（draggable 第二项）：拖动表头在同一父级内调整列顺序，新顺序由 Column#move 在表格内部生效并经 update:columns 发出。
+ * 	- 列拖拽（draggable 第二项）：拖动表头在同一父级内调整列顺序，新顺序由 Column#move 在表格内部生效并经 update:columnLayout 发出。
  */
 export class Drag {
 	store: Store;
@@ -391,7 +391,7 @@ export class Drag {
 		target: TableColumnNode,
 		position: TableColumnDropPosition,
 		move: TableColumnMove
-	): Omit<TableColumnDropPayload, 'columns'> {
+	): Omit<TableColumnDropPayload, 'columnLayout'> {
 		const toPlace = ({ parent, index }: TableColumnPlace) => ({ parent: parent ? parent.states : null, index });
 		return { column: column.states, targetColumn: target.states, position, from: toPlace(move.from), to: toPlace(move.to) };
 	}

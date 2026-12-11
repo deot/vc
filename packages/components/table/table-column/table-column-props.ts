@@ -24,6 +24,8 @@ export const tableColumnProps = {
 	align: String,
 	headerAlign: String,
 	fixed: [Boolean, String] as PropType<boolean | string>,
+	// 隐藏列：与 v-if 不同，列仍被收集，出现在 column-layout 中，可由列布局再显示
+	hidden: Boolean,
 	formatter: Function as PropType<TableColumnStates['formatter']>,
 	selectable: Function as PropType<TableColumnStates['selectable']>,
 	reserveSelection: Boolean,

@@ -73,10 +73,10 @@ const mountTable = async (props: Record<string, any> | (() => Record<string, any
 	return { wrapper, vm: tableRef.value, dynamic };
 };
 
-// v-model:columns 的写回（在渲染函数中调用，读取最新的 columns）
+// v-model:column-layout 的写回（在渲染函数中调用，读取最新的 columns）
 const vModel = (columns: any) => ({
-	'columns': columns.value,
-	'onUpdate:columns': (v: any[]) => { columns.value = v; }
+	'columnLayout': columns.value,
+	'onUpdate:columnLayout': (v: any[]) => { columns.value = v; }
 });
 
 describe('table/column-drag', () => {
@@ -84,7 +84,7 @@ describe('table/column-drag', () => {
 		document.body.innerHTML = '';
 	});
 
-	describe('v-model:columns 按层重排', () => {
+	describe('v-model:column-layout 按层重排', () => {
 		it('多级表头：写回叶子顺序后各层按排位重排（分组取叶子中最靠前的排位）；与模板一致时恢复跟随模板', async () => {
 			const columns = ref<any[]>([]);
 			const onUpdate = vi.fn();
@@ -94,8 +94,8 @@ describe('table/column-drag', () => {
 					ref={tableRef}
 					data={buildData(2)}
 					primaryKey="id"
-					columns={columns.value}
-					{...{ 'onUpdate:columns': (v: any[]) => { columns.value = v; onUpdate(v); } }}
+					columnLayout={columns.value}
+					{...{ 'onUpdate:columnLayout': (v: any[]) => { columns.value = v; onUpdate(v); } }}
 				>
 					<TableColumn type="selection" />
 					<TableColumn label="A" prop="a" />
@@ -230,9 +230,9 @@ describe('table/column-drag', () => {
 	});
 
 	describe('Column#move', () => {
-		it('不绑定 v-model:columns 也生效，并经 update:columns 发出新顺序；隐藏列在兄弟列中的位置不变', async () => {
+		it('不绑定 v-model:column-layout 也生效，并经 update:columnLayout 发出新顺序；隐藏列在兄弟列中的位置不变', async () => {
 			const onUpdate = vi.fn();
-			const { vm } = await mountTable({ 'onUpdate:columns': onUpdate });
+			const { vm } = await mountTable({ 'onUpdate:columnLayout': onUpdate });
 			const { drag, column } = vm.store;
 
 			// 隐藏 D：顶层 [selection, A, G, D(隐藏), E]，把 A 移到 G 之后
@@ -247,10 +247,10 @@ describe('table/column-drag', () => {
 			expect(onUpdate).toHaveBeenLastCalledWith(result);
 		});
 
-		it('发出后不写回（只监听 update:columns）：之后的外部修改照常生效', async () => {
+		it('发出后不写回（只监听 update:columnLayout）：之后的外部修改照常生效', async () => {
 			const columns = ref<any[]>([]);
 			const onUpdate = vi.fn();
-			const { vm } = await mountTable(() => ({ 'columns': columns.value, 'onUpdate:columns': onUpdate }));
+			const { vm } = await mountTable(() => ({ 'columnLayout': columns.value, 'onUpdate:columnLayout': onUpdate }));
 			const template = onUpdate.mock.calls.at(-1)![0];
 			const { drag, column } = vm.store;
 
@@ -266,7 +266,7 @@ describe('table/column-drag', () => {
 			expect(leaves(vm)).toEqual(['selection', 'A', 'B', 'C', 'D', 'E']);
 		});
 
-		it('绑定 v-model:columns：写回为回流，顺序保持；之后外部写回其他顺序仍以外部为准', async () => {
+		it('绑定 v-model:column-layout：写回为回流，顺序保持；之后外部写回其他顺序仍以外部为准', async () => {
 			const columns = ref<any[]>([]);
 			const { vm } = await mountTable(() => vModel(columns));
 			const { drag, column } = vm.store;
@@ -374,7 +374,7 @@ describe('table/column-drag', () => {
 		};
 		const indicatorOf = (wrapper: any) => wrapper.element.querySelector('.vc-table__drop-indicator') as HTMLElement;
 
-		it('拖动表头：插入线标出落点，松手后顺序生效；事件依次为 dragstart / update:columns / drop / dragend', async () => {
+		it('拖动表头：插入线标出落点，松手后顺序生效；事件依次为 dragstart / update:columnLayout / drop / dragend', async () => {
 			const events: string[] = [];
 			const onStart = vi.fn(() => events.push('start'));
 			const onUpdate = vi.fn(() => events.push('update'));
@@ -384,7 +384,7 @@ describe('table/column-drag', () => {
 				'onColumnDragstart': onStart,
 				'onColumnDrop': onDrop,
 				'onColumnDragend': onEnd,
-				'onUpdate:columns': onUpdate
+				'onUpdate:columnLayout': onUpdate
 			});
 			onUpdate.mockClear();
 			events.length = 0;
@@ -419,7 +419,7 @@ describe('table/column-drag', () => {
 				position: 'after',
 				from: { parent: null, index: 1 },
 				to: { parent: null, index: 3 },
-				columns: (onUpdate.mock.calls[0] as any[])[0]
+				columnLayout: (onUpdate.mock.calls[0] as any[])[0]
 			});
 			expect(onEnd).toHaveBeenCalledWith({ column: find(vm, 'A').states, columnIndex: 1, dropped: true });
 			// 清理
@@ -564,7 +564,7 @@ describe('table/column-drag', () => {
 			expect(leaves(vm)).toEqual(['selection', 'A', 'B', 'C', 'D', 'E']);
 		});
 
-		it('绑定 v-model:columns：松手后外部数组同步为新顺序', async () => {
+		it('绑定 v-model:column-layout：松手后外部数组同步为新顺序', async () => {
 			const columns = ref<any[]>([]);
 			const { wrapper, vm } = await mountLayout(() => vModel(columns));
 			await startDrag(wrapper, vm, 'D', 120);

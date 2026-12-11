@@ -363,8 +363,16 @@ describe('table/resize', () => {
 			};
 		};
 
-		it('右缘为拖拽区：辅助线跟随，松开后写入列宽并发出 column-resize', async () => {
-			const { wrapper, tableRef, th, onColumnResize, columns, proxy } = await mountColumns();
+		it('右缘为拖拽区：辅助线跟随，松开后写入列宽并发出 update:columnLayout、column-resize', async () => {
+			const events: string[] = [];
+			const onUpdate = vi.fn(() => events.push('update'));
+			const { wrapper, tableRef, th, onColumnResize, columns, proxy } = await mountColumns({
+				'onUpdate:columnLayout': onUpdate
+			});
+			onColumnResize.mockImplementation(() => events.push('resize'));
+			// 挂载时的首次发出不计
+			onUpdate.mockClear();
+			events.length = 0;
 
 			// 离右缘 20px：不是拖拽区
 			mouseX(th, 'mousemove', 80);
@@ -397,6 +405,9 @@ describe('table/resize', () => {
 			expect(onColumnResize).toHaveBeenCalledTimes(1);
 			expect(onColumnResize).toHaveBeenCalledWith({ column: expect.objectContaining({ prop: 'name' }), width: 155, oldWidth: 100 });
 			expect(columns()[0]).toMatchObject({ width: 155, realWidth: 155, resized: true });
+			// 新列宽先经 update:columnLayout 发出，再发出 column-resize
+			expect(events).toEqual(['update', 'resize']);
+			expect((onUpdate.mock.calls[0] as any[])[0][0]).toMatchObject({ key: 'name', width: 155 });
 			// 拖过的列不再吸收剩余宽度，其它列照旧
 			expect(columns()[1].resized).toBeFalsy();
 			wrapper.unmount();

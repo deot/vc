@@ -19,6 +19,8 @@ import type { TableFilterOptions } from '../table-header/table-filter';
  */
 export type TableColumnStates = {
 	id: string;
+	// 列布局（v-model:column-layout）中的 key：构造时为 id，由 store 解析写入——prop；无 prop 的结构列为 type；都没有或重复时为 id；分组为 id
+	key: string;
 	type: string;
 
 	// props 镜像（init 写入）
@@ -165,6 +167,8 @@ export class TableColumnNode {
 	// 克隆节点（cloneNode）对应的原节点；原节点为 null
 	origin: Nullable<TableColumnNode> = null;
 	instance!: ComponentInternalInstance;
+	// 组件的 props（init 时记下）：列布局恢复默认时按它还原
+	private props: Nullable<TableColumnProps> = null;
 
 	constructor(options: Options) {
 		// 节点自身不做深层代理（states / childNodes 已各自 reactive），
@@ -175,6 +179,7 @@ export class TableColumnNode {
 
 		options.instance && (this.instance = options.instance);
 		options.states && assignStates(this.states, options.states);
+		this.states.key ??= this.states.id;
 	}
 
 	private get scale(): Scale {
@@ -192,6 +197,7 @@ export class TableColumnNode {
 	 * @param attrs ~
 	 */
 	init(props: TableColumnProps, slots: Slots, attrs: SetupContext['attrs']) {
+		this.props = props;
 		const defaults: Partial<TableColumnStates> = {
 			colspan: 1,
 			rowspan: 1,
@@ -233,20 +239,54 @@ export class TableColumnNode {
 		});
 
 		// 影响布局
-		watch(() => props.fixed, () => {
+		watch(() => [props.fixed, props.hidden], () => {
 			this.table.store.scheduleLayout(true);
 		});
-		// 与 applyWidth 一致的归一化；换算单位（scale）变化时一并重算
+		// 列布局中的 label、key（取 prop）随之更新
+		watch(() => [props.label, props.prop], () => {
+			this.table.store.column.syncMeta();
+		});
+		// 与 applyWidth 一致的归一化；换算单位（scale）变化时一并重算。拖动过的列宽随之作废，列布局中不再带 width
 		watch(() => resolveWidth(this.states.type, props.width, this.scale), (v) => {
 			this.states.width = v;
 			this.states.realWidth = v;
 			this.states.resized = false;
 			this.table.store.scheduleLayout(false);
+			this.table.store.column.syncMeta();
 		});
 		watch(() => resolveMinWidth(this.states.type, props.minWidth, this.scale), (v) => {
 			this.states.minWidth = v;
 			this.table.store.scheduleLayout(false);
 		});
+	}
+
+	/**
+	 * 设置列宽（拖动表头边缘、列布局写回）：之后保持该宽度，不再吸收剩余宽度
+	 * @param size 列宽（px）
+	 */
+	setWidth(size: number) {
+		const { states } = this;
+		states.width = states.minWidth = states.realWidth = size;
+		states.resized = true;
+	}
+
+	/**
+	 * 列宽回到 width / minWidth 属性
+	 */
+	resetWidth() {
+		if (!this.props) return;
+		this.applyWidth(this.states, this.props);
+		this.states.resized = false;
+	}
+
+	/**
+	 * 显隐、固定与列宽回到属性的值（列布局恢复默认）
+	 */
+	restore() {
+		const { states, props } = this;
+		states.hidden = !!props?.hidden;
+		states.fixed = props?.fixed ?? false;
+		states.resized && this.resetWidth();
 	}
 
 	/**

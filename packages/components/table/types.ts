@@ -10,7 +10,7 @@ import type { Store } from './store/store';
 import type { Props as TableProps } from './table-props';
 import type { TableColumnNode, TableColumnStates } from './table-column/table-column-node';
 import type { TableColumnDropPosition, TableDropPlace, TableDropPosition } from './store/modules/drag';
-import type { TableColumnSyncItem } from './store/modules/column';
+import type { TableColumnLayout } from './store/modules/column';
 import type { TableFilter } from './table-header/table-filter';
 
 /**
@@ -323,8 +323,8 @@ export interface TableColumnDropPayload {
 	// 移动前 / 后的位置，to.index 为移除被拖列之后的下标
 	from: TableColumnDropPlace;
 	to: TableColumnDropPlace;
-	// 新的扁平列表（与 update:columns 相同）
-	columns: TableColumnSyncItem[];
+	// 新的列布局（与 update:columnLayout 相同）
+	columnLayout: TableColumnLayout[];
 }
 
 /**
@@ -336,4 +336,4 @@ export type TableAllowDragPayload = ({ type: 'block' } & TableBlockDragPayload) 
  * allowDrop 的参数：type 区分行（块）与列
  */
 export type TableAllowDropPayload = ({ type: 'block' } & Pick<TableBlockDropPayload, 'rows' | 'targetRows' | 'position' | 'from' | 'to'>)
-	| ({ type: 'column' } & Omit<TableColumnDropPayload, 'columns'>);
+	| ({ type: 'column' } & Omit<TableColumnDropPayload, 'columnLayout'>);

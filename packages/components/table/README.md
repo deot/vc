@@ -681,15 +681,19 @@ const handleSortChange = ({ prop, order }) => {
 ```
 :::
 
-### 动态列与列显隐
+### 列布局
 
-通过 `v-model:columns` 拿到 Table 内部收集到的全部列，可用于"列管理"：勾选切换 `hidden` 控制某列是否渲染（不影响数据收集），也可以调整数组顺序按 `id` 重排列。
+通过 `v-model:column-layout` 拿到全部列的显隐、固定、列宽与顺序，可用于"列设置"：切换 `hidden` 控制某列是否渲染（列仍被收集），调整数组顺序即调整列顺序。列布局是纯数据，可以直接保存，下次作为初始值传入即可恢复；写回空数组恢复默认。
 
-- 列可以用 `v-if`、`v-for`（含多级表头的子列）动态增删与移动，列顺序始终跟随模板。
+- 每项为 `{ key, label, prop, type, hidden, fixed, width }`，只含叶子列。写回时按 `key` 匹配：`key` 取列的 `prop`，没有 `prop` 的 `selection`、`index`、`expand`、`drag` 列取 `type`；两者都没有或与前面的列重复时为运行时 id，无法持久化（绑定列布局时开发环境会提示）。这类列请设置唯一的 `prop`，如操作列 `prop="__action__"`。列上的 `key` 也写在事件参数的 `column` 中。
+- `label`、`prop`、`type` 只读。`hidden`、`fixed`、`width` 对应 TableColumn 的同名属性：写回即覆盖当前值，之后属性本身再变化时以属性为准。`fixed` 为 `'left'`、`'right'` 或 `false`；`width` 只在拖动过或写回过列宽时出现（移动端为 750 稿单位），写回 `undefined` 回到 `width` 属性。
+- 写回时省略的字段不改；顺序以写回的列表为准，列表中没有的列排在它在模板中的前一列之后。写回空数组时，顺序跟随模板，显隐、固定、列宽回到 TableColumn 的属性。
+- 挂载前给出的列布局（如从存储读出）在挂载时生效，首次发出的就是恢复后的列布局；之后才出现的列（如异步加载）出现时按它恢复。
+- TableColumn 的 `hidden` 声明默认隐藏的列：与 `v-if` 不同，列仍在列布局中，可以再显示出来。
+- 列可以用 `v-if`、`v-for`（含多级表头的子列）动态增删与移动，列顺序跟随模板。
 - 列写在自定义组件内部时，调整顺序请用新数组替换，并经由 Table 插槽中的 props 传入该组件（不要原地修改数组），或者直接把 `v-for` 写在 Table 的插槽里；否则 Table 感知不到列的移动。
-- 通过 `v-model:columns`（或[列拖拽](#列拖拽)）调整过顺序后，以外部顺序为准，模板中的移动不再影响这些列；新出现的列排在它在模板中的前一列之后。
+- 通过列布局（或[列拖拽](#列拖拽)）调整过顺序后，以外部顺序为准，模板中的移动不再影响这些列；写回与模板一致的顺序后，恢复跟随模板。
 - 多级表头下逐层重排：列表中是叶子列，分组按其子列中最靠前的一个排序，子列只在所属分组内调整。
-- 写回与模板一致的顺序（或只修改 `hidden`、不调整顺序）时，恢复跟随模板。
 
 :::playground
 <!--
@@ -705,26 +709,28 @@ const handleSortChange = ({ prop, order }) => {
 		<div class="table-demo__row">
 			<Checkbox
 				v-for="column in columns"
-				:key="column.id"
+				:key="column.key"
 				:model-value="!column.hidden"
 				@change="handleToggle(column)"
 			>
 				{{ column.label || column.type }}
 			</Checkbox>
+			<Button @click="columns = []">恢复默认</Button>
 		</div>
-		<Table v-model:columns="columns" :data="tableData">
+		<Table v-model:column-layout="columns" :data="tableData">
 			<TableColumn type="selection" width="55" />
 			<TableColumn prop="date" label="日期" width="180" />
 			<TableColumn prop="name" label="名称" />
-			<TableColumn prop="desc" label="说明" />
+			<TableColumn prop="desc" label="说明" hidden />
 		</Table>
 	</div>
 </template>
 
 <script setup>
 import { ref } from 'vue';
-import { Checkbox, Table, TableColumn } from '@deot/vc';
+import { Button, Checkbox, Table, TableColumn } from '@deot/vc';
 
+// 每项为 { key, label, prop, type, hidden, fixed, width }，可以保存下来作为下次的初始值
 const columns = ref([]);
 const tableData = ref([
 	{ date: '2011-11-02', name: '条目 1', desc: '这是条目 1 的说明文字，用于展示较长内容的换行与截断。' },
@@ -734,7 +740,7 @@ const tableData = ref([
 
 const handleToggle = (column) => {
 	columns.value = columns.value.map(item => (
-		item.id === column.id ? { ...item, hidden: !item.hidden } : item
+		item.key === column.key ? { ...item, hidden: !item.hidden } : item
 	));
 };
 </script>
@@ -1068,7 +1074,7 @@ const handleDelete = (row) => {
 - 通过 `expanded-values`（需设置 `primary-key`）指定展开的行，或调用 `toggleRowExpansion(row, expanded)` 切换。
 - 展开状态按 `primary-key` 记录（未设置时按行对象），数据更新后保留；`default-expand-all` 只作为未操作过的行的默认值，已收起的行不会被重新展开。
 - `expand-change` 的参数为 `{ type: 'expand', row, expanded, expandedRows }`，`expanded` 为该行是否展开，`expandedRows` 为当前展开的行（按显示顺序）。
-- 通过 `v-model:columns` 隐藏 expand 列时，展开内容一并隐藏。
+- 通过 `v-model:column-layout` 隐藏 expand 列时，展开内容一并隐藏。
 - 展开内容的高度可以任意变化，虚拟化表格会自动重新测量。
 - 展开行仅对单行渲染块生效：被 `get-span` 纵向合并在一起的行不渲染展开内容。
 
@@ -1439,7 +1445,7 @@ const handleDrop = ({ rows, from, to }) => {
 - `selection`、`index`、`expand`、`drag` 等结构列不能拖动，也不作为落点。
 - 只在同一父级内调整：多级表头下，分组表头连同子列一起移动，分组内的列只在所属分组内移动；左固定、右固定与不固定的列只在各自的分组内调整。
 - 拖动时被拖的列变暗，竖向插入线标出落点，跟随块随指针横向移动；拖动不固定的列时，指针靠近表体左右边缘会横向自动滚动。
-- 新顺序在表格内部生效，并经 `update:columns` 发出新的列列表，之后依次发出 `column-drop`、`column-dragend`。不绑定 `v-model:columns` 也能拖动；绑定后可以保存、恢复列顺序（见[动态列与列显隐](#动态列与列显隐)）。
+- 新顺序在表格内部生效，并经 `update:columnLayout` 发出新的列布局，之后依次发出 `column-drop`、`column-dragend`。不绑定 `v-model:column-layout` 也能拖动；绑定后可以保存、恢复列顺序（见[列布局](#列布局)）。
 - `allow-drag` / `allow-drop` 与行拖拽共用，参数中的 `type` 区分行（`'block'`）与列（`'column'`）；行、列同时开启时请按 `type` 分别处理。
 - 树形表格的缩进与展开图标显示在第一个普通列；把别的列拖到它之前后，缩进与展开图标会移到新的第一个普通列。
 
@@ -1456,7 +1462,7 @@ const handleDrop = ({ rows, from, to }) => {
 	<div class="table-demo">
 		<p class="table-demo__result">顺序：{{ columns.map(item => item.label || item.type).join(' / ') }}</p>
 		<Table
-			v-model:columns="columns"
+			v-model:column-layout="columns"
 			:data="tableData"
 			:draggable="[false, true]"
 			:allow-drag="allowDrag"
@@ -1478,7 +1484,7 @@ const handleDrop = ({ rows, from, to }) => {
 import { ref } from 'vue';
 import { Table, TableColumn } from '@deot/vc';
 
-// v-model:columns 回填为 { id, prop, label, type, hidden } 的列表，可以保存下来恢复列顺序
+// v-model:column-layout 回填为 { key, label, prop, type, hidden, fixed, width } 的列表，可以保存下来恢复列顺序
 const columns = ref([]);
 const message = ref('-');
 const tableData = ref([
@@ -1519,7 +1525,7 @@ const handleDragend = ({ dropped }) => {
 
 - [拖拽排序：整行 / 把手 / 虚拟滚动 / 合并块 / 异步确认 / 展开行 / 滚动容器](./examples/drag.vue)
 - [树形表格拖拽：嵌套 / 懒加载 / 只允许同级 / 虚拟滚动](./examples/drag-tree.vue)
-- [列拖拽：v-model:columns / 固定列与横向滚动 / 多级表头 / allowDrag、allowDrop / 行列同时拖拽](./examples/drag-column.vue)
+- [列拖拽：v-model:column-layout / 固定列与横向滚动 / 多级表头 / allowDrag、allowDrop / 行列同时拖拽](./examples/drag-column.vue)
 
 ### 外部视口虚拟化
 
@@ -2542,8 +2548,8 @@ const handleSize = (value) => {
 | sort | 当前排序状态，支持 `v-model:sort`；数据排序由外部处理 | `{ prop?: string; order?: string }` | `ascending`、`descending`、`''` | `{}` |
 | resizable | 拖动调整尺寸，数组依次为 `[行高, 列宽]`，`true` 等于 `[false, true]`（只调整列宽）；缺省都不开启，不随 `border` 开启。行高拖动表体单元格的下缘，见[调整行高](#调整行高)；列宽拖动表头右缘，还需列本身 `resizable=true`。触屏不支持 | `boolean`、`[boolean, boolean]` | - | `false` |
 | affix | 流式高度下（含 `virtualized` 外部虚拟化，未设置 `height`/`max-height`）表头吸顶、底部 dock（横向滚动条 + 合计行）吸底。`boolean` 同时作用于两端；`array` 为 `[top, bottom]`，每项可为 `boolean` 或 [Affix](../affix) 配置对象；`object` 同时作用于两端。没有合计行时 bottom 项只控制横向滚动条。设置了 `height`/`max-height` 时强制失效。 | `boolean \| object \| [boolean \| object, boolean \| object]` | - | `false` |
-| columns | `v-model` 暴露 Table 收集到的全部 leaf 列（含 `selection`/`expand`/`index` 等无 `prop` 的结构列），每项为 `{ id, prop, label, type, hidden }`。外部可写回两个维度：调整数组顺序（按 `id` 重排，多级表头下逐层生效）、把某项 `hidden` 置 `true/false`（按 `id` 控制该列是否渲染，被隐藏列仍出现在暴露快照中）。列拖拽后的新顺序同样经此发出。其它列属性请用 `TableColumn` 的 props 控制。 | `Array` | - | `[]` |
-| draggable | 拖拽排序，数组依次为 `[整行拖拽, 列拖拽]`，`true` 等于 `[true, false]`。整行拖拽按住行内任意位置拖动（开启 `range-selectable` 时只从把手列拖动；以块为单位，`get-span` 纵向合并的行整体移动），只从把手拖动时使用 `type="drag"` 的列（不受第一项影响）；新顺序经 `update:data` 发出，配合 `v-model:data` 使用；树形表格会先原地修改 `data`，同时配置 `get-span` 时不可拖拽。列拖拽按住表头拖动，新顺序在表格内部生效并经 `update:columns` 发出。见[拖拽排序](#拖拽排序) | `boolean`、`[boolean, boolean]` | - | `false` |
+| columnLayout | `v-model`，列布局：全部叶子列的显隐、固定、列宽与顺序，每项为 `{ key, label, prop, type, hidden, fixed, width }`，按 `key`（`prop`，结构列为 `type`）匹配写回，可以保存后恢复；省略的字段不改，空数组恢复默认。列拖拽、拖动列宽后同样经此发出。见[列布局](#列布局) | `{ key: string; hidden?: boolean; fixed?: boolean \| string; width?: number }[]` | - | `[]` |
+| draggable | 拖拽排序，数组依次为 `[整行拖拽, 列拖拽]`，`true` 等于 `[true, false]`。整行拖拽按住行内任意位置拖动（开启 `range-selectable` 时只从把手列拖动；以块为单位，`get-span` 纵向合并的行整体移动），只从把手拖动时使用 `type="drag"` 的列（不受第一项影响）；新顺序经 `update:data` 发出，配合 `v-model:data` 使用；树形表格会先原地修改 `data`，同时配置 `get-span` 时不可拖拽。列拖拽按住表头拖动，新顺序在表格内部生效并经 `update:columnLayout` 发出。见[拖拽排序](#拖拽排序) | `boolean`、`[boolean, boolean]` | - | `false` |
 | allowDrag | 块 / 列能否被拖动；返回 `false` 时不能拖动（块的把手置灰，表头不显示 `move` 光标）。`type` 为 `'block'`（行）或 `'column'`（列）；行：`rows` 为块的行（普通表格长度为 1），`rowIndex` 为块首行的行号；列：`column` 为列（分组时为分组本身），`columnIndex` 为列（分组时为其第一个可见叶子）在可见叶子列中的下标 | `(payload: any) => boolean` | - | - |
 | allowDrop | 能否放到落点；返回 `false` 时插入线显示为不可放置，松手不生效。`type` 为 `'block'`（行）或 `'column'`（列）。行：`targetRows` 为落点行（树形表格 `inner` 时为新的父行）；`position` 为相对落点行的位置，`before`、`after`，或 `inner`（成为子行，仅树形表格）；`from` / `to` 为移动前后的位置 `{ parent, index }`，`parent` 为 `null` 表示根级。列：`targetColumn` 为落点列（与被拖列同一父级）；`position` 为 `before` 或 `after`；`from` / `to` 的 `parent` 为父分组，顶层为 `null`，`index` 为兄弟列（含隐藏列）中的下标 | `(payload: any) => boolean` | - | - |
 | rangeSelectable | 区域选择：按下单元格拖动框选，表头选列、序号列选行，键盘移动，Ctrl / Cmd + C 复制；与整行拖拽同时开启时整行拖拽只从把手列发起。见[区域选择](#区域选择)；`MTable` 不支持 | `boolean` | - | `false` |
@@ -2576,7 +2582,7 @@ const handleSize = (value) => {
 | row-resize | 拖动单元格下缘改变行高，松开且行高有变化时触发 | `({ row, rowIndex, height, oldHeight }) => void 0` | `row`：所在行；`rowIndex`：行号；`height`：拖拽后的行高；`oldHeight`：拖拽前的行高 |
 | expand-change | 展开或收起某一行时触发（展开行与树形表格共用） | 展开行：`({ type: 'expand', row, expanded, expandedRows }) => void 0`；树形：`({ type: 'tree', row, expanded, maxLevel }) => void 0` | `type`：`expand` 为展开行（`type="expand"` 的列），`tree` 为树形节点；`row`：展开或收起的行；`expanded`：是否展开；`expandedRows`：当前展开的行（按显示顺序）；`maxLevel`：当前可见行的最大层级（根为 `0`） |
 | update:sort | 排序交互后同步状态 | `(sort) => void` | `{ prop, order }` |
-| update:columns | 列收集、重排或显隐变化时同步列快照 | `(columns) => void` | `{ id, prop, label, type, hidden }[]` |
+| update:columnLayout | 列布局变化时触发：列增删、重排、显隐、固定，以及拖动列宽 | `(columnLayout) => void` | `{ key, label, prop, type, hidden, fixed, width }[]` |
 | sort-change | 当表格的排序条件发生变化的时候会触发该事件 | `({ prop, order }) => void 0` | `prop`：排序的列；`order`：排序方式 |
 | load-change | 加载状态变化（单向推送，无对应属性）；挂载即推送一次，之后每批行构建完成推送一次 | `({ isEnd, isLoading, isSilentRefresh, isEmpty, loaded }) => void 0` | `isEnd`：数据已全部进入虚拟列表（普通表格恒为 `true`）；`isEmpty`：已结束且无数据；`loaded`：已构建并完成布局的行数（合并单元格按行计，树形表格为展开后的可见行，普通表格为全部行数） |
 | update:data | 拖拽排序松手且顺序变化时触发（`v-model:data`）；树形表格在原地修改数据之后触发 | `(data: Array) => void 0` | `data`：新的数组，元素为外部数组中存放的原始行，行对象的引用不变；树形表格为原地修改后根数组的副本 |
@@ -2584,7 +2590,7 @@ const handleSize = (value) => {
 | block-drop | 松手且顺序变化时触发，在 `update:data` 之后 | `({ rows, targetRows, position, from, to, rawData }) => void 0` | `targetRows`：落点行（树形表格 `inner` 时为新的父行）；`position`：`before`、`after`，或 `inner`（仅树形表格）；`from` / `to`：移动前后的位置 `{ parent, index }`，`parent` 为 `null` 表示根级，`index` 非树形表格为块首行在 data 中的下标、树形表格为兄弟行中的下标；`rawData`：新的数组（同 `update:data`） |
 | block-dragend | 拖拽结束时触发，取消、顺序不变、不允许放置时也会触发 | `({ rows, rowIndex, dropped }) => void 0` | `dropped`：是否按新顺序放下 |
 | column-dragstart | 列拖拽开始时触发（鼠标移动超过阈值，或触摸长按后） | `({ column, columnIndex }) => void 0` | `column`：被拖动的列（分组时为分组本身）；`columnIndex`：列（分组时为其第一个可见叶子）在可见叶子列中的下标 |
-| column-drop | 列拖拽松手且顺序变化时触发，在新顺序生效、`update:columns` 发出之后 | `({ column, targetColumn, position, from, to, columns }) => void 0` | `targetColumn`：落点列；`position`：`before` 或 `after`；`from` / `to`：移动前后的位置 `{ parent, index }`，`parent` 为父分组，顶层为 `null`，`index` 为兄弟列（含隐藏列）中的下标；`columns`：新的列列表（同 `update:columns`） |
+| column-drop | 列拖拽松手且顺序变化时触发，在新顺序生效、`update:columnLayout` 发出之后 | `({ column, targetColumn, position, from, to, columnLayout }) => void 0` | `targetColumn`：落点列；`position`：`before` 或 `after`；`from` / `to`：移动前后的位置 `{ parent, index }`，`parent` 为父分组，顶层为 `null`，`index` 为兄弟列（含隐藏列）中的下标；`columnLayout`：新的列布局（同 `update:columnLayout`） |
 | column-dragend | 列拖拽结束时触发，取消、顺序不变、不允许放置时也会触发 | `({ column, columnIndex, dropped }) => void 0` | `dropped`：是否按新顺序放下 |
 | update:ranges | 区域变化提交时同步（`v-model:ranges`） | `(ranges) => void` | 同 `ranges` 属性 |
 | range-change | 区域提交时触发：按下、松开、键盘、表头点击各一次，数据或列变化把区域钳到边界、清空时也触发；拖动过程中、外部写入 `ranges` 时不触发 | `({ ranges }) => void 0` | `ranges`：当前区域 |
@@ -2625,6 +2631,7 @@ const handleSize = (value) => {
 | width | 对应列的宽度 | `string`、`number` | - | - |
 | minWidth | 对应列的最小宽度，与 `width` 的区别是 `width` 是固定的，`min-width`把剩余宽度按比例分配给设置了 `min-width` 的列 | `string`、`number` | - | - |
 | fixed | 列是否固定在左侧或者右侧，`true` 表示固定在左侧 | `string`, `boolean` | `true`, `left`, `right` | - |
+| hidden | 隐藏列：与 `v-if` 不同，列仍被收集，出现在[列布局](#列布局)中，可以再显示出来 | `boolean` | - | `false` |
 | renderHeader | 列标题 `Label` 区域渲染使用的 `Function` | `(context: { column: any; columnIndex: number; store: any }) => VNodeChild` | - | - |
 | resizable | 当前列允许调整宽度，还需 Table 的 `resizable` 开启列宽；selection/expand/drag 列不允许调整 | `boolean` | - | `true` |
 | formatter | 自定义单元格内容；参数与默认单元格插槽相同，无 `cellValue` 或 `$index` 字段 | `(context: { row: any; column: any; rowIndex: number; columnIndex: number; store: any; selected?: boolean; level?: number; treeNode?: object }) => VNodeChild` | - | - |

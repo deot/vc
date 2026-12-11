@@ -743,7 +743,7 @@ describe('Selection & expose API', () => {
 		wrapper.unmount();
 	});
 
-	it('hiding the selection column via v-model:columns keeps selectable / reserveSelection', async () => {
+	it('hiding the selection column via v-model:column-layout keeps selectable / reserveSelection', async () => {
 		const selectable = (_row: any, index: number) => index !== 0;
 		const columns = ref<any[]>([]);
 		const tableRef = ref<any>();
@@ -752,8 +752,8 @@ describe('Selection & expose API', () => {
 				ref={tableRef}
 				data={buildData(3)}
 				primaryKey="id"
-				columns={columns.value}
-				{...{ 'onUpdate:columns': (v: any[]) => { columns.value = v; } }}
+				columnLayout={columns.value}
+				{...{ 'onUpdate:columnLayout': (v: any[]) => { columns.value = v; } }}
 			>
 				<TableColumn type="selection" selectable={selectable} reserveSelection />
 				<TableColumn label="名称" prop="name" />
@@ -1509,8 +1509,8 @@ describe('Expand rows', () => {
 				data={[{ id: 1, name: 'a' }]}
 				primaryKey="id"
 				defaultExpandAll
-				columns={columns.value}
-				{...{ 'onUpdate:columns': (v: any[]) => { columns.value = v; } }}
+				columnLayout={columns.value}
+				{...{ 'onUpdate:columnLayout': (v: any[]) => { columns.value = v; } }}
 			>
 				{
 					visible.value && (
@@ -1525,7 +1525,7 @@ describe('Expand rows', () => {
 		await flush();
 		expect(expandedTexts(wrapper)).toEqual(['detail-a']);
 
-		// 经 v-model:columns 隐藏 expand 列
+		// 经 v-model:column-layout 隐藏 expand 列
 		columns.value = columns.value.map(item => (item.type === 'expand' ? { ...item, hidden: true } : item));
 		await flush();
 		await flush();
@@ -3022,8 +3022,8 @@ describe('Additional source-path coverage', () => {
 				ref={tableRef}
 				data={buildData(2)}
 				primaryKey="id"
-				columns={columns.value}
-				{...{ 'onUpdate:columns': (v: any[]) => { columns.value = v; } }}
+				columnLayout={columns.value}
+				{...{ 'onUpdate:columnLayout': (v: any[]) => { columns.value = v; } }}
 			>
 				<TableColumn type="selection" />
 				<TableColumn label="A" prop="name" fixed="left" width={100} />
@@ -3034,7 +3034,7 @@ describe('Additional source-path coverage', () => {
 		const states = () => tableRef.value!.store.states;
 		expect(states().leftFixedColumns.map((c: any) => c.states.type)).toEqual(['selection', 'default']);
 
-		// 通过 v-model:columns 隐藏唯一的左固定列：selection 不再单独固定
+		// 通过 v-model:column-layout 隐藏唯一的左固定列：selection 不再单独固定
 		columns.value = columns.value.map((c: any) => (c.prop === 'name' ? { ...c, hidden: true } : c));
 		await flush();
 		await sleep(80);
@@ -4822,79 +4822,126 @@ describe('Table utils', () => {
 	});
 });
 
-describe('v-model:columns & hidden', () => {
-	it('write-back of an emitted list (incl. empty) is an echo and changes nothing', async () => {
-		const tableRef = ref<any>();
-		const columns = ref<any[]>([]);
-		const visible = ref(true);
-		const wrapper = mount(() => (
-			<Table
-				ref={tableRef}
-				data={buildData(1)}
-				columns={columns.value}
-				{...{ 'onUpdate:columns': (v: any[]) => { columns.value = v; } }}
-			>
-				{visible.value ? <TableColumn label="名称" prop="name" /> : null}
-			</Table>
-		), { attachTo: document.body });
-		await flush();
-		const vm = tableRef.value!;
-		expect(columns.value).toHaveLength(1);
-		expect(vm.store.column.getSyncItems()).toEqual(columns.value);
-
-		// 列全部移除：emit [] 并被写回
-		visible.value = false;
-		await flush();
-		await sleep(60);
-		await flush();
-		expect(columns.value).toEqual([]);
-		expect(vm.store.column.getSyncItems()).toEqual([]);
-		wrapper.unmount();
-	});
-
+describe('v-model:column-layout & hidden', () => {
 	afterEach(() => {
 		document.body.innerHTML = '';
 	});
 
-	it('emits update:columns with all leaf columns (incl. structural columns) on mount', async () => {
-		const onUpdateColumns = vi.fn();
+	const afterWrite = async () => {
+		await flush();
+		await sleep(60);
+		await flush();
+	};
+
+	const findNode = (vm: any, prop: string) => vm.store.states._columns.find((c: any) => c.states.prop === prop);
+
+	/**
+	 * 挂载绑定 v-model:column-layout 的表格
+	 * @param children 列（在渲染函数中调用，可读响应式值）
+	 * @param layout 绑定的列布局，省略时为 []
+	 * @returns wrapper、表格实例、列布局与 update:columnLayout 的监听
+	 */
+	const mountLayout = async (children: () => any, layout = ref<any[]>([])) => {
+		const tableRef = ref<any>();
+		const onUpdate = vi.fn((v: any[]) => { layout.value = v; });
+		const wrapper = mount(() => (
+			<Table
+				ref={tableRef}
+				data={buildData(2)}
+				primaryKey="id"
+				columnLayout={layout.value}
+				{...{ 'onUpdate:columnLayout': onUpdate }}
+			>
+				{children()}
+			</Table>
+		), { attachTo: document.body });
+		await flush();
+		return { wrapper, vm: tableRef.value!, layout, onUpdate };
+	};
+
+	it('write-back of an emitted list (incl. empty) is an echo and changes nothing', async () => {
+		const visible = ref(true);
+		const { wrapper, vm, layout } = await mountLayout(() => (visible.value ? <TableColumn label="名称" prop="name" /> : null));
+		expect(layout.value).toHaveLength(1);
+		expect(vm.store.column.getColumnLayout()).toEqual(layout.value);
+
+		// 列全部移除：emit [] 并被写回（回流，不当作恢复默认）
+		visible.value = false;
+		await afterWrite();
+		expect(layout.value).toEqual([]);
+		expect(vm.store.column.getColumnLayout()).toEqual([]);
+		wrapper.unmount();
+	});
+
+	it('re-emits when a column label or prop changes at runtime', async () => {
+		const label = ref('名称');
+		const prop = ref('name');
+		const { wrapper, layout } = await mountLayout(() => [
+			<TableColumn label={label.value} prop={prop.value} />,
+			<TableColumn label="日期" prop="date" />
+		]);
+		const pairs = () => layout.value.map(item => [item.key, item.label]);
+		expect(pairs()).toEqual([['name', '名称'], ['date', '日期']]);
+
+		label.value = 'Name';
+		await flush();
+		expect(pairs()).toEqual([['name', 'Name'], ['date', '日期']]);
+
+		prop.value = 'title';
+		await flush();
+		expect(pairs()).toEqual([['title', 'Name'], ['date', '日期']]);
+		wrapper.unmount();
+	});
+
+	it('drops a written width from the layout once the width prop changes', async () => {
+		const width = ref(100);
+		const { wrapper, layout } = await mountLayout(() => <TableColumn label="名称" prop="name" width={width.value} />);
+		layout.value = [{ key: 'name', width: 150 }];
+		await afterWrite();
+		expect(layout.value[0].width).toBe(150);
+
+		width.value = 120;
+		await flush();
+		expect(layout.value[0]).not.toHaveProperty('width');
+		wrapper.unmount();
+	});
+
+	it('emits update:columnLayout with all leaf columns (incl. structural columns) on mount', async () => {
+		const onUpdate = vi.fn();
 		const wrapper = mount(() => (
 			<Table
 				data={buildData(2)}
 				primaryKey="id"
-				{...{ 'onUpdate:columns': onUpdateColumns }}
+				{...{ 'onUpdate:columnLayout': onUpdate }}
 			>
 				<TableColumn type="selection" />
-				<TableColumn label="日期" prop="date" />
-				<TableColumn label="姓名" prop="name" />
-				<TableColumn label="地址" prop="address" />
+				<TableColumn label="日期" prop="date" width={120} />
+				<TableColumn label="姓名" prop="name" fixed />
+				<TableColumn label="地址" prop="address" fixed="right" />
 			</Table>
 		), { attachTo: document.body });
 		await flush();
 
-		expect(onUpdateColumns).toHaveBeenCalled();
-		const payload = onUpdateColumns.mock.calls.at(-1)![0];
-		expect(payload).toHaveLength(4);
-
-		const selectionCol = payload.find((c: any) => c.type === 'selection');
-		expect(selectionCol).toBeTruthy();
-		expect(selectionCol.prop).toBeUndefined();
-		expect(selectionCol.hidden).toBeFalsy(); // undefined
-		expect(payload.map((c: any) => c.prop)).toEqual([undefined, 'date', 'name', 'address']);
-		// 仅暴露可序列化字段，不泄漏内部函数
-		expect(payload.every((c: any) => typeof (c as any).renderCell === 'undefined')).toBe(true);
+		expect(onUpdate).toHaveBeenCalledTimes(1);
+		// 只含可序列化字段：值为 undefined 的字段省略，声明的列宽不发出（未调整）
+		expect(onUpdate.mock.calls[0][0]).toEqual([
+			{ key: 'selection', type: 'selection', hidden: false, fixed: false },
+			{ key: 'date', label: '日期', prop: 'date', type: 'default', hidden: false, fixed: false },
+			{ key: 'name', label: '姓名', prop: 'name', type: 'default', hidden: false, fixed: 'left' },
+			{ key: 'address', label: '地址', prop: 'address', type: 'default', hidden: false, fixed: 'right' }
+		]);
 
 		wrapper.unmount();
 	});
 
-	it('re-emits update:columns when columns are dynamically added / removed', async () => {
-		const onUpdateColumns = vi.fn();
+	it('re-emits update:columnLayout when columns are dynamically added / removed', async () => {
+		const onUpdate = vi.fn();
 		const extra = ref(false);
 		const wrapper = mount(() => (
 			<Table
 				data={buildData(1)}
 				primaryKey="id"
-				{...{ 'onUpdate:columns': onUpdateColumns }}
+				{...{ 'onUpdate:columnLayout': onUpdate }}
 			>
 				{{
 					default: () => [
@@ -4907,181 +4954,319 @@ describe('v-model:columns & hidden', () => {
 		), { attachTo: document.body });
 		await flush();
 
-		expect(onUpdateColumns.mock.calls.at(-1)![0]).toHaveLength(2);
+		expect(onUpdate.mock.calls.at(-1)![0]).toHaveLength(2);
 
 		extra.value = true;
-		await flush();
-		await sleep(60);
-		await flush();
-		expect(onUpdateColumns.mock.calls.at(-1)![0]).toHaveLength(3);
-		expect(onUpdateColumns.mock.calls.at(-1)![0].map((c: any) => c.prop)).toEqual(['name', 'count', 'address']);
+		await afterWrite();
+		expect(onUpdate.mock.calls.at(-1)![0].map((c: any) => c.key)).toEqual(['name', 'count', 'address']);
 
 		extra.value = false;
-		await flush();
-		await sleep(60);
-		await flush();
-		expect(onUpdateColumns.mock.calls.at(-1)![0]).toHaveLength(2);
+		await afterWrite();
+		expect(onUpdate.mock.calls.at(-1)![0]).toHaveLength(2);
 
 		wrapper.unmount();
 	});
 
-	it('external write-back of hidden=true removes column from render but keeps it collected', async () => {
-		const tableRef = ref<any>();
-		const columns = ref<any[]>([]);
-		const wrapper = mount(() => (
-			<Table
-				ref={tableRef}
-				data={buildData(2)}
-				primaryKey="id"
-				columns={columns.value}
-				{...{ 'onUpdate:columns': (v: any[]) => { columns.value = v; } }}
-			>
-				<TableColumn label="姓名" prop="name" />
-				<TableColumn label="计数" prop="count" />
-				<TableColumn label="地址" prop="address" />
-			</Table>
-		), { attachTo: document.body });
-		await flush();
-		const vm = tableRef.value!;
+	it('keys: prop, structural type; missing or duplicate prop falls back to the runtime id', async () => {
+		const { wrapper, vm, layout } = await mountLayout(() => [
+			<TableColumn type="selection" />,
+			<TableColumn type="index" />,
+			<TableColumn label="A" prop="name" />,
+			<TableColumn label="B" prop="name" />,
+			<TableColumn label="操作" />
+		]);
+		const leaves = vm.store.states._columns;
+		const ids = leaves.map((c: any) => c.states.id);
+		const keys = ['selection', 'index', 'name', ids[3], ids[4]];
+		expect(layout.value.map((c: any) => c.key)).toEqual(keys);
+		// 列上的 states.key 与列布局一致（事件里的 column 可直接对上）
+		expect(leaves.map((c: any) => c.states.key)).toEqual(keys);
 
-		expect(columns.value).toHaveLength(3);
-		expect(vm.store.states.columns).toHaveLength(3);
+		// 调整顺序后，重复时退回 id 的仍是模板中靠后的列
+		layout.value = [...layout.value].reverse();
+		await afterWrite();
+		expect(vm.store.states.columns.map((c: any) => c.states.label || c.states.type)).toEqual(['操作', 'B', 'A', 'index', 'selection']);
+		expect(findNode(vm, 'name').states.label).toBe('B');
+		expect(leaves.find((c: any) => c.states.label === 'A').states.key).toBe('name');
+		expect(leaves.find((c: any) => c.states.label === 'B').states.key).toBe(ids[3]);
+
+		wrapper.unmount();
+	});
+
+	it('warns in development once per column without a usable key, only when column-layout is bound', async () => {
+		const NODE_ENV = process.env.NODE_ENV;
+		process.env.NODE_ENV = 'development';
+		const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+		try {
+			const unbound = mount(() => (
+				<Table data={buildData(1)}>
+					<TableColumn label="操作" />
+				</Table>
+			), { attachTo: document.body });
+			await flush();
+			expect(error).not.toHaveBeenCalled();
+			unbound.unmount();
+
+			const { wrapper, layout } = await mountLayout(() => [
+				<TableColumn label="A" prop="name" />,
+				<TableColumn label="B" prop="name" />,
+				<TableColumn label="操作" />
+			]);
+			await afterWrite();
+			const messages = error.mock.calls.map(call => String(call[0]));
+			expect(messages).toHaveLength(2);
+			expect(messages[0]).toContain('列「B」的 prop「name」与前面的列重复');
+			expect(messages[1]).toContain('列「操作」没有 prop');
+
+			// 之后的更新不重复提示
+			layout.value = [...layout.value].reverse();
+			await afterWrite();
+			expect(error).toHaveBeenCalledTimes(2);
+			wrapper.unmount();
+		} finally {
+			error.mockRestore();
+			process.env.NODE_ENV = NODE_ENV;
+		}
+	});
+
+	it('external write-back of hidden=true removes column from render but keeps it collected', async () => {
+		const { wrapper, vm, layout } = await mountLayout(() => [
+			<TableColumn label="姓名" prop="name" />,
+			<TableColumn label="计数" prop="count" />,
+			<TableColumn label="地址" prop="address" />
+		]);
+		expect(layout.value).toHaveLength(3);
 		const totalColumns = vm.store.states._columns.length;
 
-		// 写回：隐藏 name 列
-		columns.value = columns.value.map((c: any) => (
-			c.prop === 'name' ? { ...c, hidden: true } : c
-		));
-		await flush();
-		await sleep(60);
-		await flush();
+		layout.value = layout.value.map((c: any) => (c.key === 'name' ? { ...c, hidden: true } : c));
+		await afterWrite();
 
-		const visibleProps = vm.store.states.columns.map((c: any) => c.states.prop);
-		expect(visibleProps).not.toContain('name');
-		expect(visibleProps).toEqual(['count', 'address']);
+		expect(vm.store.states.columns.map((c: any) => c.states.prop)).toEqual(['count', 'address']);
 		// headerRows 也不含被隐藏列
 		expect(vm.store.states.headerRows.flat().map((c: any) => c.states.prop)).not.toContain('name');
-		// 列仍被收集，_columns 不变
+		// 列仍被收集，列布局中仍有该列
 		expect(vm.store.states._columns.length).toBe(totalColumns);
-		// 暴露快照仍包含该列且 hidden=true
-		const hiddenInPayload = columns.value.find((c: any) => c.prop === 'name');
-		expect(hiddenInPayload).toBeTruthy();
-		expect(hiddenInPayload.hidden).toBe(true);
+		expect(layout.value.find((c: any) => c.key === 'name').hidden).toBe(true);
 
-		// 写回：恢复 name 列
-		columns.value = columns.value.map((c: any) => (
-			c.prop === 'name' ? { ...c, hidden: false } : c
-		));
-		await flush();
-		await sleep(60);
-		await flush();
+		layout.value = layout.value.map((c: any) => (c.key === 'name' ? { ...c, hidden: false } : c));
+		await afterWrite();
 		expect(vm.store.states.columns.map((c: any) => c.states.prop)).toContain('name');
 
 		wrapper.unmount();
 	});
 
-	it('hidden works for structural columns without prop (matched by id)', async () => {
-		const tableRef = ref<any>();
-		const columns = ref<any[]>([]);
-		const wrapper = mount(() => (
-			<Table
-				ref={tableRef}
-				data={buildData(2)}
-				primaryKey="id"
-				columns={columns.value}
-				{...{ 'onUpdate:columns': (v: any[]) => { columns.value = v; } }}
-			>
-				<TableColumn type="selection" />
-				<TableColumn label="姓名" prop="name" />
-			</Table>
-		), { attachTo: document.body });
-		await flush();
-		const vm = tableRef.value!;
+	it('hidden works for structural columns without prop (matched by type)', async () => {
+		const { wrapper, vm, layout } = await mountLayout(() => [
+			<TableColumn type="selection" />,
+			<TableColumn label="姓名" prop="name" />
+		]);
+		layout.value = layout.value.map((c: any) => (c.key === 'selection' ? { ...c, hidden: true } : c));
+		await afterWrite();
 
-		expect(vm.store.states.columns.some((c: any) => c.states.type === 'selection')).toBe(true);
-
-		const selectionId = columns.value.find((c: any) => c.type === 'selection').id;
-		columns.value = columns.value.map((c: any) => (
-			c.id === selectionId ? { ...c, hidden: true } : c
-		));
-		await flush();
-		await sleep(60);
-		await flush();
-
-		expect(vm.store.states.columns.some((c: any) => c.states.type === 'selection')).toBe(false);
+		expect(vm.store.states.columns.map((c: any) => c.states.type)).toEqual(['default']);
 		expect(wrapper.find('.vc-table__selection-column').exists()).toBe(false);
 
 		wrapper.unmount();
 	});
 
-	it('external write-back reorders columns by id (reversed)', async () => {
-		const tableRef = ref<any>();
-		const columns = ref<any[]>([]);
-		const wrapper = mount(() => (
-			<Table
-				ref={tableRef}
-				data={buildData(2)}
-				primaryKey="id"
-				columns={columns.value}
-				{...{ 'onUpdate:columns': (v: any[]) => { columns.value = v; } }}
-			>
-				<TableColumn label="姓名" prop="name" />
-				<TableColumn label="计数" prop="count" />
-				<TableColumn label="地址" prop="address" />
-			</Table>
-		), { attachTo: document.body });
-		await flush();
-		const vm = tableRef.value!;
+	it('in-place edits of the bound array take effect', async () => {
+		const { wrapper, vm, layout } = await mountLayout(() => [
+			<TableColumn label="姓名" prop="name" />,
+			<TableColumn label="计数" prop="count" />
+		]);
+		layout.value[0].hidden = true;
+		await afterWrite();
+		expect(vm.store.states.columns.map((c: any) => c.states.prop)).toEqual(['count']);
 
-		expect(vm.store.states.originColumns.map((c: any) => c.states.prop)).toEqual(['name', 'count', 'address']);
+		wrapper.unmount();
+	});
 
-		columns.value = [...columns.value].reverse();
-		await flush();
-		await sleep(60);
-		await flush();
-
+	it('external write-back reorders columns by key (reversed)', async () => {
+		const { wrapper, vm, layout } = await mountLayout(() => [
+			<TableColumn label="姓名" prop="name" />,
+			<TableColumn label="计数" prop="count" />,
+			<TableColumn label="地址" prop="address" />
+		]);
+		layout.value = [...layout.value].reverse();
+		await afterWrite();
 		expect(vm.store.states.originColumns.map((c: any) => c.states.prop)).toEqual(['address', 'count', 'name']);
 
 		wrapper.unmount();
 	});
 
-	it('does not loop indefinitely on external write-back (fingerprint guard)', async () => {
-		const onUpdateColumns = vi.fn();
+	it('writes back fixed (true means left) and width (number resizes, undefined restores the width prop)', async () => {
+		const { wrapper, vm, layout } = await mountLayout(() => [
+			<TableColumn label="姓名" prop="name" width={120} />,
+			<TableColumn label="计数" prop="count" />,
+			<TableColumn label="地址" prop="address" />
+		]);
+		const name = findNode(vm, 'name');
+		const item = (key: string) => layout.value.find((c: any) => c.key === key);
+
+		layout.value = layout.value.map((c: any) => {
+			if (c.key === 'name') return { ...c, width: 200 };
+			if (c.key === 'count') return { ...c, fixed: true };
+			if (c.key === 'address') return { ...c, fixed: 'right' };
+			return c;
+		});
+		await afterWrite();
+		expect(name.states.realWidth).toBe(200);
+		expect(name.states.resized).toBe(true);
+		expect(vm.store.states.leftFixedColumns.map((c: any) => c.states.prop)).toEqual(['count']);
+		expect(vm.store.states.rightFixedColumns.map((c: any) => c.states.prop)).toEqual(['address']);
+		expect(item('name').width).toBe(200);
+		expect(item('count').fixed).toBe('left');
+		expect(item('address').fixed).toBe('right');
+
+		layout.value = layout.value.map((c: any) => (c.key === 'name' ? { ...c, width: undefined } : c));
+		await afterWrite();
+		expect(name.states.realWidth).toBe(120);
+		expect(name.states.resized).toBe(false);
+		expect('width' in item('name')).toBe(false);
+
+		wrapper.unmount();
+	});
+
+	it('TableColumn hidden: collected but not rendered; write-back shows it; a later prop change wins', async () => {
+		const hidden = ref(true);
+		const { wrapper, vm, layout } = await mountLayout(() => [
+			<TableColumn label="姓名" prop="name" />,
+			<TableColumn label="地址" prop="address" hidden={hidden.value} />
+		]);
+		const visibleProps = () => vm.store.states.columns.map((c: any) => c.states.prop);
+		expect(visibleProps()).toEqual(['name']);
+		expect(layout.value.find((c: any) => c.key === 'address').hidden).toBe(true);
+
+		layout.value = layout.value.map((c: any) => ({ ...c, hidden: false }));
+		await afterWrite();
+		expect(visibleProps()).toEqual(['name', 'address']);
+
+		hidden.value = false;
+		await afterWrite();
+		hidden.value = true;
+		await afterWrite();
+		expect(visibleProps()).toEqual(['name']);
+		expect(layout.value.find((c: any) => c.key === 'address').hidden).toBe(true);
+
+		wrapper.unmount();
+	});
+
+	it('an empty array restores the defaults: template order, props for hidden / fixed / width', async () => {
+		const { wrapper, vm, layout } = await mountLayout(() => [
+			<TableColumn label="姓名" prop="name" width={120} fixed />,
+			<TableColumn label="计数" prop="count" />,
+			<TableColumn label="地址" prop="address" hidden />
+		]);
+		const initial = layout.value;
+
+		layout.value = [...layout.value].reverse().map((c: any) => {
+			if (c.key === 'name') return { ...c, width: 200, fixed: false };
+			if (c.key === 'address') return { ...c, hidden: false };
+			return { ...c, hidden: true };
+		});
+		await afterWrite();
+		expect(vm.store.states.columns.map((c: any) => c.states.prop)).toEqual(['address', 'name']);
+
+		layout.value = [];
+		await afterWrite();
+		expect(layout.value).toEqual(initial);
+		expect(vm.store.states.originColumns.map((c: any) => c.states.prop)).toEqual(['name', 'count']);
+		expect(findNode(vm, 'name').states.realWidth).toBe(120);
+		expect(vm.store.states.leftFixedColumns.map((c: any) => c.states.prop)).toEqual(['name']);
+
+		wrapper.unmount();
+	});
+
+	it('restores a saved layout on mount: the first emit is the saved layout', async () => {
+		const children = () => [
+			<TableColumn type="selection" />,
+			<TableColumn label="姓名" prop="name" />,
+			<TableColumn label="计数" prop="count" />,
+			<TableColumn label="地址" prop="address" />
+		];
+		const first = await mountLayout(children);
+		first.layout.value = [...first.layout.value].reverse().map((c: any) => {
+			if (c.key === 'count') return { ...c, hidden: true };
+			if (c.key === 'name') return { ...c, fixed: 'right' };
+			if (c.key === 'address') return { ...c, width: 180 };
+			return c;
+		});
+		await afterWrite();
+		const saved = JSON.parse(JSON.stringify(first.layout.value));
+		first.wrapper.unmount();
+
+		const { wrapper, vm, onUpdate } = await mountLayout(children, ref(JSON.parse(JSON.stringify(saved))));
+		await afterWrite();
+		expect(onUpdate.mock.calls[0][0]).toEqual(saved);
+		const { states } = vm.store;
+		expect(states.originColumns.map((c: any) => c.states.prop || c.states.type)).toEqual(['address', 'selection', 'name']);
+		expect(states.rightFixedColumns.map((c: any) => c.states.prop)).toEqual(['name']);
+		expect(findNode(vm, 'address').states.realWidth).toBe(180);
+
+		wrapper.unmount();
+	});
+
+	it('columns registered after the layout is given (e.g. loaded later) are restored when they arrive', async () => {
+		const ready = ref(false);
+		const { wrapper, vm, layout, onUpdate } = await mountLayout(
+			() => (ready.value
+				? [
+						<TableColumn label="姓名" prop="name" />,
+						<TableColumn label="计数" prop="count" />,
+						<TableColumn label="地址" prop="address" />
+					]
+				: null),
+			ref([{ key: 'address' }, { key: 'count' }, { key: 'name', hidden: true }])
+		);
+		await afterWrite();
+		// 还没有列：不发出，外部给的列布局保持不变
+		expect(onUpdate).not.toHaveBeenCalled();
+
+		ready.value = true;
+		await afterWrite();
+		expect(vm.store.states.columns.map((c: any) => c.states.prop)).toEqual(['address', 'count']);
+		expect(layout.value.map((c: any) => `${c.key}${c.hidden ? '(hidden)' : ''}`)).toEqual(['address', 'count', 'name(hidden)']);
+
+		wrapper.unmount();
+	});
+
+	it('a literal array re-passed on every parent render does not reset the layout', async () => {
 		const tableRef = ref<any>();
-		const columns = ref<any[]>([]);
+		const tick = ref(0);
 		const wrapper = mount(() => (
-			<Table
-				ref={tableRef}
-				data={buildData(1)}
-				primaryKey="id"
-				columns={columns.value}
-				{...{ 'onUpdate:columns': (v: any[]) => { columns.value = v; onUpdateColumns(v); } }}
-			>
-				<TableColumn label="姓名" prop="name" />
-				<TableColumn label="计数" prop="count" />
-			</Table>
+			<div data-tick={tick.value}>
+				<Table ref={tableRef} data={buildData(1)} columnLayout={[]}>
+					<TableColumn label="姓名" prop="name" />
+					<TableColumn label="计数" prop="count" />
+				</Table>
+			</div>
 		), { attachTo: document.body });
 		await flush();
-		await sleep(60);
-		await flush();
+		const vm = tableRef.value!;
+		// 内部调整（如拖拽）后父级重渲染
+		vm.store.column.applyColumnLayout([{ key: 'count' }, { key: 'name' }]);
+		tick.value++;
+		await afterWrite();
+		expect(vm.store.states.columns.map((c: any) => c.states.prop)).toEqual(['count', 'name']);
 
-		const baseline = onUpdateColumns.mock.calls.length;
+		wrapper.unmount();
+	});
 
-		// 隐藏一列触发一次写回；应当只产生有限的 emit，而非无限回环
-		columns.value = columns.value.map((c: any) => (
-			c.prop === 'name' ? { ...c, hidden: true } : c
-		));
-		await flush();
-		await sleep(60);
-		await flush();
+	it('does not loop indefinitely on external write-back', async () => {
+		const { wrapper, layout, onUpdate } = await mountLayout(() => [
+			<TableColumn label="姓名" prop="name" />,
+			<TableColumn label="计数" prop="count" />
+		]);
+		await afterWrite();
 
-		const afterToggle = onUpdateColumns.mock.calls.length;
+		const baseline = onUpdate.mock.calls.length;
+		layout.value = layout.value.map((c: any) => (c.key === 'name' ? { ...c, hidden: true } : c));
+		await afterWrite();
+		const afterToggle = onUpdate.mock.calls.length;
 		expect(afterToggle - baseline).toBeLessThanOrEqual(2);
 
-		// 静置后不应继续增长
-		await sleep(60);
-		await flush();
-		expect(onUpdateColumns.mock.calls.length).toBe(afterToggle);
+		await afterWrite();
+		expect(onUpdate.mock.calls.length).toBe(afterToggle);
 
 		wrapper.unmount();
 	});
@@ -5126,7 +5311,7 @@ describe('v-model:columns & hidden', () => {
 		expect(store.states.columns.map((c: any) => c.states.prop)).toEqual(['c']);
 	});
 
-	it('applyExternalColumns: guards, nested hidden, and top-level reorder (store-level)', () => {
+	it('applyColumnLayout: guards, nested hidden, per-level reorder, fixed, 750-unit width, reset (store-level)', () => {
 		const emit = vi.fn();
 		const store: any = new Store({
 			table: {
@@ -5149,32 +5334,47 @@ describe('v-model:columns & hidden', () => {
 			buildColumnNode({ id: 'c3', prop: 'c', label: 'C' })
 		];
 		store.updateColumns();
-		// 单测直接调用 applyExternalColumns（无父组件消费 emit 回流）
-		const apply = (v: any) => {
-			store.column.applyExternal(v);
-		};
+		const apply = (v: any) => store.column.applyColumnLayout(v);
+		const top = () => store.states._columns.map((c: any) => c.states.id);
+		const visible = () => store.states.columns.map((c: any) => c.states.prop);
 
-		// guards: 非数组 / 空数组 -> 直接返回，不改动
+		// 分组的 key 为 id，叶子为 prop
+		expect(store.states._columns[0].states.key).toBe('g1');
+		expect(store.column.getColumnLayout().map((c: any) => c.key)).toEqual(['a', 'b', 'c']);
+
+		// guards：非数组、null 项、无 key 项被忽略
 		apply('nope' as any);
-		apply([]);
-		expect(store.states._columns.map((c: any) => c.states.id)).toEqual(['g1', 'c3']);
-
-		// null 项与无 id 项被忽略；无变化时不重排
 		apply([null, { prop: 'x' }]);
-		expect(store.states._columns.map((c: any) => c.states.id)).toEqual(['g1', 'c3']);
+		expect(top()).toEqual(['g1', 'c3']);
 
-		// 递归隐藏嵌套子列（按 id 命中 children）
-		apply([{ id: 'c1', hidden: true }]);
-		expect(store.states.columns.map((c: any) => c.states.prop)).toEqual(['b', 'c']);
-		expect(store.states._columns.map((c: any) => c.states.id)).toEqual(['g1', 'c3']);
+		// 按 key 隐藏嵌套子列
+		apply([{ key: 'a', hidden: true }, { key: 'b' }, { key: 'c' }]);
+		expect(visible()).toEqual(['b', 'c']);
 
-		// 顶层按 id 重排
-		apply([{ id: 'c3' }, { id: 'g1' }]);
-		expect(store.states._columns.map((c: any) => c.states.id)).toEqual(['c3', 'g1']);
+		// 逐层重排：分组按其最靠前的叶子排位
+		apply([{ key: 'c' }, { key: 'b' }, { key: 'a', hidden: true }]);
+		expect(top()).toEqual(['c3', 'g1']);
+		expect(store.states._columns[1].childNodes.map((c: any) => c.states.id)).toEqual(['c2', 'c1']);
+		expect(store.column.getColumnLayout().map((c: any) => c.key)).toEqual(['c', 'b', 'a']);
 
-		// 同序写回 -> orderChanged=false 且 hiddenChanged=false -> 不再变动
-		apply([{ id: 'c3' }, { id: 'g1' }]);
-		expect(store.states._columns.map((c: any) => c.states.id)).toEqual(['c3', 'g1']);
+		// fixed：true 归一为 left
+		apply([{ key: 'c', fixed: true }, { key: 'b' }, { key: 'a', hidden: true }]);
+		expect(store.states._columns[0].states.fixed).toBe('left');
+		expect(store.column.getColumnLayout()[0].fixed).toBe('left');
+
+		// 移动端：列宽按 750 稿单位写回、发出
+		store.states.unit = 0.5;
+		apply([{ key: 'c', fixed: 'left' }, { key: 'b', width: 200 }, { key: 'a', hidden: true }]);
+		const b = store.states._columns[1].childNodes[0];
+		expect(b.states.width).toBe(100);
+		expect(b.states.resized).toBe(true);
+		expect(store.column.getColumnLayout()[1].width).toBe(200);
+
+		// 空数组恢复默认（无属性的节点：显隐、固定回到默认值；无 DOM 时顺序由组件级用例覆盖）
+		apply([]);
+		expect(store.column._sync.order).toBe(null);
+		expect(store.states.columns.map((c: any) => c.states.prop).sort()).toEqual(['a', 'b', 'c']);
+		expect(store.column.getColumnLayout().some((c: any) => c.fixed)).toBe(false);
 	});
 
 	it('affix: boolean 流式高度下表头/合计行启用吸附', async () => {
@@ -6187,13 +6387,13 @@ describe('Table dynamic column order', () => {
 				ref={tableRef}
 				data={buildData(1)}
 				primaryKey="id"
-				columns={columns.value}
-				{...{ 'onUpdate:columns': (v: any[]) => { columns.value = v; } }}
+				columnLayout={columns.value}
+				{...{ 'onUpdate:columnLayout': (v: any[]) => { columns.value = v; } }}
 			>
-				<TableColumn label="A" prop="name" />
-				<TableColumn label="B" prop="name" />
-				{visible.value ? <TableColumn key="c" label="C" prop="name" /> : null}
-				<TableColumn label="D" prop="name" />
+				<TableColumn label="A" prop="a" />
+				<TableColumn label="B" prop="b" />
+				{visible.value ? <TableColumn key="c" label="C" prop="c" /> : null}
+				<TableColumn label="D" prop="d" />
 			</Table>
 		), { attachTo: document.body });
 		await flush();
@@ -6231,12 +6431,12 @@ describe('Table dynamic column order', () => {
 				ref={tableRef}
 				data={buildData(1)}
 				primaryKey="id"
-				columns={columns.value}
-				{...{ 'onUpdate:columns': (v: any[]) => { columns.value = v; } }}
+				columnLayout={columns.value}
+				{...{ 'onUpdate:columnLayout': (v: any[]) => { columns.value = v; } }}
 			>
-				<TableColumn label="A" prop="name" />
-				{list.value.map(item => <TableColumn key={item} label={item} prop="name" />)}
-				<TableColumn label="D" prop="name" />
+				<TableColumn label="A" prop="a" />
+				{list.value.map(item => <TableColumn key={item} label={item} prop={item.toLowerCase()} />)}
+				<TableColumn label="D" prop="d" />
 			</Table>
 		), { attachTo: document.body });
 		await flush();

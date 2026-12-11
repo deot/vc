@@ -1,17 +1,17 @@
 <template>
 	<div class="columns-dynamic">
 		<p class="columns-dynamic__tips">
-			场景 0 演示 v-model:columns 控制列的显隐与顺序；场景 1～8 对比「期望顺序」（模板中的列顺序）与「实际顺序」（store.states.columns 的叶子列），不一致即存在时序/顺序问题。
+			场景 0 演示 v-model:column-layout 控制列的显隐与顺序；场景 1～8 对比「期望顺序」（模板中的列顺序）与「实际顺序」（store.states.columns 的叶子列），不一致即存在时序/顺序问题。
 		</p>
 
-		<!-- 0. v-model:columns -->
+		<!-- 0. v-model:column-layout -->
 		<section class="columns-dynamic__case">
-			<h3>0. v-model:columns：外部控制列的显隐与顺序</h3>
+			<h3>0. v-model:column-layout：外部控制列的显隐与顺序</h3>
 			<div class="columns-dynamic__actions">
 				<span>列显隐：</span>
-				<label v-for="item in c0.columns" :key="item.id" class="columns-dynamic__toggle">
+				<label v-for="item in c0.columns" :key="item.key" class="columns-dynamic__toggle">
 					<input type="checkbox" :checked="!item.hidden" @change="handleToggle(item)">
-					{{ item.label || item.type || item.id }}
+					{{ item.label || item.type || item.key }}
 				</label>
 			</div>
 			<div class="columns-dynamic__actions">
@@ -19,7 +19,7 @@
 				<Button @click="c0.columns = c0.columns.map(item => ({ ...item, hidden: false }))">全部显示</Button>
 			</div>
 			<CaseStatus :actual="c0.columns.map(item => `${item.label || item.type}${item.hidden ? '（隐藏）' : ''}`)" />
-			<Table v-model:columns="c0.columns" primary-key="id" :data="rows">
+			<Table v-model:column-layout="c0.columns" primary-key="id" :data="rows">
 				<TableColumn type="selection" :width="60" />
 				<TableColumn prop="date" label="日期" :width="180" />
 				<TableColumn prop="name" label="名称" />
@@ -162,9 +162,9 @@
 			</Table>
 		</section>
 
-		<!-- 8. v-model:columns 外部重排后再 v-if -->
+		<!-- 8. v-model:column-layout 外部重排后再 v-if -->
 		<section class="columns-dynamic__case">
-			<h3>8. v-model:columns 外部重排后再 v-if 插入（外部顺序优先，新列跟在模板中的前一列之后；写回模板顺序即恢复跟随模板）</h3>
+			<h3>8. v-model:column-layout 外部重排后再 v-if 插入（外部顺序优先，新列跟在模板中的前一列之后；写回模板顺序即恢复跟随模板）</h3>
 			<div class="columns-dynamic__actions">
 				<Button @click="c8.columns = [...c8.columns].reverse()">外部反转</Button>
 				<Button @click="c8.c = !c8.c">切换 C</Button>
@@ -173,7 +173,7 @@
 			<CaseStatus :actual="labelsOf(t8)" />
 			<Table
 				ref="t8"
-				v-model:columns="c8.columns"
+				v-model:column-layout="c8.columns"
 				primary-key="id"
 				:data="dataSource"
 				border
@@ -215,7 +215,7 @@ const CaseStatus = defineComponent({
 
 const dataSource = ref([{ id: 1 }, { id: 2 }]);
 
-// 场景 0：v-model:columns 会回填 c0.columns，元素形如 { id, prop, label, type, hidden, ... }
+// 场景 0：v-model:column-layout 会回填 c0.columns，元素形如 { key, label, prop, type, hidden, fixed }
 const c0 = reactive({ columns: [] });
 const rows = ref(Array.from({ length: 3 }, (_, index) => ({
 	id: index + 1,
@@ -225,12 +225,13 @@ const rows = ref(Array.from({ length: 3 }, (_, index) => ({
 })));
 // 按 id 切换某列的 hidden，再写回触发更新
 const handleToggle = (column) => {
-	c0.columns = c0.columns.map(item => (item.id === column.id ? { ...item, hidden: !item.hidden } : item));
+	c0.columns = c0.columns.map(item => (item.key === column.key ? { ...item, hidden: !item.hidden } : item));
 };
 
 // 单元格输出「列名 + 行号」，便于同时核对表体与表头顺序
 const renderCell = ({ column, rowIndex }) => `${column.label}${rowIndex + 1}`;
-const col = label => ({ label, formatter: renderCell });
+// prop 即列布局的 key（v-model:column-layout 按它匹配）
+const col = label => ({ label, prop: label, formatter: renderCell });
 
 // 实际顺序：store 中已注册并参与渲染的叶子列
 const labelsOf = table => (table?.store.states.columns || []).map(column => column.states.label);

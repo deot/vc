@@ -178,7 +178,7 @@ export class Layout {
 	}
 
 	updateElsHeight() {
-		if (!this.table.exposed.isReady.value) return nextTick(() => this.updateElsHeight());
+		if (!this.store.isReady) return nextTick(() => this.updateElsHeight());
 		const table = this.table.exposed;
 		const headerWrapper = table.headerWrapper.value;
 		const appendWrapper = table.appendWrapper.value;

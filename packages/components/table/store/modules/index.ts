@@ -2,7 +2,7 @@ export { Block, computeMergePlan, normalizeSpan } from './block';
 export { Column, columnsToRowsEffect } from './column';
 export { Drag } from './drag';
 export type { TableDropPosition, TableMove } from './drag';
-export type { TableColumnSyncItem } from './column';
+export type { TableColumnLayout, TableColumnLayoutInput, TableColumnFixed } from './column';
 export { Expand } from './expand';
 export { Layout } from './layout';
 export { Range } from './range';

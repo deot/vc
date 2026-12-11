@@ -426,6 +426,8 @@ export const useTable = (
 	onMounted(() => {
 		bindEvents();
 		store.column.sortTree();
+		// 挂载前给的列布局（如从存储恢复）：先写到列上，首次发出的 update:columnLayout 即为恢复后的结果
+		props.columnLayout.length && store.column.applyColumnLayout(props.columnLayout);
 		store.updateColumns();
 		updateLayout();
 
@@ -444,7 +446,7 @@ export const useTable = (
 		store.column.sort() && store.scheduleLayout(true);
 	});
 
-	// 卸载时子列逐个移除：先退出就绪，列不再逐个触发整表重算（列、合并、区域、update:columns 等）
+	// 卸载时子列逐个移除：先退出就绪，列不再逐个触发整表重算（列、合并、区域、update:columnLayout 等）
 	onBeforeUnmount(() => {
 		isReady.value = false;
 	});

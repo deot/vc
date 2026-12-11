@@ -1,12 +1,12 @@
 <template>
 	<div style="padding: 30px;">
-		<h2>1. 列拖拽 + v-model:columns</h2>
+		<h2>1. 列拖拽 + v-model:column-layout</h2>
 		<p class="drag-column-demo__tip">
-			:draggable="[false, true]" 开启列拖拽：按住表头拖动，插入线标出落点，松手后新顺序在表格内部生效，并经 update:columns 发出；
-			排序图标、列宽拖拽区（表头右缘）处按下不会发起。selection 等结构列不能拖动。下方为 v-model:columns 的列管理面板。
+			:draggable="[false, true]" 开启列拖拽：按住表头拖动，插入线标出落点，松手后新顺序在表格内部生效，并经 update:columnLayout 发出；
+			排序图标、列宽拖拽区（表头右缘）处按下不会发起。selection 等结构列不能拖动。下方为 v-model:column-layout 的列管理面板。
 		</p>
 		<div class="drag-column-demo__panel">
-			<label v-for="item in basicColumns" :key="item.id">
+			<label v-for="item in basicColumns" :key="item.key">
 				<input type="checkbox" :checked="!item.hidden" @change="toggleHidden(item)">
 				{{ item.label || item.type }}
 			</label>
@@ -15,7 +15,7 @@
 			顺序：{{ basicColumns.map(item => item.label || item.type).join(' / ') }}
 		</div>
 		<Table
-			v-model:columns="basicColumns"
+			v-model:column-layout="basicColumns"
 			v-model:sort="sort"
 			:data="data"
 			:draggable="[false, true]"
@@ -37,7 +37,7 @@
 		<h2>2. 固定列 + 横向滚动</h2>
 		<p class="drag-column-demo__tip">
 			左、右固定列只能在各自的固定分组内调整；非固定列拖到滚动区域左右边缘附近时表体横向滚动。
-			未绑定 v-model:columns 也能拖动。
+			未绑定 v-model:column-layout 也能拖动。
 		</p>
 		<Table
 			:data="data"
@@ -67,7 +67,7 @@
 			顺序：{{ groupColumns.map(item => item.label).join(' / ') }}
 		</div>
 		<Table
-			v-model:columns="groupColumns"
+			v-model:column-layout="groupColumns"
 			:data="data"
 			:draggable="[false, true]"
 			primary-key="id"
@@ -143,11 +143,11 @@ const genData = length => Array.from({ length }).map((_, i) => ({
 
 const data = ref(genData(5));
 
-// 1. v-model:columns
+// 1. v-model:column-layout
 const basicColumns = ref([]);
 const sort = ref({ prop: '', order: '' });
 const toggleHidden = (item) => {
-	basicColumns.value = basicColumns.value.map(column => (column.id === item.id ? { ...column, hidden: !column.hidden } : column));
+	basicColumns.value = basicColumns.value.map(column => (column.key === item.key ? { ...column, hidden: !column.hidden } : column));
 };
 const logs = ref([]);
 const log = (name, e) => {

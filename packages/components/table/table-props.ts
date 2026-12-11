@@ -1,5 +1,5 @@
 import type { ExtractPropTypes, PropType } from 'vue';
-import type { TableColumnSyncItem } from './store/modules/column';
+import type { TableColumnLayoutInput } from './store/modules/column';
 import type { TableAllowDragPayload, TableAllowDropPayload, TableRange } from './types';
 import type { TableRowHeight, TableVirtualized } from './utils';
 import type { Props as RecycleListProps } from '../recycle-list/recycle-list-props';
@@ -156,18 +156,17 @@ export const props = {
 		default: false
 	},
 	/**
-	 * v-model:columns
-	 * 暴露内部收集到的全部 leaf 列；外部可按 id 反向重排，
-	 * 并通过每项的 hidden 字段控制该列是否渲染（不影响收集）。
+	 * v-model:column-layout：全部叶子列的显隐、固定、列宽与顺序，按 key（prop，结构列为 type）匹配，可持久化。
+	 * 写回时省略的字段不改，空数组恢复默认（顺序跟随模板，其余回到 TableColumn 的属性）。
 	 */
-	columns: {
-		type: Array as PropType<TableColumnSyncItem[]>,
+	columnLayout: {
+		type: Array as PropType<TableColumnLayoutInput[]>,
 		default: () => ([])
 	},
 	/**
 	 * 拖拽排序：[整行拖拽, 列拖拽]，true 等于 [true, false]。
 	 * 整行拖拽按住行内任意位置拖动（以块为单位，getSpan 纵向合并的行整体移动），只从把手拖动时使用 type="drag" 的列（不受第一项影响），
-	 * 新顺序经 update:data 发出，配合 v-model:data 使用；列拖拽拖动表头，新顺序在表格内部生效并经 update:columns 发出
+	 * 新顺序经 update:data 发出，配合 v-model:data 使用；列拖拽拖动表头，新顺序在表格内部生效并经 update:columnLayout 发出
 	 */
 	draggable: {
 		type: [Boolean, Array] as PropType<boolean | [boolean, boolean]>,
@@ -207,7 +206,7 @@ export const emits = [
 	'expand-change',
 	'sort-change',
 	'update:sort',
-	'update:columns',
+	'update:columnLayout',
 	'load-change',
 	'update:data',
 	'block-dragstart',

@@ -114,13 +114,14 @@ export const usePropsSync = (props: Props, store: Store, options: Options) => {
 		{ immediate: true, deep: true }
 	);
 
-	// v-model:columns 外部写回：按 id 设置 hidden + 按 id 重排
-	// deep 以便外部仅修改某项 hidden 字段（数组引用不变）也能触发
-	// 回流（与当前列一致）与空值由 store.column.applyExternal 内部处理
+	// v-model:column-layout 外部写回：按 key 设置显隐、固定、列宽并重排；回流（与当前列布局一致）由 applyColumnLayout 识别
+	// deep 以便原地修改某项（数组引用不变）也能触发；挂载前的初始值由 Table 挂载时写入
 	watch(
-		() => props.columns,
-		(v) => {
-			store.column.applyExternal(v);
+		() => props.columnLayout,
+		(v, oldV) => {
+			// 模板中的字面量数组每次渲染都是新引用：内容不变时跳过（原地修改时新旧为同一引用，不跳过）
+			if (v !== oldV && isEqual(v, oldV)) return;
+			store.column.applyColumnLayout(v);
 		},
 		{ deep: true, flush: 'post' }
 	);

@@ -37,6 +37,14 @@ class Store extends BaseWatcher {
 		return this.table.props.expandSelectable ? this.tree.rows : this.states.data;
 	});
 
+	/**
+	 * Table 是否已挂载（列已收集完）：此前的列注册、外部写入只收集，挂载时统一整理
+	 * @returns ~
+	 */
+	get isReady() {
+		return !!this.table.exposed?.isReady?.value;
+	}
+
 	constructor(options: any) {
 		super();
 
