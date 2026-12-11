@@ -7,7 +7,6 @@ import { getRowValue, parseHeight } from '../utils';
 import { useMeasuring } from '../../measuring';
 import type { TableProvide } from '../types';
 import type { TableColumnStates } from '../table-column/table-column-node';
-import { isRangeSelected } from '../store/modules/range';
 
 type RowData = Record<string, unknown>;
 
@@ -166,7 +165,7 @@ export const TableBodyBlock = defineComponent({
 					attrs: {
 						'data-row': cell.rowIndex,
 						'data-column': cell.columnIndex,
-						'aria-selected': isRangeSelected(rangeClass) ? 'true' : void 0
+						'aria-selected': rangeClass[0] === 'is-range' ? 'true' : void 0
 					},
 					render: () => column.renderCell!({
 						row,

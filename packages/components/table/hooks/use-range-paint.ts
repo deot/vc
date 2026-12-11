@@ -2,8 +2,8 @@ import { onBeforeUnmount } from 'vue';
 import type { Ref } from 'vue';
 import type { Nullable } from '@deot/helper-shared';
 import type { Store } from '../store';
-import { isRangeSelected } from '../store/modules/range';
 import type { TableRangeRect } from '../store/modules/range';
+import type { TableCellPosition } from '../types';
 
 // 区域选择挂在单元格上的类名（见 Range#getCellClass）
 const RANGE_CLASSES = [
@@ -58,14 +58,13 @@ export const useRangePaint = (options: Options) => {
 		if (row == null || column == null) return;
 		const rowspan = Number(el.getAttribute('aria-rowspan')) || 1;
 		const colspan = Number(el.getAttribute('aria-colspan')) || 1;
-		const value = store.range.getCellClass(Number(row), Number(column), rowspan, colspan);
-		const names = value ? value.split(' ') : [];
+		const names = store.range.getCellClass(Number(row), Number(column), rowspan, colspan);
 		const { classList } = el;
 		RANGE_CLASSES.forEach((name) => {
 			const has = names.includes(name);
 			classList.contains(name) !== has && classList.toggle(name, has);
 		});
-		if (isRangeSelected(value)) {
+		if (names[0] === 'is-range') {
 			el.getAttribute('aria-selected') !== 'true' && el.setAttribute('aria-selected', 'true');
 		} else {
 			el.hasAttribute('aria-selected') && el.removeAttribute('aria-selected');
@@ -87,27 +86,32 @@ export const useRangePaint = (options: Options) => {
 	};
 
 	/**
-	 * 刷新行范围内已渲染的格子与表头
-	 * @param rects 新旧区域的矩形
+	 * 刷新变化了的行范围内已渲染的格子与表头。
+	 * 只看变化了的区域（另一侧没有相同矩形的）与新旧活动格：多个区域时拖动最后一个，不重绘其余区域之间的行
+	 * @param previous 变化前的矩形
+	 * @param previousAnchor 变化前的活动格
 	 */
-	const paint = (rects: TableRangeRect[]) => {
-		if (!rects.length) return;
-		paintHeader();
+	const paint = (previous: TableRangeRect[], previousAnchor: Nullable<TableCellPosition>) => {
+		const { rects, anchor } = store.range;
+		const isSame = (a: TableRangeRect, b: TableRangeRect) => a.top === b.top && a.bottom === b.bottom && a.left === b.left && a.right === b.right;
 		let top = Infinity;
 		let bottom = -Infinity;
-		rects.forEach((rect) => {
-			top = Math.min(top, rect.top);
-			bottom = Math.max(bottom, rect.bottom);
-		});
+		const include = (from: number, to: number) => {
+			top = Math.min(top, from);
+			bottom = Math.max(bottom, to);
+		};
+		previous.forEach(rect => !rects.some(v => isSame(v, rect)) && include(rect.top, rect.bottom));
+		rects.forEach(rect => !previous.some(v => isSame(v, rect)) && include(rect.top, rect.bottom));
+		[previousAnchor, anchor].forEach(cell => cell && include(cell.rowIndex, cell.rowIndex));
+		if (top > bottom) return;
+		paintHeader();
 		getGrids(top, bottom).forEach((grid) => {
 			// 单元格是 grid 的直接子节点：不会碰到单元格里嵌套表格的格子
 			Array.from(grid.children).forEach(el => paintCell(el as HTMLElement));
 		});
 	};
 
-	const unsubscribe = store.range.subscribe((previous) => {
-		paint([...previous, ...store.range.rects]);
-	});
+	const unsubscribe = store.range.subscribe(paint);
 
 	onBeforeUnmount(unsubscribe);
 };

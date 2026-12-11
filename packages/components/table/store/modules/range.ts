@@ -1,4 +1,4 @@
-import { cloneDeep, isEqual } from 'lodash-es';
+import { clamp, cloneDeep, escape, isEqual } from 'lodash-es';
 import type { Nullable } from '@deot/helper-shared';
 import type { Store } from '../store';
 import type { TableCellPosition, TableRange, TableRangeChangePayload } from '../../types';
@@ -7,11 +7,11 @@ import type { TableCellPosition, TableRange, TableRangeChangePayload } from '../
 export type TableRangeRect = { top: number; bottom: number; left: number; right: number };
 type Rect = TableRangeRect;
 
-// 区域变化的监听：参数为变化前的矩形（表体据此只刷新新旧区域覆盖的行）
-type Listener = (previous: Rect[]) => void;
+// 区域变化的监听：参数为变化前的矩形与锚点（表体据此只刷新变化了的行）
+type Listener = (previous: Rect[], previousAnchor: Nullable<TableCellPosition>) => void;
 
 // 写入方式：replace 替换全部；append 追加一个；last 改写最后一个（拖动、Shift 扩展）
-export type TableRangeMode = 'replace' | 'append' | 'last';
+type Mode = 'replace' | 'append' | 'last';
 
 type MoveOptions = {
 	// Shift：移动另一端，扩展最后一个区域
@@ -20,7 +20,22 @@ type MoveOptions = {
 	jump?: boolean;
 };
 
-const escapeHTML = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+// 不在区域里的格子：渲染时每格都会取，共用一个空数组
+const NONE: string[] = [];
+
+/**
+ * 区域的矩形（区域写入时已钳到边界、按合并块扩展过）
+ * @param range 区域
+ * @param range.start ~
+ * @param range.end ~
+ * @returns 矩形
+ */
+const toRectOf = ({ start, end }: TableRange): Rect => ({
+	top: Math.min(start.rowIndex, end.rowIndex),
+	bottom: Math.max(start.rowIndex, end.rowIndex),
+	left: Math.min(start.columnIndex, end.columnIndex),
+	right: Math.max(start.columnIndex, end.columnIndex)
+});
 
 /**
  * 按电子表格的规则写成 TSV：含制表符、换行或引号的格子用引号包住，引号写两遍
@@ -37,16 +52,9 @@ export const toText = (data: string[][]) => data
  * @returns HTML
  */
 export const toHTML = (data: string[][]) => {
-	const rows = data.map(row => `<tr>${row.map(v => `<td>${escapeHTML(v).replace(/\r?\n/g, '<br>')}</td>`).join('')}</tr>`);
+	const rows = data.map(row => `<tr>${row.map(v => `<td>${escape(v).replace(/\r?\n/g, '<br>')}</td>`).join('')}</tr>`);
 	return `<table><tbody>${rows.join('')}</tbody></table>`;
 };
-
-/**
- * 类名是否表示格子在区域里（只带 is-range-row 的序号格不算），见 Range#getCellClass
- * @param value 类名
- * @returns 是否选中
- */
-export const isRangeSelected = (value: string) => /^is-range(\s|$)/.test(value);
 
 /**
  * 区域选择（rangeSelectable）的模型：区域、锚点与另一端、命中与取值。
@@ -64,10 +72,7 @@ export class Range {
 	anchor: Nullable<TableCellPosition> = null;
 	head: Nullable<TableCellPosition> = null;
 
-	// 每次变化 +1：局部刷新据此判断是否需要重绘
-	version = 0;
-
-	// 与 ranges 一一对应的矩形
+	// 与 ranges 一一对应的矩形（由 ranges 得出）
 	rects: Rect[] = [];
 
 	// 上次发出（或外部写入）的区域：提交时与它比较
@@ -106,20 +111,18 @@ export class Range {
 		const rows = this.rowCount;
 		const columns = this.columnCount;
 		if (!rows || !columns) return null;
-		const clampRow = (v: number) => Math.min(Math.max(v, 0), rows - 1);
-		const clampColumn = (v: number) => Math.min(Math.max(v, 0), columns - 1);
 		const rect = {
-			top: clampRow(Math.min(a.rowIndex, b.rowIndex)),
-			bottom: clampRow(Math.max(a.rowIndex, b.rowIndex)),
-			left: clampColumn(Math.min(a.columnIndex, b.columnIndex)),
-			right: clampColumn(Math.max(a.columnIndex, b.columnIndex))
+			top: clamp(Math.min(a.rowIndex, b.rowIndex), 0, rows - 1),
+			bottom: clamp(Math.max(a.rowIndex, b.rowIndex), 0, rows - 1),
+			left: clamp(Math.min(a.columnIndex, b.columnIndex), 0, columns - 1),
+			right: clamp(Math.max(a.columnIndex, b.columnIndex), 0, columns - 1)
 		};
 
 		// 合并块与矩形相交但没被包住：扩展后可能又碰到新的合并块，直到不再变化
 		let changed = true;
 		while (changed) {
 			changed = false;
-			this.store.block.forEachMerge(({ rowIndex, columnIndex, rowspan, colspan }) => {
+			this.store.block.forEachMerge((rowIndex, columnIndex, rowspan, colspan) => {
 				const bottom = rowIndex + rowspan - 1;
 				const right = columnIndex + colspan - 1;
 				if (rowIndex > rect.bottom || bottom < rect.top || columnIndex > rect.right || right < rect.left) return;
@@ -151,18 +154,17 @@ export class Range {
 	/**
 	 * 写入状态（内部变化统一走这里）
 	 * @param ranges 区域
-	 * @param rects 对应的矩形
 	 * @param anchor 锚点
 	 * @param head 另一端
 	 */
-	apply(ranges: TableRange[], rects: Rect[], anchor: Nullable<TableCellPosition>, head: Nullable<TableCellPosition>) {
+	apply(ranges: TableRange[], anchor: Nullable<TableCellPosition>, head: Nullable<TableCellPosition>) {
 		const previous = this.rects;
+		const previousAnchor = this.anchor;
 		this.ranges = ranges;
-		this.rects = rects;
+		this.rects = ranges.map(toRectOf);
 		this.anchor = anchor;
 		this.head = head;
-		this.version++;
-		this.listeners.forEach(listener => listener(previous));
+		this.listeners.forEach(listener => listener(previous, previousAnchor));
 	}
 
 	/**
@@ -183,7 +185,7 @@ export class Range {
 	 * @param head 另一端
 	 * @param mode 写入方式
 	 */
-	put(anchor: TableCellPosition, head: TableCellPosition, mode: TableRangeMode) {
+	put(anchor: TableCellPosition, head: TableCellPosition, mode: Mode) {
 		const rect = this.toRect(anchor, head);
 		if (!rect) return;
 		const range = this.toRange(rect, anchor, head);
@@ -193,12 +195,7 @@ export class Range {
 			this.head = { ...head };
 			return;
 		}
-		this.apply(
-			[...this.ranges.slice(0, keep), range],
-			[...this.rects.slice(0, keep), rect],
-			{ ...anchor },
-			{ ...head }
-		);
+		this.apply([...this.ranges.slice(0, keep), range], { ...anchor }, { ...head });
 	}
 
 	/**
@@ -229,7 +226,7 @@ export class Range {
 	 * @param to 结束列
 	 * @param mode 写入方式
 	 */
-	selectColumns(from: number, to: number, mode: TableRangeMode = 'replace') {
+	selectColumns(from: number, to: number, mode: Mode = 'replace') {
 		this.put({ rowIndex: 0, columnIndex: from }, { rowIndex: this.rowCount - 1, columnIndex: to }, mode);
 	}
 
@@ -239,7 +236,7 @@ export class Range {
 	 * @param to 结束行
 	 * @param mode 写入方式
 	 */
-	selectRows(from: number, to: number, mode: TableRangeMode = 'replace') {
+	selectRows(from: number, to: number, mode: Mode = 'replace') {
 		this.put({ rowIndex: from, columnIndex: 0 }, { rowIndex: to, columnIndex: this.columnCount - 1 }, mode);
 	}
 
@@ -249,7 +246,7 @@ export class Range {
 
 	clear() {
 		if (!this.ranges.length && !this.anchor) return;
-		this.apply([], [], null, null);
+		this.apply([], null, null);
 	}
 
 	/**
@@ -263,23 +260,20 @@ export class Range {
 		const { extend, jump } = options;
 		const from = extend ? this.head : this.anchor;
 		if (!from) return null;
-		const merge = this.store.block.getMergeAt(from.rowIndex, from.columnIndex);
-		const top = merge ? merge.rowIndex : from.rowIndex;
-		const left = merge ? merge.columnIndex : from.columnIndex;
-		const bottom = merge ? merge.rowIndex + merge.rowspan - 1 : from.rowIndex;
-		const right = merge ? merge.columnIndex + merge.colspan - 1 : from.columnIndex;
+		const { block } = this.store;
+		const { top, bottom, left, right } = block.getMergeRect(from.rowIndex, from.columnIndex);
 		const step = (delta: number, start: number, end: number, current: number, max: number) => {
 			if (!delta) return current;
 			if (jump) return delta > 0 ? max : 0;
-			return Math.min(Math.max(delta > 0 ? end + 1 : start - 1, 0), max);
+			return clamp(delta > 0 ? end + 1 : start - 1, 0, max);
 		};
 		const to = {
 			rowIndex: step(rowDelta, top, bottom, from.rowIndex, this.rowCount - 1),
 			columnIndex: step(columnDelta, left, right, from.columnIndex, this.columnCount - 1)
 		};
 		// 停在原合并块里（已到边缘）：不动
-		const target = this.store.block.getMergeAt(to.rowIndex, to.columnIndex);
-		if (merge && target && target.rowIndex === merge.rowIndex && target.columnIndex === merge.columnIndex) return from;
+		const target = block.getMergeRect(to.rowIndex, to.columnIndex);
+		if (target.top === top && target.left === left && target.bottom === bottom && target.right === right) return from;
 		extend ? this.extend(to) : this.select(to);
 		return to;
 	}
@@ -293,6 +287,7 @@ export class Range {
 		const last = value[value.length - 1];
 		if (!this.ready) {
 			this.ranges = value;
+			this.rects = value.map(toRectOf);
 			this.anchor = last ? { ...last.start } : null;
 			this.head = last ? { ...last.end } : null;
 			this.emitted = cloneDeep(value);
@@ -312,29 +307,23 @@ export class Range {
 		const rows = this.rowCount;
 		const columns = this.columnCount;
 		const result: TableRange[] = [];
-		const rects: Rect[] = [];
-		let lastAnchor: Nullable<TableCellPosition> = null;
-		let lastHead: Nullable<TableCellPosition> = null;
-		ranges.forEach((range, index) => {
-			const isLast = index === ranges.length - 1;
-			const a = (isLast && anchor) || range.start;
-			const b = (isLast && head) || range.end;
-			const top = Math.min(a.rowIndex, b.rowIndex);
-			const left = Math.min(a.columnIndex, b.columnIndex);
-			if (top >= rows || left >= columns) return;
+		// 最后一个保留下来的区域的两端（钳到边界）：成为新的锚点与另一端
+		let ends: TableCellPosition[] = [];
+		for (let i = 0; i < ranges.length; i++) {
+			const isLast = i === ranges.length - 1;
+			const a = (isLast && anchor) || ranges[i].start;
+			const b = (isLast && head) || ranges[i].end;
+			if (Math.min(a.rowIndex, b.rowIndex) >= rows || Math.min(a.columnIndex, b.columnIndex) >= columns) continue;
 			const rect = this.toRect(a, b);
-			if (!rect) return;
+			if (!rect) continue;
 			result.push(this.toRange(rect, a, b));
-			rects.push(rect);
-			const clamp = (cell: TableCellPosition) => ({
-				rowIndex: Math.min(cell.rowIndex, rows - 1),
-				columnIndex: Math.min(cell.columnIndex, columns - 1)
-			});
-			lastAnchor = clamp(a);
-			lastHead = clamp(b);
-		});
-		const changed = !isEqual(result, this.ranges) || !isEqual(lastAnchor, this.anchor);
-		changed ? this.apply(result, rects, lastAnchor, lastHead) : (this.rects = rects);
+			ends = [a, b];
+		}
+		const [lastAnchor = null, lastHead = null] = ends.map(cell => ({
+			rowIndex: Math.min(cell.rowIndex, rows - 1),
+			columnIndex: Math.min(cell.columnIndex, columns - 1)
+		}));
+		(!isEqual(result, this.ranges) || !isEqual(lastAnchor, this.anchor)) && this.apply(result, lastAnchor, lastHead);
 	}
 
 	/**
@@ -358,18 +347,18 @@ export class Range {
 	}
 
 	/**
-	 * 格子在区域里的类名：is-range，边缘 is-range-top / right / bottom / left，活动格 is-range-active；
+	 * 格子在区域里的类名：is-range（总在第一个），边缘 is-range-top / right / bottom / left，活动格 is-range-active；
 	 * 序号列（type="index"）的格子所在行与区域相交时另加 is-range-row（同电子表格的行号高亮）。
 	 * 合并格按它覆盖的范围算；多个区域取并集
 	 * @param rowIndex 行号
 	 * @param columnIndex 列号
 	 * @param rowspan 跨行
 	 * @param colspan 跨列
-	 * @returns 类名，以空格分隔；不在区域里时为空串
+	 * @returns 类名；不在区域里时为空数组
 	 */
-	getCellClass(rowIndex: number, columnIndex: number, rowspan = 1, colspan = 1) {
+	getCellClass(rowIndex: number, columnIndex: number, rowspan = 1, colspan = 1): string[] {
 		const { rects } = this;
-		if (!rects.length || !this.enabled) return '';
+		if (!rects.length || !this.enabled) return NONE;
 		const bottom = rowIndex + rowspan - 1;
 		const right = columnIndex + colspan - 1;
 		let inside = false;
@@ -378,7 +367,6 @@ export class Range {
 		let start = false;
 		let tail = false;
 		let row = false;
-		const isIndex = this.store.states.columns[columnIndex]?.states.type === 'index';
 		for (let i = 0; i < rects.length; i++) {
 			const rect = rects[i];
 			if (rowIndex > rect.bottom || bottom < rect.top) continue;
@@ -390,10 +378,10 @@ export class Range {
 			start = start || columnIndex === rect.left;
 			tail = tail || right === rect.right;
 		}
-		const marker = isIndex && row ? 'is-range-row' : '';
-		if (!inside) return marker;
+		const marker = row && this.store.states.columns[columnIndex]?.states.type === 'index';
+		if (!inside) return marker ? ['is-range-row'] : NONE;
 		const classes = ['is-range'];
-		marker && classes.push(marker);
+		marker && classes.push('is-range-row');
 		top && classes.push('is-range-top');
 		tail && classes.push('is-range-right');
 		end && classes.push('is-range-bottom');
@@ -404,7 +392,7 @@ export class Range {
 		if (anchor && anchor.rowIndex >= rowIndex && anchor.rowIndex <= bottom && anchor.columnIndex >= columnIndex && anchor.columnIndex <= right) {
 			classes.push('is-range-active');
 		}
-		return classes.join(' ');
+		return classes;
 	}
 
 	/**
@@ -430,31 +418,31 @@ export class Range {
 		const sameRows = rects.every(rect => rect.top === rects[0].top && rect.bottom === rects[0].bottom);
 		const sameColumns = rects.every(rect => rect.left === rects[0].left && rect.right === rects[0].right);
 		const targets = sameRows || sameColumns ? rects : [rects[rects.length - 1]];
-		const collect = (key: 'row' | 'column') => {
+		const collect = (pick: (rect: Rect) => [number, number]) => {
 			const set = new Set<number>();
 			targets.forEach((rect) => {
-				const [from, to] = key === 'row' ? [rect.top, rect.bottom] : [rect.left, rect.right];
+				const [from, to] = pick(rect);
 				for (let i = from; i <= to; i++) set.add(i);
 			});
 			return [...set].sort((a, b) => a - b);
 		};
-		return { rows: collect('row'), columns: collect('column') };
+		return { rows: collect(rect => [rect.top, rect.bottom]), columns: collect(rect => [rect.left, rect.right]) };
 	}
 
 	/**
-	 * 复制的单元格文本：
-	 * 	- 行列见 getTargets，只取普通列（type="default"）；被合并覆盖的格子为空；
-	 * 	- 取值见 Sheet#getCellText
+	 * 复制的单元格文本：行列见 getTargets，只取普通列（type="default"）；被合并覆盖的格子为空，取值见 Sheet#getCellText
 	 * @returns 单元格文本，按行
 	 */
 	getData(): string[][] {
-		const { renderData, columns } = this.store.states;
+		const { states, sheet, block } = this.store;
+		const { renderData, columns } = states;
 		const targets = this.getTargets();
 		const columnIndexes = targets.columns.filter(index => columns[index]?.states.type === 'default');
-		return targets.rows.map(rowIndex => columnIndexes.map((columnIndex) => {
-			const merge = this.store.block.getMergeAt(rowIndex, columnIndex);
-			if (merge && (merge.rowIndex !== rowIndex || merge.columnIndex !== columnIndex)) return '';
-			return this.store.sheet.getCellText(renderData[rowIndex], rowIndex, columnIndex);
-		}));
+		return sheet.getBody(
+			targets.rows,
+			columnIndexes,
+			block.getMergePlan(),
+			(rowIndex, columnIndex) => sheet.getCellText(renderData[rowIndex], rowIndex, columnIndex)
+		).body;
 	}
 }

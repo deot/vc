@@ -321,7 +321,7 @@ export class Block {
 		if (plan.spans.has(key)) return toMerge(key);
 		if (!plan.skip.has(key)) return null;
 
-		const anchors: { rowIndex: number; columnIndex: number }[] = plan.covers?.get(rowIndex) || [];
+		const anchors: { rowIndex: number; columnIndex: number }[] = this.getCoverAnchors(rowIndex);
 		for (const anchor of anchors) {
 			const anchorKey = anchor.rowIndex * count + anchor.columnIndex;
 			const { colspan } = plan.spans.get(anchorKey);
@@ -345,15 +345,36 @@ export class Block {
 	}
 
 	/**
+	 * 格子所在合并块的矩形（闭区间）；不在合并块里时为格子自身
+	 * @param rowIndex 行号
+	 * @param columnIndex 列号
+	 * @returns 矩形
+	 */
+	getMergeRect(rowIndex: number, columnIndex: number) {
+		const merge = this.getMergeAt(rowIndex, columnIndex);
+		if (!merge) return { top: rowIndex, bottom: rowIndex, left: columnIndex, right: columnIndex };
+		return {
+			top: merge.rowIndex,
+			bottom: merge.rowIndex + merge.rowspan - 1,
+			left: merge.columnIndex,
+			right: merge.columnIndex + merge.colspan - 1
+		};
+	}
+
+	/**
 	 * 遍历合并块（锚点与跨度）
 	 * @param callback 回调
+	 * @param plan 合并计划，缺省为当前渲染行的计划（如导出全部展开后的行时传入另算的计划）
 	 */
-	forEachMerge(callback: (merge: { rowIndex: number; columnIndex: number; rowspan: number; colspan: number }) => void) {
-		const spans: Nullable<Map<number, { rowspan: number; colspan: number }>> = this._cache.plan?.spans;
+	forEachMerge(
+		callback: (rowIndex: number, columnIndex: number, rowspan: number, colspan: number) => void,
+		plan: Nullable<ReturnType<typeof computeMergePlan>> = this._cache.plan
+	) {
+		const spans = plan?.spans;
 		if (!spans) return;
 		const count = this.store.states.columns.length;
 		spans.forEach(({ rowspan, colspan }, key) => {
-			callback({ rowIndex: Math.floor(key / count), columnIndex: key % count, rowspan, colspan });
+			callback(Math.floor(key / count), key % count, rowspan, colspan);
 		});
 	}
 

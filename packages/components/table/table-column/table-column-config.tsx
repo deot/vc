@@ -8,6 +8,7 @@ import { VcInstance } from '../../vc';
 import type { TableColumnRenderData, TableColumnStates } from './table-column-node';
 import type { Store } from '../store/store';
 import type { TableProvide } from '../types';
+import { getIndexNumber } from '../utils';
 
 // Table 提供的上下文（即 provide('vc-table') 的内容）：渲染回调只拿得到 store
 const getContext = (store: Store): TableProvide => store.table.exposed;
@@ -80,16 +81,7 @@ export const cellForced: Record<string, Partial<TableColumnStates>> = {
 			return column.label || '#';
 		},
 		renderCell({ rowIndex, column }: TableColumnRenderData) {
-			let i = rowIndex + 1;
-			const index = column.index;
-
-			if (typeof index === 'number') {
-				i = rowIndex + index;
-			} else if (typeof index === 'function') {
-				i = index(rowIndex);
-			}
-
-			return (<div>{ i }</div>);
+			return (<div>{ getIndexNumber(column.index, rowIndex) }</div>);
 		},
 		sortable: false
 	},

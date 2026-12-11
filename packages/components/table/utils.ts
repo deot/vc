@@ -1,4 +1,6 @@
 import { VcError } from '../vc/index';
+import { getOuterRange } from '../drag';
+import type { ExternalCarrier } from '../scroller/core/carrier';
 import type { Nullable } from '@deot/helper-shared';
 import type { TableColumnNode } from './table-column/table-column-node';
 /**
@@ -185,6 +187,18 @@ export const getValuesMap = (array: any[] = [], primaryKey: any) => {
 };
 
 /**
+ * 序号列显示的序号：index 为数字时从它起算，为函数时取它的返回值，缺省从 1 起
+ * @param index 序号列的 index
+ * @param rowIndex 行号
+ * @returns 序号
+ */
+export const getIndexNumber = (index: unknown, rowIndex: number) => {
+	if (typeof index === 'number') return rowIndex + index;
+	if (typeof index === 'function') return index(rowIndex);
+	return rowIndex + 1;
+};
+
+/**
  * 多级表头每个表头格的起始叶子列号（grid 列坐标）：跨行（rowspan）的格子占用后续行的列位
  * @param rows 表头行（states.headerRows），表头格的 states 上已有 rowspan / colspan
  * @returns 与 rows 同形的起始列号
@@ -245,3 +259,37 @@ export const getSummaryValues = (options: {
 		}, 0);
 	}) as (string | number | undefined)[];
 };
+
+/**
+ * 表体的可见范围（视口坐标）：纵向为表体视口与外层滚动视口的交集，去掉吸顶表头与吸底 dock；横向为表体视口。
+ * clipped 为表体在该方向是否被外层视口遮住（交给外层自动滚动）
+ * @param elements 表体（横向滚动的容器）、表头、吸底 dock
+ * @param elements.body ~
+ * @param elements.header ~
+ * @param elements.bottom ~
+ * @param outer 外层滚动（页面或外层容器）
+ * @returns 可见范围
+ */
+export const getBodyVisibleRect = (
+	elements: { body: HTMLElement; header?: Nullable<HTMLElement>; bottom?: Nullable<HTMLElement> },
+	outer: ExternalCarrier
+) => {
+	const { body, header, bottom: dock } = elements;
+	const rect = body.getBoundingClientRect();
+	const range = getOuterRange(rect, outer);
+	let { top, bottom } = range;
+	header && (top = Math.max(top, header.getBoundingClientRect().bottom));
+	const dockRect = dock?.getBoundingClientRect();
+	// dock 为空（无横向滚动条、无合计行）时高度为 0，不参与计算
+	dockRect && dockRect.height > 0 && (bottom = Math.min(bottom, dockRect.top));
+	return {
+		top,
+		bottom: Math.max(top, bottom),
+		left: rect.left,
+		width: body.clientWidth,
+		clippedTop: range.clippedTop,
+		clippedBottom: range.clippedBottom
+	};
+};
+
+export type TableBodyVisibleRect = ReturnType<typeof getBodyVisibleRect>;

@@ -81,13 +81,16 @@ export class Drag {
 	});
 
 	/**
-	 * 整行显示 move 光标（并禁用触摸长按的系统菜单）：开启了整行拖拽，且没有把手列（有把手时由把手提示）；
-	 * 开启区域选择时整行拖拽只能从把手发起，不显示
+	 * 整行（单元格本体）可以发起拖拽：开启了整行拖拽，且没有开启区域选择（此时按下单元格归区域选择，只能从把手发起）
+	 */
+	rowDraggable = computed(() => this.draggable.value[0] && !this.store.range.enabled);
+
+	/**
+	 * 整行显示 move 光标（并禁用触摸长按的系统菜单）：整行可以发起拖拽，且没有把手列（有把手时由把手提示）
 	 */
 	rowCursor = computed(() => {
 		const { store } = this;
-		return this.draggable.value[0]
-			&& !store.range.enabled
+		return this.rowDraggable.value
 			&& !this.disabled
 			&& !store.states.columns.some(column => column.states.type === 'drag');
 	});
@@ -124,8 +127,18 @@ export class Drag {
 	 */
 	getBlockByRowIndex(rowIndex: number) {
 		const { list } = toRaw(this.store.states);
-		const block = list[Utils.bisectLast(list.length, i => list[i].rowStart <= rowIndex)];
+		const block = list[this.getBlockIndexByRowIndex(rowIndex)];
 		return block && rowIndex < block.rowStart + block.rows.length ? reactive(block) : null;
+	}
+
+	/**
+	 * 行所在块的下标（起始行不超过 rowIndex 的最后一块）
+	 * @param rowIndex 渲染行号
+	 * @returns 下标；没有块时为 -1
+	 */
+	getBlockIndexByRowIndex(rowIndex: number) {
+		const { list } = toRaw(this.store.states);
+		return Utils.bisectLast(list.length, i => list[i].rowStart <= rowIndex);
 	}
 
 	/**

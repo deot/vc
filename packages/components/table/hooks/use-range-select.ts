@@ -1,4 +1,4 @@
-import { toRaw, watch } from 'vue';
+import { watch } from 'vue';
 import type { ComputedRef, Ref } from 'vue';
 import type { Nullable } from '@deot/helper-shared';
 import { Utils } from '@deot/vc-shared';
@@ -9,13 +9,12 @@ import type { Store } from '../store';
 import { flattenColumnNodes, getAllColumnNodes } from '../store/utils';
 import type { TableColumnNode } from '../table-column/table-column-node';
 import type { TableCellPosition } from '../types';
-import { findColumnByCell, resolveBodyCell, resolveHeaderCell } from '../utils';
+import { findColumnByCell, getBodyVisibleRect, resolveBodyCell, resolveHeaderCell } from '../utils';
 import {
 	X_KEYS,
 	Y_KEYS,
 	autoScrollOuter,
 	getEdgeDelta,
-	getOuterRange,
 	isInteractive,
 	resolveOuterCarrier,
 	useDragDrop
@@ -65,6 +64,20 @@ const toPosition = (cell: HTMLElement): TableCellPosition => ({
 	rowIndex: Number(cell.dataset.row),
 	columnIndex: Number(cell.dataset.column)
 });
+
+/**
+ * 把 [start, end] 滚进 [viewStart, viewEnd] 的增量（就近）：比可见范围大时起点对齐
+ * @param start 起点
+ * @param end 终点
+ * @param viewStart 可见起点
+ * @param viewEnd 可见终点
+ * @returns 增量；已在可见范围内时为 0
+ */
+const getNearestDelta = (start: number, end: number, viewStart: number, viewEnd: number) => {
+	if (start < viewStart) return start - viewStart;
+	if (end > viewEnd) return Math.min(end - viewEnd, start - viewStart);
+	return 0;
+};
 
 /**
  * 区域选择的指针交互（rangeSelectable）：
@@ -146,38 +159,20 @@ export const useRangeSelect = (options: Options) => {
 	};
 
 	/**
-	 * 表体的可见范围（视口坐标）：
-	 * 纵向为表体视口、外层滚动视口的交集，去掉吸顶表头与吸底 dock；横向为表体视口，scroll 为去掉左右固定列后的部分
+	 * 表体的可见范围（视口坐标，见 getBodyVisibleRect）；scroll 为横向去掉左右固定列后的部分
 	 * @param session 拖动会话
 	 * @returns 可见范围；表体不存在时为 null
 	 */
 	const getVisible = (session: Session) => {
 		const body = bodyXWrapper.value;
 		if (!body) return null;
-		const rect = body.getBoundingClientRect();
-		const range = getOuterRange(rect, session.outer);
-		let { top, bottom } = range;
-		headerWrapper.value && (top = Math.max(top, headerWrapper.value.getBoundingClientRect().bottom));
-		const dock = bottomWrapper.value?.getBoundingClientRect();
-		// dock 为空（无横向滚动条、无合计行）时高度为 0，不参与计算
-		dock && dock.height > 0 && (bottom = Math.min(bottom, dock.top));
-
-		const { columnOffsets, fixedBounds } = store.layout;
-		const offsets = columnOffsets.value;
-		const [leftCount, rightStart] = fixedBounds.value;
-		const left = rect.left;
-		const right = rect.left + body.clientWidth;
-		const scrollLeft = Math.min(left + offsets[leftCount], right);
+		const rect = getBodyVisibleRect({ body, header: headerWrapper.value, bottom: bottomWrapper.value }, session.outer);
+		const offsets = store.layout.columnOffsets.value;
+		const [leftCount, rightStart] = store.layout.fixedBounds.value;
+		const right = rect.left + rect.width;
+		const scrollLeft = Math.min(rect.left + offsets[leftCount], right);
 		const scrollRight = Math.max(right - (offsets[offsets.length - 1] - offsets[rightStart]), scrollLeft);
-		return {
-			outer: { ...range, top, bottom: Math.max(top, bottom) },
-			top,
-			bottom: Math.max(top, bottom),
-			left,
-			right,
-			scrollLeft,
-			scrollRight
-		};
+		return { ...rect, right, scrollLeft, scrollRight };
 	};
 
 	/**
@@ -228,17 +223,22 @@ export const useRangeSelect = (options: Options) => {
 		return null;
 	};
 
-	const activate = (): Nullable<Session> => {
+	const createSession = (): Nullable<Session> => {
 		const root = tableWrapper.value;
 		const body = bodyXWrapper.value;
 		if (!root || !body) return null;
-		// 悬停高亮、调整尺寸在拖动中停用
-		store.states.dragging = true;
 		return {
 			y: new ExternalCarrier(body, Y_KEYS),
 			x: new ExternalCarrier(body, X_KEYS),
 			outer: resolveOuterCarrier(root)
 		};
+	};
+
+	const activate = () => {
+		const session = createSession();
+		// 悬停高亮、调整尺寸在拖动中停用
+		session && (store.states.dragging = true);
+		return session;
 	};
 
 	const update = (current: State, session: Session) => {
@@ -250,7 +250,7 @@ export const useRangeSelect = (options: Options) => {
 		// 选列时只横向滚动：指针在表头里，纵向的边缘判断没有意义
 		const dy = current.source.kind === 'column' ? 0 : getEdgeDelta(clientY, visible.top, visible.bottom);
 		const scrolledX = !!dx && session.x.scrollBy(dx);
-		const scrolledY = !!dy && (session.y.scrollBy(dy) || autoScrollOuter(session.outer, visible.outer, clientY));
+		const scrolledY = !!dy && (session.y.scrollBy(dy) || autoScrollOuter(session.outer, visible, clientY));
 
 		// 横向还能朝指针方向滚动时不进入固定列
 		const { mainOffset, scrollSize, clientSize } = session.x;
@@ -395,10 +395,8 @@ export const useRangeSelect = (options: Options) => {
 		const root = tableWrapper.value;
 		const body = bodyXWrapper.value;
 		if (!root || !body) return;
-		const merge = store.block.getMergeAt(position.rowIndex, position.columnIndex);
-		const top = merge ? merge.rowIndex : position.rowIndex;
-		const left = merge ? merge.columnIndex : position.columnIndex;
-		const right = merge ? left + merge.colspan - 1 : left;
+		const { top, bottom, left, right } = store.block.getMergeRect(position.rowIndex, position.columnIndex);
+		const merged = bottom > top || right > left;
 
 		// 横向：非固定列的可见窗口（内容坐标）去掉左右固定列
 		const offsets = store.layout.columnOffsets.value;
@@ -407,31 +405,26 @@ export const useRangeSelect = (options: Options) => {
 		if (left >= leftCount && right < rightStart) {
 			const start = body.scrollLeft + offsets[leftCount];
 			const end = body.scrollLeft + body.clientWidth - (total - offsets[rightStart]);
-			// 比可见窗口宽时左缘对齐
-			const delta = offsets[left] < start
-				? offsets[left] - start
-				: offsets[right + 1] > end ? Math.min(offsets[right + 1] - end, offsets[left] - start) : 0;
+			const delta = getNearestDelta(offsets[left], offsets[right + 1], start, end);
 			delta && (body.scrollLeft += delta);
 		}
 
 		// 纵向：渲染出来的格子与可见范围比较（吸顶表头、吸底 dock、外层视口）
 		const adjust = () => {
+			// 行上渲染出的任意一格（列虚拟化时目标列可能未渲染）；合并格取它自身
 			const cell = Array.from(root.querySelectorAll<HTMLElement>(`.vc-table__tbody .vc-table__td[data-row="${top}"]`))
-				.find(el => el.closest('.vc-table') === root && (el.dataset.column === `${left}` || !merge));
+				.find(el => el.closest('.vc-table') === root && (!merged || el.dataset.column === `${left}`));
 			if (!cell) return false;
-			const session = { y: new ExternalCarrier(body, Y_KEYS), x: new ExternalCarrier(body, X_KEYS), outer: resolveOuterCarrier(root) };
+			const session = createSession()!;
 			const visible = getVisible(session);
 			if (!visible) return true;
 			const rect = cell.getBoundingClientRect();
-			const delta = rect.top < visible.top
-				? rect.top - visible.top
-				: rect.bottom > visible.bottom ? Math.min(rect.bottom - visible.bottom, rect.top - visible.top) : 0;
+			const delta = getNearestDelta(rect.top, rect.bottom, visible.top, visible.bottom);
 			delta && (session.y.scrollBy(delta) || session.outer.scrollBy(delta));
 			return true;
 		};
 		if (adjust() || !usesRecycleList.value) return;
-		const { list } = toRaw(store.states);
-		const index = Utils.bisectLast(list.length, i => list[i].rowStart <= top);
+		const index = store.drag.getBlockIndexByRowIndex(top);
 		if (index < 0) return;
 		scroller.value?.scrollToIndex?.(index, { align: 'nearest' });
 		requestAnimationFrame(adjust);

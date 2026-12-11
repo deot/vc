@@ -8,14 +8,14 @@ import type { TableDropPosition, TableMove } from '../store/modules';
 import type { Props } from '../table-props';
 import type { TableBlockDragPayload, TableBlockDragEndPayload, TableBlockDropPayload } from '../types';
 import { clamp } from 'lodash-es';
-import { resolveBodyCell } from '../utils';
+import { getBodyVisibleRect, resolveBodyCell } from '../utils';
+import type { TableBodyVisibleRect } from '../utils';
 import {
 	Y_KEYS,
 	autoScrollOuter,
 	createGhost,
 	createIndicator,
 	getEdgeDelta,
-	getOuterRange,
 	isInteractive,
 	resolveOuterCarrier,
 	toRootOffset,
@@ -71,12 +71,7 @@ type Range = {
 };
 
 // 表体可见范围；clipped 为表体在该方向是否被外部滚动视口遮住（流式高度、表格大于视口）
-type VisibleRect = Range & {
-	left: number;
-	width: number;
-	clippedTop: boolean;
-	clippedBottom: boolean;
-};
+type VisibleRect = TableBodyVisibleRect;
 
 // 激活后的拖拽会话
 type DragSession = {
@@ -159,26 +154,7 @@ export const useBlockDrag = (options: Options) => {
 	 */
 	const getVisibleRect = (outer: ExternalCarrier): Nullable<VisibleRect> => {
 		const body = bodyXWrapper.value;
-		if (!body) return null;
-		const rect = body.getBoundingClientRect();
-		const range = getOuterRange(rect, outer);
-		let { top, bottom } = range;
-		if (headerWrapper.value) {
-			top = Math.max(top, headerWrapper.value.getBoundingClientRect().bottom);
-		}
-		if (bottomWrapper.value) {
-			const dock = bottomWrapper.value.getBoundingClientRect();
-			// dock 为空（无横向滚动条、无合计行）时高度为 0，不参与计算
-			dock.height > 0 && (bottom = Math.min(bottom, dock.top));
-		}
-		return {
-			top,
-			bottom: Math.max(top, bottom),
-			left: rect.left,
-			width: body.clientWidth,
-			clippedTop: range.clippedTop,
-			clippedBottom: range.clippedBottom
-		};
+		return body ? getBodyVisibleRect({ body, header: headerWrapper.value, bottom: bottomWrapper.value }, outer) : null;
 	};
 
 	// 可见行的行数据与层级（树形表格每行一块）
@@ -579,8 +555,7 @@ export const useBlockDrag = (options: Options) => {
 		const handle = target.closest('.vc-table__drag-handle');
 		const byHandle = !!handle && cell.contains(handle);
 		if (!byHandle) {
-			// 开启区域选择时按下单元格归区域选择，整行拖拽只能从把手发起
-			if (!store.drag.draggable.value[0] || store.range.enabled) return null;
+			if (!store.drag.rowDraggable.value) return null;
 			if (isInteractive(target, cell)) return null;
 		}
 

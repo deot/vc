@@ -165,23 +165,23 @@ describe('table range select: model', () => {
 		await flush();
 		const model = getRange();
 
-		expect(model.getCellClass(0, 0)).toBe('');
+		expect(model.getCellClass(0, 0)).toEqual([]);
 		model.select(at(1, 0));
 		model.extend(at(3, 1));
-		expect(model.getCellClass(1, 0).split(' ').sort()).toEqual(['is-range', 'is-range-active', 'is-range-left', 'is-range-top']);
-		expect(model.getCellClass(2, 1).split(' ').sort()).toEqual(['is-range', 'is-range-right']);
-		expect(model.getCellClass(2, 0).split(' ').sort()).toEqual(['is-range', 'is-range-left']);
-		expect(model.getCellClass(3, 1).split(' ').sort()).toEqual(['is-range', 'is-range-bottom', 'is-range-right']);
-		expect(model.getCellClass(0, 0)).toBe('');
-		expect(model.getCellClass(2, 2)).toBe('');
+		expect([...model.getCellClass(1, 0)].sort()).toEqual(['is-range', 'is-range-active', 'is-range-left', 'is-range-top']);
+		expect([...model.getCellClass(2, 1)].sort()).toEqual(['is-range', 'is-range-right']);
+		expect([...model.getCellClass(2, 0)].sort()).toEqual(['is-range', 'is-range-left']);
+		expect([...model.getCellClass(3, 1)].sort()).toEqual(['is-range', 'is-range-bottom', 'is-range-right']);
+		expect(model.getCellClass(0, 0)).toEqual([]);
+		expect(model.getCellClass(2, 2)).toEqual([]);
 		// 合并格横跨区域的边：按格子覆盖的范围算
-		expect(model.getCellClass(0, 0, 4, 2).split(' ').sort()).toEqual(
+		expect([...model.getCellClass(0, 0, 4, 2)].sort()).toEqual(
 			['is-range', 'is-range-active', 'is-range-bottom', 'is-range-left', 'is-range-right']
 		);
 		// 下边贴着最后一行：外框不向外伸出
 		model.extend(at(4, 1));
-		expect(model.getCellClass(4, 1).split(' ').sort()).toEqual(['is-range', 'is-range-bottom', 'is-range-last-row', 'is-range-right']);
-		expect(model.getCellClass(3, 1).split(' ').sort()).toEqual(['is-range', 'is-range-right']);
+		expect([...model.getCellClass(4, 1)].sort()).toEqual(['is-range', 'is-range-bottom', 'is-range-last-row', 'is-range-right']);
+		expect([...model.getCellClass(3, 1)].sort()).toEqual(['is-range', 'is-range-right']);
 		wrapper.unmount();
 	});
 
@@ -190,7 +190,7 @@ describe('table range select: model', () => {
 		await flush();
 		const model = getRange();
 		model.select(at(0, 0));
-		expect(model.getCellClass(0, 0)).toBe('');
+		expect(model.getCellClass(0, 0)).toEqual([]);
 		wrapper.unmount();
 	});
 
@@ -255,7 +255,7 @@ describe('table range select: model', () => {
 		expect(toHTML(data)).toBe(
 			'<table><tbody>'
 			+ '<tr><td>a</td><td>b\tc</td></tr>'
-			+ '<tr><td>"q"</td><td>x<br>y</td></tr>'
+			+ '<tr><td>&quot;q&quot;</td><td>x<br>y</td></tr>'
 			+ '<tr><td>&lt;i&gt;&amp;</td><td></td></tr>'
 			+ '</tbody></table>'
 		);
@@ -475,7 +475,7 @@ describe('table range select: pointer', () => {
 		await moveTo(target.clientX - 30, target.clientY);
 		await moveTo(target.clientX, target.clientY);
 		expect(getRange().ranges).toEqual([range([0, 0], [2, 1])]);
-		expect(document.body.style.getPropertyValue('cursor')).toBe('cell');
+		expect(document.body.style.getPropertyValue('--vc-dragging-cursor')).toBe('cell');
 		// 拖动中不发事件
 		expect(changes).toHaveLength(1);
 		expect(rangeClasses(cellOf(wrapper, 1, 1))).toEqual(['is-range', 'is-range-right']);
@@ -493,7 +493,7 @@ describe('table range select: pointer', () => {
 		expect(clicks).toHaveLength(0);
 		await flush();
 		expect(changes).toEqual([{ ranges: [range([0, 0], [0, 0])] }, { ranges: [range([0, 0], [1, 0])] }]);
-		expect(document.body.style.getPropertyValue('cursor')).toBe('');
+		expect(document.body.style.getPropertyValue('--vc-dragging-cursor')).toBe('');
 		wrapper.unmount();
 	});
 
@@ -844,6 +844,8 @@ describe('table range select: keyboard and copy', () => {
 		expect(getRange().ranges).toEqual([range([1, 1], [1, 1])]);
 
 		mousedown(document.body);
+		// 键盘订阅在 mousedown 之后的微任务里撤掉（浏览器里下一个 keydown 总在其后）
+		await nextTick();
 		expect(keydown('ArrowDown').defaultPrevented).toBe(false);
 		expect(keydown('a', { metaKey: true }).defaultPrevented).toBe(false);
 		expect(getRange().ranges).toEqual([range([1, 1], [1, 1])]);

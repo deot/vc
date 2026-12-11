@@ -1,4 +1,4 @@
-import { onBeforeUnmount, ref, watch } from 'vue';
+import { ref, watch } from 'vue';
 import type { Ref } from 'vue';
 import type { Nullable } from '@deot/helper-shared';
 import { cloneDeep } from 'lodash-es';
@@ -92,7 +92,6 @@ export const useRangeKeyboard = (options: Options) => {
 		},
 		{ immediate: true }
 	);
-	onBeforeUnmount(() => (active.value = false));
 
 	/**
 	 * Tab：横向移动一格（收成单格），到行尾（行首）换到下一行（上一行）；已在最后（最前）一格时不处理，焦点照常移走
@@ -118,8 +117,8 @@ export const useRangeKeyboard = (options: Options) => {
 	 */
 	const handleKeydown = (e: KeyboardEvent) => {
 		const { range } = store;
-		// 订阅随 active 异步退订：这里再判断一次。拖动中（Esc 由拖动自己处理）、可编辑元素里、Alt 组合不处理
-		if (!active.value || !range.enabled || store.states.dragging || e.altKey || isEditable(e.target)) return;
+		// 拖动中（Esc 由拖动自己处理）、可编辑元素里、Alt 组合不处理
+		if (store.states.dragging || e.altKey || isEditable(e.target)) return;
 		const mod = e.metaKey || e.ctrlKey;
 		const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
 

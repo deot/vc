@@ -84,6 +84,9 @@ export class Tree {
 	// 最近一次铺平得到的可见行最大层级
 	maxLevel = 0;
 
+	// 可见行（renderData）对应的层级，随 flatten 更新；非树形表格为 null
+	levels: number[] | null = null;
+
 	constructor(store: Store) {
 		this.store = store;
 
@@ -181,28 +184,27 @@ export class Tree {
 	flatten() {
 		this.built = this.normalized.value;
 		const result = this.collect();
-		let maxLevel = 0;
-		result?.levels.forEach((level) => {
-			level > maxLevel && (maxLevel = level);
-		});
-		this.maxLevel = maxLevel;
+		this.maxLevel = result?.maxLevel || 0;
+		this.levels = result?.levels || null;
 		return result;
 	}
 
 	/**
 	 * 铺平树形数据（不改动状态），子行紧随父行；同一行值只展开首次出现的行
 	 * @param all 是否忽略展开状态，铺平全部行（含折叠的子行，导出用）
-	 * @returns 行与对应的层级；非树形表格返回 null
+	 * @returns 行、对应的层级与最深层级；非树形表格返回 null
 	 */
 	collect(all = false) {
 		if (isEmpty(this.normalized.value.nodes)) return null;
 		const data: any[] = [];
 		const levels: number[] = [];
+		let maxLevel = 0;
 		const expanded = new Set<string>();
 		const walk = (source: any[], level: number) => {
 			source.forEach((row) => {
 				data.push(row);
 				levels.push(level);
+				level > maxLevel && (maxLevel = level);
 
 				const id = this.getKey(row);
 				if ((!all && !this.isExpanded(id)) || expanded.has(`${id}`)) return;
@@ -211,7 +213,7 @@ export class Tree {
 			});
 		};
 		walk(toRaw(this.store.states.data), 0);
-		return { data, levels };
+		return { data, levels, maxLevel };
 	}
 
 	/**

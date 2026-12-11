@@ -274,7 +274,7 @@ type DragDropOptions<T, S> = {
 export const useDragDrop = <T, S>(options: DragDropOptions<T, S>) => {
 	let state: Nullable<DragDropState<T, S>> = null;
 	let frame: Nullable<number> = null;
-	// 激活后指针移动过、还没按最新位置更新（松手时补一次，否则同一帧内的最后一段移动会丢失）
+	// 激活后指针移动过或容器滚动过、还没按最新位置更新（松手时补一次，否则同一帧内的最后一段移动会丢失）
 	let moved = false;
 
 	// 指针离按下点的距离（横纵取大）
@@ -308,8 +308,8 @@ export const useDragDrop = <T, S>(options: DragDropOptions<T, S>) => {
 		if (!session) return false;
 		current.session = session;
 		document.body.classList.add(BODY_DRAGGING_CLASS);
-		// body 上带 !important 的内联光标优先于公用类的 move（见 style.scss）
-		options.cursor && document.body.style.setProperty('cursor', options.cursor, 'important');
+		// 公用类按变量取光标，缺省 move（见 style.scss）
+		options.cursor && document.body.style.setProperty('--vc-dragging-cursor', options.cursor);
 		window.getSelection?.()?.removeAllRanges();
 		schedule();
 		options.start(current, session);
@@ -333,7 +333,7 @@ export const useDragDrop = <T, S>(options: DragDropOptions<T, S>) => {
 		// 提交前按松手时的位置补算一次落点
 		flush && options.update(current, current.session);
 		document.body.classList.remove(BODY_DRAGGING_CLASS);
-		options.cursor && document.body.style.removeProperty('cursor');
+		options.cursor && document.body.style.removeProperty('--vc-dragging-cursor');
 		suppressClick();
 		options.finish(current, current.session, commit);
 	}
@@ -419,7 +419,9 @@ export const useDragDrop = <T, S>(options: DragDropOptions<T, S>) => {
 
 	// 拖拽中容器、页面被滚动（滚轮、触控板、自动滚动）：落点与插入线随之更新
 	const handleScroll = () => {
-		state?.session && schedule();
+		if (!state?.session) return;
+		moved = true;
+		schedule();
 	};
 
 	const handleKeydown = (e: KeyboardEvent) => {

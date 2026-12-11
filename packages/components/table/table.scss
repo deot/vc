@@ -631,12 +631,14 @@ $sizes: (
 		// 	  固定列格子 z-index: 2（见固定列），滚到其下的外框不会透出来。
 		// 外框只画区域的外缘（is-range-top / right / bottom / left 由脚本按区域给出），格子之间不画。
 		// 边宽变量声明在伪元素上，不会继承进单元格里的嵌套表格
-		.vc-table__td.is-range {
+		// 序号列（is-range-row）：所在行与区域相交时同样铺底色（同电子表格的行号）
+		.vc-table__td.is-range,
+		.vc-table__td.is-range-row {
 			background-image: linear-gradient(var(--vc-table-range-background), var(--vc-table-range-background)) !important;
 		}
 
-		// 活动格（锚点）不铺底色，只留外框，同电子表格
-		.vc-table__td.is-range-active {
+		// 活动格（锚点）的底色由 --vc-table-range-active-background 决定，缺省透明（只留外框，同电子表格）；序号格照常铺底色
+		.vc-table__td.is-range-active:not(.is-range-row) {
 			background-image: linear-gradient(var(--vc-table-range-active-background), var(--vc-table-range-active-background)) !important;
 		}
 
@@ -689,11 +691,6 @@ $sizes: (
 
 		.vc-table__td.is-range.is-grid-last::after {
 			right: 0;
-		}
-
-		// 序号列：所在行与区域相交时高亮（同电子表格的行号），只铺底色
-		.vc-table__td.is-range-row {
-			background-image: linear-gradient(var(--vc-table-range-background), var(--vc-table-range-background)) !important;
 		}
 	}
 
