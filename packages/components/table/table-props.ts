@@ -1,6 +1,6 @@
 import type { ExtractPropTypes, PropType } from 'vue';
 import type { TableColumnLayoutInput } from './store/modules/column';
-import type { TableAllowDragPayload, TableAllowDropPayload, TableRange } from './types';
+import type { TableAllowDragPayload, TableAllowDropPayload, TableColumnOption, TableRange } from './types';
 import type { TableRowHeight, TableVirtualized } from './utils';
 import type { Props as RecycleListProps } from '../recycle-list/recycle-list-props';
 import { valueType } from '../customer/customer-props';
@@ -154,6 +154,14 @@ export const props = {
 	affix: {
 		type: [Boolean, Array, Object],
 		default: false
+	},
+	/**
+	 * 列配置：与 TableColumn 等价的配置写法，每项的字段与 TableColumn 的属性同名，children 为分组表头的子列；
+	 * 与模板中的 TableColumn 同时使用时，配置的列在前
+	 */
+	columns: {
+		type: Array as PropType<TableColumnOption[]>,
+		default: () => ([])
 	},
 	/**
 	 * v-model:column-layout：全部叶子列的显隐、固定、列宽与顺序，按 key（prop，结构列为 type）匹配，可持久化。

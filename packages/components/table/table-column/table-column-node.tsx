@@ -99,6 +99,9 @@ const DERIVED_KEYS = ['realAlign', 'realHeaderAlign'] as const;
 // 需归一化（resolveWidth / resolveMinWidth）后再写入 states 的 props
 const WIDTH_KEYS = ['width', 'minWidth'];
 
+// render 属性：由 applyRenders 包装（插槽优先，渲染时读取属性），不直接写入 states
+const RENDER_KEYS = ['renderHeader', 'renderCell', 'renderExpand'];
+
 // 缺省的最小列宽、特殊列（selection / expand / index / drag，见 cellStarts）的预设宽度：[桌面端 px, 移动端 750 稿]
 const MIN_WIDTH = [80, 160];
 const PRESET_WIDTH = [cellStarts.selection.width!, 96];
@@ -208,7 +211,7 @@ export class TableColumnNode {
 		};
 
 		const propsData = Object.keys(props).reduce((pre, key) => {
-			pre[key] = props[key];
+			RENDER_KEYS.includes(key) || (pre[key] = props[key]);
 			return pre;
 		}, {} as Partial<TableColumnStates>);
 
@@ -230,8 +233,8 @@ export class TableColumnNode {
 	 */
 	private registerWatchers(props: TableColumnProps) {
 		Object.keys(props).forEach((key) => {
-			// 宽度需归一化后写入，见下方
-			if (WIDTH_KEYS.includes(key)) return;
+			// 宽度需归一化后写入，见下方；render 属性在渲染时读取
+			if (WIDTH_KEYS.includes(key) || RENDER_KEYS.includes(key)) return;
 			watch(
 				() => props[key as keyof TableColumnProps],
 				(v) => { (this.states as Record<string, unknown>)[key] = v; }
@@ -327,56 +330,45 @@ export class TableColumnNode {
 	 *   -> renderHeader: 渲染头部
 	 *   -> renderCell: 渲染单元格
 	 *   -> renderExpand: 展开行内容（type="expand"）
+	 * 依次取插槽、同名 render 属性、内置渲染（特殊列的 cellForced / 默认渲染）；属性在渲染时读取，变化后无需重新包装
 	 * @param column ~
 	 * @param props ~
 	 * @param slots ~
 	 * @returns ~
 	 */
 	private applyRenders(column: Partial<TableColumnStates>, props: TableColumnProps, slots: Slots) {
-		const specialTypes = Object.keys(cellForced);
-		// renderHeader 属性不推荐使用。
-		if (props.renderHeader) {
-			column.renderHeader = props.renderHeader;
-		} else if (specialTypes.indexOf(column.type!) === -1) {
-			// 自定义表头（header 插槽）不走 header-line，保持单行省略、高度由内容撑开
-			column.renderHeader = (data) => {
-				const renderHeader = slots.header;
-				return renderHeader
-					? renderHeader(data)
-					: defaultRenderHeader(data);
-			};
-		}
+		// 自定义表头（header 插槽、renderHeader）不走 header-line，保持单行省略、高度由内容撑开
+		const builtinHeader = column.renderHeader || defaultRenderHeader;
+		column.renderHeader = data => (slots.header || props.renderHeader || builtinHeader)(data);
 
-		let originRenderCell = column.renderCell;
 		if (column.type === 'expand') {
-			// 展开列：单元格为展开图标（cellForced），默认插槽为展开行的内容
+			// 展开列：单元格为展开图标（cellForced），默认插槽 / renderExpand 为展开行的内容
+			const builtinCell = column.renderCell!;
 			column.renderCell = (data: TableColumnRenderData) => (
 				<div class="vc-table__cell">
-					{ originRenderCell!(data) }
+					{ builtinCell(data) }
 				</div>
 			);
-			column.renderExpand = data => slots.default?.(data);
-		} else {
-			originRenderCell = originRenderCell || defaultRenderCell;
-			// 对 renderCell 进行包装
-			column.renderCell = (data: TableColumnRenderData) => {
-				const children = slots.default
-					? slots?.default?.(data)
-					: originRenderCell!(data);
-
-				// 树形列：缩进 + 展开图标（叶子行为占位，保持对齐）
-				const prefix = treeCellPrefix(data);
-
-				const { placeholder } = this.table.props;
-				const contentPlaceholder = typeof placeholder === 'function' ? placeholder() : placeholder;
-				return (
-					<div class="vc-table__cell">
-						{prefix}
-						{children === undefined || children === '' || children === null ? contentPlaceholder : children}
-					</div>
-				);
-			};
+			column.renderExpand = data => (slots.default || props.renderExpand)?.(data);
+			return column;
 		}
+
+		const builtinCell = column.renderCell || defaultRenderCell;
+		column.renderCell = (data: TableColumnRenderData) => {
+			const children = (slots.default || props.renderCell || builtinCell)(data);
+
+			// 树形列：缩进 + 展开图标（叶子行为占位，保持对齐）
+			const prefix = treeCellPrefix(data);
+
+			const { placeholder } = this.table.props;
+			const contentPlaceholder = typeof placeholder === 'function' ? placeholder() : placeholder;
+			return (
+				<div class="vc-table__cell">
+					{prefix}
+					{children === undefined || children === '' || children === null ? contentPlaceholder : children}
+				</div>
+			);
+		};
 		return column;
 	}
 

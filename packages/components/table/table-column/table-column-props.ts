@@ -16,7 +16,10 @@ export const tableColumnProps = {
 	// 数字或 '120' / '120px'
 	width: [String, Number],
 	minWidth: [String, Number],
+	// 渲染函数，分别等同 header 插槽、默认插槽、展开列（type="expand"）的默认插槽；插槽优先
 	renderHeader: Function as PropType<TableColumnStates['renderHeader']>,
+	renderCell: Function as PropType<TableColumnStates['renderCell']>,
+	renderExpand: Function as PropType<TableColumnStates['renderExpand']>,
 	resizable: {
 		type: Boolean,
 		default: true

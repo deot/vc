@@ -15,6 +15,7 @@ import { Store, useStates } from '../store';
 import { TableBody } from '../table-body';
 import { TableHeader } from '../table-header';
 import { TableFooter } from '../table-footer';
+import { renderColumnOptions } from '../table-column';
 import { TableFilter } from '../table-header/table-filter';
 import { Affix as DesktopAffix } from '../../affix';
 import { Checkbox as DesktopCheckbox } from '../../checkbox';
@@ -514,6 +515,7 @@ export const useTable = (
 				{...({ onTouchstartPassive: handleTouchstart })}
 			>
 				<div ref={hiddenColumns} class="vc-table__hidden">
+					{ renderColumnOptions(props.columns) }
 					{ slots.default?.() }
 				</div>
 				{

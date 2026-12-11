@@ -1,4 +1,4 @@
-import type { ComputedRef, Ref } from 'vue';
+import type { ComputedRef, ExtractPublicPropTypes, Ref } from 'vue';
 import type { Nullable } from '@deot/helper-shared';
 import type { Affix } from '../affix';
 import type { Checkbox } from '../checkbox';
@@ -9,9 +9,19 @@ import type { Spin } from '../spin';
 import type { Store } from './store/store';
 import type { Props as TableProps } from './table-props';
 import type { TableColumnNode, TableColumnStates } from './table-column/table-column-node';
+import type { tableColumnProps } from './table-column/table-column-props';
 import type { TableColumnDropPosition, TableDropPlace, TableDropPosition } from './store/modules/drag';
 import type { TableColumnLayout } from './store/modules/column';
 import type { TableFilter } from './table-header/table-filter';
+
+/**
+ * columns 的项（配置写法）：字段与 TableColumn 的属性同名，children 为分组表头的子列
+ */
+export type TableColumnOption = ExtractPublicPropTypes<typeof tableColumnProps> & {
+	children?: TableColumnOption[];
+	class?: any;
+	style?: any;
+};
 
 /**
  * vc-table-column provide 的上下文（多级表头时子列消费）。

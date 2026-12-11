@@ -1947,7 +1947,7 @@ const getSpan = ({ rowIndex, columnIndex }) => {
 
 ### 多级表头与文本截断
 
-嵌套 `TableColumn` 形成分组表头。`header-line` 控制默认标题行数，`line` 控制默认单元格内容行数，截断后悬停可查看完整文本。`tooltip` 在表头显示帮助图标；`render-header` 与 `header` 插槽自定义表头，`formatter` 自定义单元格内容，它们的排版由调用方负责。`resizable` 时拖动表头右缘调整列宽，松开且列宽有变化时生效并触发 `column-resize`，原地按下松开不算调整。
+嵌套 `TableColumn` 形成分组表头。`header-line` 控制默认标题行数，`line` 控制默认单元格内容行数，截断后悬停可查看完整文本。`tooltip` 在表头显示帮助图标；`render-header` 与 `header` 插槽自定义表头，`formatter`、`render-cell` 与默认插槽自定义单元格内容（插槽优先；复制、导出只取 `formatter` 的文字），它们的排版由调用方负责。`resizable` 时拖动表头右缘调整列宽，松开且列宽有变化时生效并触发 `column-resize`，原地按下松开不算调整。
 
 :::playground
 <!--
@@ -2548,6 +2548,7 @@ const handleSize = (value) => {
 | sort | 当前排序状态，支持 `v-model:sort`；数据排序由外部处理 | `{ prop?: string; order?: string }` | `ascending`、`descending`、`''` | `{}` |
 | resizable | 拖动调整尺寸，数组依次为 `[行高, 列宽]`，`true` 等于 `[false, true]`（只调整列宽）；缺省都不开启，不随 `border` 开启。行高拖动表体单元格的下缘，见[调整行高](#调整行高)；列宽拖动表头右缘，还需列本身 `resizable=true`。触屏不支持 | `boolean`、`[boolean, boolean]` | - | `false` |
 | affix | 流式高度下（含 `virtualized` 外部虚拟化，未设置 `height`/`max-height`）表头吸顶、底部 dock（横向滚动条 + 合计行）吸底。`boolean` 同时作用于两端；`array` 为 `[top, bottom]`，每项可为 `boolean` 或 [Affix](../affix) 配置对象；`object` 同时作用于两端。没有合计行时 bottom 项只控制横向滚动条。设置了 `height`/`max-height` 时强制失效。 | `boolean \| object \| [boolean \| object, boolean \| object]` | - | `false` |
+| columns | 列配置：与 TableColumn 等价的配置写法，每项的字段与 TableColumn 的属性同名（含 `renderCell`、`renderHeader`、`renderExpand`），`children` 为分组表头的子列，`class` / `style` 落在列上；数组增删、重排、改字段都生效。与模板中的 TableColumn 同时使用时，配置的列在前 | `(TableColumnProps & { children?: [], class?: any; style?: any })[]` | - | `[]` |
 | columnLayout | `v-model`，列布局：全部叶子列的显隐、固定、列宽与顺序，每项为 `{ key, label, prop, type, hidden, fixed, width }`，按 `key`（`prop`，结构列为 `type`）匹配写回，可以保存后恢复；省略的字段不改，空数组恢复默认。列拖拽、拖动列宽后同样经此发出。见[列布局](#列布局) | `{ key: string; hidden?: boolean; fixed?: boolean \| string; width?: number }[]` | - | `[]` |
 | draggable | 拖拽排序，数组依次为 `[整行拖拽, 列拖拽]`，`true` 等于 `[true, false]`。整行拖拽按住行内任意位置拖动（开启 `range-selectable` 时只从把手列拖动；以块为单位，`get-span` 纵向合并的行整体移动），只从把手拖动时使用 `type="drag"` 的列（不受第一项影响）；新顺序经 `update:data` 发出，配合 `v-model:data` 使用；树形表格会先原地修改 `data`，同时配置 `get-span` 时不可拖拽。列拖拽按住表头拖动，新顺序在表格内部生效并经 `update:columnLayout` 发出。见[拖拽排序](#拖拽排序) | `boolean`、`[boolean, boolean]` | - | `false` |
 | allowDrag | 块 / 列能否被拖动；返回 `false` 时不能拖动（块的把手置灰，表头不显示 `move` 光标）。`type` 为 `'block'`（行）或 `'column'`（列）；行：`rows` 为块的行（普通表格长度为 1），`rowIndex` 为块首行的行号；列：`column` 为列（分组时为分组本身），`columnIndex` 为列（分组时为其第一个可见叶子）在可见叶子列中的下标 | `(payload: any) => boolean` | - | - |
@@ -2632,7 +2633,9 @@ const handleSize = (value) => {
 | minWidth | 对应列的最小宽度，与 `width` 的区别是 `width` 是固定的，`min-width`把剩余宽度按比例分配给设置了 `min-width` 的列 | `string`、`number` | - | - |
 | fixed | 列是否固定在左侧或者右侧，`true` 表示固定在左侧 | `string`, `boolean` | `true`, `left`, `right` | - |
 | hidden | 隐藏列：与 `v-if` 不同，列仍被收集，出现在[列布局](#列布局)中，可以再显示出来 | `boolean` | - | `false` |
-| renderHeader | 列标题 `Label` 区域渲染使用的 `Function` | `(context: { column: any; columnIndex: number; store: any }) => VNodeChild` | - | - |
+| renderHeader | 自定义表头，等同 `header` 插槽（同时存在时插槽优先） | `(context: { column: any; columnIndex: number; store: any }) => VNodeChild` | - | - |
+| renderCell | 自定义单元格，等同默认插槽（同时存在时插槽优先）；与插槽一样只用于界面，复制、导出取 `formatter` 或字段值 | `(context: { row: any; column: any; rowIndex: number; columnIndex: number; store: any; selected?: boolean; level?: number; treeNode?: object }) => VNodeChild` | - | - |
+| renderExpand | 展开区内容（`type="expand"`），等同该列的默认插槽（同时存在时插槽优先） | `(context: { row: any; rowIndex: number; store: any }) => VNodeChild` | - | - |
 | resizable | 当前列允许调整宽度，还需 Table 的 `resizable` 开启列宽；selection/expand/drag 列不允许调整 | `boolean` | - | `true` |
 | formatter | 自定义单元格内容；参数与默认单元格插槽相同，无 `cellValue` 或 `$index` 字段 | `(context: { row: any; column: any; rowIndex: number; columnIndex: number; store: any; selected?: boolean; level?: number; treeNode?: object }) => VNodeChild` | - | - |
 | line | 默认单元格最多显示行数，截断时显示悬停提示；缺省读取全局 TableColumn.line，仍缺省则不限行 | `number` | `0` 表示不限行 | `undefined` |
@@ -2653,7 +2656,7 @@ const handleSize = (value) => {
 | --- | --- | --- |
 | default | 默认单元格内容；嵌套 TableColumn 时作为分组声明 | `{ row, column, rowIndex, columnIndex, store, selected, level, treeNode }`；treeNode 仅树形列提供，包含 `{ level, indent, expandable, expanded, loading }` |
 | default（type="expand"） | 展开区内容 | `{ row, rowIndex, store }` |
-| header | 自定义表头 | `{ column, columnIndex, store }` |
+| header | 自定义表头；`selection`、`index` 等特殊列同样生效 | `{ column, columnIndex, store }` |
 
 ### 全局配置
 
