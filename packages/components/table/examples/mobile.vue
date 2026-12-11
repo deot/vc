@@ -1,4 +1,4 @@
-<!-- 移动端：750 稿列宽 / 高度、尺寸、固定列、多选、点表头排序、底部弹层筛选、点按提示、树形、虚拟滚动 -->
+<!-- 移动端：750 稿列宽 / 高度、尺寸、固定列、多选、点表头排序、底部弹层筛选、点按提示、树形、虚拟滚动、配置写法与列布局 -->
 <template>
 	<div class="table-mobile">
 		<p class="table-mobile__tip">
@@ -96,6 +96,30 @@
 			<MTableColumn prop="date" label="日期" :width="240" />
 		</MTable>
 
+		<!-- 配置写法 + 列布局：columns 中的 width 与列布局中的 width 同为 750 稿；「备注」声明了 hidden -->
+		<template v-else-if="type === 'columns'">
+			<div class="table-mobile__types">
+				<MCheckbox
+					v-for="item in columnLayout"
+					:key="item.key"
+					:model-value="!item.hidden"
+					@change="toggleColumn(item)"
+				>
+					{{ item.label || '多选' }}
+				</MCheckbox>
+				<MButton size="small" @click="columnLayout = []">恢复默认</MButton>
+			</div>
+			<MTable
+				key="columns"
+				v-model:column-layout="columnLayout"
+				:data="rows"
+				:columns="columns"
+				:size="size"
+				primary-key="id"
+				divider
+			/>
+		</template>
+
 		<!-- 展开行 + 拖拽把手 -->
 		<MTable
 			v-else
@@ -123,12 +147,14 @@
 import { computed, ref } from 'vue';
 import { MTable, MTableColumn } from '../index.m';
 import { MButton } from '../../button/index.m';
+import { MCheckbox } from '../../checkbox/index.m';
 
 const TYPES = [
 	{ label: '基础', value: 'basic' },
 	{ label: '虚拟滚动', value: 'virtual' },
 	{ label: '树形', value: 'tree' },
-	{ label: '展开 / 拖拽', value: 'expand' }
+	{ label: '展开 / 拖拽', value: 'expand' },
+	{ label: '列配置 / 列布局', value: 'columns' }
 ];
 const SIZES = ['medium', 'large', 'small', 'mini'];
 const STATUS = ['待处理', '进行中', '已完成'];
@@ -158,6 +184,20 @@ const treeRows = ref(buildRows(4).map(row => ({
 		children: buildRows(2, `${child.id}-`)
 	}))
 })));
+
+// 配置写法：字段与 MTableColumn 的属性同名
+const columns = [
+	{ type: 'selection', fixed: 'left' },
+	{ prop: 'name', label: '名称', width: 200 },
+	{ prop: 'count', label: '数量', width: 160, align: 'right' },
+	{ prop: 'status', label: '状态', width: 160 },
+	{ prop: 'remark', label: '备注', width: 320, line: 1, hidden: true },
+	{ prop: 'date', label: '日期', minWidth: 240 }
+];
+const columnLayout = ref([]);
+const toggleColumn = (item) => {
+	columnLayout.value = columnLayout.value.map(it => (it.key === item.key ? { ...it, hidden: !it.hidden } : it));
+};
 
 const createFilter = (values, max) => {
 	const options = ref({

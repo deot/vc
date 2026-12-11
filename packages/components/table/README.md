@@ -717,7 +717,13 @@ const handleSortChange = ({ prop, order }) => {
 			</Checkbox>
 			<Button @click="columns = []">恢复默认</Button>
 		</div>
-		<Table v-model:column-layout="columns" :data="tableData">
+		<Table
+			v-model:column-layout="columns"
+			:data="tableData"
+			:draggable="[false, true]"
+			border
+			resizable
+		>
 			<TableColumn type="selection" width="55" />
 			<TableColumn prop="date" label="日期" width="180" />
 			<TableColumn prop="name" label="名称" />
@@ -727,11 +733,16 @@ const handleSortChange = ({ prop, order }) => {
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 import { Button, Checkbox, Table, TableColumn } from '@deot/vc';
 
-// 每项为 { key, label, prop, type, hidden, fixed, width }，可以保存下来作为下次的初始值
-const columns = ref([]);
+const STORAGE_KEY = 'vc-table-column-layout-docs';
+
+// 每项为 { key, label, prop, type, hidden, fixed, width }：存下来，下次作为初始值传入即恢复
+const columns = ref(JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'));
+watch(columns, (v) => {
+	localStorage.setItem(STORAGE_KEY, JSON.stringify(v));
+});
 const tableData = ref([
 	{ date: '2011-11-02', name: '条目 1', desc: '这是条目 1 的说明文字，用于展示较长内容的换行与截断。' },
 	{ date: '2011-11-04', name: '条目 2', desc: '这是条目 2 的说明文字，用于展示较长内容的换行与截断。' },
@@ -761,6 +772,68 @@ const handleToggle = (column) => {
 </style>
 ```
 :::
+
+完整示例：[列设置：显隐、顺序、固定、列宽，localStorage 持久化，模板与配置两种写法](./examples/column-layout.vue)
+
+### 配置写法
+
+`columns` 以数组声明列，与模板中的 `TableColumn` 等价：每项的字段与 TableColumn 的属性同名（camelCase，如 `minWidth`），`children` 为分组表头的子列，`class`、`style` 落在列上。列来自接口、或要按条件拼装时，用配置写法更直接。
+
+- `renderCell`、`renderHeader`、`renderExpand` 对应默认插槽、`header` 插槽、展开列（`type: 'expand'`）的默认插槽，参数相同。这三个属性在模板写法中同样可用；同一列的插槽与 render 属性同时存在时插槽优先。
+- `formatter` 返回的文字参与复制、导出；`renderCell` 与插槽一样只用于界面。
+- 数组的增删、重排、原地修改字段都会生效。
+- 与模板中的 `TableColumn` 同时使用时，配置的列在前。
+- [列布局](#列布局)按 `prop`（结构列按 `type`）匹配，与写法无关：同一份列布局对两种写法都有效。
+- 移动端 `MTable` 同样可用，数字列宽为 750 稿长度。
+
+:::playground
+<!--
+<config lang="json5">
+{
+	previewInset: 16
+}
+</config>
+-->
+```vue
+<template>
+	<Table :columns="columns" :data="tableData" border />
+</template>
+
+<script setup>
+import { h, ref } from 'vue';
+import { Button, Table } from '@deot/vc';
+
+const tableData = ref([
+	{ name: '条目 1', group: '分组 A', value: 12, desc: '这是条目 1 的说明' },
+	{ name: '条目 2', group: '分组 B', value: 37, desc: '这是条目 2 的说明' },
+	{ name: '条目 3', group: '分组 A', value: 74, desc: '这是条目 3 的说明' }
+]);
+
+const columns = [
+	{ type: 'index', label: '序号' },
+	{ prop: 'name', label: '名称', width: 120, renderHeader: ({ column }) => h('b', column.label) },
+	{
+		label: '详情',
+		children: [
+			{ prop: 'group', label: '分组', width: 120 },
+			{ prop: 'value', label: '数值', width: 100, align: 'right', formatter: ({ row }) => `${row.value} 件` }
+		]
+	},
+	{ prop: 'desc', label: '说明', minWidth: 200 },
+	{
+		// 没有字段的列给一个唯一的 prop，作列布局的 key
+		prop: '__action__',
+		label: '操作',
+		width: 100,
+		fixed: 'right',
+		renderCell: ({ row }) => h(Button, { type: 'text', onClick: () => row.value++ }, () => '数值 +1')
+	}
+];
+</script>
+```
+:::
+
+完整示例：[配置写法：render 属性、多级表头、展开列、与模板混用、动态增删](./examples/columns-config.vue)
 
 ### 筛选
 
@@ -1800,28 +1873,25 @@ onBeforeUnmount(() => {
 			:row-height="40"
 			:virtualized="[false, true]"
 			:data="rows"
-		>
-			<TableColumn prop="name" label="名称" width="120" fixed="left" />
-			<TableColumn
-				v-for="column in columns"
-				:key="column.prop"
-				:prop="column.prop"
-				:label="column.label"
-				width="110"
-			/>
-			<TableColumn prop="status" label="状态" width="90" fixed="right" />
-		</Table>
+			:columns="columns"
+		/>
 	</div>
 </template>
 
 <script setup>
-import { Table, TableColumn } from '@deot/vc';
+import { Table } from '@deot/vc';
 
 const STATUS = ['待处理', '进行中', '已完成', '已归档'];
-const columns = Array.from({ length: 200 }, (_, index) => ({ prop: `value${index}`, label: `数值 ${index + 1}` }));
+const values = Array.from({ length: 200 }, (_, index) => ({ prop: `value${index}`, label: `数值 ${index + 1}`, width: 110 }));
+// 配置写法：200 列不必在模板里 v-for
+const columns = [
+	{ prop: 'name', label: '名称', width: 120, fixed: 'left' },
+	...values,
+	{ prop: 'status', label: '状态', width: 90, fixed: 'right' }
+];
 const rows = Array.from({ length: 1000 }, (_, rowIndex) => {
 	const row = { id: rowIndex + 1, name: `条目 ${rowIndex + 1}`, status: STATUS[rowIndex % 4] };
-	columns.forEach((column, index) => {
+	values.forEach((column, index) => {
 		row[column.prop] = (rowIndex * 31 + index * 17) % 1000;
 	});
 	return row;
@@ -2706,3 +2776,19 @@ VcInstance.configure({
 ### 布局注意事项
 
 位于 flex/grid 容器中时，给承载表格的子项设置 `min-width: 0`，避免列宽撑开父容器。SSR 不会渲染完整表体，请在客户端挂载后展示数据。
+
+<!--
+## 变更说明
+
+### v-model:columns 改为 v-model:column-layout
+- `v-model:columns` / `update:columns` 改为 `v-model:column-layout` / `update:columnLayout`。
+- 每项由 `{ id, prop, label, type, hidden }` 改为 `{ key, label, prop, type, hidden, fixed, width }`，按 `key`（`prop`，结构列为 `type`）匹配，不再按运行时 `id`；`fixed`、`width` 可以写回。
+- 写回空数组由忽略改为恢复默认。
+- 挂载前给出的值在挂载时生效（原先被首次发出的默认值覆盖）。
+- `column-drop` 参数中的 `columns` 改为 `columnLayout`。
+- `columns` 改为声明列的配置，见配置写法。
+
+### 特殊列的 header 插槽
+- `selection`、`index`、`expand`、`drag` 列的 `header` 插槽原先被忽略，现在替换内置表头。
+- `render-header` 与 `header` 插槽同时存在时插槽优先（原先属性优先）。
+-->

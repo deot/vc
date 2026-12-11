@@ -1,36 +1,8 @@
 <template>
 	<div class="columns-dynamic">
 		<p class="columns-dynamic__tips">
-			场景 0 演示 v-model:column-layout 控制列的显隐与顺序；场景 1～8 对比「期望顺序」（模板中的列顺序）与「实际顺序」（store.states.columns 的叶子列），不一致即存在时序/顺序问题。
+			场景 1～8 对比「期望顺序」（模板中的列顺序）与「实际顺序」（store.states.columns 的叶子列），不一致即存在时序/顺序问题。列设置（显隐、固定、列宽）见 column-layout.vue，配置写法见 columns-config.vue。
 		</p>
-
-		<!-- 0. v-model:column-layout -->
-		<section class="columns-dynamic__case">
-			<h3>0. v-model:column-layout：外部控制列的显隐与顺序</h3>
-			<div class="columns-dynamic__actions">
-				<span>列显隐：</span>
-				<label v-for="item in c0.columns" :key="item.key" class="columns-dynamic__toggle">
-					<input type="checkbox" :checked="!item.hidden" @change="handleToggle(item)">
-					{{ item.label || item.type || item.key }}
-				</label>
-			</div>
-			<div class="columns-dynamic__actions">
-				<Button @click="c0.columns = [...c0.columns].reverse()">反转列顺序</Button>
-				<Button @click="c0.columns = c0.columns.map(item => ({ ...item, hidden: false }))">全部显示</Button>
-			</div>
-			<CaseStatus :actual="c0.columns.map(item => `${item.label || item.type}${item.hidden ? '（隐藏）' : ''}`)" />
-			<Table v-model:column-layout="c0.columns" primary-key="id" :data="rows">
-				<TableColumn type="selection" :width="60" />
-				<TableColumn prop="date" label="日期" :width="180" />
-				<TableColumn prop="name" label="名称" />
-				<TableColumn prop="desc" label="说明" :min-width="200" />
-				<TableColumn label="操作" prop="__action__">
-					<template #default="{ rowIndex }">
-						<Button type="text" @click="rows.splice(rowIndex, 1)">删除</Button>
-					</template>
-				</TableColumn>
-			</Table>
-		</section>
 
 		<!-- 1. 单个 v-if -->
 		<section class="columns-dynamic__case">
@@ -215,19 +187,6 @@ const CaseStatus = defineComponent({
 
 const dataSource = ref([{ id: 1 }, { id: 2 }]);
 
-// 场景 0：v-model:column-layout 会回填 c0.columns，元素形如 { key, label, prop, type, hidden, fixed }
-const c0 = reactive({ columns: [] });
-const rows = ref(Array.from({ length: 3 }, (_, index) => ({
-	id: index + 1,
-	date: `2026-01-0${index + 1}`,
-	name: `条目 ${index + 1}`,
-	desc: `条目 ${index + 1} 的说明`
-})));
-// 按 id 切换某列的 hidden，再写回触发更新
-const handleToggle = (column) => {
-	c0.columns = c0.columns.map(item => (item.key === column.key ? { ...item, hidden: !item.hidden } : item));
-};
-
 // 单元格输出「列名 + 行号」，便于同时核对表体与表头顺序
 const renderCell = ({ column, rowIndex }) => `${column.label}${rowIndex + 1}`;
 // prop 即列布局的 key（v-model:column-layout 按它匹配）
@@ -324,11 +283,6 @@ const handleRestoreTemplateOrder = () => {
 
 .columns-dynamic__actions {
 	margin-bottom: 8px;
-}
-
-.columns-dynamic__toggle {
-	margin-right: 12px;
-	cursor: pointer;
 }
 
 .columns-dynamic__status {
