@@ -95,6 +95,16 @@ describe('index.ts', () => {
 			expect(() => el.dispatchEvent(new Event('scroll'))).not.toThrow();
 		});
 
+		it('refresh 等待期间卸载：不报错', async () => {
+			const scrollerRef = ref<any>();
+			const wrapper = mount(() => (<Scroller ref={scrollerRef}>content</Scroller>), { attachTo: document.body });
+			await nextTick();
+			const pending = scrollerRef.value.refresh();
+			wrapper.unmount();
+
+			await expect(pending).resolves.toBeUndefined();
+		});
+
 		it('always：不再使用原生滚动条（即使 native=true），渲染常显的自绘轨道', async () => {
 			const wrapper = mount(() => (<Scroller native always>content</Scroller>), { attachTo: document.body });
 			await nextTick();

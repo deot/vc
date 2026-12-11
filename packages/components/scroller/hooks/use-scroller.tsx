@@ -100,6 +100,8 @@ export const useScrollerState = (props: Props, context: SetupContext<['scroll']>
 
 	const refresh = async (options?: any) => {
 		await refreshSize();
+		// 等待期间已卸载
+		if (!wrapper.value) return;
 		refreshPosition(options);
 	};
 
