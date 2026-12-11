@@ -8,4 +8,5 @@ export { Layout } from './layout';
 export { Range } from './range';
 export { Row } from './row';
 export { Selection } from './selection';
+export { Sheet, toCellText } from './sheet';
 export { Tree } from './tree';

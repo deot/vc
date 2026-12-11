@@ -2160,6 +2160,96 @@ const handleCopy = ({ data }) => {
 - `rowIndex` 是渲染行（与 `cell-*` 事件的 `rowIndex` 相同，树形表格为展开后的可见行），`columnIndex` 是可见叶子列的下标。`MTable` 不支持。
 - [区域选择示例（纵向模式、行列数、合并、固定列、整行拖拽可切换）](./examples/range-select.vue)
 
+### 导出
+
+`getSheet()` 按表格当前的列、表头和合并返回一份标准结构，不生成文件：表头、表体、合计行都是单元格文本（`string[][]`），`merges` 给出表头与表体的合并，`columns` 给出导出的列与实际列宽。CSV、Excel 由业务按需生成（如交给 SheetJS、exceljs），组件不内置。
+
+:::playground
+<!--
+<config lang="json5">
+{
+	previewInset: 16
+}
+</config>
+-->
+```vue
+<template>
+	<div class="table-demo">
+		<div class="table-demo__row">
+			<Button @click="handleExport('visible')">导出可见行</Button>
+			<Button @click="handleExport('selected')">导出勾选的行</Button>
+		</div>
+		<Table ref="table" :data="rows" :get-span="getSpan" primary-key="id" border show-summary>
+			<TableColumn type="selection" width="48" />
+			<TableColumn prop="group" label="分组" width="100" />
+			<TableColumn label="详情">
+				<TableColumn prop="name" label="名称" width="120" />
+				<TableColumn prop="value" label="数值" width="100" align="right" />
+			</TableColumn>
+			<TableColumn label="操作" width="100">
+				<template #default="{ row }">
+					<Button size="small">查看 {{ row.id }}</Button>
+				</template>
+			</TableColumn>
+		</Table>
+		<pre class="table-demo__result">{{ csv }}</pre>
+	</div>
+</template>
+
+<script setup>
+import { ref } from 'vue';
+import { Button, Table, TableColumn } from '@deot/vc';
+
+const table = ref();
+const csv = ref('点上方按钮导出为 CSV');
+const rows = Array.from({ length: 4 }, (_, i) => ({
+	id: i + 1,
+	group: `分组 ${Math.floor(i / 2) + 1}`,
+	name: `条目 ${i + 1}`,
+	value: i * 7
+}));
+
+const getSpan = ({ rowIndex, columnIndex }) => {
+	if (columnIndex === 1) return rowIndex % 2 === 0 ? [2, 1] : [0, 0];
+};
+
+const handleExport = (scope) => {
+	const { header, body, footer } = table.value.getSheet({
+		scope,
+		// 「操作」列只有插槽，导出时补上文本
+		formatter: ({ row, column }) => (column.label === '操作' ? `查看 ${row.id}` : undefined)
+	});
+	csv.value = [...header, ...body, ...footer].map(line => line.join(',')).join('\n');
+};
+</script>
+
+<style scoped>
+.table-demo {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+
+.table-demo__row {
+	display: flex;
+	gap: 8px;
+}
+
+.table-demo__result {
+	margin: 0;
+}
+</style>
+```
+:::
+
+- `scope` 决定导出哪些行：`visible`（缺省）为当前可见行；`all` 另含树形表格折叠的子行；`selected` 为勾选的行，按表格中的顺序；`range` 为选中区域（需 `range-selectable`），行列都按区域裁剪，规则同复制，没有区域时返回空结构。
+- 列：缺省只导出普通列（`type="default"`），`index: true` 带上序号列；`selection`、`expand`、`drag` 列不导出。隐藏的列不导出，顺序同界面（含列拖拽后的顺序）。
+- 文本：同[区域选择](#区域选择)的复制——列 `formatter` 返回字符串或数字时取它的结果，否则取字段原值。只有插槽、没有 `prop` 的列导出为空，用 `getSheet` 的 `formatter` 补上：它的参数含 `value`（字段原值，序号列为序号）与 `label`（上述默认文本），返回字符串或数字时使用，否则用 `label`；树形表格可按 `level` 缩进。
+- 表头：多级表头按表头格的跨行跨列写成合并，文本取 `label`（序号列缺省为 `#`）；`header`、`render-header` 渲染的内容不参与。
+- 合并：`merges` 的行号按 `[...header, ...body, ...footer]` 叠在一起计，即电子表格里的位置；被合并覆盖的格子为空字符串。`get-span` 的合并按导出的行列裁剪，文本取合并块左上角的格子（这一行未导出时也取，如只勾选了合并块的后两行）；`all`、`selected` 按全部展开后的行重新调用 `get-span`。
+- 合计行：开启 `show-summary` 时导出，取值同界面；没有 `get-summary` 时合计文案放在第一个导出的列。`range` 不含合计行。
+- [导出示例（scope、index、formatter、树形、合计可切换，预览合并并转成 CSV）](./examples/sheet.vue)
+
 ### 空状态与尾部内容
 
 `empty` 插槽优先于 `empty-text`；`append` 插槽位于表体之后、合计行之前。空状态容器不接收指针事件，需要交互时可将操作按钮放在表格外。
@@ -2511,6 +2601,7 @@ const handleSize = (value) => {
 | toggleRowExpansion | 用于可展开表格与树形表格，切换某一行的展开状态，如果使用了第二个参数，则是设置这一行展开与否（expanded 为 true 则展开） | `row`：要展开的行数据；`expanded`：设置该行是否展开 | `void` |
 | setCurrentRow | 用于单选表格，设定某一行为选中行，如果调用时不加参数，则会取消目前高亮行的选中状态。 | `row`：选中的行数据 | `void` |
 | refreshLayout | 对 Table 进行重新布局，虚拟化表格（`height` 或 `virtualized`）会同时整体重新测量已构建的行。数据变化、尺寸变化会自动处理（内部的布局更新只刷新虚拟列表的视口），仅在无法自动观察的布局变化后调用 | - | `void` |
+| getSheet | 导出表格的标准结构，见[导出](#导出) | `options`：`{ scope?: 'visible' \| 'all' \| 'selected' \| 'range'; index?: boolean; formatter?: (context: { row, column, rowIndex, columnIndex, level, value, label }) => string \| number \| undefined }`；`scope` 缺省 `'visible'`，`index` 缺省 `false`；`formatter` 中 `rowIndex` 在 `visible` / `range` 下为渲染行（同 `cell-*` 事件），在 `all` / `selected` 下为全部展开后的行 | `{ columns: { prop, label, type, width, align }[]; header: string[][]; body: string[][]; footer: string[][]; merges: { rowIndex, columnIndex, rowspan, colspan }[] }` |
 | refreshAffix | 手动刷新表头/底部 dock 的吸附状态（`affix` 生效时）。Affix只有当滚动时才触发，wrapper/content高度变化需手动处理 | - | `void` |
 
 

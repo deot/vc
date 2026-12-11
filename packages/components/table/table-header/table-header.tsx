@@ -5,6 +5,7 @@ import { useStates } from '../store';
 import { TableGrid } from '../table-grid';
 import { TableSort } from './table-sort';
 import { getColumnLine } from '../table-column/table-column-config';
+import { getHeaderColumnStarts } from '../utils';
 import { useTextLineTooltip } from '../hooks/use-text-line-tooltip';
 import type { TableHeaderEventPayload, TableProvide } from '../types';
 import type { TableColumnNode, TableColumnStates } from '../table-column/table-column-node';
@@ -239,26 +240,7 @@ export const TableHeader = defineComponent({
 		 * 多级表头本质就是 rowspan/colspan（columnsToRowsEffect 已写在 column.states 上），
 		 * 跨行（rowspan）的格子会占用后续行的列位
 		 */
-		const gridColumnStarts = computed(() => {
-			const rows = states.headerRows;
-			const taken: boolean[][] = rows.map(() => []);
-			return rows.map((columns, rowIndex) => {
-				let gridColumnIndex = 0;
-				return columns.map((column) => {
-					while (taken[rowIndex][gridColumnIndex]) gridColumnIndex++;
-					const start = gridColumnIndex;
-					const rowspan = column.states.rowspan || 1;
-					const colspan = column.states.colspan || 1;
-					for (let i = rowIndex; i < rowIndex + rowspan && i < rows.length; i++) {
-						for (let j = start; j < start + colspan; j++) {
-							taken[i][j] = true;
-						}
-					}
-					gridColumnIndex += colspan;
-					return start;
-				});
-			});
-		});
+		const gridColumnStarts = computed(() => getHeaderColumnStarts(states.headerRows));
 
 		/**
 		 * 把 states.headerRows（二维，多级表头）推导为 TableGrid 的 cells[]。

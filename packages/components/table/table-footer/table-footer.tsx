@@ -2,6 +2,7 @@ import { defineComponent, computed, inject } from 'vue';
 import type { PropType } from 'vue';
 import { useStates } from '../store';
 import { TableGrid } from '../table-grid';
+import { getSummaryValues } from '../utils';
 import type { TableColumnStates } from '../table-column/table-column-node';
 import type { TableProvide } from '../types';
 
@@ -18,44 +19,12 @@ export const TableFooter = defineComponent({
 			columns: 'columns'
 		});
 
-		const sums = computed(() => {
-			let v: (string | number | undefined)[] = [];
-			const columnStates = states.columns.map(node => node.states);
-			if (props.getSummary) {
-				v = props.getSummary({ columns: columnStates, data: states.data });
-			} else {
-				columnStates.forEach((column, index) => {
-					if (index === 0) {
-						v[index] = props.sumText;
-						return;
-					}
-					const values = states.data.map(item => Number(item[column.prop!]));
-					const precisions: number[] = [];
-					let notNumber = true;
-					values.forEach((value) => {
-						if (!isNaN(value)) {
-							notNumber = false;
-							const decimal = ('' + value).split('.')[1];
-							precisions.push(decimal ? decimal.length : 0);
-						}
-					});
-					const precision = Math.max.apply(null, precisions);
-					if (!notNumber) {
-						v[index] = values.reduce((prev, curr) => {
-							const value = Number(curr);
-							if (!isNaN(value)) {
-								return parseFloat((prev + curr).toFixed(Math.min(precision, 20)));
-							} else {
-								return prev;
-							}
-						}, 0);
-					} else {
-						v[index] = '';
-					}
-				});
-			}
-			return v;
-		});
+		const sums = computed(() => getSummaryValues({
+			columns: states.columns.map(node => node.states),
+			data: states.data,
+			getSummary: props.getSummary,
+			sumText: props.sumText
+		}));
 
 		/**
 		 * 与表头 / 表体共用 TableGrid：列宽走表根的 --vc-table-columns，首末列内边距由 is-grid-first/last 补；

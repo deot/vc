@@ -141,6 +141,74 @@ export interface TableRangeCopyPayload {
 }
 
 /**
+ * getSheet 导出的范围：visible 当前可见行；all 含树形表格折叠的子行；selected 勾选的行；range 选中区域（行列都裁剪，不含合计行）
+ */
+export type TableSheetScope = 'visible' | 'all' | 'selected' | 'range';
+
+/**
+ * getSheet 的 formatter 参数
+ */
+export interface TableSheetFormatterContext {
+	row: any;
+	column: TableColumnStates;
+	// 行在导出来源中的下标：visible / range 为渲染行（同 cell-* 事件）；all / selected 为全部展开后的行
+	rowIndex: number;
+	// 叶子列号（同 cell-* 事件）
+	columnIndex: number;
+	// 树形层级，根为 0；非树形表格为 0
+	level: number;
+	// 字段原值；序号列为序号
+	value: any;
+	// 默认文本：列 formatter 返回字符串或数字时为其结果，否则为 value 转成的文本
+	label: string;
+}
+
+/**
+ * getSheet 的选项
+ */
+export interface TableSheetOptions {
+	// 导出范围，缺省 'visible'
+	scope?: TableSheetScope;
+	// 带上序号列（type="index"），缺省 false：与复制一致只导出普通列
+	index?: boolean;
+	// 改写单元格文本：返回字符串或数字时使用，否则用 label
+	formatter?: (context: TableSheetFormatterContext) => string | number | undefined | void;
+}
+
+/**
+ * getSheet 导出的列
+ */
+export interface TableSheetColumn {
+	prop?: string;
+	label?: string;
+	type: string;
+	// 实际列宽（px）
+	width?: number;
+	align?: string;
+}
+
+/**
+ * getSheet 的合并：行号按 [...header, ...body, ...footer] 叠在一起计（即电子表格里的位置）
+ */
+export interface TableSheetMerge {
+	rowIndex: number;
+	columnIndex: number;
+	rowspan: number;
+	colspan: number;
+}
+
+/**
+ * getSheet 的返回值：表头、表体、合计行均为单元格文本，按行；被合并覆盖的格子为空字符串
+ */
+export interface TableSheet {
+	columns: TableSheetColumn[];
+	header: string[][];
+	body: string[][];
+	footer: string[][];
+	merges: TableSheetMerge[];
+}
+
+/**
  * header-click / header-contextmenu 的参数
  */
 export interface TableHeaderEventPayload {

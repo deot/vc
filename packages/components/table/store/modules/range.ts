@@ -1,5 +1,4 @@
-import { cloneDeep, isEqual, isPlainObject } from 'lodash-es';
-import { getPropByPath } from '@deot/helper-utils';
+import { cloneDeep, isEqual } from 'lodash-es';
 import type { Nullable } from '@deot/helper-shared';
 import type { Store } from '../store';
 import type { TableCellPosition, TableRange, TableRangeChangePayload } from '../../types';
@@ -48,11 +47,6 @@ export const toHTML = (data: string[][]) => {
  * @returns 是否选中
  */
 export const isRangeSelected = (value: string) => /^is-range(\s|$)/.test(value);
-
-const toCellText = (value: unknown) => {
-	if (value == null) return '';
-	return isPlainObject(value) || Array.isArray(value) ? JSON.stringify(value) : String(value);
-};
 
 /**
  * 区域选择（rangeSelectable）的模型：区域、锚点与另一端、命中与取值。
@@ -427,15 +421,12 @@ export class Range {
 	}
 
 	/**
-	 * 复制的单元格文本：
-	 * 	- 只取普通列（type="default"）；被合并覆盖的格子为空；
-	 * 	- formatter 返回字符串或数字时用它，否则取 prop 的原值；对象、数组写成 JSON；
-	 * 	- 多个区域行相同（或列相同）时拼成一张表，否则只取最后一个区域（同电子表格）
-	 * @returns 单元格文本，按行
+	 * 复制、导出所取的行列：多个区域行相同（或列相同）时取行列的并集拼成一张表，否则只取最后一个区域（同电子表格）
+	 * @returns 行号、列号（升序）；没有区域时为空
 	 */
-	getData(): string[][] {
+	getTargets() {
 		const { rects } = this;
-		if (!rects.length) return [];
+		if (!rects.length) return { rows: [] as number[], columns: [] as number[] };
 		const sameRows = rects.every(rect => rect.top === rects[0].top && rect.bottom === rects[0].bottom);
 		const sameColumns = rects.every(rect => rect.left === rects[0].left && rect.right === rects[0].right);
 		const targets = sameRows || sameColumns ? rects : [rects[rects.length - 1]];
@@ -447,38 +438,23 @@ export class Range {
 			});
 			return [...set].sort((a, b) => a - b);
 		};
-
-		const { renderData, columns } = this.store.states;
-		const rowIndexes = collect('row');
-		const columnIndexes = collect('column').filter(index => columns[index]?.states.type === 'default');
-		return rowIndexes.map(rowIndex => columnIndexes.map((columnIndex) => {
-			const merge = this.store.block.getMergeAt(rowIndex, columnIndex);
-			if (merge && (merge.rowIndex !== rowIndex || merge.columnIndex !== columnIndex)) return '';
-			return this.getCellText(renderData[rowIndex], rowIndex, columnIndex);
-		}));
+		return { rows: collect('row'), columns: collect('column') };
 	}
 
 	/**
-	 * 单元格的文本
-	 * @param row 行数据
-	 * @param rowIndex 行号
-	 * @param columnIndex 列号
-	 * @returns 文本
+	 * 复制的单元格文本：
+	 * 	- 行列见 getTargets，只取普通列（type="default"）；被合并覆盖的格子为空；
+	 * 	- 取值见 Sheet#getCellText
+	 * @returns 单元格文本，按行
 	 */
-	getCellText(row: any, rowIndex: number, columnIndex: number) {
-		const column = this.store.states.columns[columnIndex].states;
-		const { prop, formatter } = column;
-		if (formatter) {
-			const value = formatter({
-				row,
-				rowIndex,
-				column,
-				columnIndex,
-				store: this.store,
-				selected: this.store.selection.isSelected(row)
-			} as any);
-			if (typeof value === 'string' || typeof value === 'number') return String(value);
-		}
-		return prop ? toCellText(getPropByPath(row, prop).v) : '';
+	getData(): string[][] {
+		const { renderData, columns } = this.store.states;
+		const targets = this.getTargets();
+		const columnIndexes = targets.columns.filter(index => columns[index]?.states.type === 'default');
+		return targets.rows.map(rowIndex => columnIndexes.map((columnIndex) => {
+			const merge = this.store.block.getMergeAt(rowIndex, columnIndex);
+			if (merge && (merge.rowIndex !== rowIndex || merge.columnIndex !== columnIndex)) return '';
+			return this.store.sheet.getCellText(renderData[rowIndex], rowIndex, columnIndex);
+		}));
 	}
 }

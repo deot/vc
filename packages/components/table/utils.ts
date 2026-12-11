@@ -183,3 +183,65 @@ export const getValuesMap = (array: any[] = [], primaryKey: any) => {
 	});
 	return arrayMap;
 };
+
+/**
+ * 多级表头每个表头格的起始叶子列号（grid 列坐标）：跨行（rowspan）的格子占用后续行的列位
+ * @param rows 表头行（states.headerRows），表头格的 states 上已有 rowspan / colspan
+ * @returns 与 rows 同形的起始列号
+ */
+export const getHeaderColumnStarts = (rows: TableColumnNode[][]) => {
+	const taken: boolean[][] = rows.map(() => []);
+	return rows.map((columns, rowIndex) => {
+		let start = 0;
+		return columns.map((column) => {
+			while (taken[rowIndex][start]) start++;
+			const rowspan = column.states.rowspan || 1;
+			const colspan = column.states.colspan || 1;
+			for (let i = rowIndex; i < rowIndex + rowspan && i < rows.length; i++) {
+				for (let j = start; j < start + colspan; j++) {
+					taken[i][j] = true;
+				}
+			}
+			const current = start;
+			start += colspan;
+			return current;
+		});
+	});
+};
+
+/**
+ * 合计行的值：有 getSummary 时用它；否则第一列为合计文案，其余列对数字求和（保留出现过的最大小数位），没有数字的列为空
+ * @param options 选项
+ * @param options.columns 叶子列（列的 states）
+ * @param options.data 数据
+ * @param options.getSummary 自定义合计
+ * @param options.sumText 合计文案
+ * @returns 每列的值
+ */
+export const getSummaryValues = (options: {
+	columns: any[];
+	data: any[];
+	getSummary?: (data: { columns: any[]; data: any[] }) => (string | number)[];
+	sumText?: string;
+}) => {
+	const { columns, data, getSummary, sumText } = options;
+	if (getSummary) return getSummary({ columns, data }) as (string | number | undefined)[];
+	return columns.map((column, index) => {
+		if (index === 0) return sumText;
+		const values = data.map(item => Number(item[column.prop!]));
+		const precisions: number[] = [];
+		let notNumber = true;
+		values.forEach((value) => {
+			if (!isNaN(value)) {
+				notNumber = false;
+				const decimal = ('' + value).split('.')[1];
+				precisions.push(decimal ? decimal.length : 0);
+			}
+		});
+		if (notNumber) return '';
+		const precision = Math.max.apply(null, precisions);
+		return values.reduce((prev, curr) => {
+			return isNaN(curr) ? prev : parseFloat((prev + curr).toFixed(Math.min(precision, 20)));
+		}, 0);
+	}) as (string | number | undefined)[];
+};

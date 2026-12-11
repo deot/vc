@@ -26,7 +26,7 @@ import { Customer } from '../../customer';
 import { useLocale } from '../../locale';
 
 import type { Props, TableEmits } from '../table-props';
-import type { TableComponents } from '../types';
+import type { TableComponents, TableSheetOptions } from '../types';
 import { useLazyTail } from './use-lazy-tail';
 import { usePropsSync } from './use-props-sync';
 import { useScrollSync } from './use-scroll-sync';
@@ -454,6 +454,13 @@ export const useTable = (
 		unbindEvents();
 	});
 
+	/**
+	 * 导出表格的标准结构：表头、表体、合计行与合并，交给业务生成 CSV / Excel 等
+	 * @param sheetOptions 选项，见 TableSheetOptions
+	 * @returns 见 TableSheet
+	 */
+	const getSheet = (sheetOptions?: TableSheetOptions) => store.sheet.get(sheetOptions, props.sumText ?? t('vc.Table.sumText'));
+
 	const exposed = {
 		bodyXWrapper,
 		bodyYWrapper,
@@ -470,6 +477,7 @@ export const useTable = (
 		toggleRowSelection,
 		toggleRowExpansion,
 		clearSelection,
+		getSheet,
 		scroller,
 		tableWrapper,
 		headerWrapper,

@@ -337,6 +337,14 @@ export class Block {
 	}
 
 	/**
+	 * 当前的合并计划（行号按渲染行计）；没有 getSpan 或没有数据时为 null
+	 * @returns 合并计划，见 computeMergePlan
+	 */
+	getMergePlan(): Nullable<ReturnType<typeof computeMergePlan>> {
+		return this._cache.plan;
+	}
+
+	/**
 	 * 遍历合并块（锚点与跨度）
 	 * @param callback 回调
 	 */

@@ -179,23 +179,33 @@ export class Tree {
 	 * @returns 可见行与对应的层级；非树形表格返回 null
 	 */
 	flatten() {
-		const normalized = this.normalized.value;
-		this.built = normalized;
-		this.maxLevel = 0;
-		if (isEmpty(normalized.nodes)) return null;
+		this.built = this.normalized.value;
+		const result = this.collect();
+		let maxLevel = 0;
+		result?.levels.forEach((level) => {
+			level > maxLevel && (maxLevel = level);
+		});
+		this.maxLevel = maxLevel;
+		return result;
+	}
 
+	/**
+	 * 铺平树形数据（不改动状态），子行紧随父行；同一行值只展开首次出现的行
+	 * @param all 是否忽略展开状态，铺平全部行（含折叠的子行，导出用）
+	 * @returns 行与对应的层级；非树形表格返回 null
+	 */
+	collect(all = false) {
+		if (isEmpty(this.normalized.value.nodes)) return null;
 		const data: any[] = [];
 		const levels: number[] = [];
-		// 与结构计算一致：同一行值只展开首次出现的行
 		const expanded = new Set<string>();
 		const walk = (source: any[], level: number) => {
 			source.forEach((row) => {
 				data.push(row);
 				levels.push(level);
-				this.maxLevel = Math.max(this.maxLevel, level);
 
 				const id = this.getKey(row);
-				if (!this.isExpanded(id) || expanded.has(`${id}`)) return;
+				if ((!all && !this.isExpanded(id)) || expanded.has(`${id}`)) return;
 				expanded.add(`${id}`);
 				walk(toRaw(this.getChildren(row, id)), level + 1);
 			});

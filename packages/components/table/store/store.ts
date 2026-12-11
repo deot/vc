@@ -8,6 +8,7 @@ import {
 	Expand,
 	Layout,
 	Range,
+	Sheet,
 	Row,
 	Selection,
 	Tree
@@ -27,6 +28,7 @@ class Store extends BaseWatcher {
 	layout: Layout;
 	selection: Selection;
 	range: Range;
+	sheet: Sheet;
 
 	/**
 	 * 可选择的行：树形子行可选择（expandSelectable）时为全部行，否则为根行
@@ -53,6 +55,7 @@ class Store extends BaseWatcher {
 		this.layout = new Layout(this);
 		this.selection = new Selection(this);
 		this.range = new Range(this);
+		this.sheet = new Sheet(this);
 	}
 
 	setData(data: any[]) {
