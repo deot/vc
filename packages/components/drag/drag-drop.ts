@@ -3,6 +3,7 @@ import { raf, caf } from '@deot/helper-utils';
 import { getScroller } from '@deot/helper-dom';
 import type { Nullable } from '@deot/helper-shared';
 import { suppressClick } from '@deot/vc-hooks';
+import { EDITABLE_SELECTOR } from '@deot/vc-shared';
 import { SCROLLER_REG, isWindow } from '../scroller/utils';
 import { ExternalCarrier, getAxisKeys } from '../scroller/core/carrier';
 
@@ -21,14 +22,11 @@ const EDGE = 48;
 const SPEED = 16;
 
 // 从这些元素（及其内部）按下不发起拖拽，保留输入、选择、点击等原有交互：
-// 原生的交互元素（Checkbox、Radio 的根节点即 label），以及标记类 vc-drag-ignore（组件内的展开图标、排序、筛选等，使用方也可以加在自己的内容上）
+// 可编辑元素、原生的交互元素（Checkbox、Radio 的根节点即 label），以及标记类 vc-drag-ignore（组件内的展开图标、排序、筛选等，使用方也可以加在自己的内容上）
 export const INTERACTIVE_SELECTOR = [
-	'input',
-	'textarea',
-	'select',
+	EDITABLE_SELECTOR,
 	'button',
 	'a[href]',
-	'[contenteditable]:not([contenteditable="false"])',
 	'label',
 	'.vc-drag-ignore'
 ].join(',');

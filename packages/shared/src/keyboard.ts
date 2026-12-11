@@ -1,5 +1,15 @@
 export type KeyboardHandler = (event: KeyboardEvent) => boolean | void;
 
+// 可编辑元素（输入框、下拉原生控件、可编辑区域）：键盘处理遇到它们时通常让出按键
+export const EDITABLE_SELECTOR = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
+
+/**
+ * 事件目标是否在可编辑元素里（见 EDITABLE_SELECTOR）
+ * @param target 事件目标
+ * @returns 是否可编辑
+ */
+export const isEditableTarget = (target: EventTarget | null) => !!(target as Element | null)?.closest?.(EDITABLE_SELECTOR);
+
 type Subscription = {
 	key?: string;
 	handler: KeyboardHandler;

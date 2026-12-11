@@ -3,6 +3,7 @@ import type { Ref } from 'vue';
 import type { Nullable } from '@deot/helper-shared';
 import { cloneDeep } from 'lodash-es';
 import { useKeyboard } from '@deot/vc-hooks';
+import { isEditableTarget } from '@deot/vc-shared';
 import type { Store } from '../store';
 import { toHTML, toText } from '../store/modules/range';
 import type { TableCellPosition, TableRangeCopyPayload } from '../types';
@@ -22,22 +23,13 @@ const ARROWS: Record<string, [number, number]> = {
 	ArrowRight: [0, 1]
 };
 
-const EDITABLE_SELECTOR = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
-
-/**
- * 焦点或事件目标是否在可编辑元素里（单元格里的输入框等）：键盘与复制让给它
- * @param target 事件目标
- * @returns 是否可编辑
- */
-const isEditable = (target: EventTarget | null) => !!(target as Element)?.closest?.(EDITABLE_SELECTOR);
-
 /**
  * 页面上是否有原生的文字选区（含输入框里选中的文字）：有时复制让给浏览器
  * @returns 是否有
  */
 const hasTextSelection = () => {
 	const el = document.activeElement as HTMLInputElement | null;
-	if (el && isEditable(el) && typeof el.selectionStart === 'number' && el.selectionStart !== el.selectionEnd) return true;
+	if (el && isEditableTarget(el) && typeof el.selectionStart === 'number' && el.selectionStart !== el.selectionEnd) return true;
 	const selection = document.getSelection();
 	return !!selection && !selection.isCollapsed && !!selection.toString();
 };
@@ -118,7 +110,7 @@ export const useRangeKeyboard = (options: Options) => {
 	const handleKeydown = (e: KeyboardEvent) => {
 		const { range } = store;
 		// 拖动中（Esc 由拖动自己处理）、可编辑元素里、Alt 组合不处理
-		if (store.states.dragging || e.altKey || isEditable(e.target)) return;
+		if (store.states.dragging || e.altKey || isEditableTarget(e.target)) return;
 		const mod = e.metaKey || e.ctrlKey;
 		const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
 

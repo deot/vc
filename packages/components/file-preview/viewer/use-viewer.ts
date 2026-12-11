@@ -1,5 +1,6 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
 import { useGesture, useKeyboard, useScrollbar } from '@deot/vc-hooks';
+import { isEditableTarget } from '@deot/vc-shared';
 import type { VirtualElement } from '../../vc';
 import type { GestureMoveEndEvent, GestureMoveEvent, GestureMoveStartEvent, GesturePinchEvent, GestureTapEvent } from '@deot/vc-hooks';
 import { VcInstance } from '../../vc';
@@ -40,7 +41,6 @@ const PINCH_CLOSE = 0.8;
 const WHEEL_RATE = 0.002;
 const IGNORE = 'video, audio, iframe, button, a, input, textarea, .vc-file-viewer__cluster, .vc-file-viewer__counter';
 const FOCUSABLE = 'button, a[href], iframe';
-const EDITABLE = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 
@@ -341,7 +341,7 @@ export const useViewer = (props: Props, onFulfilled: () => void) => {
 
 	// 由统一的 Keyboard 分发：查看器开在弹层上时，Esc 只关闭查看器
 	const handleKeyboard = (e: KeyboardEvent) => {
-		if (e.isComposing || (e.target instanceof Element && e.target.closest(EDITABLE))) return false;
+		if (e.isComposing || isEditableTarget(e.target)) return false;
 		if (e.key === 'Escape') {
 			void close();
 			return true;

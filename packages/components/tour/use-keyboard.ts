@@ -2,6 +2,7 @@ import { watch, nextTick } from 'vue';
 import type { Ref } from 'vue';
 import { findLastIndex } from 'lodash-es';
 import { useKeyboard } from '@deot/vc-hooks';
+import { isEditableTarget } from '@deot/vc-shared';
 import { isInArea, getAreaNode } from '../popover/utils';
 import type { useTour } from './use-tour';
 
@@ -69,10 +70,8 @@ export const useTourKeyboard = (tour: ReturnType<typeof useTour>, card: Ref<HTML
 			else if (!event.repeat && tour.options.value.escClosable) void tour.handleClose('esc');
 			return true;
 		}
-		const input = event.target instanceof Element
-			&& event.target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])');
 		// 输入区与子弹层内的方向键交给其自身处理
-		if (!tour.options.value.keyboard || input || origin || event.shiftKey) return false;
+		if (!tour.options.value.keyboard || isEditableTarget(event.target) || origin || event.shiftKey) return false;
 		if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
 			if (!event.repeat) void tour.handleAction(event.key === 'ArrowRight' ? 'next' : 'previous', 'keyboard', event);
 			return true;
