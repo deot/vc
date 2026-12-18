@@ -1,5 +1,40 @@
 # @deot/vc-components ChangeLog
 
+## v1.3.2
+
+_2026-12-18_
+
+### Bugfixes
+
+- fix: scroller, ignore a refresh that finishes after unmount ([cf69ba7](https://github.com/deot/vc/commit/cf69ba797f7285bd0ea979626be10c88e16ac63d))
+- fix: drag, apply the last pointer move on release ([207710c](https://github.com/deot/vc/commit/207710c5876942a7bf0400c0169440a8c89053c7))
+- fix: recycle-list, keep the cross axis in scrollToIndex ([2f24003](https://github.com/deot/vc/commit/2f24003e36ecf175d9e4e3bd1fba970983b246bc))
+- fix: drag, descendants inherit the body cursor while dragging ([6c309bb](https://github.com/deot/vc/commit/6c309bb6a488df7097b6999547757f1641d1b42d))
+- fix: table, keep the col-resize cursor while dragging outside the header cell ([a12ce93](https://github.com/deot/vc/commit/a12ce935a8aa2b07ae7263b432ab7cf1702ea38d))
+
+### Features
+
+- feat: table, declare columns as config and add renderCell / renderExpand ([a7c90a3](https://github.com/deot/vc/commit/a7c90a3ce65d6881d3ae324bc538a9dd936ad82c))
+- feat: table, replace v-model:columns with a persistable v-model:column-layout ([4d8ffb4](https://github.com/deot/vc/commit/4d8ffb46a2309d746b319d108f544bd83766c8ad))
+- feat: table, export the table as a sheet with getSheet ([ab65a7e](https://github.com/deot/vc/commit/ab65a7e6b919227f78ec6fd8dc84af953c781a28))
+- feat: table, select cell ranges by dragging, keyboard and copy ([a434078](https://github.com/deot/vc/commit/a4340783ea09827a4726692feb7adce1c9fea002))
+- feat: table, drag the bottom edge of body cells to resize row heights ([299f70a](https://github.com/deot/vc/commit/299f70af8a5db54325602edb75c3a8a5500aaa58))
+- feat: table, resizable defaults to false instead of following border ([5a070e6](https://github.com/deot/vc/commit/5a070e68650b6f4e7c5b4f7a5406405050591b96))
+- feat: table, keep dragged columns rendered while columns are virtualized ([18d192b](https://github.com/deot/vc/commit/18d192b82d0c234171e8faacfd8783449fe89643))
+- feat: table, virtualize columns through the second item of virtualized ([7a5e8ad](https://github.com/deot/vc/commit/7a5e8ad231ffb4820b153660e727c357f76f7f01))
+- feat(hooks): use-drag, suppress the click that follows a drag ([19d9ec0](https://github.com/deot/vc/commit/19d9ec0be5984d34ca76c2e745c70be179d5e8ea))
+
+### Updates
+
+- style: table, size the range outline from the cell borders ([ee3d609](https://github.com/deot/vc/commit/ee3d609c1d5438b41a3664f1a6aa0083e8ba7f19))
+- refactor: table, drop the track flag from getRowHeight ([fd06d63](https://github.com/deot/vc/commit/fd06d63e40f8fa7319931af85fee4437a7d520ed))
+- refactor: table, resize rows and columns through one root-level hook ([605d89c](https://github.com/deot/vc/commit/605d89c6c4c334974d88ba5dd5b291a889d135a5))
+- refactor: use the suppressClick of useDrag for the click after a drag ([c2c0687](https://github.com/deot/vc/commit/c2c0687327bcfd45d1d0c46a10da89158557b435))
+- refactor: table, flag column resizing through states.dragging ([4685333](https://github.com/deot/vc/commit/4685333a07436c19cc83bd0e556f95150ed179a3))
+- refactor: table, move row keys to Row and share the body-cell lookup ([2ebab26](https://github.com/deot/vc/commit/2ebab26cd957b86c0ecaf78c9baeda08155e3444))
+- style(shared): keyboard, share the editable target check ([e0b3489](https://github.com/deot/vc/commit/e0b3489fb6a42ba675f9954acb5fdb39200facb7))
+- chore(locale): force-publish `1.3.1` -> `1.3.2`
+
 ## v1.3.1
 
 _2026-12-07_

@@ -1,5 +1,17 @@
 # @deot/vc-hooks ChangeLog
 
+## v1.3.2
+
+_2026-12-18_
+
+### Features
+
+- feat: use-drag, suppress the click that follows a drag ([19d9ec0](https://github.com/deot/vc/commit/19d9ec0be5984d34ca76c2e745c70be179d5e8ea))
+
+### Updates
+
+- style(shared): keyboard, share the editable target check ([e0b3489](https://github.com/deot/vc/commit/e0b3489fb6a42ba675f9954acb5fdb39200facb7))
+
 ## v1.3.1
 
 _2026-12-07_

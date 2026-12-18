@@ -1,5 +1,13 @@
 # @deot/vc-shared ChangeLog
 
+## v1.3.2
+
+_2026-12-18_
+
+### Updates
+
+- style: keyboard, share the editable target check ([e0b3489](https://github.com/deot/vc/commit/e0b3489fb6a42ba675f9954acb5fdb39200facb7))
+
 ## v1.3.1
 
 _2026-12-07_
