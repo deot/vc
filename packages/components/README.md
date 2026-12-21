@@ -5,8 +5,18 @@
 ## 安装
 
 ```bash
-pnpm add @deot/vc-components @deot/vc-locale vue
+pnpm add @deot/vc-components @deot/vc-locale vue lodash-es
 ```
+
+`vue` 与 `lodash-es` 是必需的 peer 依赖，项目里已有时直接复用项目里的版本；npm 7+ / pnpm 8+ 缺失时会自动安装，Yarn 需手动安装。
+
+以下 peer 依赖为可选，只有用到对应组件时才需要安装，组件运行时按需加载：
+
+| 依赖 | 组件 | 说明 |
+| --- | --- | --- |
+| `echarts` | Chart | — |
+| `quill` | Editor、MEditor | 也可在页面全局提供 `window.quill` |
+| `@zumer/snapdom` | Snapshot | 也可在页面全局提供 `window.snapdom` |
 
 ## 使用
 

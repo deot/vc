@@ -17,6 +17,27 @@ importers:
 
   packages/components:
     dependencies:
+      '@deot/helper-dom':
+        specifier: ^1.1.7
+        version: 1.1.7
+      '@deot/helper-load':
+        specifier: ^1.1.3
+        version: 1.1.3
+      '@deot/helper-resize':
+        specifier: ^1.1.6
+        version: 1.1.6
+      '@deot/helper-scheduler':
+        specifier: ^1.1.9
+        version: 1.1.9
+      '@deot/helper-utils':
+        specifier: ^1.1.9
+        version: 1.1.9
+      '@deot/helper-validator':
+        specifier: ^1.1.4
+        version: 1.1.4
+      '@deot/helper-wheel':
+        specifier: ^1.1.9
+        version: 1.1.9
       '@deot/vc-hooks':
         specifier: ^1.3.2
         version: link:../hooks
@@ -27,12 +48,12 @@ importers:
         specifier: ^1.3.2
         version: link:../shared
       vue:
-        specifier: '*'
+        specifier: '>=3.5.0'
         version: 3.5.43(typescript@6.0.3)
     devDependencies:
-      '@deot/helper':
-        specifier: ^1.1.24
-        version: 1.1.24
+      '@deot/helper-shared':
+        specifier: ^1.1.3
+        version: 1.1.3
       '@deot/style':
         specifier: ^1.3.2
         version: 1.3.2
@@ -57,16 +78,15 @@ importers:
 
   packages/hooks:
     dependencies:
+      '@deot/helper-resize':
+        specifier: ^1.1.6
+        version: 1.1.6
       '@deot/vc-shared':
         specifier: ^1.3.2
         version: link:../shared
       vue:
-        specifier: '*'
+        specifier: '>=3.5.0'
         version: 3.5.43(typescript@6.0.3)
-    devDependencies:
-      '@deot/helper':
-        specifier: ^1.1.24
-        version: 1.1.24
 
   packages/index:
     dependencies:
@@ -82,8 +102,11 @@ importers:
       '@deot/vc-shared':
         specifier: ^1.3.2
         version: link:../shared
+      lodash-es:
+        specifier: '>=4.0.0'
+        version: 4.18.1
       vue:
-        specifier: '*'
+        specifier: '>=3.5.0'
         version: 3.5.43(typescript@6.0.3)
 
   packages/locale: {}

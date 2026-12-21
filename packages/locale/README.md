@@ -7,7 +7,7 @@
 ## 安装
 
 ```bash
-pnpm add @deot/vc @deot/vc-locale vue
+pnpm add @deot/vc @deot/vc-locale vue lodash-es
 ```
 
 如果只需要语言类型或语言数据，可以单独安装：
