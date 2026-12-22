@@ -1175,16 +1175,52 @@ describe('index.ts', () => {
 			await sleep(30);
 			expect(el.scrollLeft).toBe(200);
 
-			// 到起点后，向前滚动交给外层（helper-wheel 先停顿一次）
+			// 停手（超过 30ms）后已在起点：向前滚动直接交给外层
 			await makeScroll(el, 'scrollLeft', 0);
-			wheel(el, 0, -120);
 			await sleep(50);
-			const e2 = wheel(el, 0, -120);
-			await sleep(30);
-			expect(e2.defaultPrevented).toBe(false);
+			expect(wheel(el, 0, -120).defaultPrevented).toBe(false);
+
+			// 同一段手势里刚滚到起点：先拦住，松开后再交给外层
+			wheel(el, 0, 120);
+			await makeScroll(el, 'scrollLeft', 0);
+			expect(wheel(el, 0, -120).defaultPrevented).toBe(true);
+			await sleep(50);
+			// 排队中的滚轮增量已写入，再回到起点
+			await makeScroll(el, 'scrollLeft', 0);
+			expect(wheel(el, 0, -120).defaultPrevented).toBe(false);
 
 			expect((Scroller as any).props.axis.validator('y')).toBe(true);
 			expect((Scroller as any).props.axis.validator('xy')).toBe(false);
+			restore();
+			wrapper.unmount();
+		});
+
+		it('pinch zoom (ctrl + wheel, multi-touch) is left to the browser', async () => {
+			const { wrapper, el, restore } = await mountX({ wheel: true });
+
+			const zoom = new WheelEvent('wheel', { deltaY: 120, ctrlKey: true, bubbles: true, cancelable: true });
+			el.dispatchEvent(zoom);
+			await sleep(30);
+			expect(zoom.defaultPrevented).toBe(false);
+			expect(el.scrollLeft).toBe(0);
+
+			const touch = (type: string, points: number[]) => {
+				const e = new Event(type, { bubbles: true, cancelable: true });
+				const touches = points.map(x => ({ screenX: x, screenY: 0 }));
+				Object.assign(e, { touches, changedTouches: touches });
+				el.dispatchEvent(e);
+				return e;
+			};
+			touch('touchstart', [100, 200]);
+			expect(touch('touchmove', [60, 240]).defaultPrevented).toBe(false);
+			await sleep(30);
+			expect(el.scrollLeft).toBe(0);
+
+			// 单指仍由 Scroller 模拟滚动
+			touch('touchstart', [100]);
+			expect(touch('touchmove', [60]).defaultPrevented).toBe(true);
+			await sleep(30);
+			expect(el.scrollLeft).toBe(40);
 			restore();
 			wrapper.unmount();
 		});
@@ -1781,7 +1817,7 @@ describe('index.ts', () => {
 			wrapper.unmount();
 		});
 
-		it('scrollTo updates thumb transform via raf', async () => {
+		it('scrollTo updates thumb transform via rAF', async () => {
 			const scrollerRef = ref<any>();
 			const wrapper = mount(() => (
 				<Scroller ref={scrollerRef} native={false} always height="100px">

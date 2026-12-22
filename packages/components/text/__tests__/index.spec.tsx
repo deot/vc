@@ -15,6 +15,7 @@ vi.mock('./utils.ts', () => mocks);
 
 import { Text, Popover, Portal } from '@deot/vc-components';
 import { mount } from '@vue/test-utils';
+import { Resize } from '@deot/helper-resize';
 import { Utils } from '@deot/dev-test';
 import { defineComponent, nextTick, ref } from 'vue';
 import { Measuring } from '../../measuring';
@@ -30,7 +31,7 @@ const flush = async () => {
 };
 
 const triggerResize = (el: any) => {
-	el?.__rz__?.handleResize?.([{ target: el }]);
+	el && Resize.of(el).handleResize([{ target: el }] as any);
 };
 
 describe('index.ts', () => {
@@ -541,7 +542,7 @@ describe('Text resize 选项', () => {
 
 		await flush();
 
-		expect((wrapper.element as any).__rz__).toBeUndefined();
+		expect(Resize.of(wrapper.element).listeners.length).toBe(0);
 		expect(onClip).not.toHaveBeenCalled();
 		expect(wrapper.text()).toBe('');
 
@@ -688,7 +689,7 @@ describe('Text CSS 截断 (默认省略符且无 slice / renderRow / indent / cl
 		expect(wrapper.attributes('style')).toContain('--vc-text-line: 2');
 		expect(wrapper.attributes('style') || '').not.toContain('visibility');
 		expect(wrapper.element.textContent).toBe('abcdefghij');
-		expect((wrapper.element as any).__rz__).toBeUndefined();
+		expect(Resize.of(wrapper.element).listeners.length).toBe(0);
 		expect(mockedGetFitIndex).not.toHaveBeenCalled();
 
 		wrapper.unmount();
@@ -722,7 +723,7 @@ describe('Text CSS 截断 (默认省略符且无 slice / renderRow / indent / cl
 	])('传入 %s 时回到 JS 测量', async (_, extra) => {
 		const wrapper = mount(() => (<Text value="abcdefg" line={1} resize={true} {...(extra as any)} />), { attachTo: document.body });
 		expect(wrapper.classes()).not.toContain('is-clamp');
-		expect((wrapper.element as any).__rz__).toBeDefined();
+		expect(Resize.of(wrapper.element).listeners.length).toBe(1);
 		wrapper.unmount();
 	});
 
@@ -734,12 +735,12 @@ describe('Text CSS 截断 (默认省略符且无 slice / renderRow / indent / cl
 		slice.value = -2;
 		await flush();
 		expect(wrapper.classes()).not.toContain('is-clamp');
-		expect((wrapper.element as any).__rz__.listeners.length).toBe(1);
+		expect(Resize.of(wrapper.element).listeners.length).toBe(1);
 
 		slice.value = void 0;
 		await flush();
 		expect(wrapper.classes()).toContain('is-clamp');
-		expect((wrapper.element as any).__rz__.listeners.length).toBe(0);
+		expect(Resize.of(wrapper.element).listeners.length).toBe(0);
 
 		wrapper.unmount();
 	});
@@ -782,10 +783,10 @@ describe('Text CSS 截断 (默认省略符且无 slice / renderRow / indent / cl
 		const sliced = wrapper.find('.sliced');
 		expect(sliced.classes()).toContain('is-clamp');
 		expect(sliced.text()).toBe('abcdefg');
-		expect((sliced.element as any).__rz__).toBeUndefined();
+		expect(Resize.of(sliced.element).listeners.length).toBe(0);
 		// 不限行数的本来就不截断，同样不监听
 		expect(wrapper.find('.unlimited').classes()).not.toContain('is-clamp');
-		expect((wrapper.find('.unlimited').element as any).__rz__).toBeUndefined();
+		expect(Resize.of(wrapper.find('.unlimited').element).listeners.length).toBe(0);
 		wrapper.unmount();
 	});
 });

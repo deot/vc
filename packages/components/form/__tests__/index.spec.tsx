@@ -912,6 +912,69 @@ describe('index.ts', () => {
 		expect(errors[0]).toEqual({ prop: 'input', message: 'form-item必填' });
 	});
 
+	describe('规则的生效方式', () => {
+		// 单个字段校验一次，返回错误文案；通过时返回 undefined
+		const run = async (value: any, rules: any) => {
+			const form = ref();
+			const formData = reactive({ input: value });
+			const wrapper = mount(() => (
+				<Form ref={form} model={formData}>
+					<FormItem prop="input" rules={rules}><span /></FormItem>
+				</Form>
+			));
+			const errors = await form.value.validate({ scroll: false }).then(() => undefined, (e: any) => e);
+			await nextTick();
+			const state = wrapper.find('.vc-form-item').classes().includes('is-error');
+			wrapper.unmount();
+			expect(state).toBe(!!errors);
+			errors && expect(errors).toEqual([{ prop: 'input', message: expect.any(String) }]);
+			return errors?.[0].message;
+		};
+
+		it.each([
+			['required 与 pattern：空值不通过', '', { required: true, pattern: /^\d*$/ }, false],
+			['required 与 pattern：格式不对不通过', 'a', { required: true, pattern: /^\d*$/ }, false],
+			['required 与 pattern：都满足', '1', { required: true, pattern: /^\d*$/ }, true],
+			['required 与 enum：空值不通过', '', { required: true, enum: ['', 'a'] }, false],
+			['required 与 enum：都满足', 'a', { required: true, enum: ['', 'a'] }, true],
+			['pattern 与 enum：不在枚举内不通过', 'c', { pattern: /^[a-z]$/, enum: ['a', 'b'] }, false],
+			['pattern 与 enum：都满足', 'b', { pattern: /^[a-z]$/, enum: ['a', 'b'] }, true],
+			['pattern：null 按空字符串匹配，而不是 "null"', null, { pattern: /^[a-z]+$/ }, false]
+		])('%s', async (_, value, rule, passed) => {
+			expect(await run(value, { ...rule, message: '不符合' })).toBe(passed ? undefined : '不符合');
+		});
+
+		it.each([
+			['resolve true', async () => true, undefined],
+			['resolve undefined', async () => {}, undefined],
+			['resolve false：用 message', async () => false, '默认文案'],
+			['resolve 字符串：作为错误文案', async () => '已被占用', '已被占用'],
+			['reject Error', async () => { throw new Error('请求失败'); }, '请求失败'],
+			['同步抛错', () => { throw new Error('同步抛错'); }, '同步抛错'],
+			['同步抛出字符串', () => { throw '抛出字符串'; }, '抛出字符串']
+		])('validate %s', async (_, validate, message) => {
+			expect(await run('x', { validate, message: '默认文案' })).toBe(message);
+		});
+
+		it('transform 抛错算作该规则未通过，不影响其他字段的校验', async () => {
+			const form = ref();
+			const rules = {
+				a: { transform: (v: any) => v.trim(), required: true, message: 'a 不符合' },
+				b: { required: true, message: 'b 必填' }
+			};
+			const wrapper = mount(() => (
+				<Form ref={form} model={{ a: null, b: '' }} rules={rules}>
+					<FormItem prop="a"><span /></FormItem>
+					<FormItem prop="b"><span /></FormItem>
+				</Form>
+			));
+			const errors = await form.value.validate({ scroll: false }).catch((e: any) => e);
+			expect(errors.map((i: any) => i.prop)).toEqual(['a', 'b']);
+			expect(errors[1].message).toBe('b 必填');
+			wrapper.unmount();
+		});
+	});
+
 	it('required as string message', async () => {
 		expect.hasAssertions();
 		const form = ref();

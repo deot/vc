@@ -2,6 +2,7 @@
 
 import { MTable, MTableColumn, Spin, Table, TableColumn } from '@deot/vc-components';
 import { mount } from '@vue/test-utils';
+import { Resize } from '@deot/helper-resize';
 import { nextTick, reactive, ref, toRaw } from 'vue';
 import { vi } from 'vitest';
 
@@ -3550,8 +3551,8 @@ describe('Additional source-path coverage', () => {
 		await flush();
 
 		const tableEl = wrapper.element as HTMLElement;
-		const rz = (tableEl as any).__rz__;
-		expect(rz?.listeners?.length).toBeGreaterThan(0);
+		const rz = Resize.of(tableEl);
+		expect(rz.listeners.length).toBeGreaterThan(0);
 		const getState = () => tableRef.value!.resizeState as { width: number; height: number };
 
 		// 1) 同尺寸：shouldUpdateLayout=false 分支
@@ -3584,8 +3585,8 @@ describe('Additional source-path coverage', () => {
 		await flush();
 
 		const tableEl = wrapper.element as HTMLElement;
-		const rz = (tableEl as any).__rz__;
-		expect(rz?.listeners?.length).toBeGreaterThan(0);
+		const rz = Resize.of(tableEl);
+		expect(rz.listeners.length).toBeGreaterThan(0);
 
 		// 流式高度只关心宽度变化；固定列不再触发高度重算
 		const before = { ...tableRef.value!.resizeState };
@@ -3611,8 +3612,8 @@ describe('Additional source-path coverage', () => {
 
 		const vm = tableRef.value!;
 		const tableEl = wrapper.element as HTMLElement;
-		const rz = (tableEl as any).__rz__;
-		expect(rz?.listeners?.length).toBeGreaterThan(0);
+		const rz = Resize.of(tableEl);
+		expect(rz.listeners.length).toBeGreaterThan(0);
 		// jsdom 中容器宽度为 0：列宽之和溢出
 		expect(vm.layout.states.scrollX).toBe(true);
 

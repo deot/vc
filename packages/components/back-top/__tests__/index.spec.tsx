@@ -170,8 +170,12 @@ describe('index.ts', () => {
 			return id;
 		});
 		vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(key => frames.delete(key));
+		// 位置按经过的时间推进：每帧 50ms
+		let now = 0;
+		vi.spyOn(performance, 'now').mockImplementation(() => now);
 		const flush = (count: number) => {
 			for (let i = 0; i < count; i++) {
+				now += 50;
 				const [key, fn] = frames.entries().next().value || [];
 				if (!fn) return;
 				frames.delete(key!);
@@ -184,15 +188,20 @@ describe('index.ts', () => {
 		await scrollWindow(3000);
 
 		getButton()!.click();
-		// 第一步同步写入，之后逐帧
-		expect(root.scrollTop).toBeLessThan(3000);
 		flush(2);
-		const current = root.scrollTop;
-		expect(current).toBeGreaterThan(0);
+		// 300ms 走完 3000，100ms 时走了三分之一
+		expect(root.scrollTop).toBe(2000);
 
 		window.dispatchEvent(new Event('wheel'));
 		flush(10);
-		expect(root.scrollTop).toBe(current);
+		expect(root.scrollTop).toBe(2000);
+
+		// 再次点击：从当前位置重新开始，耗时仍为 duration
+		getButton()!.click();
+		flush(5);
+		expect(root.scrollTop).toBeGreaterThan(0);
+		flush(1);
+		expect(root.scrollTop).toBe(0);
 	});
 
 	it('系统开启减弱动态效果时瞬间回到顶部', async () => {

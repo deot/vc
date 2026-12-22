@@ -18,26 +18,26 @@ importers:
   packages/components:
     dependencies:
       '@deot/helper-dom':
-        specifier: ^1.1.7
-        version: 1.1.7
+        specifier: ^1.2.0
+        version: 1.2.0
       '@deot/helper-load':
-        specifier: ^1.1.3
-        version: 1.1.3
+        specifier: ^1.2.0
+        version: 1.2.0
       '@deot/helper-resize':
-        specifier: ^1.1.6
-        version: 1.1.6
+        specifier: ^1.2.0
+        version: 1.2.0
       '@deot/helper-scheduler':
-        specifier: ^1.1.9
-        version: 1.1.9
+        specifier: ^1.2.0
+        version: 1.2.0
       '@deot/helper-utils':
-        specifier: ^1.1.9
-        version: 1.1.9
+        specifier: ^1.2.0
+        version: 1.2.0
       '@deot/helper-validator':
-        specifier: ^1.1.4
-        version: 1.1.4
+        specifier: ^1.2.0
+        version: 1.2.0
       '@deot/helper-wheel':
-        specifier: ^1.1.9
-        version: 1.1.9
+        specifier: ^1.2.0
+        version: 1.2.0
       '@deot/vc-hooks':
         specifier: ^1.3.2
         version: link:../hooks
@@ -52,8 +52,8 @@ importers:
         version: 3.5.43(typescript@6.0.3)
     devDependencies:
       '@deot/helper-shared':
-        specifier: ^1.1.3
-        version: 1.1.3
+        specifier: ^1.2.0
+        version: 1.2.0
       '@deot/style':
         specifier: ^1.3.2
         version: 1.3.2
@@ -79,8 +79,8 @@ importers:
   packages/hooks:
     dependencies:
       '@deot/helper-resize':
-        specifier: ^1.1.6
-        version: 1.1.6
+        specifier: ^1.2.0
+        version: 1.2.0
       '@deot/vc-shared':
         specifier: ^1.3.2
         version: link:../shared
@@ -526,8 +526,14 @@ packages:
   '@deot/helper-dom@1.1.7':
     resolution: {integrity: sha512-+2GMN/Ay7VezLbi5q5ml+qyxp2VEToCur7WB8mNP1pvPdu3LQTxsKTwJ76EAOxtYEq5lpikok4pnAaPMTqjO8Q==}
 
+  '@deot/helper-dom@1.2.0':
+    resolution: {integrity: sha512-kQyKD2518d9vE7kUVBRNPA7cqJXDOVA3ECwlqGuIHFNWOc968ZL7wqw8cTHy6uYIo+0iazGfmxGsvqyA0LAxlA==}
+
   '@deot/helper-emitter@1.1.3':
     resolution: {integrity: sha512-zF0B/aw0vDS8JlWjhZhjngDATKfLBIxmbx9IlZJ+oOUCuJRn75SMaRqOONDIvqrkExBGiMfF6GGvFHlzT6GWRw==}
+
+  '@deot/helper-emitter@1.2.0':
+    resolution: {integrity: sha512-hSa26ejp4kuK1DhP+uTAD0NMhHyRM62ZXeYU4bDIN/rvzciIpvlI5IZjGih5rfszE36TWYD4yc37mfPkme3ylw==}
 
   '@deot/helper-fp@1.1.6':
     resolution: {integrity: sha512-+y30UR7ztMbSJIzsQ2p9nZH+gqlsHlYthWB4TlP/PlAavovd4j7rAcO92YXVda1XwCphFD7WuwacG4dkh74/yw==}
@@ -538,8 +544,14 @@ packages:
   '@deot/helper-load@1.1.3':
     resolution: {integrity: sha512-FWDjG5IuiVdNLzJAqLTOBt5wf3GbB12wbPkpR8Ap6x5dnEqjjpwuUSIIAKqaCLdwfACV0ayf+oRZqKrosEXzrg==}
 
+  '@deot/helper-load@1.2.0':
+    resolution: {integrity: sha512-mODi8IlfnVLI3aaqZ+AesghvJkQSAnO9WpSVr42O5ur8ep2Z4V5iHQafc03hGy2thbf3oAjOq0RKQFXawmXEqA==}
+
   '@deot/helper-resize@1.1.6':
     resolution: {integrity: sha512-v5AyTx5wVCt3hZcN9dHCRQseDrBn/8S4Gl97NRoC1u0T8G8pTE0cV0biBpUzcRsN9OqOuxwLZ0fPAOY+3Q7jzg==}
+
+  '@deot/helper-resize@1.2.0':
+    resolution: {integrity: sha512-YgRtYFlHRFyyRXFs0k3Jsw6UxJmRNEK25EXm5E32owZfuyV6DjneiL7EEcN0wduw6rDqKs9nfy6mLWYpfMPqmg==}
 
   '@deot/helper-route@1.1.10':
     resolution: {integrity: sha512-aKN90K4ZN/6V8xT97CImWh8GELBY1K8UD43L0uY91dSBphK22dXNcup8RkpVApoZRbjW7FrjU2hqf0eonfNwMQ==}
@@ -547,8 +559,14 @@ packages:
   '@deot/helper-scheduler@1.1.9':
     resolution: {integrity: sha512-OZlmqwqpP73Lm+wRO14E4IMaFs3b0F3c0Kno5bt7qo7HLVWtwNqtl57SNCwOm8s0wujOvnhFtMe616FuhThmwQ==}
 
+  '@deot/helper-scheduler@1.2.0':
+    resolution: {integrity: sha512-+Vkul/y6Q3yNIlJcIsWQ2xnANair9/7nnEJlSeRzDowOdjK4OjTq3ZGzQx/nvFZTttoYnW4rjjjcCQRXpsNtMg==}
+
   '@deot/helper-shared@1.1.3':
     resolution: {integrity: sha512-CrNlBA43hTAWBSAetd5HLjVkY3XpRNPV4QUzY+ts+pxkKey7QwsbISpZRQ3nklFjxY3bXrR5F/Sfk4czTVblAg==}
+
+  '@deot/helper-shared@1.2.0':
+    resolution: {integrity: sha512-nozLMW6XcQmCWRIh19gazMjG5/UIZhb/dzGYISS7qI40bbSEO9l/J/78n79rD983EWtWkpf4CKw29QQsI0H1sw==}
 
   '@deot/helper-unicode@1.1.4':
     resolution: {integrity: sha512-oSdcFC/9Qg9nDf0hVNHMvmJEO3ClfEdT5PbyqNa8ax73R7CHnGwYZ/l9gXASWPDWBzSCKeif5B17pT840NtriQ==}
@@ -556,11 +574,20 @@ packages:
   '@deot/helper-utils@1.1.9':
     resolution: {integrity: sha512-KzLByHLrNh4h179Oo1KiC7Cic94TdxcYpUadTpA67PTLraRZ0TCW0Q4otzCt4WiH9CY+3guiMhdasgKkdxJLVg==}
 
+  '@deot/helper-utils@1.2.0':
+    resolution: {integrity: sha512-J25/uATp9ZF2aD91VFCOCZGmf/gSTWGxrtWtDqOV3dNWZoTvbNVXj+RYwuYV+ay0j4sIDeK8kwU54WsCJNit6g==}
+
   '@deot/helper-validator@1.1.4':
     resolution: {integrity: sha512-qpCDqu8NHGPIY4kIlNL1VRj0zwl888Lena8+iutxRGoSmt6BrQ39B1uqtUO2B0WC0+Zfaw7mTZ5oUFcGKxHTsw==}
 
+  '@deot/helper-validator@1.2.0':
+    resolution: {integrity: sha512-LVvllyx1Lv0QDTiwzUnG0soaTrWZ8z5xsIIj7SAhmxPmRiEjwM2Z2NROihGyMnfKQ26id2se1zo8xEJtk35dGg==}
+
   '@deot/helper-wheel@1.1.9':
     resolution: {integrity: sha512-8IOm09Z8OxqhKVCyOgR5mF5KkOEY4sLpp1PT1aCy5qcK+JOkkqEosm6GqFYSm4F0wc2f70wvaMlqEJz2m29iKQ==}
+
+  '@deot/helper-wheel@1.2.0':
+    resolution: {integrity: sha512-86AWDlS7XYICYqOWiKtmAfFY2EAYZl6AwXrZeQwXg5PzD9BS6y8T5Dq/SUgoqY84aM/TS4s+uOON6hMWqIqVvQ==}
 
   '@deot/helper@1.1.24':
     resolution: {integrity: sha512-QbWff8PiQ8mcqepeZTydbmyUgZGRc9u4YOQ8ZslKHnZp0GItaxAsLOo1GDZWv1q48zOcy8Sz4YU+iPZ0cJeXEg==}
@@ -5645,7 +5672,11 @@ snapshots:
 
   '@deot/helper-dom@1.1.7': {}
 
+  '@deot/helper-dom@1.2.0': {}
+
   '@deot/helper-emitter@1.1.3': {}
+
+  '@deot/helper-emitter@1.2.0': {}
 
   '@deot/helper-fp@1.1.6':
     dependencies:
@@ -5655,7 +5686,11 @@ snapshots:
 
   '@deot/helper-load@1.1.3': {}
 
+  '@deot/helper-load@1.2.0': {}
+
   '@deot/helper-resize@1.1.6': {}
+
+  '@deot/helper-resize@1.2.0': {}
 
   '@deot/helper-route@1.1.10':
     dependencies:
@@ -5665,7 +5700,13 @@ snapshots:
     dependencies:
       '@deot/helper-fp': 1.1.6
 
+  '@deot/helper-scheduler@1.2.0':
+    dependencies:
+      '@deot/helper-emitter': 1.2.0
+
   '@deot/helper-shared@1.1.3': {}
+
+  '@deot/helper-shared@1.2.0': {}
 
   '@deot/helper-unicode@1.1.4':
     dependencies:
@@ -5673,11 +5714,17 @@ snapshots:
 
   '@deot/helper-utils@1.1.9': {}
 
+  '@deot/helper-utils@1.2.0': {}
+
   '@deot/helper-validator@1.1.4': {}
+
+  '@deot/helper-validator@1.2.0': {}
 
   '@deot/helper-wheel@1.1.9':
     dependencies:
       normalize-wheel: 1.0.1
+
+  '@deot/helper-wheel@1.2.0': {}
 
   '@deot/helper@1.1.24':
     dependencies:

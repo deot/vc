@@ -37,7 +37,7 @@ const setRect = (el: Element, rect: Partial<DOMRect>) => {
 };
 
 // 手动触发节点的 ResizeObserver 回调（测试环境中为 mock）
-const resize = (el: Element) => (el as any).__rz__.handleResize([{ target: el }]);
+const resize = (el: Element) => Resize.of(el).handleResize([{ target: el }] as any);
 
 describe('index.ts', () => {
 	afterEach(() => {
@@ -787,8 +787,7 @@ describe('Popover 外观 (theme / placement / arrow)', () => {
 		await flush();
 
 		// 手动触发 ResizeObserver 回调，让 setPopupStyle 真正执行
-		const rz = (wrapper.element as any).__rz__;
-		rz?.handleResize?.([{ target: wrapper.element }]);
+		resize(wrapper.element);
 		await flush();
 
 		const wrapperEl = getWrapperEl();
@@ -1053,8 +1052,7 @@ describe('Popover 位置自适应 (use-pos)', () => {
 		await flush();
 
 		// 触发一次 ResizeObserver 回调以驱动 setPopupStyle
-		const triggerRz = (wrapper.element as any).__rz__;
-		triggerRz?.handleResize?.([{ target: wrapper.element }]);
+		resize(wrapper.element);
 		await flush();
 
 		return wrapper;
@@ -1104,8 +1102,7 @@ describe('Popover 位置自适应 (use-pos)', () => {
 		const wrapperEl = getWrapperEl();
 		if (wrapperEl) setOffset(wrapperEl, wrapperSize.w, wrapperSize.h);
 		// 使 getFitPos 能拿到非零 offset
-		const triggerRz = (wrapper.element as any).__rz__;
-		triggerRz?.handleResize?.([{ target: wrapper.element }]);
+		resize(wrapper.element);
 		await flush();
 
 		return wrapper;

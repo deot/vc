@@ -11,6 +11,7 @@ vi.mock('../../text/utils', () => mocks);
 
 import { Table, TableColumn, Popover } from '@deot/vc-components';
 import { mount } from '@vue/test-utils';
+import { Resize } from '@deot/helper-resize';
 import { nextTick, ref } from 'vue';
 import { VcInstance } from '../../vc';
 import { getTooltipWidth } from '../hooks/use-text-line-tooltip';
@@ -212,8 +213,8 @@ describe('header-line', () => {
 
 		const vm = tableRef.value!;
 		const headerEl = wrapper.find('.vc-table__header-wrapper').element as HTMLElement;
-		const rz = (headerEl as any).__rz__;
-		expect(rz?.listeners?.length).toBeGreaterThan(0);
+		const rz = Resize.of(headerEl);
+		expect(rz.listeners.length).toBeGreaterThan(0);
 
 		defineValue(wrapper.element, 'clientHeight', 300);
 		const updateElsHeight = vi.spyOn(vm.layout, 'updateElsHeight');
@@ -252,7 +253,7 @@ describe('header-line', () => {
 
 		const headerEl = wrapper.find('.vc-table__header-wrapper').element as HTMLElement;
 		defineValue(headerEl, 'offsetHeight', 61);
-		(headerEl as any).__rz__.listeners.forEach((fn: any) => fn());
+		Resize.of(headerEl).listeners.forEach((fn: any) => fn());
 		await flush();
 
 		const bodyEl = wrapper.find('.vc-table__body-wrapper').element as HTMLElement;
@@ -276,7 +277,7 @@ describe('header-line', () => {
 		const updateElsHeight = vi.spyOn(vm.layout, 'updateElsHeight');
 		const headerEl = wrapper.find('.vc-table__header-wrapper').element as HTMLElement;
 		defineValue(headerEl, 'offsetHeight', 61);
-		(headerEl as any).__rz__.listeners.forEach((fn: any) => fn());
+		Resize.of(headerEl).listeners.forEach((fn: any) => fn());
 		await flush();
 		expect(updateElsHeight).not.toHaveBeenCalled();
 		wrapper.unmount();
@@ -292,17 +293,17 @@ describe('header-line', () => {
 		await flush();
 
 		const oldHeader = wrapper.find('.vc-table__header-wrapper').element as any;
-		expect(oldHeader.__rz__.listeners.length).toBe(1);
+		expect(Resize.of(oldHeader).listeners.length).toBe(1);
 
 		showHeader.value = false;
 		await flush();
-		expect(oldHeader.__rz__.listeners.length).toBe(0);
+		expect(Resize.of(oldHeader).listeners.length).toBe(0);
 
 		showHeader.value = true;
 		await flush();
 		const newHeader = wrapper.find('.vc-table__header-wrapper').element as any;
 		expect(newHeader).not.toBe(oldHeader);
-		expect(newHeader.__rz__.listeners.length).toBe(1);
+		expect(Resize.of(newHeader).listeners.length).toBe(1);
 		wrapper.unmount();
 	});
 });

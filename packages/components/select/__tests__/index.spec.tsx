@@ -19,6 +19,7 @@ import {
 } from '../utils';
 import type { SearchMatch } from '../utils';
 import { mount } from '@vue/test-utils';
+import { Resize } from '@deot/helper-resize';
 import { nextTick, ref } from 'vue';
 import { vi, onTestFinished } from 'vitest';
 
@@ -1133,7 +1134,7 @@ describe('Select maxTagLines', () => {
 
 		containerWidth.value = 1000;
 		const el = wrapper.find('.vc-select-tags').element as any;
-		el.__rz__.ro.trigger(el);
+		(Resize.of(el).ro as any).trigger(el);
 		await flush();
 
 		expect(getTexts(wrapper)).toEqual(['New York', 'London', 'Sydney', 'Ottawa', 'Paris', 'Canberra']);

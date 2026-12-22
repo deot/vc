@@ -2,6 +2,7 @@
 
 import { Resizer, MResizer } from '@deot/vc-components';
 import { mount } from '@vue/test-utils';
+import { Resize } from '@deot/helper-resize';
 import { defineComponent, nextTick, ref } from 'vue';
 import { vi } from 'vitest';
 
@@ -21,11 +22,10 @@ const setRect = (el: Element, width: number, height: number) => {
 	});
 };
 
-// helper-resize 在 el 上挂载了 __rz__；手动调用其 handleResize 等价于
+// Resize.of(el) 取到 el 上已登记的监听；手动调用其 handleResize 等价于
 // 真实 ResizeObserver 触发后的回调链（与 recycle-list 测试一致）
 const triggerResize = (el: Element) => {
-	const rz = (el as any).__rz__;
-	rz?.handleResize?.([{ target: el }]);
+	Resize.of(el).handleResize([{ target: el }] as any);
 };
 
 describe('index.ts', () => {

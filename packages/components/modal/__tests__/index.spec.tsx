@@ -3,6 +3,7 @@
 import { Modal, ModalView, MModal, MModalView, Select, VcInstance } from '@deot/vc-components';
 import { enUS, zhCN } from '@deot/vc-locale';
 import { mount, config } from '@vue/test-utils';
+import { Resize } from '@deot/helper-resize';
 import { Utils } from '@deot/dev-test';
 import { h, nextTick } from 'vue';
 import * as path from 'node:path';
@@ -39,7 +40,7 @@ const flushTransition = async (extra = 600) => {
 };
 
 const triggerResize = (el: any) => {
-	el?.__rz__?.handleResize?.([{ target: el }]);
+	el && Resize.of(el).handleResize([{ target: el }] as any);
 };
 
 describe('index.ts', () => {
@@ -1228,7 +1229,7 @@ describe('ModalView 高度适配', () => {
 		await flush();
 
 		// 高度完全由样式决定：容器不被监听尺寸，也不被写入高度
-		expect((container as any).__rz__).toBeUndefined();
+		expect(Resize.of(container).listeners.length).toBe(0);
 		expect(container.style.height).toBe('');
 		wrapper.unmount();
 	});

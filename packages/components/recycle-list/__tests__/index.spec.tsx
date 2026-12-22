@@ -4,6 +4,7 @@ import { Customer, RecycleList, RecycleListStore, MRecycleList } from '@deot/vc-
 import { RecycleListItemNode } from '../store';
 import { useMeasuring } from '../../measuring';
 import { mount } from '@vue/test-utils';
+import { Resize } from '@deot/helper-resize';
 import { defineComponent, getCurrentInstance, nextTick, onMounted, reactive, ref, toRaw } from 'vue';
 import { vi } from 'vitest';
 import * as drag from '../../../hooks/__tests__/fixtures/drag';
@@ -3049,7 +3050,7 @@ describe('index.ts', () => {
 			await nextTick();
 			expect(pull().textContent).toBe('↓ 释放更新');
 			// 整体向上平移，露出尾部的提示条
-			// transform 可能带浏览器前缀（jsdom 解析为 webkitTransform），只断言取值
+			// 老浏览器中 transform 可能带前缀，只断言取值
 			expect(container().getAttribute('style')).toContain('translateY(-112px)');
 
 			fireTouch(root, 'touchend', 100);
@@ -3873,7 +3874,7 @@ describe('index.ts', () => {
 			const resizeWrapper = (wrapper: any, width: number) => {
 				const wrapEl = wrapper.find('.vc-recycle-list__wrapper').element as any;
 				Object.defineProperty(wrapEl, 'clientWidth', { configurable: true, get: () => width });
-				wrapEl.__rz__.handleResize([{ target: wrapEl }]);
+				Resize.of(wrapEl).handleResize([{ target: wrapEl }] as any);
 			};
 			const settle = async (states: any) => {
 				await sleep(80);
@@ -3889,7 +3890,7 @@ describe('index.ts', () => {
 
 				// 挂载后的首次回调：宽度与绑定视口时一致，只刷新几何，不重测
 				const wrapEl = wrapper.find('.vc-recycle-list__wrapper').element as any;
-				wrapEl.__rz__.handleResize([{ target: wrapEl }]);
+				Resize.of(wrapEl).handleResize([{ target: wrapEl }] as any);
 				await sleep(80);
 
 				expect(build).not.toHaveBeenCalled();
@@ -4371,10 +4372,10 @@ describe('index.ts', () => {
 				it.states.isPlaceholder = false;
 			});
 
-			// helper-resize 在元素上挂载了 __rz__，手动触发其内部 handleResize 回调
-			const rz = (wrapEl as any).__rz__;
-			expect(rz).toBeDefined();
-			rz.handleResize([{ target: wrapEl }]);
+			// 手动触发 wrapper 上登记的尺寸监听
+			const rz = Resize.of(wrapEl);
+			expect(rz.listeners.length).toBeGreaterThan(0);
+			rz.handleResize([{ target: wrapEl }] as any);
 			// throttle 50ms，再等一会
 			await sleep(80);
 			await nextTick();
@@ -4388,10 +4389,10 @@ describe('index.ts', () => {
 			await nextTick();
 
 			const wrapEl = wrapper.find('.vc-recycle-list__wrapper').element as HTMLElement;
-			const rz = (wrapEl as any).__rz__;
+			const rz = Resize.of(wrapEl);
 			// 提前卸载，使 wrapper.value 失效；后续触发 handleResize 应当 early-return
 			wrapper.unmount();
-			expect(() => rz?.handleResize?.([{ target: wrapEl }])).not.toThrow();
+			expect(() => rz.handleResize([{ target: wrapEl }] as any)).not.toThrow();
 			await sleep(60);
 		});
 	});

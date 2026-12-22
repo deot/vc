@@ -221,7 +221,7 @@ export const TimeSelect = defineComponent({
 		const scroll = (type: string, animated: boolean) => {
 			const index = lists[type].value.findIndex((obj: any) => obj.text == props[type]);
 			if (!refs[type] || index === -1) return;
-			refs[type].scrollTo({ y: 24 * getScrollIndex(type, index), duration: animated ? 500 : 0 });
+			refs[type].scrollTo({ y: 24 * getScrollIndex(type, index), duration: animated ? 200 : 0 });
 		};
 
 		// 列变为可见时（打开弹层、切到时间视图）直接定位到选中项；可见期间选中项变化（点选、键入）带动画滚过去

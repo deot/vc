@@ -297,7 +297,7 @@ const handleResetFirst = () => {
 
 错误信息的排版由 `errorLayout` 控制：`overlay`（Form 默认）绝对定位在表单项下方的留白里，不占位，提示较长时会盖住下一项；`flow`（MForm 默认）放在文档流里，出错时表单项变高，提示可以换行。FormItem 可单独覆盖。嵌套项的提示在桌面端排在控件右侧，两种排版相同。错误元素带 `is-overlay / is-flow` 类名，自定义错误插槽传入的 class 也包含它。
 
-规则中的 `validate(value, context)` 可以返回错误字符串、`false`，或返回一个失败时 reject 的 Promise。返回 `undefined / true` 表示同步通过；Promise resolve 表示异步通过。Form 的 `rules` 按字段路径配置规则，`#error` 插槽自定义错误区。
+规则中的 `validate(value, context)` 可以返回错误字符串、`false`，或返回一个失败时 reject 的 Promise。同步返回与异步 resolve 的判定相同：`undefined / true` 通过，`false` 或字符串不通过；抛错与 reject 也算不通过，错误信息作为文案。Form 的 `rules` 按字段路径配置规则，`#error` 插槽自定义错误区。
 
 :::playground
 <!--
@@ -926,6 +926,9 @@ const handleReset = () => {
 `FormRule` 从 `@deot/vc` 导出，基于 `@deot/helper-validator` 的 `ValidatorRule`，额外支持 `trigger?: string | string[]`。
 
 - 支持 `required`、`pattern`、`enum`、`transform`、`validate`、`fields` 和 `message`。不要将其他校验库的 `min / max / type` 当作直接生效的规则；长度、类型检查可用 `validate` 实现。
+- 同一条规则里的 `required`、`pattern`、`enum` 同时生效，需全部满足，共用这条规则的 `message`；要区分文案时拆成多条规则。规则里写了 `validate` 时只执行 `validate`，同一条规则里的其余校验（含 `fields`）不生效。
+- `pattern` 把 `null / undefined` 按空字符串匹配：选填字段的正则需要允许空字符串。
+- `transform`、`validate` 执行时抛错算作这条规则不通过，不会中断其他字段的校验；文案优先取错误信息，没有时取 `message`。
 - 错误文案来自规则 `message`、required 字符串或自定义校验结果；未提供时可以为空。Form 不提供默认翻译文案。
 - 自动 blur/change 校验依赖控件与 FormItem 的联动。原生输入框不会自动触发，应手动调用表单方法。
 - 规则过滤实际使用 `!rule.trigger || rule.trigger.includes(trigger)`。表单手动校验传入空字符串：字符串 trigger 会匹配；数组 trigger 只有包含 `''` 才会匹配。需要兼顾手动校验时，可省略 trigger、使用单个字符串，或显式包含 `''`。
