@@ -1,5 +1,19 @@
 # @deot/vc ChangeLog
 
+## v1.4.0
+
+_2026-12-22_
+
+### Bugfixes
+
+- fix(components): deps, adapt to @deot/helper-* 1.2.0 ([20ba4b5](https://github.com/deot/vc/commit/20ba4b55a76e6460f311a3ae386ea21b4f28c874))
+- fix(components): deps, use rAF / cAF from @deot/helper-utils ([2ce9521](https://github.com/deot/vc/commit/2ce95215761c7feec568453f0f396754f3b5453f))
+- fix(components): deps, declare the real runtime dependencies and lower-bound peers ([d936198](https://github.com/deot/vc/commit/d9361983baf550ce96fb9056493b3c18608647d6))
+
+### Updates
+
+- chore(shared): force-publish `1.3.2` -> `1.4.0`
+
 ## v1.3.2
 
 _2026-12-18_
