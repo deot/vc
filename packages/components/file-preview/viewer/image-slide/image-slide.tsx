@@ -1,7 +1,7 @@
 /** @jsxImportSource vue */
 
 import { computed, defineComponent, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
-import { caf, raf } from '@deot/helper-utils';
+import { cAF, rAF } from '@deot/helper-utils';
 import { useLocale } from '../../../locale';
 import { Spin } from '../../../spin';
 import { useReveal } from '../reveal';
@@ -103,12 +103,12 @@ export const ImageSlide = defineComponent({
 		};
 
 		// 下载到头部就有尺寸，逐帧看一眼，不必等整张图解码完
-		let frame: ReturnType<typeof raf> | undefined;
+		let frame: ReturnType<typeof rAF> | undefined;
 		const watchSize = () => {
 			const el = media.value;
 			if (!el || given.value || measured.value || isError.value) return;
 			if (el.naturalWidth) return settle({ w: el.naturalWidth, h: el.naturalHeight });
-			frame = raf(watchSize);
+			frame = rAF(watchSize);
 		};
 		onMounted(watchSize);
 
@@ -128,7 +128,7 @@ export const ImageSlide = defineComponent({
 
 		onBeforeUnmount(() => {
 			clearTimeout(waitTimer);
-			frame && caf(frame);
+			frame && cAF(frame);
 		});
 
 		expose({

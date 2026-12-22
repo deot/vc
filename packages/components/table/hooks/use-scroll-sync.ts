@@ -1,6 +1,6 @@
 import { ref, watch, onUpdated } from 'vue';
 import type { Ref } from 'vue';
-import { raf } from '@deot/helper-utils';
+import { rAF } from '@deot/helper-utils';
 import type { Layout } from '../store/modules';
 import type { Props } from '../table-props';
 
@@ -55,7 +55,7 @@ export const useScrollSync = (options: Options) => {
 
 	watch(
 		() => [scrollPosition.value, props.data?.length],
-		() => raf(applyScrollingClass),
+		() => rAF(applyScrollingClass),
 		{ immediate: true }
 	);
 

@@ -1,7 +1,7 @@
 /** @jsxImportSource vue */
 
 import { defineComponent, ref, onMounted, onBeforeUnmount } from 'vue';
-import { raf } from '@deot/helper-utils';
+import { rAF } from '@deot/helper-utils';
 import { props as artboardProps } from './artboard-props';
 
 const isTouch = typeof document !== 'undefined' && 'ontouchend' in document;
@@ -131,7 +131,7 @@ export const Artboard = defineComponent({
 		};
 
 		const handleMove = (e) => {
-			raf(() => {
+			rAF(() => {
 				e.preventDefault();
 
 				if (isPressed.value && canvas.value.contains(e.target)) {

@@ -2,7 +2,7 @@
 
 import { getCurrentInstance, computed, defineComponent, onBeforeUnmount, onMounted, ref, watch, withModifiers } from 'vue';
 import { throttle } from 'lodash-es';
-import { raf } from '@deot/helper-utils';
+import { rAF } from '@deot/helper-utils';
 import * as $ from '@deot/helper-dom';
 import { useDrag } from '@deot/vc-hooks';
 import type { DragPoint } from '@deot/vc-hooks';
@@ -181,7 +181,7 @@ export const Track = defineComponent({
 			thumb.value.style[$.prefixStyle('transform').camel] = `translate${barOptions.value.axis}(${thumbMove.value}px)`;
 		};
 
-		const refreshThumb = () => raf(setThumbMove);
+		const refreshThumb = () => rAF(setThumbMove);
 
 		const refreshThrottleThumb = throttle(refreshThumb, 10);
 

@@ -1,5 +1,5 @@
 import { onBeforeUnmount } from 'vue';
-import { raf, caf } from '@deot/helper-utils';
+import { rAF, cAF } from '@deot/helper-utils';
 import { getScroller } from '@deot/helper-dom';
 import type { Nullable } from '@deot/helper-shared';
 import { suppressClick } from '@deot/vc-hooks';
@@ -293,11 +293,11 @@ export const useDragDrop = <T, S>(options: DragDropOptions<T, S>) => {
 	 * 下一帧更新（同一帧内只安排一次）
 	 */
 	function schedule() {
-		frame == null && (frame = raf(update));
+		frame == null && (frame = rAF(update));
 	}
 
 	const cancelUpdate = () => {
-		frame != null && caf(frame);
+		frame != null && cAF(frame);
 		frame = null;
 	};
 

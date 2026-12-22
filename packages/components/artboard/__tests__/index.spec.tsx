@@ -237,7 +237,7 @@ describe('index.ts', () => {
 		const canvasEl = wrapper.find('canvas').element;
 
 		fireMouse('mousedown', canvasEl, 10, 20);
-		// 等待 raf 回调执行（fallback 为 setTimeout 16ms）
+		// 等待 rAF 回调执行（fallback 为 setTimeout 16ms）
 		await Utils.sleep(32);
 		fireMouse('mousemove', canvasEl, 15, 25);
 		await Utils.sleep(32);

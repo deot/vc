@@ -262,7 +262,7 @@ describe('index.ts', () => {
 			</div>
 		), { attachTo: document.body });
 
-		// 立即卸载, 让 onBeforeUnmount + cic 走到
+		// 立即卸载, 让 onBeforeUnmount + cIC 走到
 		wrapper.unmount();
 		await flushIdle();
 

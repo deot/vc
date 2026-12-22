@@ -2,7 +2,7 @@
 
 import { getCurrentInstance, defineComponent, inject, ref, computed, nextTick, watch, onMounted, onBeforeUnmount, withModifiers, toRaw } from 'vue';
 import type { PropType } from 'vue';
-import { raf, caf } from '@deot/helper-utils';
+import { rAF, cAF } from '@deot/helper-utils';
 import { toPx, toRem } from '@deot/vc-shared';
 import type { TreeNode } from '../store';
 import { Customer } from '../../customer';
@@ -86,7 +86,7 @@ const TreeNodeMotion = defineComponent({
 
 		const stop = () => {
 			clearTimeout(timer);
-			caf(frame);
+			cAF(frame);
 		};
 
 		const done = () => {
@@ -107,8 +107,8 @@ const TreeNodeMotion = defineComponent({
 			const [from, to] = props.direction === 'expand' ? [0, full] : [full, 0];
 			target.style.height = `${from}px`;
 			// 起始高度渲染一帧后再设置过渡与目标高度：同一帧内回流后立即设置，Chrome 有时不开始过渡（与 Vue Transition 的 nextFrame 一致）
-			frame = raf(() => {
-				frame = raf(() => {
+			frame = rAF(() => {
+				frame = rAF(() => {
 					target.style.transition = `height ${DURATION}ms ease-in-out`;
 					target.style.height = `${to}px`;
 				});

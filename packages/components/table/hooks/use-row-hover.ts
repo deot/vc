@@ -1,6 +1,6 @@
 import { onBeforeUnmount, watch } from 'vue';
 import type { Nullable } from '@deot/helper-shared';
-import { raf } from '@deot/helper-utils';
+import { rAF } from '@deot/helper-utils';
 import { debounce } from 'lodash-es';
 import { IS_SERVER } from '@deot/vc-shared';
 import { isScrollOf, useScrollIdle } from '../../scroller/core/scroll-idle';
@@ -80,7 +80,7 @@ export const useRowHover = (table: TableProvide, getRoot: () => Nullable<HTMLEle
 	// 高亮跟随 hoverRowIndex：鼠标移入、表格移出与拖拽开始时的清空、外部直接设置都走这里
 	watch(
 		() => store.states.hoverRowIndex,
-		v => IS_SERVER || raf(() => apply(v))
+		v => IS_SERVER || rAF(() => apply(v))
 	);
 
 	// 移入、移出共用一个延时：后一次覆盖前一次
