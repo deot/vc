@@ -482,13 +482,13 @@ VcInstance.configure({
 
 ### Snapshot 全局配置
 
-设置统一的 DOM 采集参数，或接管下载以提供 PDF 等业务导出方式。详见 [Snapshot](../snapshot/README.md)。
+替换默认的截图库接入、设置统一的 DOM 采集参数，或接管下载以提供 PDF 等业务导出方式。详见 [Snapshot](../snapshot/README.md)。
 
 | 配置项 | 具体作用 | 默认值 |
 | --- | --- | --- |
-| options | 提供 DOM 采集配置，与内置配置、组件 `options` 依次合并 | `undefined` |
+| provider | 截图库接入：加载截图库，返回操作句柄；组件的 `provider` 优先。写法见 [接入其它截图库](../snapshot/README.md#接入其它截图库) | `undefined`，组件回退为内置的 `snapdomProvider` |
+| options | 提供 DOM 采集配置，由 Provider 解释，组件 `options` 优先 | `undefined` |
 | download | 接收 `{ instance, options }`，组件的 `download` 优先；同步真值、Promise 兑现为真值或 `undefined` 时跳过默认下载，假值继续默认下载 | `undefined` |
-| source | 保留配置，当前实现未读取 | `undefined` |
 
 ```js
 import { VcInstance } from '@deot/vc';
