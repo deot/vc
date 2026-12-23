@@ -21,7 +21,8 @@
     "test": "ddc test --vue-package 'components,hooks,index'",
     "add": "ddc add",
     "release": "ddc release",
-    "typecheck": "vue-tsc --noEmit --skipLibCheck"
+    "typecheck": "vue-tsc --noEmit --skipLibCheck",
+    "visual": "node scripts/visual.ts"
   },
   "scripts-info": {
     "init": "首次安装",
@@ -30,7 +31,8 @@
     "dev": "开发模式",
     "build": "打包模式",
     "update": "更新 devDependencies 和 dependencies",
-    "test": "执行测试, 可选择单个包或全部"
+    "test": "执行测试, 可选择单个包或全部",
+    "visual": "与指定提交对比示例截图"
   },
   "repository": {
     "type": "git",

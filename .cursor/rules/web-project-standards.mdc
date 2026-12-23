@@ -227,6 +227,7 @@ npm run test -- --include **/recycle-list/**/*.spec.tsx
 | `npm run typecheck` | `vue-tsc --noEmit --skipLibCheck` |
 | `npm run lint` / `lint:fix` | 代码检查 / 自动修复 |
 | `npm run test` | 测试 |
+| `npm run visual` | 与上一版本对比示例截图 |
 
 ## 10. 回复语言
 

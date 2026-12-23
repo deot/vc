@@ -70,3 +70,6 @@ package-lock.json
 # llms（scripts/llms.ts 生成）
 /llms
 packages/index/docs
+
+# visual（scripts/visual.ts 生成）
+/visual

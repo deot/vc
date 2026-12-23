@@ -87,6 +87,15 @@ $ npm run build
 $ npm run lint
 ```
 
+- Visual check
+
+```console
+$ npm run visual
+
+# Or compare with another commit
+$ npm run visual -- --base main --filter 'table|button'
+```
+
 - Publish
 
 ```console
