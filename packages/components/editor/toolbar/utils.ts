@@ -78,7 +78,7 @@ export const parseToolbar = (toolbar: any): ToolbarItem[][] => {
 };
 
 /**
- * 去掉编辑器不支持的工具；选择项去掉不支持的取值
+ * 去掉编辑器不支持的工具；选择项去掉不支持的取值。撤销、重做是句柄必须实现的，不询问
  * @param groups 分组后的工具
  * @param supports 见 EditorHandle；不提供时全部保留
  * @returns ~
@@ -97,8 +97,10 @@ export const filterToolbar = (groups: ToolbarItem[][], supports?: (name: string,
 				const options = item.options.filter(option => option === false || supports(item.name, option));
 				return options.some(Boolean) ? { ...item, options } : undefined;
 			}
-			default:
+			case 'prompt':
 				return supports(item.name) ? item : undefined;
+			default:
+				return item;
 		}
 	};
 	return groups

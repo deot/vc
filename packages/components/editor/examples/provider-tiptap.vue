@@ -118,7 +118,7 @@ const COMMANDS = {
 	},
 	'indent': (chain, value) => (value === '+1' ? chain.sinkListItem('listItem') : chain.liftListItem('listItem'))
 };
-const OTHERS = ['undo', 'redo', 'clean', 'upload/image', 'upload/video'];
+const OTHERS = ['clean', 'upload/image', 'upload/video'];
 
 // Quill 把对齐与字体存成类名，换成 TipTap 能读的内联样式，否则编辑后丢失；行高、字间距、文字方向等示例没有接入的格式仍会丢失
 const convert = (html) => {

@@ -89,8 +89,8 @@ export interface EditorHandle {
 	// 选区所在的链接与它的完整范围；选中的内容超出链接时返回 null
 	getLink: (range: EditorRange) => { href: string; range: EditorRange } | null;
 	/**
-	 * 是否支持某个工具，不支持的不显示；不实现时全部显示
-	 * @param name 工具名，同 options.toolbar 的配置，如 bold、header、upload/image、undo
+	 * 是否支持某个工具，不支持的不显示；不实现时全部显示。撤销、重做必须实现（见 undo / redo），不会询问
+	 * @param name 工具名，同 options.toolbar 的配置，如 bold、header、upload/image
 	 * @param value 工具的取值，如 header 的 1；询问整个工具时不传
 	 */
 	supports?: (name: string, value?: any) => boolean;

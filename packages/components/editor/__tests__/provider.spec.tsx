@@ -172,27 +172,30 @@ describe('Editor provider', () => {
 		wrapper.unmount();
 	});
 
-	it('supports：不支持的工具与取值不显示，空的分组去掉', async () => {
-		const supports = (name: string, value?: any) => ({
+	it('supports：不支持的工具与取值不显示，空的分组去掉；不询问撤销、重做', async () => {
+		const supports = vi.fn((name: string, value?: any) => ({
 			'bold': true,
 			'header': value === undefined || value === 1,
 			'color': value === undefined,
 			'upload/image': true
-		} as Record<string, boolean>)[name] ?? false;
+		} as Record<string, boolean>)[name] ?? false);
 		const fake = createProvider({ supports });
 		const wrapper = await mountEditor({
 			provider: fake.provider,
 			options: {
 				toolbar: [
 					['bold', 'italic'],
-					['link', 'undo'],
+					['link'],
+					['undo', 'redo'],
 					[{ header: 1 }, { header: 2 }, { header: [1, 2, false] }, 'color'],
 					['upload/image', 'upload/video']
 				]
 			}
 		});
-		expect(wrapper.findAll('.vc-editor__group')).toHaveLength(3);
-		expect(wrapper.findAll('.vc-editor__tool').map(tool => tool.classes()[1])).toEqual(['is-bold', 'is-header', 'is-upload']);
+		expect(wrapper.findAll('.vc-editor__group')).toHaveLength(4);
+		const names = wrapper.findAll('.vc-editor__tool').map(tool => tool.classes()[1]);
+		expect(names).toEqual(['is-bold', 'is-undo', 'is-redo', 'is-header', 'is-upload']);
+		expect(supports.mock.calls.some(([name]) => ['undo', 'redo'].includes(name))).toBe(false);
 		await wrapper.find('.vc-editor__select.is-header').trigger('click');
 		await flush();
 		expect(document.querySelectorAll('.vc-editor-dropdown .vc-dropdown-item')).toHaveLength(2);

@@ -388,7 +388,7 @@ import { Button, Editor, EditorView, quillProvider } from '@deot/vc';
 let loader;
 const load = () => {
 	loader ||= Promise.all(
-		['core', 'starter-kit', 'extension-image'].map(name => import(`https://esm.sh/@tiptap/${name}@3.35.3`))
+		['core', 'starter-kit', 'extension-image'].map(name => import(/* @vite-ignore */ `https://esm.sh/@tiptap/${name}@3.35.3`))
 	).then(modules => Object.assign({}, ...modules));
 	return loader;
 };
@@ -472,7 +472,7 @@ const tiptapProvider = async ({ el, value: content, disabled }) => {
 		},
 		supports: (name, v) => {
 			if (name === 'list') return v !== 'check';
-			return !!COMMANDS[name] || ['undo', 'redo', 'upload/image'].includes(name);
+			return !!COMMANDS[name] || name === 'upload/image';
 		},
 		insert: (node, range = getRange()) => {
 			editor.commands.insertContentAt({ from: range.from, to: range.to }, toContent(node));
@@ -794,7 +794,7 @@ type EditorProvider = (context: EditorProviderContext) => EditorHandle | Promise
 | format | 应用格式，`value` 为 `false` 时清除；不传 `range` 时作用于当前选区 | `(name: string, value: any, range?: EditorRange) => void` |
 | clearFormat | 清除选中内容的格式；没有选中内容时只清除光标处的行内格式 | `() => void` |
 | getLink | 选区所在的链接与它的完整范围；不在链接里，或选中的内容超出链接时返回 `null` | `(range: EditorRange) => { href: string; range: EditorRange } \| null` |
-| supports | 可选，是否支持某个工具，不支持的不显示；询问整个工具时不传 `value`。不实现时全部显示 | `(name: string, value?: any) => boolean` |
+| supports | 可选，是否支持某个工具，不支持的不显示；询问整个工具时不传 `value`；撤销、重做必须实现，不会询问。不实现时全部显示 | `(name: string, value?: any) => boolean` |
 | insert | 插入内容并把光标移到其后；`range` 为被替换的范围，不传时为当前选区，未聚焦时为最后一次的选区，从未聚焦过时为文末 | `(node: EditorNode, range?: EditorRange) => void` |
 | undo / redo | 撤销 / 重做 | `() => void` |
 | getLine | 可选，光标所在段落的文字，用于提及；没有光标或有选中内容时返回 `null`。不实现则不支持提及 | `() => EditorLine \| null` |
