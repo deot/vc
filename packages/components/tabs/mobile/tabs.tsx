@@ -100,6 +100,7 @@ export const MTabs = defineComponent({
 		// 标签列表作为 Scroller 的稳定插槽：只由 Scroller 收集依赖
 		const renderNav = () => {
 			const nodes = tabs.list.value.map((item: any, index: number) => {
+				const isClosable = props.closable && item.closable;
 				return (
 					<div
 						key={index}
@@ -111,6 +112,7 @@ export const MTabs = defineComponent({
 							},
 							'vcm-tabs__item'
 						]}
+						{...tabs.getTabAttrs(item, index, isClosable)}
 						onClick={() => tabs.handleChange(index)}
 					>
 						<CustomerProp
@@ -124,7 +126,7 @@ export const MTabs = defineComponent({
 							index={index}
 						/>
 						{
-							props.closable && item.closable && (
+							isClosable && (
 								<MIcon
 									class="vcm-tabs__close"
 									type="close"
@@ -164,6 +166,7 @@ export const MTabs = defineComponent({
 					<Scroller
 						ref={scroller}
 						class="vcm-tabs__scroll"
+						{...tabs.tablistAttrs.value}
 						contentClass="vcm-tabs__nav"
 						axis="x"
 						native={false}

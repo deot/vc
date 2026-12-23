@@ -1708,4 +1708,79 @@ describe('label', () => {
 			off.wrapper.unmount();
 		});
 	});
+
+	describe.each([
+		['Tabs', Tabs, TabsPane, '.vc-tabs__item'],
+		['MTabs', MTabs, MTabsPane, '.vcm-tabs__item']
+	] as any[])('%s 键盘与语义', (_, Root, Pane, item) => {
+		const create = async (attrs: any = {}) => {
+			const wrapper = mount(() => (
+				<Root {...attrs}>
+					{[1, 2, 3, 4].map(i => <Pane key={i} value={i} label={`${i}`} closable disabled={i === 3}>{`面板${i}`}</Pane>)}
+				</Root>
+			), { attachTo: document.body });
+			await nextTick();
+			await nextTick();
+			return wrapper;
+		};
+		const press = async (key: string) => {
+			document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+			await nextTick();
+		};
+
+		it('标签与面板互相引用，只有选中的标签能用 Tab 到达，隐藏的面板不可见', async () => {
+			const wrapper = await create({ modelValue: 2 });
+			expect(wrapper.find('[role="tablist"]').exists()).toBe(true);
+			const tabs = wrapper.findAll(item);
+			expect(tabs.map(it => it.attributes('tabindex'))).toEqual(['-1', '0', '-1', '-1']);
+			expect(tabs.map(it => it.attributes('aria-selected'))).toEqual(['false', 'true', 'false', 'false']);
+			expect(tabs[2].attributes('aria-disabled')).toBe('true');
+			const pane = document.getElementById(tabs[1].attributes('aria-controls')!)!;
+			expect(pane.textContent).toBe('面板2');
+			expect(pane.getAttribute('aria-labelledby')).toBe(tabs[1].attributes('id'));
+			expect(pane.style.visibility).toBe('');
+			expect(document.getElementById(tabs[0].attributes('aria-controls')!)!.style.visibility).toBe('hidden');
+			wrapper.unmount();
+		});
+
+		it('方向键跳过禁用项并首尾相接，连按不受点击间隔限制；Delete 关闭', async () => {
+			const onChange = vi.fn();
+			const onClick = vi.fn();
+			const onRemove = vi.fn();
+			const wrapper = await create({ modelValue: 1, closable: true, onChange, onClick, onTabRemove: onRemove });
+			(wrapper.findAll(item)[0].element as HTMLElement).focus();
+			await press('ArrowRight');
+			await press('ArrowRight');
+			expect(document.activeElement!.textContent).toBe('4');
+			await press('ArrowRight');
+			await press('End');
+			await press('Home');
+			expect(onChange.mock.calls.map(([v]) => v)).toEqual([2, 4, 1, 4, 1]);
+			expect(onClick).not.toHaveBeenCalled();
+			await press('ArrowDown');
+			expect(document.activeElement!.textContent).toBe('1');
+			await press('Delete');
+			expect(onRemove).toHaveBeenCalledWith(1, 0);
+			wrapper.unmount();
+		});
+	});
+
+	it('标签栏在左右两侧时用上下键切换', async () => {
+		const onChange = vi.fn();
+		const wrapper = mount(() => (
+			<Tabs placement="left" modelValue={1} onChange={onChange}>
+				<TabsPane value={1} label="1" />
+				<TabsPane value={2} label="2" />
+			</Tabs>
+		), { attachTo: document.body });
+		await nextTick();
+		await nextTick();
+		expect(wrapper.find('[role="tablist"]').attributes('aria-orientation')).toBe('vertical');
+		const tab = wrapper.find('.vc-tabs__item');
+		await tab.trigger('keydown', { key: 'ArrowRight' });
+		expect(onChange).not.toHaveBeenCalled();
+		await tab.trigger('keydown', { key: 'ArrowDown' });
+		expect(onChange).toHaveBeenCalledWith(2);
+		wrapper.unmount();
+	});
 });

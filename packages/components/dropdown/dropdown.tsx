@@ -16,7 +16,7 @@ export const Dropdown = defineComponent({
 	setup(props, context) {
 		const { slots, emit } = context;
 		const its = useAttrs({ merge: false });
-		const { isActive, classes, renderTrigger, handleChange } = useDropdown(props, context);
+		const { isActive, classes, renderTrigger, handleChange, enterMenu, handleKeydown } = useDropdown(props, context);
 
 		const inherit = computed(() => {
 			return {
@@ -29,12 +29,15 @@ export const Dropdown = defineComponent({
 			return its.value.attrs;
 		});
 
+		const handleReady = () => {
+			emit('ready');
+			void enterMenu();
+		};
+
 		return () => {
 			return (
 				<Popover
-					{
-						...attrs.value
-					}
+					{...attrs.value}
 					modelValue={isActive.value}
 					placement={props.placement}
 					trigger={props.trigger}
@@ -45,10 +48,11 @@ export const Dropdown = defineComponent({
 					portalClass={['is-padding-none', 'vc-dropdown-wrapper', props.portalClass]}
 					class={[classes.value, inherit.value.class]}
 					style={inherit.value.style}
-					onReady={() => emit('ready')}
+					onReady={handleReady}
 					onClose={() => emit('close')}
 					// @ts-ignore
 					onVisibleChange={handleChange}
+					onKeydown={handleKeydown}
 				>
 					{{
 						default: renderTrigger,

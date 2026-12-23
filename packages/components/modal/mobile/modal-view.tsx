@@ -13,6 +13,7 @@ import { useScrollbar, useScrollContain } from '@deot/vc-hooks';
 import { MTransitionZoom, MTransitionFade } from '../../transition/index.m';
 import { MCustomer } from '../../customer/index.m';
 import { useLocale } from '../../locale';
+import { useDialog } from '../../vc/focus';
 
 import { props as modalProps } from './modal-view-props';
 import { toRem, Utils } from '@deot/vc-shared';
@@ -121,6 +122,7 @@ export const MModalView = defineComponent({
 		});
 
 		useScrollbar(isActive);
+		const dialog = useDialog({ isActive, element: container, isModal: () => props.mask });
 		// 触摸滚动不外溢：内容区照常滚动，滚到边界或在遮罩上拖动时页面不随之滚动
 		const { listeners } = useScrollContain({ root, panel: container, enabled: () => isActive.value });
 		watch(
@@ -143,18 +145,22 @@ export const MModalView = defineComponent({
 		const renderButtons = () => currentData.value.map((item: any, index) => {
 			if (!item.content) return null;
 			return (
-				<MCustomer
+				<button
 					key={index}
-					wrap
+					type="button"
+					disabled={item.disabled}
 					style={item.style}
 					class={['vcm-modal__button', { 'is-disabled': item.disabled }]}
-					render={item.content}
-					onClick={(e: any) => !item.disabled && handleBefore(e, item.onClick)}
-				/>
+					// @ts-ignore
+					onClick={(e: any) => handleBefore(e, item.onClick)}
+				>
+					<MCustomer tag="span" render={item.content} />
+				</button>
 			);
 		});
 
 		return () => {
+			const attrs = dialog.getAttrs(props.title, slots.header, props.mode === 'alert');
 			return (
 				<div ref={root} class="vcm-modal" {...listeners}>
 					<MTransitionFade duration={{ enter: 300, leave: 150 }}>
@@ -179,6 +185,7 @@ export const MModalView = defineComponent({
 						>
 							<div
 								ref={container}
+								{...attrs.panel}
 								v-show={isActive.value}
 								style={[basicStyle.value]}
 								class="vcm-modal__container"
@@ -189,7 +196,10 @@ export const MModalView = defineComponent({
 												<Fragment>
 													{
 														(props.title || slots.header) && (
-															<div class={['vcm-modal__header', { 'is-alone': !(props.content || slots.default) }]}>
+															<div
+																{...attrs.header}
+																class={['vcm-modal__header', { 'is-alone': !(props.content || slots.default) }]}
+															>
 																<MCustomer class="vcm-modal__title" render={slots.header || props.title} />
 															</div>
 														)

@@ -41,16 +41,3 @@ export const getStagePath = (width: number, height: number, rect: DOMRect | null
 		+ `V${y + h - r}Q${x + w},${y + h} ${x + w - r},${y + h}`
 		+ `H${x + r}Q${x},${y + h} ${x},${y + h - r}V${y + r}Q${x},${y} ${x + r},${y}Z`;
 };
-
-/**
- * 记录当前焦点，返回恢复函数；原焦点已移除时执行 fallback。
- * @param fallback 原焦点不可用时的回退
- * @returns 恢复焦点的函数
- */
-export const saveFocus = (fallback?: () => void) => {
-	const element = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-	return () => {
-		if (element?.isConnected) element.focus({ preventScroll: true });
-		else fallback?.();
-	};
-};

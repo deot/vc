@@ -64,6 +64,7 @@ $corners: (
 
 	@include element(wrapper) {
 		z-index: 1000;
+		outline: none;
 		box-sizing: border-box;
 	}
 
@@ -213,6 +214,8 @@ $corners: (
 
 	// 点击区域大于图标，图标的右边与内边距对齐
 	@include element(close) {
+		@include button-reset;
+
 		display: flex;
 		width: v(close-area);
 		height: v(close-area);

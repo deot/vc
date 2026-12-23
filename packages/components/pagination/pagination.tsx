@@ -1,6 +1,6 @@
 /** @jsxImportSource vue */
 
-import { defineComponent, ref, computed, watch } from 'vue';
+import { defineComponent, ref, computed, watch, nextTick } from 'vue';
 import { props as pageProps } from './pagination-props';
 import { Icon } from '../icon/index';
 import { Select } from '../select/index';
@@ -110,14 +110,83 @@ export const Pagination = defineComponent({
 			resetPage(Number(hackPage.value));
 		};
 
+		const root = ref<HTMLElement>();
+
+		// 点击省略号后它可能被移除：焦点跟到当前页上。页码按 key 复用，点击的就是当前页，不需要处理
+		const handleJump = async (change: () => void) => {
+			change();
+			if (!root.value?.contains(document.activeElement)) return;
+			await nextTick();
+			root.value?.querySelector<HTMLElement>('.vc-pagination__item.is-active')?.focus({ preventScroll: true });
+		};
+
 		expose({
 			previous,
 			next,
 			resetPage
 		});
+		const renderPage = (page: number) => {
+			const isActive = currentPage.value == page;
+			return (
+				<button
+					key={page}
+					type="button"
+					class={[{ 'is-active': isActive }, 'vc-pagination__item']}
+					title={`${page}`}
+					aria-current={isActive ? 'page' : undefined}
+					onClick={() => resetPage(page)}
+				>
+					<span>{page}</span>
+				</button>
+			);
+		};
+
+		const renderJump = (title: string, change: () => void) => (
+			<button
+				key={title}
+				type="button"
+				class="vc-pagination__item is-jump"
+				title={title}
+				aria-label={title}
+				onClick={() => handleJump(change)}
+			>
+				...
+			</button>
+		);
+
+		// 到头时用 aria-disabled：原生的 disabled 会让正在连续翻页的焦点丢失
+		const renderStep = (icon: string, title: string, disabled: boolean, change: () => void) => (
+			<button
+				type="button"
+				class={[{ 'is-disabled': disabled }, 'vc-pagination__item is-icon']}
+				title={title}
+				aria-label={title}
+				aria-disabled={disabled || undefined}
+				onClick={change}
+			>
+				<Icon type={icon} />
+			</button>
+		);
+
+		// 首页、末页始终显示，中间为当前页前后各 2 页；与首尾只隔一页时直接显示该页，隔得更远时为省略号
+		const renderPages = () => {
+			const current = Number(currentPage.value);
+			const total = totalPage.value;
+			const start = Math.max(2, current - (current === 5 ? 3 : 2));
+			const end = Math.min(total - 1, current + (total - current === 4 ? 3 : 2));
+			const nodes = [renderPage(1)];
+			current > 5 && nodes.push(renderJump(t('vc.Pagination.previousPages', { count: 5 }), handleFastPre));
+			for (let page = start; page <= end; page++) {
+				nodes.push(renderPage(page));
+			}
+			total - current >= 5 && nodes.push(renderJump(t('vc.Pagination.nextPages', { count: 5 }), handleFastNext));
+			total > 1 && nodes.push(renderPage(total));
+			return nodes;
+		};
+
 		return () => {
 			return (
-				<div class="vc-pagination">
+				<div ref={root} class="vc-pagination" role="navigation">
 					{
 						props.showCount && (
 							<span class="vc-pagination__count">
@@ -133,151 +202,9 @@ export const Pagination = defineComponent({
 							</span>
 						)
 					}
-					<div
-						class={[{ 'is-disabled': currentPage.value == 1 }, 'vc-pagination__item is-icon']}
-						title={t('vc.Pagination.previousPage')}
-						onClick={previous}
-					>
-						<Icon type="left" />
-					</div>
-					{ /* 第一页 */ }
-					<div
-						class={[{ 'is-active': currentPage.value == 1 }, 'vc-pagination__item']}
-						title="1"
-						onClick={() => resetPage(1)}
-					>
-						<span>1</span>
-					</div>
-					{
-						currentPage.value > 5 && (
-							<div
-								title={t('vc.Pagination.previousPages', { count: 5 })}
-								class="vc-pagination__item is-jump"
-								onClick={handleFastPre}
-							>
-								...
-							</div>
-						)
-					}
-
-					{
-						currentPage.value === 5 && (
-							<div
-								title={`${currentPage.value - 3}`}
-								class="vc-pagination__item"
-								onClick={() => resetPage(currentPage.value - 3)}
-							>
-								<span>{currentPage.value - 3}</span>
-							</div>
-						)
-					}
-
-					{
-						currentPage.value - 2 > 1 && (
-							<div
-								title={`${currentPage.value - 2}`}
-								class="vc-pagination__item"
-								onClick={() => resetPage(currentPage.value - 2)}
-							>
-								<span>{currentPage.value - 2}</span>
-							</div>
-						)
-					}
-
-					{
-						currentPage.value - 1 > 1 && (
-							<div
-								title={`${currentPage.value - 1}`}
-								class="vc-pagination__item"
-								onClick={() => resetPage(currentPage.value - 1)}
-							>
-								<span>{currentPage.value - 1}</span>
-							</div>
-						)
-					}
-
-					{/* 当前页 */}
-
-					{
-						currentPage.value != 1 && currentPage.value != totalPage.value && (
-							<div
-								title={`${currentPage.value}`}
-								class="vc-pagination__item is-active"
-							>
-								<span>{currentPage.value}</span>
-							</div>
-						)
-					}
-
-					{/* 分割线 */}
-
-					{
-						currentPage.value + 1 < totalPage.value && (
-							<div
-								title={`${currentPage.value + 1}`}
-								class="vc-pagination__item"
-								onClick={() => resetPage(currentPage.value + 1)}
-							>
-								<span>{currentPage.value + 1}</span>
-							</div>
-						)
-					}
-
-					{
-						currentPage.value + 2 < totalPage.value && (
-							<div
-								title={`${currentPage.value + 2}`}
-								class="vc-pagination__item"
-								onClick={() => resetPage(currentPage.value + 2)}
-							>
-								<span>{currentPage.value + 2}</span>
-							</div>
-						)
-					}
-
-					{
-						totalPage.value - currentPage.value === 4 && (
-							<div
-								title={`${currentPage.value + 3}`}
-								class="vc-pagination__item"
-								onClick={() => resetPage(currentPage.value + 3)}
-							>
-								<span>{currentPage.value + 3}</span>
-							</div>
-						)
-					}
-
-					{
-						totalPage.value - currentPage.value >= 5 && (
-							<div
-								title={t('vc.Pagination.nextPages', { count: 5 })}
-								class="vc-pagination__item is-jump"
-								onClick={handleFastNext}
-							>
-								...
-							</div>
-						)
-					}
-
-					{
-						totalPage.value > 1 && (
-							<div
-								title={`${totalPage.value}`}
-								class={[{ 'is-active': currentPage.value == totalPage.value }, 'vc-pagination__item']}
-								onClick={() => resetPage(totalPage.value)}
-							>
-								<span>{totalPage.value}</span>
-							</div>
-						)
-					}
-
-					<div
-						class={[{ 'is-disabled': currentPage.value == totalPage.value }, 'vc-pagination__item is-icon']}
-						title={t('vc.Pagination.nextPage')}
-						onClick={next}
-					>
-						<Icon type="right" />
-					</div>
+					{ renderStep('left', t('vc.Pagination.previousPage'), currentPage.value == 1, previous) }
+					{ renderPages() }
+					{ renderStep('right', t('vc.Pagination.nextPage'), currentPage.value == totalPage.value, next) }
 
 					{
 						(props.showSizer || props.showElevator) && (

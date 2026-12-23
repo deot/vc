@@ -326,6 +326,12 @@ const handleClick = (value) => {
 ```
 :::
 
+### 键盘与无障碍
+
+- 触发区内有按钮、链接等控件时由控件接收焦点；只有文字、图标时触发区自身可用 `Tab` 聚焦，`Enter` / 空格打开（`trigger` 为悬停时也可以）。
+- `↓` 打开菜单并聚焦第一项；菜单内 `↑` `↓` 移动（跳过禁用项、首尾循环），`Home` / `End` 到首尾，`Enter` / 空格选中。
+- `Esc` 关闭并回到触发区，`Tab` 关闭并移到触发区之后的控件。菜单项的移动要求使用 DropdownMenu + DropdownItem；自定义内容自行处理。
+
 ## 移动端
 
 `MDropdown`、`MDropdownMenu`、`MDropdownItem` 与桌面端的结构相同：默认插槽为触发区，`content` 插槽放 `MDropdownMenu`（`ul`）与 `MDropdownItem`（`li`）。根节点另有标记类 `.vcm-dropdown`、`.vcm-dropdown-menu`、`.vcm-dropdown-item`，颜色与主题参数共用。尺寸按 750 稿设计，写为 `calc(var(--vc-rem) * n)`，随 `--vc-rem` 缩放，底栏切换 `rem` 可查看不同屏宽下的效果。

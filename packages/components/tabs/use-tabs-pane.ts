@@ -1,5 +1,6 @@
 import { getCurrentInstance, computed, watch, ref, inject, onMounted, onUnmounted, onBeforeUnmount, onBeforeMount } from 'vue';
 import type { Props } from './tabs-pane-props';
+import { useUid } from '../vc/hydration';
 
 export const useTabsPane = (props: Props) => {
 	// 标签页按实例登记面板，卸载判断也需要实例
@@ -7,6 +8,7 @@ export const useTabsPane = (props: Props) => {
 
 	const currentValue = ref<any>(void 0);
 	const isLoaded = ref(false);
+	const id = useUid('vc-tabs-pane');
 	const tabs = inject('vc-tabs', {}) as any;
 
 	const isActive = computed(() => {
@@ -47,6 +49,7 @@ export const useTabsPane = (props: Props) => {
 					opacity: 0,
 					height: 0, // 避免重用高度
 					overflow: 'hidden', // 避免内层的高度影响
+					visibility: 'hidden' as const // 其中的控件不能用 Tab 到达、不被读屏读出
 				};
 	});
 
@@ -73,7 +76,7 @@ export const useTabsPane = (props: Props) => {
 	onUnmounted(refresh);
 
 	onBeforeMount(() => {
-		tabs.add?.(instance, (v: any) => currentValue.value = v);
+		tabs.add?.(instance, (v: any) => currentValue.value = v, id);
 	});
 
 	onBeforeUnmount(() => {
@@ -81,6 +84,7 @@ export const useTabsPane = (props: Props) => {
 	});
 
 	return {
+		attrs: { 'id': id, 'role': 'tabpanel', 'aria-labelledby': `${id}-tab` },
 		isLoaded,
 		isActive,
 		isReady,

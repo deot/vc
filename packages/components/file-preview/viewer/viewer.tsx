@@ -162,7 +162,7 @@ export const FileViewer = defineComponent({
 
 		return () => {
 			return (
-				<div ref={viewer.root} class={viewer.classes.value} role="dialog" aria-modal="true" tabindex={-1}>
+				<div ref={viewer.root} class={viewer.classes.value} {...viewer.dialog.getAttrs(undefined).panel}>
 					<div class="vc-file-viewer__bg" style={viewer.bgStyle.value} />
 					{ viewer.isLoading.value && <Spin class="vc-file-viewer__loading" size={props.mobile ? toRem(56) : 32} /> }
 					<div

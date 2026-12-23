@@ -251,7 +251,8 @@ export const enUS: Language = {
 		},
 		Modal: {
 			okButtonText: 'OK',
-			cancelButtonText: 'Cancel'
+			cancelButtonText: 'Cancel',
+			close: 'Close'
 		}
 	}
 };

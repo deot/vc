@@ -658,4 +658,132 @@ describe('MDropdown', () => {
 		expect(custom.classes()).not.toContain('is-active');
 		custom.unmount();
 	});
+
+	describe('键盘与语义', () => {
+		const flushFocus = async () => {
+			await nextTick();
+			await new Promise(r => setTimeout(r));
+			await nextTick();
+		};
+		const press = async (key: string) => {
+			const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+			document.activeElement!.dispatchEvent(event);
+			await flushFocus();
+			return event;
+		};
+		const create = (trigger: () => any, attrs: any = {}) => mount(() => (
+			<Dropdown trigger="click" {...attrs}>
+				{{
+					default: trigger,
+					content: () => (
+						<DropdownMenu>
+							<DropdownItem value={1}>1</DropdownItem>
+							<DropdownItem value={2} disabled>2</DropdownItem>
+							<DropdownItem value={3}>3</DropdownItem>
+						</DropdownMenu>
+					)
+				}}
+			</Dropdown>
+		), { attachTo: document.body });
+
+		it('下键打开并进入菜单，上下键跳过禁用项、首尾相接，Enter 选中后回到触发区', async () => {
+			const onClick = vi.fn();
+			const wrapper = create(() => <button class="control" />, { onClick });
+			await flushFocus();
+			const control = wrapper.find<HTMLElement>('.control').element;
+			expect(control.getAttribute('aria-haspopup')).toBe('menu');
+			expect(control.getAttribute('aria-expanded')).toBe('false');
+			expect(wrapper.find('.vc-dropdown').attributes('role')).toBeUndefined();
+
+			control.focus();
+			await press('ArrowDown');
+			expect(control.getAttribute('aria-expanded')).toBe('true');
+			expect(document.activeElement!.getAttribute('role')).toBe('menuitem');
+			expect(document.activeElement!.textContent).toBe('1');
+			await press('ArrowDown');
+			expect(document.activeElement!.textContent).toBe('3');
+			await press('ArrowDown');
+			expect(document.activeElement!.textContent).toBe('1');
+			await press('End');
+			expect(document.activeElement!.textContent).toBe('3');
+			await press('Enter');
+			expect(onClick.mock.calls[0][0]).toBe(3);
+			expect(document.activeElement).toBe(control);
+			expect(control.getAttribute('aria-expanded')).toBe('false');
+			wrapper.unmount();
+		});
+
+		it('Esc、Tab 关闭并回到触发区；Tab 由浏览器继续移动', async () => {
+			const wrapper = create(() => <button class="control" />);
+			await flushFocus();
+			const control = wrapper.find<HTMLElement>('.control').element;
+			control.focus();
+			await press('ArrowDown');
+			expect((await press('Escape')).defaultPrevented).toBe(true);
+			expect(document.activeElement).toBe(control);
+			await press('ArrowDown');
+			expect((await press('Tab')).defaultPrevented).toBe(false);
+			expect(document.activeElement).toBe(control);
+			expect(control.getAttribute('aria-expanded')).toBe('false');
+			wrapper.unmount();
+		});
+
+		it('MDropdown：下键进入菜单，Tab 关闭并回到触发区；菜单不作为弹窗', async () => {
+			const wrapper = mount(() => (
+				<MDropdown>
+					{{
+						default: () => <button class="control" />,
+						content: () => (
+							<MDropdownMenu>
+								<MDropdownItem value={1}>1</MDropdownItem>
+								<MDropdownItem value={2}>2</MDropdownItem>
+							</MDropdownMenu>
+						)
+					}}
+				</MDropdown>
+			), { attachTo: document.body });
+			await flushFocus();
+			const control = wrapper.find<HTMLElement>('.control').element;
+			control.focus();
+			await press('ArrowDown');
+			expect(document.activeElement!.textContent).toBe('1');
+			expect(document.querySelector('.vcm-dropdown-wrapper [role="dialog"]')).toBeNull();
+			await press('ArrowDown');
+			expect(document.activeElement!.textContent).toBe('2');
+			expect((await press('Tab')).defaultPrevented).toBe(false);
+			expect(document.activeElement).toBe(control);
+			expect(control.getAttribute('aria-expanded')).toBe('false');
+			wrapper.unmount();
+		});
+
+		it('调用方传入的语义属性优先；禁用状态变化时同步', async () => {
+			const disabled = ref(false);
+			const wrapper = mount(() => (
+				<Dropdown trigger="click" role="link" disabled={disabled.value}>{{ default: () => '文字', content: () => '内容' }}</Dropdown>
+			), { attachTo: document.body });
+			const root = wrapper.find('.vc-dropdown');
+			expect(root.attributes()).toMatchObject({ role: 'link', tabindex: '0' });
+			disabled.value = true;
+			await nextTick();
+			expect(root.attributes()).toMatchObject({ 'tabindex': '-1', 'aria-disabled': 'true' });
+			wrapper.unmount();
+		});
+
+		it('触发区没有可聚焦的控件时由根节点接收焦点，悬停触发也能用 Enter 打开；禁用时不可聚焦', async () => {
+			const wrapper = create(() => '文字', { trigger: 'hover' });
+			await flushFocus();
+			const root = wrapper.find<HTMLElement>('.vc-dropdown');
+			expect(root.attributes()).toMatchObject({ 'role': 'button', 'tabindex': '0', 'aria-expanded': 'false' });
+			root.element.focus();
+			await press('Enter');
+			expect(root.attributes('aria-expanded')).toBe('true');
+			expect(document.activeElement!.textContent).toBe('1');
+			wrapper.unmount();
+
+			const disabled = create(() => '文字', { disabled: true });
+			await flushFocus();
+			expect(disabled.find('.vc-dropdown').attributes()).toMatchObject({ 'tabindex': '-1', 'aria-disabled': 'true' });
+			disabled.unmount();
+		});
+	});
 });

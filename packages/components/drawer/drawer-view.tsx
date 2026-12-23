@@ -1,6 +1,6 @@
 /** @jsxImportSource vue */
 
-import { defineComponent, computed, Fragment } from 'vue';
+import { defineComponent, computed, shallowRef, Fragment } from 'vue';
 import { useScrollbar } from '@deot/vc-hooks';
 import { toPx } from '@deot/vc-shared';
 import { Button } from '../button';
@@ -9,6 +9,8 @@ import { Customer } from '../customer';
 import { hasCustomerValue } from '../customer/utils';
 import { Scroller } from '../scroller';
 import { TransitionFade, TransitionSlide } from '../transition';
+import { useDialog } from '../vc/focus';
+import { useLocale } from '../locale';
 import { props as drawerProps } from './drawer-view-props';
 import { useDrawer } from './use-drawer';
 
@@ -43,7 +45,10 @@ export const DrawerView = defineComponent({
 				: { width: toPx(props.width) };
 		});
 
+		const wrapper = shallowRef<HTMLElement>();
 		useScrollbar(isActive);
+		const { t } = useLocale();
+		const dialog = useDialog({ isActive, element: wrapper, isModal: () => props.mask });
 
 		const renderContent = () => {
 			return (
@@ -54,17 +59,16 @@ export const DrawerView = defineComponent({
 			);
 		};
 
-		const renderHeader = () => {
-			const hasTitle = !!slots.header || (props.title !== false && hasCustomerValue(props.title));
-			if (!hasTitle && !props.closable) return;
+		const renderHeader = (attrs: { id?: string }) => {
+			if (!slots.header && !hasCustomerValue(props.title) && !props.closable) return;
 			return (
-				<div class="vc-drawer__header">
+				<div class="vc-drawer__header" {...attrs}>
 					<Customer class="vc-drawer__title" render={slots.header || props.title} />
 					{
 						props.closable && (
 							<button
 								type="button"
-								aria-label="close"
+								aria-label={t('vc.Modal.close')}
 								class="vc-drawer__close"
 								onClick={e => handleClose(e, true)}
 							>
@@ -116,6 +120,7 @@ export const DrawerView = defineComponent({
 		};
 
 		return () => {
+			const attrs = dialog.getAttrs(props.title, slots.header);
 			return (
 				<div class={[classes.value, 'vc-drawer']}>
 					<TransitionFade delay={50}>
@@ -133,12 +138,14 @@ export const DrawerView = defineComponent({
 						onAfterLeave={handleRemove}
 					>
 						<div
+							ref={wrapper}
 							v-show={isActive.value}
+							{...attrs.panel}
 							class={[props.wrapperClass, 'vc-drawer__wrapper']}
 							style={[style.value, props.wrapperStyle]}
 						>
 							<div class="vc-drawer__container">
-								{ renderHeader() }
+								{ renderHeader(attrs.header) }
 								<div class="vc-drawer__content-container">
 									{
 										props.scrollable

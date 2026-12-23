@@ -45,6 +45,7 @@ $box-shadow: varfix(box-shadow, modal);
 		pointer-events: auto;
 		background: $background-color-lightest;
 		border-radius: unitfix(16);
+		outline: none;
 		box-shadow: $box-shadow;
 		box-sizing: border-box;
 		flex-direction: column;
@@ -181,6 +182,8 @@ $box-shadow: varfix(box-shadow, modal);
 	}
 
 	@include element(close) {
+		@include button-reset;
+
 		position: absolute;
 		top: unitfix(24);
 		right: unitfix(28);

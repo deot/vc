@@ -20,6 +20,7 @@ $box-shadow: varfix(box-shadow, drawer);
 		position: fixed;
 		z-index: $popup-zindex;
 		background-color: $background-color-lightest;
+		outline: none;
 		box-shadow: $box-shadow;
 	}
 
@@ -109,17 +110,14 @@ $box-shadow: varfix(box-shadow, drawer);
 	}
 
 	@include element(close) {
+		@include button-reset;
+
 		position: absolute;
 		top: unitfix(16);
 		right: unitfix(28);
-		padding: 0;
-		font: inherit;
 		font-size: unitfix(13);
 		color: $color-dark-lightest;
 		cursor: pointer;
-		background: none;
-		border: 0;
-		appearance: none;
 	}
 
 	@include element(cancel) {

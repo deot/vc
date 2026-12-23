@@ -20,7 +20,7 @@ export const useCollapse = (
 	const name = options.mobile ? 'vc-collapse vcm-collapse' : 'vc-collapse';
 	// vnode.el：按子节点在 DOM 中的位置排序
 	const instance = getCurrentInstance()!;
-	const currentValue = ref<any>();
+	const currentValue = ref<any>([]);
 	const items = ref<any[]>([]);
 
 	/**

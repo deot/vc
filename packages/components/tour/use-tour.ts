@@ -4,7 +4,8 @@ import { useScrollbar } from '@deot/vc-hooks';
 import { VcInstance } from '../vc';
 import type { Props, emits } from './tour-props';
 import type { TourAction, TourConfig, TourContext, TourEndType, TourSource, TourStepOptions } from './types';
-import { getElement, waitForElement, saveFocus } from './utils';
+import { getElement, waitForElement } from './utils';
+import { saveFocus } from '../vc/focus';
 
 interface ActiveTour {
 	id: number;

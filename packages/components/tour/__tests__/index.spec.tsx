@@ -1193,7 +1193,10 @@ describe('Tour', () => {
 			return event;
 		};
 		const input = document.querySelector<HTMLInputElement>('.popup-input')!;
+		// 子弹层内的移动交给浏览器，走到边缘才离开
 		input.focus();
+		expect(press('Tab').defaultPrevented).toBe(false);
+		document.querySelector<HTMLButtonElement>('.popup-option')!.focus();
 		expect(press('Tab').defaultPrevented).toBe(true);
 		expect(document.activeElement).toBe(card.querySelector('.after-trigger'));
 		input.focus();

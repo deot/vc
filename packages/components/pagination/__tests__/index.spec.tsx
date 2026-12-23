@@ -471,4 +471,45 @@ describe('MPagination', () => {
 		expect(wrapper.emitted('change')).toEqual([[2], [7]]);
 		expect(wrapper.find('.vcm-pagination__page').text()).toBe('7 / 10');
 	});
+
+	it('页码的显示：首尾始终显示，只隔一页时直接显示，更远时为省略号', () => {
+		const pagesOf = (current: number, count: number) => {
+			const wrapper = mount(() => <Pagination current={current} count={count} pageSize={10} />);
+			const texts = wrapper.findAll('.vc-pagination__item:not(.is-icon)').map(it => it.text());
+			wrapper.unmount();
+			return texts.join(' ');
+		};
+		expect(pagesOf(1, 0)).toBe('1');
+		expect(pagesOf(1, 20)).toBe('1 2');
+		expect(pagesOf(1, 100)).toBe('1 2 3 ... 10');
+		expect(pagesOf(4, 100)).toBe('1 2 3 4 5 6 ... 10');
+		expect(pagesOf(5, 100)).toBe('1 2 3 4 5 6 7 ... 10');
+		expect(pagesOf(6, 100)).toBe('1 ... 4 5 6 7 8 9 10');
+		expect(pagesOf(7, 100)).toBe('1 ... 5 6 7 8 9 10');
+		expect(pagesOf(10, 100)).toBe('1 ... 8 9 10');
+	});
+
+	it('键盘：各项为按钮，切换后焦点跟到当前页；到头时仍可聚焦', async () => {
+		const wrapper = mount(() => <Pagination count={300} pageSize={10} />, { attachTo: document.body });
+		const items = () => wrapper.findAll<HTMLButtonElement>('.vc-pagination__item');
+		expect(items().every(it => it.element.tagName === 'BUTTON' && it.attributes('type') === 'button')).toBe(true);
+		expect(items()[0].attributes()).toMatchObject({ 'aria-disabled': 'true', 'aria-label': '上一页' });
+		expect(items()[0].element.disabled).toBe(false);
+		expect(items()[1].attributes('aria-current')).toBe('page');
+
+		// 1 2 3 ... 30：点省略号到第 6 页，省略号换了位置
+		const jump = wrapper.find<HTMLButtonElement>('.is-jump');
+		jump.element.focus();
+		await jump.trigger('click');
+		await nextTick();
+		expect(document.activeElement!.textContent).toBe('6');
+		expect(document.activeElement!.getAttribute('aria-current')).toBe('page');
+
+		// 焦点不在分页内时不动
+		(document.activeElement as HTMLElement).blur();
+		await wrapper.find('.vc-pagination__item[title="7"]').trigger('click');
+		await nextTick();
+		expect(document.activeElement).toBe(document.body);
+		wrapper.unmount();
+	});
 });

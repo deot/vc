@@ -15,6 +15,7 @@ export const MTabsPane = defineComponent({
 			return (
 				<div
 					class="vcm-tabs-pane"
+					{...tabsPane.attrs}
 					style={tabsPane.style.value}
 					// @ts-ignore
 					name={tabsPane.currentValue.value}

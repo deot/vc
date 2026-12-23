@@ -18,6 +18,7 @@ import { TransitionReveal } from '../transition';
 import { Customer } from '../customer';
 import { Scroller } from '../scroller';
 import { useLocale } from '../locale';
+import { useDialog } from '../vc/focus';
 
 import { props as modalProps } from './modal-view-props';
 import { Utils } from '@deot/vc-shared';
@@ -113,6 +114,7 @@ export const ModalView = defineComponent({
 		});
 
 		useScrollbar(isActive);
+		const dialog = useDialog({ isActive, element: container, isModal: () => props.mask });
 
 		let startX = 0;
 		let startY = 0;
@@ -233,6 +235,7 @@ export const ModalView = defineComponent({
 			}
 		});
 		return () => {
+			const attrs = dialog.getAttrs(props.title, slots.header);
 			const contentClass = [{ 'is-confirm': props.mode }, props.contentClass, 'vc-modal__content'];
 			return (
 				<div class="vc-modal">
@@ -259,6 +262,7 @@ export const ModalView = defineComponent({
 							<div
 								v-show={isActive.value}
 								ref={container}
+								{...attrs.panel}
 								class={[
 									{
 										'is-drag': props.draggable,
@@ -273,6 +277,7 @@ export const ModalView = defineComponent({
 							>
 								<div
 									ref={header}
+									{...attrs.header}
 									class={[{ 'is-confirm': props.mode }, 'vc-modal__header']}
 									// @ts-ignore
 									onMousedown={drag.listeners.onMousedown}
@@ -297,12 +302,14 @@ export const ModalView = defineComponent({
 														/>
 														{
 															props.closable && !props.mode && (
-																<div
+																<button
+																	type="button"
+																	aria-label={t('vc.Modal.close')}
 																	class="vc-modal__close"
 																	onClick={e => handleClose(e, true)}
 																>
 																	<Icon type="close" />
-																</div>
+																</button>
 															)
 														}
 

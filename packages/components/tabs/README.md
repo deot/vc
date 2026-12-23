@@ -432,6 +432,12 @@ import { Affix, Scroller, Tabs, TabsPane } from '@deot/vc';
 ```
 :::
 
+### 键盘与无障碍
+
+- `Tab` 聚焦选中的标签，再按一次进入面板；未选中的面板隐藏，其中的控件不会被聚焦。
+- `←` `→` 切换到相邻的标签（`placement` 为 `left` / `right` 时为 `↑` `↓`），跳过禁用项、首尾循环；`Home` / `End` 到首尾。切换时触发 `change`，不触发 `click`。
+- 可关闭的标签按 `Delete` 触发 `tab-remove`。
+
 ## 移动端
 
 `MTabs`、`MTabsPane` 与 `Tabs`、`TabsPane` 共享 `modelValue`、`animated`、`closable`、`lazy`、`alive` 和事件，属性差异见下方 API 的「MTabs 属性」。移动端标签栏同样由 Scroller 承载，触摸时为原生横向滚动（带惯性），选中的标签尽量滚到中间；`average` 时标签均分宽度，`stepper`（移动端默认 `false`）显示翻页按钮。`swipeable` 时在内容区左右滑动切换到相邻的标签（跳过禁用的），配合 `animated` 有滑入动画。`theme="light"` 跟随全局亮暗主题；`theme="dark"` 是深色金色的独立视觉风格，不等同于切换全局主题。

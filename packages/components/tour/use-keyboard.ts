@@ -1,28 +1,13 @@
 import { watch, nextTick } from 'vue';
 import type { Ref } from 'vue';
-import { findLastIndex } from 'lodash-es';
 import { useKeyboard } from '@deot/vc-hooks';
 import { isEditableTarget } from '@deot/vc-shared';
 import { isInArea, getAreaNode } from '../popover/utils';
+import { findFocusable, trapFocus } from '../vc/focus';
 import type { useTour } from './use-tour';
-
-const focusSelector = [
-	'button:not(:disabled)', 'a[href]', 'input:not(:disabled)', 'select:not(:disabled)',
-	'textarea:not(:disabled)', '[tabindex]:not([tabindex="-1"])'
-].join(', ');
-
-// node 不晚于 target 的子树：在 target 内（含自身），或在文档顺序上位于 target 之前（含其祖先）
-const isAtOrBefore = (node: Node, target: Node) => {
-	return target.contains(node) || !!(node.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING);
-};
-
-const isFocusable = (node: Element): node is HTMLElement => {
-	return node.matches(focusSelector) && !node.matches(':disabled') && !node.closest('[inert]') && node.getClientRects().length > 0;
-};
 
 export const useTourKeyboard = (tour: ReturnType<typeof useTour>, card: Ref<HTMLElement | undefined>) => {
 	const focusCard = () => card.value?.focus({ preventScroll: true });
-	const getFocusable = (area: Element) => [area, ...area.querySelectorAll(focusSelector)].filter(isFocusable);
 	// 焦点在卡片或目标打开的子弹层（挂 body，如 Select 下拉的搜索框）内时，返回其在卡片/目标内的触发节点
 	const getPopupOrigin = (node: Node) => {
 		for (const area of [card.value, tour.element.value]) {
@@ -33,36 +18,17 @@ export const useTourKeyboard = (tour: ReturnType<typeof useTour>, card: Ref<HTML
 	};
 	// 回到触发控件：触发节点本身不可聚焦时取其内第一个可聚焦节点
 	const focusOrigin = (origin: Node) => {
-		const control = origin instanceof Element ? getFocusable(origin)[0] : undefined;
+		const control = origin instanceof Element ? findFocusable(origin) : undefined;
 		control ? control.focus({ preventScroll: true }) : focusCard();
 	};
-	const trapFocus = (event: KeyboardEvent) => {
-		if (!tour.options.value.mask) return false;
-		const areas = [card.value, ...(tour.options.value.disableActiveInteraction ? [] : [tour.element.value])]
-			.filter((area): area is HTMLElement => !!area);
-		const groups = areas.map(getFocusable);
-		const focusable = groups.flat();
-		if (!focusable.length) {
-			focusCard();
-			return true;
-		}
-		const active = document.activeElement as HTMLElement;
-		let index = focusable.indexOf(active);
-		let isInPopup = false;
-		// 焦点在子弹层内：从包含或位于触发节点之前的最后一个可聚焦节点继续，如同子弹层内联在触发节点处
-		for (let i = 0, offset = 0; index === -1 && i < areas.length; offset += groups[i].length, i++) {
-			const origin = getAreaNode(active, areas[i]);
-			if (!origin) continue;
-			isInPopup = true;
-			index = offset + findLastIndex(groups[i], node => isAtOrBefore(node, origin));
-		}
-		const next = event.shiftKey ? (isInPopup ? index : index - 1) : index + 1;
-		focusable[next < 0 ? focusable.length - 1 : next % focusable.length].focus({ preventScroll: true });
-		return true;
+	const handleTab = (event: KeyboardEvent) => {
+		if (!tour.options.value.mask || !card.value) return false;
+		const target = tour.options.value.disableActiveInteraction ? null : tour.element.value;
+		return trapFocus(event, target ? [card.value, target] : [card.value]);
 	};
 	const handleKeyboard = (event: KeyboardEvent) => {
 		if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return false;
-		if (event.key === 'Tab') return trapFocus(event);
+		if (event.key === 'Tab') return handleTab(event);
 		const origin = event.target instanceof Node ? getPopupOrigin(event.target) : null;
 		if (event.key === 'Escape') {
 			// 焦点在子弹层内时先回到触发控件，不关闭引导

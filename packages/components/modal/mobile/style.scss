@@ -41,6 +41,7 @@ $foreground-color-inactive: varfix(foreground-color-inactive, modal);
 		pointer-events: auto;
 		background: $background-color-lightest;
 		border-radius: remfix(16);
+		outline: none;
 		box-shadow: $box-shadow;
 		flex-direction: column;
 	}
@@ -90,6 +91,8 @@ $foreground-color-inactive: varfix(foreground-color-inactive, modal);
 	}
 
 	@include element(button) {
+		@include button-reset;
+
 		position: relative;
 		z-index: 1; // android不添加时可能不显示1px描边
 		height: remfix(88);

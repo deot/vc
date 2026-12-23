@@ -110,6 +110,7 @@ export const Tabs = defineComponent({
 							},
 							'vc-tabs__item'
 						]}
+						{...tabs.getTabAttrs(item, index, isClosable)}
 						onClick={() => tabs.handleChange(index)}
 					>
 						<CustomerProp
@@ -152,6 +153,7 @@ export const Tabs = defineComponent({
 						<Scroller
 							ref={scroller}
 							class="vc-tabs__scroll"
+							{...tabs.tablistAttrs.value}
 							contentClass="vc-tabs__nav"
 							axis={scroll.axis.value}
 							native={false}

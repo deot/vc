@@ -7,6 +7,7 @@ import { Icon } from '../icon';
 import { Expand } from '../expand';
 import { Customer } from '../customer';
 import { hasCustomerValue } from '../customer/utils';
+import { useUid } from '../vc/hydration';
 
 /**
  * CollapseItem 与 MCollapseItem 共用
@@ -31,6 +32,7 @@ export const useCollapseItem = (
 	const instance = getCurrentInstance();
 	const isActive = ref(false);
 	const current = ref();
+	const id = useUid('vc-collapse-item');
 
 	const collapse = inject('vc-collapse') as any;
 
@@ -105,12 +107,30 @@ export const useCollapseItem = (
 		toggle: (v: boolean) => isActive.value = v
 	});
 
+	const handleKeydown = (e: KeyboardEvent) => {
+		// 标题插槽内的控件自行处理
+		if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return;
+		e.preventDefault();
+		handleToggle();
+	};
+
+	// 触发节点的语义与键盘：放在标题（或箭头）上，附加内容里的控件不被包含在按钮内
+	const getTriggerAttrs = () => ({
+		'role': 'button',
+		'tabindex': isDisabled.value ? -1 : 0,
+		'aria-expanded': isActive.value,
+		'aria-controls': isActive.value ? `${id}-content` : undefined,
+		'aria-disabled': isDisabled.value || isLocked.value || undefined,
+		'onKeydown': handleKeydown
+	});
+
 	// styleless 时不提供内置箭头，仅渲染 arrow 插槽
 	const renderArrow = () => {
 		if (!arrow.value || (styleless.value && !slots.arrow)) return;
 		return (
 			<div
 				class={[{ 'vc-collapse-item__arrow': !styleless.value }]}
+				{...(isTriggerArrow.value ? { ...getTriggerAttrs(), 'aria-labelledby': `${id}-title` } : {})}
 				// @ts-ignore
 				onClick={isTriggerArrow.value ? handleToggle : undefined}
 				onMousedown={isTriggerArrow.value ? handleMouseDown : undefined}
@@ -151,7 +171,11 @@ export const useCollapseItem = (
 					onMousedown={isTriggerArrow.value ? undefined : handleMouseDown}
 				>
 					{ arrow.value === 'left' && arrowNode }
-					<div class={[{ 'vc-collapse-item__title': !styleless.value }]}>
+					<div
+						id={`${id}-title`}
+						class={[{ 'vc-collapse-item__title': !styleless.value }]}
+						{...(isTriggerArrow.value ? {} : getTriggerAttrs())}
+					>
 						<Customer tag="span" render={slots.default || props.title} visible={isActive.value} />
 					</div>
 					{
@@ -175,6 +199,7 @@ export const useCollapseItem = (
 					onChange={(v: boolean) => isActive.value = v}
 				>
 					<div
+						id={`${id}-content`}
 						class={[{ 'vc-collapse-item__content': !styleless.value }, ...contentClass.value]}
 						style={contentStyle.value}
 					>

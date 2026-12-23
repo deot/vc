@@ -9,6 +9,7 @@ type Props = Pick<TabsProps, 'animated' | 'modelValue'>
 	& Partial<Pick<TabsProps, 'type' | 'size' | 'placement'>>
 	& Partial<Pick<MTabsProps, 'theme'>>;
 import { getScroller, getViewportRect } from '../scroller/utils';
+import { findEnabled } from '../select/hooks/use-navigate';
 
 export const useTabs = (
 	props: Props,
@@ -23,8 +24,8 @@ export const useTabs = (
 
 	// tabs-children数据
 	const list = ref<any[]>([]);
-	// 面板实例，键为 list 中的 props
-	const panes = new WeakMap<object, any>();
+	// 面板的实例与标识（标签与面板互相引用），键为 list 中的 props
+	const panes = new WeakMap<object, { instance: any; id: string }>();
 	// 滑块在排列方向上的长度与偏移
 	const afloatWidth = ref(0);
 	const afloatOffset = ref(0);
@@ -188,12 +189,14 @@ export const useTabs = (
 	 * @param index 下标
 	 * @param config ~
 	 * @param config.scrollTo 滚动到它的锚点，默认 true
-	 * @param config.click 触发 click，默认 true；滑动切换时为 false
+	 * @param config.click 触发 click，默认 true；滑动、键盘切换时为 false
+	 * @param config.throttle 限制连续切换的间隔，默认 true；按住方向键时为 false
 	 */
-	const handleChange = (index: number, config: { scrollTo?: boolean; click?: boolean } = {}) => {
-		const { scrollTo = true, click = true } = config;
-		if (timer) return;
+	const handleChange = (index: number, config: { scrollTo?: boolean; click?: boolean; throttle?: boolean } = {}) => {
+		const { scrollTo = true, click = true, throttle = true } = config;
+		if (timer && throttle) return;
 
+		clearTimeout(timer);
 		timer = setTimeout(() => timer = null, 300);
 
 		const nav = list.value[index];
@@ -214,6 +217,69 @@ export const useTabs = (
 		emit('tab-remove', getTabPaneValue(nav, index), index);
 	};
 
+	// 只有一个标签能用 Tab 到达：选中的，没有选中时为第一个可用的
+	const tabStop = computed(() => {
+		const index = getTabIndex(currentValue.value);
+		return index === -1 ? list.value.findIndex(nav => !nav.disabled) : index;
+	});
+
+	/**
+	 * 焦点在标签上时：方向键（纵向排列时为上下）切换到相邻的可用标签，Home / End 到首尾，Enter / 空格选中，Delete 关闭
+	 * @param e ~
+	 * @param index 标签的下标
+	 * @param isClosable 标签能否关闭
+	 */
+	const handleKeydown = (e: KeyboardEvent, index: number, isClosable: boolean) => {
+		// 标签内容里的控件（如输入框）自行处理
+		if (e.target !== e.currentTarget || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+		const [previous, next] = isVertical.value ? ['ArrowUp', 'ArrowDown'] : ['ArrowLeft', 'ArrowRight'];
+		const move = (from: number, step: number) => {
+			const target = findEnabled(list.value, from, step, nav => !nav.disabled);
+			if (target === -1) return;
+			((e.currentTarget as HTMLElement).parentNode!.children[target] as HTMLElement).focus({ preventScroll: true });
+			target !== index && handleChange(target, { click: false, throttle: false });
+		};
+		switch (e.key) {
+			case previous: move(index - 1, -1); break;
+			case next: move(index + 1, 1); break;
+			case 'Home': move(0, 1); break;
+			case 'End': move(-1, -1); break;
+			case 'Enter':
+			case ' ': handleChange(index); break;
+			case 'Delete':
+				if (!isClosable) return;
+				handleRemove(index);
+				break;
+			default: return;
+		}
+		e.preventDefault();
+	};
+
+	/**
+	 * 标签的语义与键盘
+	 * @param item 面板的 props
+	 * @param index 下标
+	 * @param isClosable 能否关闭
+	 * @returns 标签节点的属性
+	 */
+	const getTabAttrs = (item: any, index: number, isClosable: boolean) => {
+		const id = panes.get(item)?.id;
+		return {
+			'id': `${id}-tab`,
+			'role': 'tab',
+			'tabindex': index === tabStop.value ? 0 : -1,
+			'aria-selected': getTabPaneValue(item, index) === currentValue.value,
+			'aria-disabled': item.disabled || undefined,
+			'aria-controls': id,
+			'onKeydown': (e: KeyboardEvent) => handleKeydown(e, index, isClosable)
+		};
+	};
+
+	const tablistAttrs = computed(() => ({
+		'role': 'tablist',
+		'aria-orientation': isVertical.value ? 'vertical' as const : undefined
+	}));
+
 	onMounted(() => {
 		affix?.onScroll?.(handleAffixScroll);
 	});
@@ -225,9 +291,9 @@ export const useTabs = (
 		scrollToAnchorTimer && clearTimeout(scrollToAnchorTimer);
 	});
 
-	const add = (item: any, setValue: any) => {
+	const add = (item: any, setValue: any, id: string) => {
 		if (!item) return;
-		panes.set(item.props, item);
+		panes.set(item.props, { instance: item, id });
 		// vnode动态时排序
 		nextTick(() => {
 			typeof currentValue.value === 'undefined' && (
@@ -290,7 +356,7 @@ export const useTabs = (
 			const from = getTabIndex(old);
 			const to = getTabIndex(v);
 			if (from === -1 || to === -1) return;
-			animate(panes.get(list.value[to])?.vnode.el, to > from ? 1 : -1);
+			animate(panes.get(list.value[to])?.instance.vnode.el, to > from ? 1 : -1);
 		},
 		{ flush: 'post' }
 	);
@@ -307,6 +373,8 @@ export const useTabs = (
 
 		getTabIndex,
 		getTabPaneValue,
+		getTabAttrs,
+		tablistAttrs,
 		handleChange,
 		handleRemove
 	};

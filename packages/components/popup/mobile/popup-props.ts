@@ -120,6 +120,11 @@ export const props = {
 	contentStyle: [Object, Array, String],
 	// 内部（MDrawer 的 closeWithCancel）：关闭按钮、遮罩、滑动、插槽 close 关闭前调用；返回 false 时保持打开，Promise 兑现为 true 后关闭
 	beforeClose: Function as PropType<() => boolean | Promise<boolean>>,
+	// 内部（MDropdown 的菜单）：为 false 时不作为弹窗，焦点与语义由使用方处理
+	dialog: {
+		type: Boolean,
+		default: true
+	},
 	// 额外视为滚动容器的元素；计算样式 overflow 为 auto / scroll 的元素已自动识别，一般不需要
 	scrollRegExp: {
 		type: Object,

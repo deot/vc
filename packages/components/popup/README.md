@@ -781,6 +781,12 @@ const handleModalOpen = playground.run(560, { visible: isPreviewVisible }, () =>
 ```
 :::
 
+### 键盘与无障碍
+
+- 打开时焦点移到弹窗面板（`role="dialog"`，文字标题作为名称），内容里有控件自动聚焦时不变；关闭后回到打开前的位置。
+- 有遮罩时 `Tab` / `Shift + Tab` 只在弹窗内循环，从弹窗内打开的浮层（如 Select、Popover）视为在触发节点之后；`mask` 为 `false` 时页面仍可操作，不限制 `Tab`，用户正在输入时打开也不移动焦点。
+- 基于它的 MDrawer、MActionSheet、MSelect、MPicker 等弹层行为相同。
+
 ## 主题与局部覆盖
 
 全局参数通过 `--vc-<参数>` 配置，单个组件通过 `--vc-popup-<参数>` 覆盖。同一参数可能作用于多个状态；多命名空间时在使用位置中标明。

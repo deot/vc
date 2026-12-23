@@ -968,4 +968,43 @@ describe('index.ts', () => {
 		expect(rule('.vcm-collapse-item:not(.is-disabled, .is-locked) > .vc-collapse-item__header:not(.is-trigger-arrow):active'))
 			.toContain('background-color-primary-light');
 	});
+
+	it('键盘：标题可聚焦，Enter / 空格切换；附加内容不在按钮内，禁用时不可聚焦', async () => {
+		const wrapper = mount(() => (
+			<Collapse>
+				<CollapseItem value="1" title="1">{{ extra: () => <button class="extra" />, content: () => 'content' }}</CollapseItem>
+				<CollapseItem value="2" title="2" disabled />
+			</Collapse>
+		), { attachTo: document.body });
+		await nextTick();
+		await nextTick();
+		const [first, second] = wrapper.findAll('.vc-collapse-item__title');
+		expect(first.attributes()).toMatchObject({ 'role': 'button', 'tabindex': '0', 'aria-expanded': 'false' });
+		expect(first.find('.extra').exists()).toBe(false);
+		expect(second.attributes()).toMatchObject({ 'tabindex': '-1', 'aria-disabled': 'true' });
+
+		await first.trigger('keydown', { key: 'Enter' });
+		await nextTick();
+		expect(first.attributes('aria-expanded')).toBe('true');
+		expect(document.getElementById(first.attributes('aria-controls')!)!.textContent).toBe('content');
+		await first.trigger('keydown', { key: ' ' });
+		await nextTick();
+		expect(first.attributes('aria-expanded')).toBe('false');
+		await first.trigger('keydown', { key: 'a' });
+		await nextTick();
+		expect(first.attributes('aria-expanded')).toBe('false');
+		wrapper.unmount();
+	});
+
+	it('键盘：triggerRegion="arrow" 时箭头可聚焦，由标题命名', async () => {
+		const wrapper = mount(() => (
+			<Collapse triggerRegion="arrow"><CollapseItem value="1" title="标题" /></Collapse>
+		), { attachTo: document.body });
+		await nextTick();
+		const arrow = wrapper.find('.vc-collapse-item__arrow');
+		expect(wrapper.find('.vc-collapse-item__title').attributes('role')).toBeUndefined();
+		expect(arrow.attributes('tabindex')).toBe('0');
+		expect(document.getElementById(arrow.attributes('aria-labelledby')!)!.textContent).toBe('标题');
+		wrapper.unmount();
+	});
 });

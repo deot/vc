@@ -251,7 +251,8 @@ export const zhCN: Language = {
 		},
 		Modal: {
 			okButtonText: '确定',
-			cancelButtonText: '取消'
+			cancelButtonText: '取消',
+			close: '关闭'
 		}
 	}
 };

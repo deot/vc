@@ -4,6 +4,7 @@ import { isEditableTarget } from '@deot/vc-shared';
 import type { VirtualElement } from '../../vc';
 import type { GestureMoveEndEvent, GestureMoveEvent, GestureMoveStartEvent, GesturePinchEvent, GestureTapEvent } from '@deot/vc-hooks';
 import { VcInstance } from '../../vc';
+import { useDialog } from '../../vc/focus';
 import type { FilePreviewImageFit } from '../types';
 import type { ImageSlideExposed } from './image-slide';
 import type { RevealExposed } from './reveal';
@@ -40,7 +41,6 @@ const EDGE_RESISTANCE = 0.35;
 const PINCH_CLOSE = 0.8;
 const WHEEL_RATE = 0.002;
 const IGNORE = 'video, audio, iframe, button, a, input, textarea, .vc-file-viewer__cluster, .vc-file-viewer__counter';
-const FOCUSABLE = 'button, a[href], iframe';
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 
@@ -70,7 +70,6 @@ export const useViewer = (props: Props, onFulfilled: () => void) => {
 	const isIdle = ref(false);
 	const isVisible = ref(true);
 	const viewport = ref<Size>({ w: window.innerWidth, h: window.innerHeight });
-	const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 	let mode: Mode = null;
 	let base = 0;
 	let pinchRatio = 1;
@@ -216,7 +215,6 @@ export const useViewer = (props: Props, onFulfilled: () => void) => {
 		}
 		isVisible.value = false;
 		props.onClose?.();
-		previous?.isConnected && previous.focus();
 		onFulfilled();
 	};
 
@@ -328,17 +326,6 @@ export const useViewer = (props: Props, onFulfilled: () => void) => {
 		wheel: ({ deltaY, x, y }) => activeImage.value?.zoomBy(Math.exp(-deltaY * WHEEL_RATE), { x, y })
 	});
 
-	// Tab 只在查看器内循环；关闭按钮始终存在，不会为空
-	const trap = (e: KeyboardEvent) => {
-		const nodes = [...root.value!.querySelectorAll<HTMLElement>(FOCUSABLE)];
-		const first = nodes[0];
-		const last = nodes[nodes.length - 1];
-		const edge = e.shiftKey ? first : last;
-		if (document.activeElement !== edge && root.value?.contains(document.activeElement)) return false;
-		(e.shiftKey ? last : first).focus();
-		return true;
-	};
-
 	// 由统一的 Keyboard 分发：查看器开在弹层上时，Esc 只关闭查看器
 	const handleKeyboard = (e: KeyboardEvent) => {
 		if (e.isComposing || isEditableTarget(e.target)) return false;
@@ -350,10 +337,11 @@ export const useViewer = (props: Props, onFulfilled: () => void) => {
 			void go(e.key === 'ArrowLeft' ? -1 : 1);
 			return true;
 		}
-		return e.key === 'Tab' && trap(e);
+		return false;
 	};
 
 	useKeyboard({ enabled: () => isVisible.value, handler: handleKeyboard, flush: 'post' });
+	const dialog = useDialog({ isActive: isVisible, element: root, isModal: () => true });
 
 	const handleResize = () => {
 		viewport.value = { w: window.innerWidth, h: window.innerHeight };
@@ -376,6 +364,7 @@ export const useViewer = (props: Props, onFulfilled: () => void) => {
 
 	return {
 		root,
+		dialog,
 		stage,
 		activeReveal,
 		activeImage,

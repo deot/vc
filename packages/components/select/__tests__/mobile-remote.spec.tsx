@@ -45,8 +45,10 @@ describe('MSelect 远程搜索', () => {
 	it('打开时没有数据按空关键词加载；搜索词经防抖后加载，期间显示加载图标；触发区把 data 推进弹层', async () => {
 		const value = ref<any>();
 		const data = ref<any[]>([]);
+		// 请求由用例放行，不依赖首次打开的耗时
+		let respond = () => {};
 		const loadData = vi.fn(async (keyword: string) => {
-			await sleep(50);
+			await new Promise<void>(r => (respond = r));
 			data.value = query(keyword);
 		});
 		const wrapper = mount(() => (
@@ -62,7 +64,7 @@ describe('MSelect 远程搜索', () => {
 		expect(document.querySelector('.vcm-select-view__loading')).not.toBeNull();
 		// 加载期间不提示无结果
 		expect(document.querySelector('.vcm-select-view__empty')).toBeNull();
-		await sleep(80);
+		respond();
 		await flush();
 		expect(getLabels()).toEqual(['苹果', '香蕉']);
 		expect(document.querySelector('.vcm-select-view__loading')).toBeNull();
@@ -73,7 +75,7 @@ describe('MSelect 远程搜索', () => {
 		await sleep(300);
 		expect(loadData).toHaveBeenCalledTimes(2);
 		expect(loadData.mock.calls[1][0]).toBe('苹果');
-		await sleep(80);
+		respond();
 		await flush();
 		expect(getLabels()).toEqual(['苹果', '苹果汁']);
 

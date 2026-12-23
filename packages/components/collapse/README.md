@@ -475,6 +475,11 @@ const items = [
 ```
 :::
 
+### 键盘与无障碍
+
+- 标题可用 `Tab` 聚焦，`Enter` / 空格展开、收起，`aria-expanded` 为当前状态；`triggerRegion="arrow"` 时改为箭头。
+- 附加内容（`extra`）不在按钮内，其中的控件照常聚焦与操作；禁用的面板不能聚焦。
+
 ## 移动端
 
 `MCollapse`、`MCollapseItem` 的属性、事件、插槽、方法与 `Collapse`、`CollapseItem` 相同，结构也相同，根节点另有标记类 `.vcm-collapse`、`.vcm-collapse-item`，结构样式、颜色与主题参数共用。尺寸按 750 稿设计，写为 `calc(var(--vc-rem) * n)`，随 `--vc-rem` 缩放；底栏切换 `rem` 可查看不同屏宽下的效果。下例依次展示基础用法、手风琴与右侧箭头、附加内容插槽与自定义箭头、无边框。

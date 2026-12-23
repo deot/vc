@@ -198,6 +198,11 @@ const handleJump = () => pagination.value.resetPage(3);
 ```
 :::
 
+### 键盘与无障碍
+
+- 页码、省略号与翻页箭头都是按钮，`Tab` 聚焦，`Enter` / 空格切换；当前页标记 `aria-current="page"`。
+- 用页码或省略号切换后，焦点跟到新的当前页；翻页箭头保留焦点，可以连续翻页。
+
 ## 移动端
 
 `MPagination` 与 `Pagination` 是两个独立组件。它只显示「上一页、当前页 / 总页数、下一页」三段，两侧等分剩余宽度，页码始终居中；翻页按钮使用 `MButton`（medium），颜色、按下态与禁用态沿用 `--vc-button-*`。尺寸按 750 稿设计，随 `--vc-rem` 缩放，底栏切换 `rem` 可查看不同屏宽下的效果。

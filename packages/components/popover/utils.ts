@@ -22,6 +22,15 @@ const getAncestors = (node?: Node | null) => {
 };
 
 /**
+ * 节点所在的弹层（最近的一层，含自身）
+ * @param node 节点
+ * @returns 弹层节点，不在弹层内时为 undefined
+ */
+export const getPopup = (node: Node | null | undefined) => getAncestors(node).find(item => triggers.has(item)) as HTMLElement | undefined;
+
+export const getTrigger = (popup: Node) => triggers.get(popup);
+
+/**
  * 路径（由内到外）在 area 内对应的节点
  * 	- 路径含 area 时为路径的起点
  * 	- 落在已登记的弹层内时，改用该弹层的触发节点继续判断（可多层），对应节点为最后找到的触发节点

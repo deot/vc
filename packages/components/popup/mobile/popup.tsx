@@ -11,6 +11,8 @@ import { MScroller } from '../../scroller/index.m';
 import { usePopupTouch } from './use-popup-touch';
 import { usePopupSnaps } from './use-popup-snaps';
 import { EASING } from './constants';
+import { useDialog } from '../../vc/focus';
+import { useLocale } from '../../locale';
 
 import { props as popupProps } from './popup-props';
 import type { PopupSlotProps } from './popup-props';
@@ -145,6 +147,8 @@ export const MPopup = defineComponent({
 		};
 
 		useScrollbar(isActive);
+		const { t } = useLocale();
+		const dialog = props.dialog ? useDialog({ isActive, element: wrapper, isModal: () => props.mask }) : undefined;
 
 		expose({
 			isActive, // for portal
@@ -187,29 +191,30 @@ export const MPopup = defineComponent({
 		// 有标题栏、content 或 footer 插槽时，面板分为标题栏、内容区、底部；否则默认插槽直接放在面板内
 		// 默认插槽在 MCustomer 中渲染：档位、全屏等状态变化时只更新面板，不重新渲染内容
 		const renderPanel = () => {
-			const hasHeader = !!slots.header || props.closable || (props.title !== false && hasCustomerValue(props.title));
+			const hasHeader = !!slots.header || hasCustomerValue(props.title) || props.closable;
+			const attrs = dialog?.getAttrs(props.title, slots.header);
 			const hasContent = hasCustomerValue(props.content);
 			// 指示器：bottom 在最前，top 在最后
 			const withHandle = (nodes: any[]) => (props.placement === 'top' ? [...nodes, renderHandle()] : [renderHandle(), ...nodes]);
 			const content = slots.default && <MCustomer render={slots.default} />;
 			if (!hasHeader && !hasContent && !slots.footer) {
-				return { structured: false, nodes: withHandle([content]) };
+				return { structured: false, attrs: attrs?.panel, nodes: withHandle([content]) };
 			}
 
 			const body = [
 				hasContent && <MCustomer render={props.content} />,
 				content
 			];
-			return { structured: true, nodes: withHandle([
+			return { structured: true, attrs: attrs?.panel, nodes: withHandle([
 				hasHeader && (
-					<div class="vcm-popup__header">
+					<div class="vcm-popup__header" {...attrs?.header}>
 						{/* wrap：#header 插槽与空标题也有 .vcm-popup__title（占满剩余宽度，关闭按钮在右侧） */}
 						<MCustomer class="vcm-popup__title" wrap render={slots.header ? withProps(slots.header) : props.title} />
 						{
 							props.closable && (
-								<span class="vcm-popup__close" onClick={() => handleClose()}>
+								<button type="button" aria-label={t('vc.Modal.close')} class="vcm-popup__close" onClick={() => handleClose()}>
 									<MIcon type="close" />
-								</span>
+								</button>
 							)
 						}
 					</div>
@@ -259,6 +264,7 @@ export const MPopup = defineComponent({
 					>
 						<div
 							ref={wrapper}
+							{...panel.attrs}
 							// @ts-ignore
 							vShow={isActive.value}
 							style={[{ position: props.fixed ? 'fixed' : 'absolute' }, props.wrapperStyle as any]}

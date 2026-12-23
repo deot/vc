@@ -7,6 +7,7 @@ import { useDropdown } from '../use-dropdown';
 import { MPopup } from '../../popup/index.m';
 import { ScrollerManager } from '../../scroller/core/manager';
 import { getPortalElement } from '../../portal/utils';
+import { setTrigger } from '../../popover/utils';
 
 const COMPONENT_NAME = 'vcm-dropdown';
 
@@ -23,7 +24,7 @@ export const MDropdown = defineComponent({
 	emits: ['update:modelValue', 'ready', 'close', 'visible-change', 'click'],
 	setup(props, context) {
 		const { slots, emit } = context;
-		const { isActive, classes, renderTrigger, handleChange } = useDropdown(props, context, { mobile: true });
+		const { isActive, classes, renderTrigger, handleChange, enterMenu, handleKeydown } = useDropdown(props, context, { mobile: true });
 
 		const root = ref<HTMLElement>();
 		const wrapper = ref<HTMLElement>();
@@ -131,7 +132,13 @@ export const MDropdown = defineComponent({
 				setPosition();
 				isRendered.value = true;
 				isShown.value = true;
-				nextTick(() => isActive.value && (isOpen.value = true));
+				nextTick(() => {
+					if (!isActive.value) return;
+					// 菜单挂在页面上：登记触发区，外层弹窗的焦点与点击外部据此把菜单视为在其内
+					setTrigger(wrapper.value!, root.value!);
+					isOpen.value = true;
+					void enterMenu();
+				});
 				bind();
 				emit('ready');
 			} else {
@@ -183,6 +190,8 @@ export const MDropdown = defineComponent({
 					<MPopup
 						modelValue={isOpen.value}
 						fixed={false}
+						// 菜单不是弹窗：焦点与键盘由 useDropdown 处理
+						dialog={false}
 						placement={direction.value === 'down' ? 'top' : 'bottom'}
 						maskClosable={false}
 						swipeClosable={false}
@@ -208,6 +217,7 @@ export const MDropdown = defineComponent({
 					ref={root}
 					class={classes.value}
 					onClick={handleClick}
+					onKeydown={handleKeydown}
 				>
 					{renderTrigger()}
 					{

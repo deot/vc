@@ -1,6 +1,7 @@
 /** @jsxImportSource vue */
 
 import { defineComponent } from 'vue';
+import { useDropdownMenu } from '../use-dropdown';
 
 const COMPONENT_NAME = 'vcm-dropdown-menu';
 
@@ -10,9 +11,10 @@ const COMPONENT_NAME = 'vcm-dropdown-menu';
 export const MDropdownMenu = defineComponent({
 	name: COMPONENT_NAME,
 	setup(_, { slots }) {
+		const root = useDropdownMenu();
 		return () => {
 			return (
-				<ul class="vc-dropdown-menu vcm-dropdown-menu">
+				<ul ref={root} role="menu" class="vc-dropdown-menu vcm-dropdown-menu">
 					{ slots?.default?.() }
 				</ul>
 			);

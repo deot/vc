@@ -86,6 +86,13 @@ $sizes: (
 		}
 	}
 
+	// 键盘移动到该项，同悬停
+	&:focus-visible {
+		color: $color-primary;
+		background-color: $background-color-primary-light;
+		outline: none;
+	}
+
 	@include when(disabled) {
 		color: $color-dark-extralight;
 		cursor: not-allowed;

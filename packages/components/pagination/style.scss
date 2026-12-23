@@ -16,6 +16,8 @@ $component-name: vc-pagination;
 	@include common-clear-fix;
 
 	@include element(item) {
+		@include button-reset;
+
 		height: $size;
 		min-width: $size;
 		margin-right: unitfix(8);

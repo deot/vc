@@ -312,7 +312,7 @@ describe('DrawerView 关闭逻辑', () => {
 		const close = wrapper.find('.vc-drawer__close');
 		expect(close.element.tagName).toBe('BUTTON');
 		expect(close.attributes('type')).toBe('button');
-		expect(close.attributes('aria-label')).toBe('close');
+		expect(close.attributes('aria-label')).toBe('关闭');
 
 		wrapper.unmount();
 	});

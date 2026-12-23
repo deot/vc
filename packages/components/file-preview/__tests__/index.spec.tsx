@@ -1517,6 +1517,10 @@ describe('FilePreview', () => {
 		expect(isOpen()).toBe(true);
 		input.remove();
 
+		// jsdom 没有布局：按可见处理
+		viewerEl().querySelectorAll('button').forEach((el) => {
+			el.getClientRects = () => [new DOMRect(0, 0, 40, 40)] as unknown as DOMRectList;
+		});
 		button('close').focus();
 		key('Tab');
 		expect(document.activeElement).toBe(button('prev'));

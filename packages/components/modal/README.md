@@ -490,6 +490,12 @@ onMounted(() => {
 ```
 :::
 
+### 键盘与无障碍
+
+- 打开时焦点移到弹窗面板（`role="dialog"`，文字标题作为名称），内容里有控件自动聚焦时不变；关闭后回到打开前的位置。
+- 有遮罩时 `Tab` / `Shift + Tab` 只在弹窗内循环，从弹窗内打开的浮层（如 Select、Popover）视为在触发节点之后；`mask` 为 `false` 时页面仍可操作，不限制 `Tab`，用户正在输入时打开也不移动焦点。
+- `Esc` 关闭（`escClosable`），多个弹层时由最后打开的处理。
+
 ## 移动端
 
 `MModalView` 用于声明式渲染；`MModal.alert` 创建确认框，`MModal.operation` 创建操作列表。尺寸按 750 稿设计，写为 `calc(var(--vc-rem) * n)`，随 `--vc-rem` 缩放，底栏切换 `rem` 可查看不同屏宽下的效果。

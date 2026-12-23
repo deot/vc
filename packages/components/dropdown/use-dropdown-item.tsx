@@ -53,6 +53,10 @@ export const useDropdownItem = (
 		return (
 			<li
 				class={[classes.value, name]}
+				role="menuitem"
+				tabindex={-1}
+				aria-disabled={props.disabled || undefined}
+				aria-current={props.selected || undefined}
 				onClick={handleClick}
 			>
 				{ slots.default ? slots.default?.() : props.label }
