@@ -205,6 +205,35 @@ describe('table range select: model', () => {
 		wrapper.unmount();
 	});
 
+	it('marks the left edge next to the left fixed columns, also beside a merged fixed cell', async () => {
+		const { getRange, wrapper } = mountTable(
+			{ getSpan: ({ rowIndex, columnIndex }: any) => (columnIndex === 0 && rowIndex < 2 ? (rowIndex ? [0, 0] : [2, 1]) : undefined) },
+			() => [
+				<TableColumn label="名称" prop="name" fixed="left" width={100} />,
+				<TableColumn label="数值" prop="value" width={100} />,
+				<TableColumn label="编码" prop="info.code" width={100} />
+			]
+		);
+		await flush();
+		const classes = (row: number, column: number) => wrapper.find(`.vc-table__td[data-row="${row}"][data-column="${column}"]`).classes();
+
+		getRange().select(at(0, 1));
+		getRange().extend(at(1, 2));
+		expect(classes(0, 1)).toContain('is-range-after-fixed');
+		expect(classes(1, 1)).toContain('is-range-after-fixed');
+		expect(classes(1, 2)).not.toContain('is-range-after-fixed');
+
+		// 左边不在固定列旁；从固定列开始的区域跨过交界处时也没有左边
+		getRange().select(at(3, 2));
+		expect(classes(0, 1)).not.toContain('is-range-after-fixed');
+		expect(classes(3, 2)).not.toContain('is-range-after-fixed');
+		getRange().select(at(3, 0));
+		getRange().extend(at(3, 1));
+		expect(classes(3, 1)).toContain('is-range');
+		expect(classes(3, 1)).not.toContain('is-range-after-fixed');
+		wrapper.unmount();
+	});
+
 	it('is off without rangeSelectable', async () => {
 		const { getRange, wrapper } = mountTable({ rangeSelectable: false });
 		await flush();

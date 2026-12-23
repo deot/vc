@@ -374,7 +374,8 @@ export class Range {
 			start = start || columnIndex === rect.left;
 			tail = tail || right === rect.right;
 		}
-		const marker = row && this.store.states.columns[columnIndex]?.states.type === 'index';
+		const { columns } = this.store.states;
+		const marker = row && columns[columnIndex]?.states.type === 'index';
 		if (!inside) return marker ? ['is-range-row'] : NONE;
 		const classes = ['is-range'];
 		marker && classes.push('is-range-row');
@@ -384,6 +385,8 @@ export class Range {
 		// 最后一行的下边：外框不盖边线（与表格的伪边框重合），见 table.scss
 		end && bottom === this.rowCount - 1 && classes.push('is-range-last-row');
 		start && classes.push('is-range-left');
+		// 左边紧贴左侧固定列：外框不向外伸（会被固定列盖住），见 table.scss
+		start && columns[columnIndex - 1]?.states.stickyClass?.includes('is-fixed-left-tail') && classes.push('is-range-after-fixed');
 		const { anchor } = this;
 		if (anchor && anchor.rowIndex >= rowIndex && anchor.rowIndex <= bottom && anchor.columnIndex >= columnIndex && anchor.columnIndex <= right) {
 			classes.push('is-range-active');

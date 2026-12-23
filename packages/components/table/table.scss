@@ -698,8 +698,8 @@ $sizes: (
 			--vc-table-range-edge-left: var(--vc-table-range-border-width);
 		}
 
-		// 贴着表体外缘的边不向外伸出，否则外框只剩一半宽：
-		// 上 / 左伸出的部分被滚动容器裁掉；下 / 右的边线与表格的伪边框（或合计行的上边框）重合，被它盖住
+		// 贴着表体外缘或左侧固定列的边不向外伸出，否则外框只剩一半宽：
+		// 上 / 左伸出的部分被滚动容器裁掉或被固定列盖住；下 / 右的边线与表格的伪边框（或合计行的上边框）重合，被它盖住
 		.vc-table__td.is-range[data-row="0"]::after {
 			top: 0;
 		}
@@ -708,7 +708,8 @@ $sizes: (
 			bottom: 0;
 		}
 
-		.vc-table__td.is-range.is-grid-first::after {
+		.vc-table__td.is-range.is-grid-first::after,
+		.vc-table__td.is-range.is-range-after-fixed::after {
 			left: 0;
 		}
 
