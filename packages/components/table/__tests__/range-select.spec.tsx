@@ -178,10 +178,30 @@ describe('table range select: model', () => {
 		expect([...model.getCellClass(0, 0, 4, 2)].sort()).toEqual(
 			['is-range', 'is-range-active', 'is-range-bottom', 'is-range-left', 'is-range-right']
 		);
-		// 扩展到最后一行：类名与其他行相同（外框不伸出由样式按边线宽决定）
+		// 下边贴着最后一行：外框不盖边线
 		model.extend(at(4, 1));
-		expect([...model.getCellClass(4, 1)].sort()).toEqual(['is-range', 'is-range-bottom', 'is-range-right']);
+		expect([...model.getCellClass(4, 1)].sort()).toEqual(['is-range', 'is-range-bottom', 'is-range-last-row', 'is-range-right']);
 		expect([...model.getCellClass(3, 1)].sort()).toEqual(['is-range', 'is-range-right']);
+		wrapper.unmount();
+	});
+
+	it('moves the last-row marker when rows are appended without changing the ranges', async () => {
+		// 原地追加（替换整个 data 会清空区域）
+		const data = ref(buildData());
+		const { getRange, changes, wrapper } = mountTable({ data: data.value });
+		await flush();
+		getRange().select(at(4, 1));
+		getRange().commit();
+		const cell = () => wrapper.find('.vc-table__td[data-row="4"][data-column="1"]').classes();
+		expect(cell()).toContain('is-range-last-row');
+
+		data.value.push(buildData(6)[5]);
+		await flush();
+		expect(getRange().rowCount).toBe(6);
+		expect(cell()).toContain('is-range-bottom');
+		expect(cell()).not.toContain('is-range-last-row');
+		// 区域没变：不再发事件
+		expect(changes).toHaveLength(1);
 		wrapper.unmount();
 	});
 

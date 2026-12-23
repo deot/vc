@@ -381,6 +381,8 @@ export class Range {
 		top && classes.push('is-range-top');
 		tail && classes.push('is-range-right');
 		end && classes.push('is-range-bottom');
+		// 最后一行的下边：外框不盖边线（与表格的伪边框重合），见 table.scss
+		end && bottom === this.rowCount - 1 && classes.push('is-range-last-row');
 		start && classes.push('is-range-left');
 		const { anchor } = this;
 		if (anchor && anchor.rowIndex >= rowIndex && anchor.rowIndex <= bottom && anchor.columnIndex >= columnIndex && anchor.columnIndex <= right) {

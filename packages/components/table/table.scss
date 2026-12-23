@@ -615,9 +615,11 @@ $sizes: (
 		}
 	}
 
+	// 自成层叠上下文：下面的层级只在表体内部排序，不与表头、伪边框、滚动条比较
 	@include element(body-wrapper) {
 		position: relative;
 		overflow: hidden;
+		isolation: isolate;
 
 		// hover / highlight：内部行态统一挂 cell（双类保证盖过 sticky 列底色）
 		.vc-table__td.vc-table__td.hover-row,
@@ -634,8 +636,9 @@ $sizes: (
 		// 	- 底色铺在格子自身（background-image，内容之上不遮挡）；以 !important 叠在斑马纹、悬停、当前行、固定列
 		// 	  与 cellStyle 的底色之上，只改 image 层，原底色仍在下面；
 		// 	- 外框画在 ::after 上，盖住网格线（同电子表格）：右 / 下盖格子自己的边线（在自身盒内），
-		// 	  上 / 左向外伸出一条线宽，盖住前面格子的边线（树序在后，画在其上，不需要 z-index）；
-		// 	  滚到固定列之下时被固定列（z-index: 1）盖住。
+		// 	  上 / 左向外伸出一条线宽，盖住相邻格子的边线；
+		// 	- 层级：区域内的格子 > 其余格子，固定列 > 非固定列（滚到其下的外框不透出来）。
+		// 	  不能只靠树序：合并格的左边挨着它跨过的每一行，后面几行的格子在 DOM 里排在它之后。
 		// 外框只画区域的外缘（is-range-top / right / bottom / left 由脚本按区域给出），格子之间不画。
 		// 边宽变量声明在伪元素上，不会继承进单元格里的嵌套表格
 		// 序号列（is-range-row）：所在行与区域相交时同样铺底色（同电子表格的行号）
@@ -647,6 +650,19 @@ $sizes: (
 		// 活动格（锚点）的底色由 --vc-table-range-active-background 决定，缺省透明（只留外框，同电子表格）；序号格照常铺底色
 		.vc-table__td.is-range-active:not(.is-range-row) {
 			background-image: linear-gradient(var(--vc-table-range-active-background), var(--vc-table-range-active-background)) !important;
+		}
+
+		.vc-table__td.is-range {
+			z-index: 1;
+		}
+
+		.vc-table__td.is-fixed-left,
+		.vc-table__td.is-fixed-right {
+			z-index: 2;
+
+			&.is-range {
+				z-index: 3;
+			}
 		}
 
 		.vc-table__td.is-range::after {
@@ -682,13 +698,22 @@ $sizes: (
 			--vc-table-range-edge-left: var(--vc-table-range-border-width);
 		}
 
-		// 贴着表体上 / 左缘的边不向外伸出：滚动容器会裁掉伸出的部分，外框只剩一半宽
+		// 贴着表体外缘的边不向外伸出，否则外框只剩一半宽：
+		// 上 / 左伸出的部分被滚动容器裁掉；下 / 右的边线与表格的伪边框（或合计行的上边框）重合，被它盖住
 		.vc-table__td.is-range[data-row="0"]::after {
 			top: 0;
 		}
 
+		.vc-table__td.is-range.is-range-last-row::after {
+			bottom: 0;
+		}
+
 		.vc-table__td.is-range.is-grid-first::after {
 			left: 0;
+		}
+
+		.vc-table__td.is-range.is-grid-last::after {
+			right: 0;
 		}
 	}
 
