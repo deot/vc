@@ -5,7 +5,6 @@ import type { SetupContext } from 'vue';
 import { debounce } from 'lodash-es';
 import { Resize } from '@deot/helper-resize';
 import { getUid } from '@deot/helper-utils';
-import { IS_SERVER } from '@deot/vc-shared';
 import { useRem } from '@deot/vc-hooks';
 import { parseHeight } from '../utils';
 
@@ -28,6 +27,7 @@ import { useLocale } from '../../locale';
 
 import type { Props, TableEmits } from '../table-props';
 import type { TableComponents, TableSheetOptions } from '../types';
+import { useHeightObserver } from './use-height-observer';
 import { useLazyTail } from './use-lazy-tail';
 import { usePropsSync } from './use-props-sync';
 import { useScrollSync } from './use-scroll-sync';
@@ -229,6 +229,16 @@ export const useTable = (
 		});
 	};
 
+	// 重算各区域高度，刷新滚动条与吸附边界
+	const refreshHeight = () => {
+		shouldUpdateHeight.value && layout.updateElsHeight();
+		// 虚拟行只需刷新视口几何与可见范围；非虚拟表格刷新 Scroller 的滚动条
+		usesRecycleList.value
+			? scroller.value?.refreshViewport?.()
+			: scroller.value?.refresh?.();
+		refreshAffix();
+	};
+
 	/**
 	 * 更新表格自身的布局：列宽、各区域高度、吸附边界
 	 *
@@ -239,15 +249,7 @@ export const useTable = (
 		if (isUnMount) return;
 
 		layout.updateColumnsWidth();
-		if (shouldUpdateHeight.value) {
-			layout.updateElsHeight();
-		}
-
-		// 虚拟行只需刷新视口几何与可见范围；非虚拟表格刷新 Scroller 的滚动条
-		usesRecycleList.value
-			? scroller.value?.refreshViewport?.()
-			: scroller.value?.refresh?.();
-		refreshAffix();
+		refreshHeight();
 	};
 
 	/**
@@ -318,46 +320,15 @@ export const useTable = (
 	};
 
 	/**
-	 * 表头高度变化（header-line 随列宽 / 文案换行、自定义表头内容变化等）：
-	 * 表格根节点尺寸可能不变（如固定 height），须单独观察表头，重算表体高度并刷新滚动条与吸附。
-	 * 只处理高度，宽度变化由根节点的 handleResize 负责；不重算列宽，列宽与表头高度无关，不会循环
+	 * 表头、合计行高度变化（header-line 随列宽 / 文案换行、合计行数增减、自定义内容变化等）：
+	 * 表格根节点尺寸可能不变（如固定 height），须单独观察，重算表体高度并刷新滚动条与吸附。
+	 * 只处理高度，宽度变化由根节点的 handleResize 负责；不重算列宽，列宽与两者的高度无关，不会循环
 	 */
-	let headerOffsetHeight = 0;
-	const handleHeaderResize = () => {
-		const el = headerWrapper.value;
-		if (!isReady.value || isUnMount || !el) return;
-		const height = el.offsetHeight;
-		if (height === headerOffsetHeight) return;
-		headerOffsetHeight = height;
-
-		shouldUpdateHeight.value && layout.updateElsHeight();
-		usesRecycleList.value
-			? scroller.value?.refreshViewport?.()
-			: scroller.value?.refresh?.();
-		refreshAffix();
+	const handleSectionResize = () => {
+		isReady.value && refreshHeight();
 	};
-
-	// 表头节点会随 affix 启用 / 禁用、showHeader 切换而重建，按节点重新绑定；
-	// 卸载时 ref 已置空，记下已绑定的节点用于解绑
-	let observedHeader: Nullable<HTMLElement> = null;
-	const unbindHeaderResize = () => {
-		observedHeader && Resize.off(observedHeader, handleHeaderResize);
-		observedHeader = null;
-	};
-	watch(
-		headerWrapper,
-		(el) => {
-			if (IS_SERVER || el === observedHeader) return;
-			unbindHeaderResize();
-			if (el) {
-				// 以绑定时的高度为基准：observe 会先回调一次，高度未变时不重复处理
-				headerOffsetHeight = el.offsetHeight;
-				Resize.on(el, handleHeaderResize);
-				observedHeader = el;
-			}
-		},
-		{ flush: 'post' }
-	);
+	useHeightObserver(headerWrapper, handleSectionResize);
+	useHeightObserver(footerWrapper, handleSectionResize);
 
 	// 在表头 / 底部 dock 上滚轮时转交给表体滚动；自行管理 Wheel 的挂载与卸载
 	useWheelForward({ headerWrapper, bottomWrapper, bodyScroller });
@@ -369,7 +340,6 @@ export const useTable = (
 
 	const unbindEvents = () => {
 		Resize.off(instance.vnode.el as any, handleResize);
-		unbindHeaderResize();
 	};
 	// 列宽在本轮渲染之前重算（同一轮多次合并为一次）：剩余宽度随改动一起重新分配。
 	// 若也等防抖，中间几帧只有被改的列是新宽度，其余列先被挤开再跳回
@@ -472,7 +442,7 @@ export const useTable = (
 	 * @param sheetOptions 选项，见 TableSheetOptions
 	 * @returns 见 TableSheet
 	 */
-	const getSheet = (sheetOptions?: TableSheetOptions) => store.sheet.get(sheetOptions, props.sumText ?? t('vc.Table.sumText'));
+	const getSheet = (sheetOptions?: TableSheetOptions) => store.sheet.get(sheetOptions);
 
 	const exposed = {
 		bodyXWrapper,
@@ -576,18 +546,14 @@ export const useTable = (
 								{/* 流式高度下横向滚动条 Teleport 到这里，随 dock 吸底 */}
 								<div ref={barAnchor} class="vc-table__bar-x" />
 								{
-									props.showSummary && (
+									store.summary.rowCount.value > 0 && (
 										<div
 											// @ts-ignore
 											vShow={props.data && props.data.length > 0}
 											ref={footerWrapper}
 											class="vc-table__footer-wrapper"
 										>
-											<TableFooter
-												sum-text={props.sumText ?? t('vc.Table.sumText')}
-												get-summary={props.getSummary}
-												style={bodyWidthStyle.value}
-											/>
+											<TableFooter style={bodyWidthStyle.value} />
 										</div>
 									)
 								}

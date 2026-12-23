@@ -5,6 +5,7 @@ import { TableGrid } from '../table-grid';
 import { TableExpand } from './table-expand';
 import { getCellSticky, getRowValue, parseHeight } from '../utils';
 import { useMeasuring } from '../../measuring';
+import type { MergeCell } from '../store/modules';
 import type { TableProvide } from '../types';
 import type { TableColumnStates } from '../table-column/table-column-node';
 
@@ -136,8 +137,7 @@ export const TableBodyBlock = defineComponent({
 			const singleRow = isSingleRow ? rows[0] : null;
 			const singleState = isSingleRow ? rowStates[0] : null;
 
-			type LayoutCell = { rowIndex: number; columnIndex: number; rowspan: number; colspan: number };
-			const cells = layoutCells.reduce((pre: Record<string, unknown>[], cell: LayoutCell) => {
+			const cells = layoutCells.reduce((pre: Record<string, unknown>[], cell: MergeCell) => {
 				const rowState = rowStates[cell.rowIndex - rowStart];
 				const columnNode = columns[cell.columnIndex];
 				if (!rowState || !columnNode) return pre;

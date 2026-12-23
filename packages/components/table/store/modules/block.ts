@@ -2,12 +2,10 @@ import { reactive, toRaw } from 'vue';
 import { Utils } from '@deot/vc-shared';
 import type { Nullable } from '@deot/helper-shared';
 import { getRowValue } from '../../utils';
-import type { TableColumnRenderData, TableColumnNode } from '../../table-column/table-column-node';
+import type { TableColumnNode } from '../../table-column/table-column-node';
+import type { TableGetSpan } from '../../types';
 import type { Store } from '../store';
-
-type SpanMethod = (
-	data: Pick<TableColumnRenderData, 'row' | 'column' | 'rowIndex' | 'columnIndex'>
-) => number[] | { rowspan?: number; colspan?: number } | undefined;
+import type { Layout } from './layout';
 
 /**
  * 归一化 getSpan 的返回值：[rowspan, colspan] | { rowspan, colspan } -> { rowspan, colspan }
@@ -37,7 +35,7 @@ export const normalizeSpan = (v: any) => {
  * @param getSpan ({ row, column, rowIndex, columnIndex }) => [rowspan, colspan] | { rowspan, colspan }
  * @returns 合并计划，形如 { blocks: [{ start, end, hasMerge? }], covers, spans, skip, wide }
  */
-export const computeMergePlan = (data: any[], columns: TableColumnNode[], getSpan: SpanMethod) => {
+export const computeMergePlan = (data: any[], columns: TableColumnNode[], getSpan: TableGetSpan) => {
 	const rowCount = data.length;
 	const columnCount = columns.length;
 
@@ -128,6 +126,60 @@ export const computeMergePlan = (data: any[], columns: TableColumnNode[], getSpa
 	return { blocks, covers: covers.size ? covers : null, spans, skip, wide };
 };
 
+type MergePlan = ReturnType<typeof computeMergePlan>;
+
+// 渲染的格子：坐标 + 跨度
+export type MergeCell = { rowIndex: number; columnIndex: number; rowspan: number; colspan: number };
+
+/**
+ * 一段连续的行里参与渲染的格子，表体与合计行共用，只遍历参与渲染的列：
+ * 	- 有合并：按 plan 的 spans / skip 求 rowspan / colspan，被覆盖的格子剔除；
+ * 	  横向虚拟化时锚点可能在窗口外、横跨进窗口（覆盖的格子都在 skip 里），按 wide 补上；
+ * 	- 无合并：合成 1×1。
+ * @param options 选项
+ * @param options.plan 合并计划，没有合并时为 null
+ * @param options.rowStart 首行的行号
+ * @param options.rowCount 行数
+ * @param options.columnCount 叶子列数
+ * @param options.layout 布局（列窗口）
+ * @returns 一维 cells（坐标 + span），按行、列升序
+ */
+export const resolveCells = (options: {
+	plan: Nullable<MergePlan>;
+	rowStart: number;
+	rowCount: number;
+	columnCount: number;
+	layout: Layout;
+}) => {
+	const { plan, rowStart, rowCount, columnCount, layout } = options;
+	const columns = layout.renderedColumns.value;
+	const cells: MergeCell[] = [];
+	for (let rowIndex = rowStart; rowIndex < rowStart + rowCount; rowIndex++) {
+		for (let i = 0; i < columns.length; i++) {
+			const key = rowIndex * columnCount + columns[i];
+			if (plan?.skip?.has(key)) continue;
+			const span = plan?.spans?.get(key);
+			cells.push({ rowIndex, columnIndex: columns[i], rowspan: span?.rowspan || 1, colspan: span?.colspan || 1 });
+		}
+	}
+
+	const wide = plan?.wide || [];
+	if (wide.length && columns.length < columnCount) {
+		const from = rowStart * columnCount;
+		const to = (rowStart + rowCount) * columnCount;
+		let added = false;
+		for (let k = Utils.bisectFirst(wide.length, i => wide[i] >= from); k < wide.length && wide[k] < to; k++) {
+			const columnIndex = wide[k] % columnCount;
+			const { rowspan, colspan } = plan!.spans!.get(wide[k])!;
+			if (layout.isColumnRendered(columnIndex) || !layout.isColumnRendered(columnIndex, colspan)) continue;
+			cells.push({ rowIndex: Math.floor(wide[k] / columnCount), columnIndex, rowspan, colspan });
+			added = true;
+		}
+		added && cells.sort((a, b) => a.rowIndex - b.rowIndex || a.columnIndex - b.columnIndex);
+	}
+	return cells;
+};
+
 /**
  * 虚拟化块编排：list 构建、getSpan 合并计划缓存与 list 重组。
  */
@@ -143,8 +195,8 @@ export class Block {
 	};
 
 	// 块 -> cells 记忆化（key 为 list item 的 raw 对象）；list 重组 / 列变化时整体重置。
-	// columns 为构建时参与渲染的列（Layout#renderedColumns），列窗口不变时沿用；合并块另存全部 cells（all），换窗口时只重新筛选
-	_cells = new WeakMap<object, { columns: number[]; cells: any[] }>();
+	// columns 为构建时参与渲染的列（Layout#renderedColumns），列窗口不变时沿用
+	_cells = new WeakMap<object, { columns: number[]; cells: MergeCell[] }>();
 
 	// 行对象（raw）-> 单行块；setData 时同一行对象复用同一个块，见 buildInitialList
 	_blocks = new WeakMap<object, any>();
@@ -249,10 +301,7 @@ export class Block {
 	}
 
 	/**
-	 * 块级 cells 懒构建（仅发生在进入渲染窗口的块上），按块与参与渲染的列记忆化，只遍历参与渲染的列：
-	 * 	- 合并块：按 plan 的 spans/skip 求 rowspan/colspan，被覆盖格子剔除；
-	 * 	  横向虚拟化时锚点可能在窗口外、横跨进窗口（覆盖的格子都在 skip 里），按 wide 补上；
-	 * 	- 普通块（含无 getSpan 场景）：合成 1×1。
+	 * 块级 cells 懒构建（仅发生在进入渲染窗口的块上），按块与参与渲染的列记忆化，见 resolveCells。
 	 * 读取列窗口：在块的渲染中调用时，换窗口会让块重渲染
 	 * @param block states.list 中的块
 	 * @returns 一维 cells（坐标 + span），按行、列升序
@@ -264,34 +313,13 @@ export class Block {
 		const cached = this._cells.get(raw);
 		if (cached && cached.columns === columns) return cached.cells;
 
-		const plan = block.hasMerge ? this._cache.plan : null;
-		const count = this.store.states.columns.length;
-		const { rows } = block;
-		const cells: any[] = [];
-		for (let i = 0; i < rows.length; i++) {
-			const rowIndex = rows[i].index;
-			for (let j = 0; j < columns.length; j++) {
-				const key = rowIndex * count + columns[j];
-				if (plan?.skip.has(key)) continue;
-				const span = plan?.spans.get(key);
-				cells.push({ rowIndex, columnIndex: columns[j], rowspan: span?.rowspan || 1, colspan: span?.colspan || 1 });
-			}
-		}
-
-		const wide: number[] = plan?.wide || [];
-		if (wide.length && columns.length < count) {
-			const from = block.rowStart * count;
-			const to = (block.rowStart + rows.length) * count;
-			let added = false;
-			for (let k = Utils.bisectFirst(wide.length, i => wide[i] >= from); k < wide.length && wide[k] < to; k++) {
-				const columnIndex = wide[k] % count;
-				const { rowspan, colspan } = plan.spans.get(wide[k]);
-				if (layout.isColumnRendered(columnIndex) || !layout.isColumnRendered(columnIndex, colspan)) continue;
-				cells.push({ rowIndex: Math.floor(wide[k] / count), columnIndex, rowspan, colspan });
-				added = true;
-			}
-			added && cells.sort((a, b) => a.rowIndex - b.rowIndex || a.columnIndex - b.columnIndex);
-		}
+		const cells = resolveCells({
+			plan: block.hasMerge ? this._cache.plan : null,
+			rowStart: block.rowStart,
+			rowCount: block.rows.length,
+			columnCount: this.store.states.columns.length,
+			layout
+		});
 		this._cells.set(raw, { columns, cells });
 		return cells;
 	}
@@ -340,7 +368,7 @@ export class Block {
 	 * 当前的合并计划（行号按渲染行计）；没有 getSpan 或没有数据时为 null
 	 * @returns 合并计划，见 computeMergePlan
 	 */
-	getMergePlan(): Nullable<ReturnType<typeof computeMergePlan>> {
+	getMergePlan(): Nullable<MergePlan> {
 		return this._cache.plan;
 	}
 
@@ -368,7 +396,7 @@ export class Block {
 	 */
 	forEachMerge(
 		callback: (rowIndex: number, columnIndex: number, rowspan: number, colspan: number) => void,
-		plan: Nullable<ReturnType<typeof computeMergePlan>> = this._cache.plan
+		plan: Nullable<MergePlan> = this._cache.plan
 	) {
 		const spans = plan?.spans;
 		if (!spans) return;
@@ -381,16 +409,14 @@ export class Block {
 	/**
 	 * 横向合并中跨过某列、但不从该列开始的锚点格（列拖拽时随被拖列一起变暗）
 	 * @param columnIndex 列号
+	 * @param plan 合并计划，缺省为表体的计划（合计行传入自己的计划）
 	 * @returns 锚点格的起始列号与 colspan（去重）
 	 */
-	getSpansCovering(columnIndex: number) {
-		const spans: Nullable<Map<number, { colspan: number }>> = this._cache.plan?.spans;
-		const count = this.store.states.columns.length;
+	getSpansCovering(columnIndex: number, plan?: Nullable<MergePlan>) {
 		const result = new Map<string, { start: number; colspan: number }>();
-		spans?.forEach(({ colspan }, key) => {
-			const start = key % count;
+		this.forEachMerge((_, start, __, colspan) => {
 			start < columnIndex && start + colspan > columnIndex && result.set(`${start}/${colspan}`, { start, colspan });
-		});
+		}, plan);
 		return [...result.values()];
 	}
 }

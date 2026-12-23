@@ -437,11 +437,11 @@ export class Range {
 		const { renderData, columns } = states;
 		const targets = this.getTargets();
 		const columnIndexes = targets.columns.filter(index => columns[index]?.states.type === 'default');
-		return sheet.getBody(
+		return sheet.getTexts(
 			targets.rows,
 			columnIndexes,
 			block.getMergePlan(),
 			(rowIndex, columnIndex) => sheet.getCellText(renderData[rowIndex], rowIndex, columnIndex)
-		).body;
+		).texts;
 	}
 }

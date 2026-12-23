@@ -234,43 +234,6 @@ export const getHeaderColumnStarts = (rows: TableColumnNode[][]) => {
 };
 
 /**
- * 合计行的值：有 getSummary 时用它；否则第一列为合计文案，其余列对数字求和（保留出现过的最大小数位），没有数字的列为空
- * @param options 选项
- * @param options.columns 叶子列（列的 states）
- * @param options.data 数据
- * @param options.getSummary 自定义合计
- * @param options.sumText 合计文案
- * @returns 每列的值
- */
-export const getSummaryValues = (options: {
-	columns: any[];
-	data: any[];
-	getSummary?: (data: { columns: any[]; data: any[] }) => (string | number)[];
-	sumText?: string;
-}) => {
-	const { columns, data, getSummary, sumText } = options;
-	if (getSummary) return getSummary({ columns, data }) as (string | number | undefined)[];
-	return columns.map((column, index) => {
-		if (index === 0) return sumText;
-		const values = data.map(item => Number(item[column.prop!]));
-		const precisions: number[] = [];
-		let notNumber = true;
-		values.forEach((value) => {
-			if (!isNaN(value)) {
-				notNumber = false;
-				const decimal = ('' + value).split('.')[1];
-				precisions.push(decimal ? decimal.length : 0);
-			}
-		});
-		if (notNumber) return '';
-		const precision = Math.max.apply(null, precisions);
-		return values.reduce((prev, curr) => {
-			return isNaN(curr) ? prev : parseFloat((prev + curr).toFixed(Math.min(precision, 20)));
-		}, 0);
-	}) as (string | number | undefined)[];
-};
-
-/**
  * 格子的固定列类名与样式：横向合并时边缘取它跨过的最后一列——
  * 右侧固定按最后一列的偏移贴边，左侧固定跨到交界列时带上交界阴影类
  * @param columns 叶子列

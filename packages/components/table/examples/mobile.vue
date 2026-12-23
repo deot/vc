@@ -61,7 +61,7 @@
 			</MTableColumn>
 		</MTable>
 
-		<!-- 固定高度：表体为虚拟列表，rowHeight 同为 750 稿 -->
+		<!-- 固定高度：表体为虚拟列表，rowHeight 同为 750 稿；合计为两行 -->
 		<MTable
 			v-else-if="type === 'virtual'"
 			key="virtual"
@@ -72,6 +72,7 @@
 			primary-key="id"
 			stripe
 			show-summary
+			:get-summary="getSummary"
 		>
 			<MTableColumn type="index" fixed="left" />
 			<MTableColumn prop="name" label="名称" :width="200" />
@@ -184,6 +185,14 @@ const treeRows = ref(buildRows(4).map(row => ({
 		children: buildRows(2, `${child.id}-`)
 	}))
 })));
+
+const getSummary = ({ data }) => {
+	const count = data.reduce((sum, row) => sum + row.count, 0);
+	return [
+		{ name: '本页合计', count },
+		{ name: '全部合计', count: count * 12 }
+	];
+};
 
 // 配置写法：字段与 MTableColumn 的属性同名
 const columns = [

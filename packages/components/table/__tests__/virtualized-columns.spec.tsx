@@ -102,6 +102,24 @@ describe('table/virtualized-columns', () => {
 		wrapper.unmount();
 	});
 
+	it('合计行的横向合并：锚点在窗口外、横跨进窗口时仍渲染', async () => {
+		const { wrapper, tableRef } = mountTable({
+			virtualized: [false, true],
+			showSummary: true,
+			getSummarySpan: ({ columnIndex }: any) => (columnIndex === 1 ? [1, 10] : undefined)
+		});
+		await flush();
+		await scrollTo(wrapper, tableRef, 800);
+		const { start } = tableRef.value.store.layout.states.columnRange;
+		expect(start).toBeGreaterThan(1);
+		expect(start).toBeLessThan(11);
+		const cell = wrapper.find('.vc-table__footer .vc-table__td[data-column="1"]').element as HTMLElement;
+		expect(cell.style.gridColumn).toBe('2 / span 10');
+		// 被覆盖的列不渲染
+		expect(wrapper.find('.vc-table__footer .vc-table__td[data-column="10"]').exists()).toBe(false);
+		wrapper.unmount();
+	});
+
 	it('视区仍在已渲染范围内时不换窗口，越过后重算', async () => {
 		const { wrapper, tableRef } = mountTable({ virtualized: [false, true] });
 		await flush();

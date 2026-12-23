@@ -227,7 +227,7 @@ describe('table getSheet', () => {
 		wrapper.unmount();
 	});
 
-	it('footer: sum text goes to the first exported column; get-summary values map to the exported columns', async () => {
+	it('footer: the default label goes to the first exported column; get-summary values map to the exported columns', async () => {
 		const { wrapper, getSheet } = await mountTable({ showSummary: true }, () => [
 			<TableColumn type="index" />,
 			<TableColumn label="名称" prop="name" />,
@@ -237,7 +237,7 @@ describe('table getSheet', () => {
 		expect(getSheet({ index: true }).footer).toEqual([['合计', '', '60']]);
 		wrapper.unmount();
 
-		const custom = await mountTable({ showSummary: true, getSummary: () => ['总', '-', 999] }, () => [
+		const custom = await mountTable({ showSummary: true, getSummary: () => [{ index: '总', name: '-', value: 999 }] }, () => [
 			<TableColumn type="index" />,
 			<TableColumn label="名称" prop="name" />,
 			<TableColumn label="数值" prop="value" />

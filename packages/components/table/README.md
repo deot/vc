@@ -166,7 +166,7 @@ const tableData = ref([
 
 ### 尺寸
 
-通过 `size` 调整字号与单元格的上下内边距，可选 `large`、`medium`、`small`、`mini`，默认为 `medium`。首末列的左右内边距不受影响；`medium` 的合计行最小高度为 44px，其余尺寸的合计行高度由内边距决定。嵌套在展开行等位置的表格只按自身的 `size`、`border` 等显示，不受外层表格影响。`sum-text` 设置默认合计行第一列的文案。
+通过 `size` 调整字号与单元格的上下内边距，可选 `large`、`medium`、`small`、`mini`，默认为 `medium`。首末列的左右内边距不受影响；`medium` 的合计行最小高度为 44px，其余尺寸的合计行高度由内边距决定。嵌套在展开行等位置的表格只按自身的 `size`、`border` 等显示，不受外层表格影响。
 
 :::playground
 <!--
@@ -182,7 +182,7 @@ const tableData = ref([
 		<RadioGroup v-model="size">
 			<Radio v-for="item in SIZES" :key="item" :value="item">{{ item }}</Radio>
 		</RadioGroup>
-		<Table :data="tableData" :size="size" border show-summary sum-text="总计">
+		<Table :data="tableData" :size="size" border show-summary>
 			<TableColumn prop="date" label="日期" width="180" />
 			<TableColumn prop="name" label="名称" />
 			<TableColumn prop="value" label="数值" />
@@ -1923,7 +1923,15 @@ const rows = Array.from({ length: 1000 }, (_, rowIndex) => {
 
 ### 合计与自定义统计
 
-`show-summary` 默认对第一列之后的数字求和。`get-summary` 返回与叶子列顺序对应的数组，可以自定义每一列的统计内容；树形表格只统计根行。
+`show-summary` 默认显示一行合计：第一列为文案（随当前语言变化），其余各列对数字求和；树形表格只统计根行。`get-summary` 自定义合计，返回由行组成的数组，一项为一行，如 `[{ name: '本页', quantity: 5 }, { name: '全部', quantity: 86 }]`；只有一行时也是数组。
+
+- 取值与表体相同：每一格按列的 `prop` 取行里的同名字段，支持 `info.value` 这样的路径，与字段的书写顺序、列的顺序无关。没有 `prop` 的特殊列用 `type`，如序号列为 `{ index: '合计' }`。
+- 没有给出的列为空，多余的字段忽略，可以直接使用接口返回的合计。
+- 值可以是字符串、数字或 VNode。
+- 返回空数组时不显示合计行。
+- `sum` 为各列默认求和的结果，结构与行相同，没有数字的列不在其中。只改文案或个别列时，在它的基础上覆盖：`[{ ...sum, name: '总计' }]`。
+
+`get-summary-span` 合并合计行的单元格，规则与[合并单元格](#合并单元格)的 `get-span` 相同：返回 `[rowspan, colspan]` 或 `{ rowspan, colspan }`；`row` 为 `get-summary` 返回的那一行，`rowIndex` 为合计行自己的行号，从 0 起。`get-span` 只作用于表体。
 
 :::playground
 <!--
@@ -1936,9 +1944,16 @@ const rows = Array.from({ length: 1000 }, (_, rowIndex) => {
 ```vue
 <template>
 	<div class="table-demo">
-		<Checkbox v-model="isCustom">使用自定义合计</Checkbox>
-		<Table :data="rows" :get-summary="isCustom ? getSummary : undefined" show-summary border>
+		<Checkbox v-model="isCustom">自定义多行合计</Checkbox>
+		<Table
+			:data="rows"
+			:get-summary="isCustom ? getSummary : undefined"
+			:get-summary-span="isCustom ? getSummarySpan : undefined"
+			show-summary
+			border
+		>
 			<TableColumn prop="name" label="名称" />
+			<TableColumn prop="group" label="分组" />
 			<TableColumn prop="quantity" label="数量" />
 			<TableColumn prop="value" label="数值" />
 		</Table>
@@ -1946,19 +1961,22 @@ const rows = Array.from({ length: 1000 }, (_, rowIndex) => {
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { h, ref } from 'vue';
 import { Checkbox, Table, TableColumn } from '@deot/vc';
 
 const isCustom = ref(false);
 const rows = [
-	{ name: '条目 A', quantity: 3, value: 36 },
-	{ name: '条目 B', quantity: 2, value: 18 }
+	{ name: '条目 A', group: '分组 1', quantity: 3, value: 36 },
+	{ name: '条目 B', group: '分组 2', quantity: 2, value: 18 }
 ];
-const getSummary = ({ data }) => [
-	`共 ${data.length} 项`,
-	data.reduce((sum, row) => sum + row.quantity, 0),
-	`${data.reduce((sum, row) => sum + row.value, 0).toFixed(2)}`
+const getSummary = ({ data, sum }) => [
+	// 沿用默认求和，只改部分列
+	{ ...sum, name: `本页 ${data.length} 项`, value: sum.value.toFixed(2) },
+	// 值可以是 VNode
+	{ name: '全部 26 项', quantity: 86, value: h('b', '912.00') }
 ];
+// 文案横跨前两列
+const getSummarySpan = ({ columnIndex }) => (columnIndex === 0 ? [1, 2] : undefined);
 </script>
 
 <style scoped>
@@ -1975,6 +1993,8 @@ const getSummary = ({ data }) => [
 </style>
 ```
 :::
+
+[合计行示例（行数、VNode、沿用求和、合并、固定列与各种高度模式可切换）](./examples/summary.vue)
 
 ### 合并单元格
 
@@ -2322,8 +2342,8 @@ const handleExport = (scope) => {
 - 列：缺省只导出普通列（`type="default"`），`index: true` 带上序号列；`selection`、`expand`、`drag` 列不导出。隐藏的列不导出，顺序同界面（含列拖拽后的顺序）。
 - 文本：同[区域选择](#区域选择)的复制——列 `formatter` 返回字符串或数字时取它的结果，否则取字段原值。只有插槽、没有 `prop` 的列导出为空，用 `getSheet` 的 `formatter` 补上：它的参数含 `value`（字段原值，序号列为序号）与 `label`（上述默认文本），返回字符串或数字时使用，否则用 `label`；树形表格可按 `level` 缩进。
 - 表头：多级表头按表头格的跨行跨列写成合并，文本取 `label`（序号列缺省为 `#`）；`header`、`render-header` 渲染的内容不参与。
-- 合并：`merges` 的行号按 `[...header, ...body, ...footer]` 叠在一起计，即电子表格里的位置；被合并覆盖的格子为空字符串。`get-span` 的合并按导出的行列裁剪，文本取合并块左上角的格子（这一行未导出时也取，如只勾选了合并块的后两行）；`all`、`selected` 按全部展开后的行重新调用 `get-span`。
-- 合计行：开启 `show-summary` 时导出，取值同界面；没有 `get-summary` 时合计文案放在第一个导出的列。`range` 不含合计行。
+- 合并：`merges` 的行号按 `[...header, ...body, ...footer]` 叠在一起计，即电子表格里的位置；被合并覆盖的格子为空字符串。`get-span`、`get-summary-span` 的合并按导出的行列裁剪，文本取合并块左上角的格子（这一行未导出时也取，如只勾选了合并块的后两行）；`all`、`selected` 按全部展开后的行重新调用 `get-span`。
+- 合计行：开启 `show-summary` 时导出全部合计行，取值同界面，VNode 取其中的文字（组件的内容取不到，为空）；默认合计的文案放在第一个导出的列。`range` 不含合计行。
 - [导出示例（scope、index、formatter、树形、合计可切换，预览合并并转成 CSV）](./examples/sheet.vue)
 
 ### 空状态与尾部内容
@@ -2614,8 +2634,8 @@ const handleSize = (value) => {
 | expandedValues | 设置 `Table` 当前展开的行（展开行与树形节点），需要设置 `primary-key` 属性才能使用，该属性为展开行的 `[id]/value` 数组；未列出的行取 `default-expand-all`。 | `Array` | - | - |
 | expandSelectable | 树形子行是否可选择；为 `false` 时子行的勾选框隐藏，全选只作用于根行 | `boolean` | - | `true` |
 | showSummary | 是否在表尾显示合计行 | `boolean` | - | `false` |
-| sumText | 默认合计行第一列文案；显式空字符串有效 | `string` | - | 当前语言的“合计” |
-| getSummary | 自定义的合计计算方法 | `(context: { columns: any[]; data: any[] }) => (string \| number)[]` | - | - |
+| getSummary | 自定义合计，返回由行组成的数组，按列的 `prop` 取值，见[合计与自定义统计](#合计与自定义统计) | `(context: { data: any[]; columns: any[]; sum: Record<string, any> }) => Record<string, any>[]` | - | - |
+| getSummarySpan | 合计行的合并，参数与返回值同 `getSpan`；`row` 为 `getSummary` 返回的那一行，`rowIndex` 为合计行自己的行号 | `(context: { row: any; column: any; rowIndex: number; columnIndex: number }) => number[] \| { rowspan?: number; colspan?: number } \| undefined` | - | - |
 | getSpan | 合并行或列的计算方法；开启 / 关闭（传入与否）立即生效，换成另一个函数时在 data 或列变化后按新规则生效 | `(context: { row: any; column: any; rowIndex: number; columnIndex: number }) => number[] \| { rowspan?: number; colspan?: number } \| undefined` | - | - |
 | indeterminate | 在多选表格中，当仅有部分行被选中时，点击表头的多选框时的行为。若为 `true`，则选中所有行；若为 `false`，则取消选择所有行 | `boolean` | - | `true` |
 | sort | 当前排序状态，支持 `v-model:sort`；数据排序由外部处理 | `{ prop?: string; order?: string }` | `ascending`、`descending`、`''` | `{}` |

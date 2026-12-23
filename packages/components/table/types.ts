@@ -151,6 +151,31 @@ export interface TableRangeCopyPayload {
 }
 
 /**
+ * 一行合计：键为列的 prop（支持嵌套，没有 prop 的特殊列用 type），值为单元格内容（文本、数字或 VNode）
+ */
+export type TableSummaryRow = Record<string, any>;
+
+/**
+ * getSummary：返回合计行，一项为一行，空数组为没有合计行；sum 为各列的默认合计
+ */
+export type TableGetSummary = (context: {
+	data: any[];
+	columns: TableColumnStates[];
+	sum: TableSummaryRow;
+}) => TableSummaryRow[];
+
+/**
+ * getSpan / getSummarySpan：单元格的跨行、跨列。
+ * getSummarySpan 的 row 为 getSummary 返回的那一行，rowIndex 为合计行自己的行号
+ */
+export type TableGetSpan = (context: {
+	row: any;
+	column: TableColumnStates;
+	rowIndex: number;
+	columnIndex: number;
+}) => number[] | { rowspan?: number; colspan?: number } | undefined;
+
+/**
  * getSheet 导出的范围：visible 当前可见行；all 含树形表格折叠的子行；selected 勾选的行；range 选中区域（行列都裁剪，不含合计行）
  */
 export type TableSheetScope = 'visible' | 'all' | 'selected' | 'range';

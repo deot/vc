@@ -685,6 +685,18 @@ describe('table/column-drag', () => {
 			await flush();
 		});
 
+		it('变暗样式包含合计行里跨过被拖列的合并格；未显示合计行时不含', async () => {
+			for (const showSummary of [true, false]) {
+				const getSummarySpan = ({ columnIndex }: any) => (columnIndex === 1 ? [1, 2] : undefined);
+				const { wrapper, vm } = await mountLayout({ showSummary, getSummarySpan });
+				await startDrag(wrapper, vm, 'B', 400);
+				const style = wrapper.element.querySelector('style')!.textContent!;
+				expect(style.includes('.vc-table__td[data-column="1"][aria-colspan="2"]')).toBe(showSummary);
+				release();
+				await flush();
+			}
+		});
+
 		it('[true, true]：表体按下拖行，表头按下拖列，互不干扰', async () => {
 			const onBlockStart = vi.fn();
 			const onColumnStart = vi.fn();

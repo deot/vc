@@ -193,7 +193,7 @@ describe('Table render & modifier classes', () => {
 			<Table
 				data={data}
 				showSummary
-				getSummary={({ data: rows }: any) => ['汇总', rows.length]}
+				getSummary={({ data: rows }: any) => [{ index: '汇总', name: rows.length }]}
 			>
 				{{
 					default: () => [
@@ -214,7 +214,7 @@ describe('Table render & modifier classes', () => {
 		wrapper.unmount();
 	});
 
-	it('default sumText "合计" when no getSummary is provided', async () => {
+	it('default label "合计" when no getSummary is provided', async () => {
 		const data = buildData(2);
 		const wrapper = mount(() => (
 			<Table data={data} showSummary>

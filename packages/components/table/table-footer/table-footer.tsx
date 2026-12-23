@@ -1,51 +1,48 @@
-import { defineComponent, computed, inject } from 'vue';
-import type { PropType } from 'vue';
+import { defineComponent, inject } from 'vue';
 import { useStates } from '../store';
+import { resolveCells } from '../store/modules';
 import { TableGrid } from '../table-grid';
-import { getSummaryValues } from '../utils';
-import type { TableColumnStates } from '../table-column/table-column-node';
+import { getCellSticky } from '../utils';
 import type { TableProvide } from '../types';
 
 export const TableFooter = defineComponent({
 	name: 'vc-table-footer',
-	props: {
-		getSummary: Function as PropType<(data: { columns: TableColumnStates[]; data: Record<string, unknown>[] }) => (string | number)[]>,
-		sumText: String
-	},
-	setup(props) {
+	setup() {
 		const table = inject<TableProvide>('vc-table')!;
+		const { layout, summary } = table.store;
 		const states = useStates({
-			data: 'data',
 			columns: 'columns'
 		});
 
-		const sums = computed(() => getSummaryValues({
-			columns: states.columns.map(node => node.states),
-			data: states.data,
-			getSummary: props.getSummary,
-			sumText: props.sumText
-		}));
-
 		/**
 		 * 与表头 / 表体共用 TableGrid：列宽走表根的 --vc-table-columns，首末列内边距由 is-grid-first/last 补；
-		 * 固定列由 layout 写入的 stickyClass（含交界阴影类）+ stickyStyle 表达；横向虚拟化时只输出参与渲染的列
+		 * 固定列由 layout 写入的 sticky 类名与样式表达（见 getCellSticky）；横向虚拟化时只输出参与渲染的列
+		 * @param start 块首行的行号
+		 * @param rowCount 块的行数
 		 * @returns 合计行 cells
 		 */
-		const buildCells = () => {
-			return table.store.layout.renderedColumns.value.map((columnIndex) => {
+		const buildCells = (start: number, rowCount: number) => {
+			return resolveCells({
+				plan: summary.plan.value,
+				rowStart: start,
+				rowCount,
+				columnCount: states.columns.length,
+				layout
+			}).map((cell) => {
+				const { rowIndex, columnIndex, colspan } = cell;
 				const column = states.columns[columnIndex].states;
+				const { stickyClass, stickyStyle } = getCellSticky(states.columns, columnIndex, colspan);
 				return {
-					key: column.id,
-					rowIndex: 0,
-					columnIndex,
-					// columns 为叶子列，恒为 is-leaf
-					class: [column.realAlign, column.labelClass, column.stickyClass, 'is-leaf', 'vc-table__td'],
-					style: column.stickyStyle,
+					...cell,
+					key: `${rowIndex}-${column.id}`,
+					// columns 为叶子列，恒为 is-leaf；is-follow 为非首行，与上一行之间只留一条线
+					class: [column.realAlign, column.labelClass, stickyClass, 'is-leaf', { 'is-follow': rowIndex > 0 }, 'vc-table__td'],
+					style: stickyStyle,
 					// 与表体单元格一致，列拖拽的变暗样式据此匹配
 					attrs: { 'data-column': columnIndex },
 					render: () => (
 						<div class={['vc-table__cell', column.labelClass]}>
-							{ sums.value[columnIndex] }
+							{ summary.getValue(rowIndex, columnIndex) }
 						</div>
 					)
 				};
@@ -56,12 +53,19 @@ export const TableFooter = defineComponent({
 			return (
 				<div class="vc-table__footer">
 					<div class="vc-table__tbody">
-						<TableGrid
-							class="vc-table__tr"
-							role="row"
-							columns={states.columns}
-							cells={buildCells()}
-						/>
+						{
+							// 与表体的块一致：无纵向合并时一行一块，纵向合并的若干行为一块
+							summary.plan.value.blocks.map(({ start, end }) => (
+								<TableGrid
+									key={start}
+									class={start === end ? 'vc-table__tr' : 'vc-table__tr-group'}
+									role={start === end ? 'row' : 'rowgroup'}
+									columns={states.columns}
+									rowStart={start}
+									cells={buildCells(start, end - start + 1)}
+								/>
+							))
+						}
 					</div>
 				</div>
 			);

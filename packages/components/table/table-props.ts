@@ -1,6 +1,6 @@
 import type { ExtractPropTypes, PropType } from 'vue';
 import type { TableColumnLayoutInput } from './store/modules/column';
-import type { TableAllowDragPayload, TableAllowDropPayload, TableColumnOption, TableRange } from './types';
+import type { TableAllowDragPayload, TableAllowDropPayload, TableColumnOption, TableGetSpan, TableGetSummary, TableRange } from './types';
 import type { TableRowHeight, TableVirtualized } from './utils';
 import type { Props as RecycleListProps } from '../recycle-list/recycle-list-props';
 import { valueType } from '../customer/customer-props';
@@ -76,8 +76,10 @@ export const props = {
 		default: true
 	},
 	showSummary: Boolean,
-	sumText: String,
-	getSummary: Function,
+	// 自定义合计：返回合计行，一项为一行，按列的 prop 取值
+	getSummary: Function as PropType<TableGetSummary>,
+	// 合计行的合并，参数与返回值同 getSpan，rowIndex 为合计行自己的行号
+	getSummarySpan: Function as PropType<TableGetSpan>,
 	rowClass: [String, Function],
 	rowStyle: [Object, Function],
 	cellClass: [String, Function],
@@ -123,7 +125,7 @@ export const props = {
 		default: true
 	},
 	loadExpand: Function,
-	getSpan: Function,
+	getSpan: Function as PropType<TableGetSpan>,
 	placeholder: {
 		type: [String, Function],
 		default: '-'

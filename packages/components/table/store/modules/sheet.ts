@@ -1,19 +1,31 @@
-import { toRaw } from 'vue';
+import { Comment, isVNode, toRaw } from 'vue';
 import { isPlainObject } from 'lodash-es';
 import type { Nullable } from '@deot/helper-shared';
 import { getPropByPath } from '@deot/helper-utils';
 import type { Store } from '../store';
 import { computeMergePlan } from './block';
-import { getHeaderColumnStarts, getIndexNumber, getSummaryValues } from '../../utils';
+import { getHeaderColumnStarts, getIndexNumber } from '../../utils';
 import type { TableSheet, TableSheetMerge, TableSheetOptions } from '../../types';
 
 /**
- * 值转成单元格文本：null / undefined 为空，对象、数组写成 JSON
+ * VNode 中的文字：依次拼接各级子节点的文本，组件的内容取不到，为空
+ * @param node 子节点
+ * @returns 文字
+ */
+const getNodeText = (node: unknown): string => {
+	if (Array.isArray(node)) return node.map(getNodeText).join('');
+	if (isVNode(node)) return node.type === Comment ? '' : getNodeText(node.children);
+	return typeof node === 'string' || typeof node === 'number' ? String(node) : '';
+};
+
+/**
+ * 值转成单元格文本：null / undefined 为空，VNode 取其中的文字，对象、数组写成 JSON
  * @param value 值
  * @returns 文本
  */
 export const toCellText = (value: unknown) => {
 	if (value == null) return '';
+	if (isVNode(value)) return getNodeText(value);
 	return isPlainObject(value) || Array.isArray(value) ? JSON.stringify(value) : String(value);
 };
 
@@ -95,22 +107,22 @@ export class Sheet {
 	}
 
 	/**
-	 * 表体的文本与合并：合并块按给出的行列裁剪，文本取锚点格，被覆盖的格子为空；
-	 * getSpan 归零剔除、又不在任何合并块里的格子（界面上不显示）为空
+	 * 表体、合计行的文本与合并：合并块按给出的行列裁剪，文本取锚点格，被覆盖的格子为空；
+	 * 跨度归零剔除、又不在任何合并块里的格子（界面上不显示）为空
 	 * @param rowIndexes 行号（升序）
 	 * @param columnIndexes 列号（升序）
 	 * @param plan 合并计划（行号与 rowIndexes 同一套）；没有合并时为 null
 	 * @param getText 格子的文本
-	 * @returns 文本（按行），合并（行号从表体第一行起算）
+	 * @returns 文本（按行），合并（行号从给出的第一行起算）
 	 */
-	getBody(
+	getTexts(
 		rowIndexes: number[],
 		columnIndexes: number[],
 		plan: Nullable<ReturnType<typeof computeMergePlan>>,
 		getText: (rowIndex: number, columnIndex: number) => string
 	) {
 		const merges: TableSheetMerge[] = [];
-		const body: (string | undefined)[][] = rowIndexes.map(() => columnIndexes.map(() => void 0));
+		const texts: (string | undefined)[][] = rowIndexes.map(() => columnIndexes.map(() => void 0));
 		if (plan?.spans) {
 			const columnPositions = new Map(columnIndexes.map((columnIndex, position) => [columnIndex, position]));
 			const rowPositions = new Map(rowIndexes.map((rowIndex, position) => [rowIndex, position]));
@@ -121,9 +133,9 @@ export class Sheet {
 				for (let c = anchorColumn; c < anchorColumn + colspan; c++) columnPositions.has(c) && cells.push(columnPositions.get(c)!);
 				if (!rows.length || !cells.length) return;
 				rows.forEach(r => cells.forEach((c) => {
-					body[r][c] = '';
+					texts[r][c] = '';
 				}));
-				body[rows[0]][cells[0]] = getText(anchorRow, anchorColumn);
+				texts[rows[0]][cells[0]] = getText(anchorRow, anchorColumn);
 				(rows.length > 1 || cells.length > 1) && merges.push({
 					rowIndex: rows[0],
 					columnIndex: cells[0],
@@ -135,11 +147,11 @@ export class Sheet {
 			plan.skip?.forEach((key: number) => {
 				const r = rowPositions.get(Math.floor(key / count));
 				const c = columnPositions.get(key % count);
-				r != null && c != null && body[r][c] == null && (body[r][c] = '');
+				r != null && c != null && texts[r][c] == null && (texts[r][c] = '');
 			});
 		}
 		return {
-			body: body.map((cells, r) => cells.map((text, c) => text ?? getText(rowIndexes[r], columnIndexes[c]))),
+			texts: texts.map((cells, r) => cells.map((text, c) => text ?? getText(rowIndexes[r], columnIndexes[c]))),
 			merges
 		};
 	}
@@ -147,12 +159,11 @@ export class Sheet {
 	/**
 	 * 导出表格的标准结构（表头、表体、合计行、合并），交给业务生成 CSV / Excel 等
 	 * @param options 选项，见 TableSheetOptions
-	 * @param sumText 合计文案（已按语言取默认值）
 	 * @returns 见 TableSheet
 	 */
-	get(options: TableSheetOptions = {}, sumText?: string): TableSheet {
+	get(options: TableSheetOptions = {}): TableSheet {
 		const { scope = 'visible', index = false, formatter } = options;
-		const { states, block, range } = this.store;
+		const { states, block, range, summary } = this.store;
 		const { props } = this.store.table;
 		const { columns } = states;
 		const targets = scope === 'range' ? range.getTargets() : null;
@@ -224,18 +235,20 @@ export class Sheet {
 		const plan = rendered
 			? block.getMergePlan()
 			: typeof props.getSpan === 'function' && source.length ? computeMergePlan(source, columns, props.getSpan) : null;
-		const body = this.getBody(rowIndexes, columnIndexes, plan, getText);
-		result.body = body.body;
+		const body = this.getTexts(rowIndexes, columnIndexes, plan, getText);
+		result.body = body.texts;
 		body.merges.forEach(merge => merges.push({ ...merge, rowIndex: offset + merge.rowIndex }));
 
-		// 合计行：与界面一致；没有 getSummary 时合计文案放在第一个导出的列
-		if (props.showSummary && scope !== 'range') {
-			const { getSummary } = props;
-			const values = getSummary
-				? getSummaryValues({ columns: columns.map(node => node.states), data: states.data, getSummary })
-						.filter((_, i) => columnPositions.has(i))
-				: getSummaryValues({ columns: columnIndexes.map(i => columns[i].states), data: states.data, sumText });
-			result.footer = [columnIndexes.map((_, position) => toCellText(values[position]))];
+		// 合计行：与界面一致，默认合计的文案放在第一个导出的列
+		if (scope !== 'range') {
+			const footer = this.getTexts(
+				summary.rows.value.map((_, rowIndex) => rowIndex),
+				columnIndexes,
+				summary.plan.value,
+				(rowIndex, columnIndex) => toCellText(summary.getValue(rowIndex, columnIndex, columnIndexes[0]))
+			);
+			result.footer = footer.texts;
+			footer.merges.forEach(merge => merges.push({ ...merge, rowIndex: offset + rowIndexes.length + merge.rowIndex }));
 		}
 
 		result.merges = merges;

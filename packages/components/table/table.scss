@@ -73,6 +73,7 @@ $sizes: (
 	--vc-table-th-border-top: none;
 	--vc-table-th-border-bottom: none;
 	--vc-table-td-border-bottom: none;
+	--vc-table-footer-follow-border-width: 1px;
 
 	// 与 transition 的初始值一致
 	--vc-table-td-transition: all 0s ease 0s;
@@ -571,6 +572,11 @@ $sizes: (
 			color: $foreground-color-light;
 			background: linear-gradient($surface-tint, $surface-tint) $background-color-light;
 			border-top: 1px solid $color-neutral-light;
+
+			// 多行合计：非首行的上边线与上一行的下边线（divider / border 下才有）只留一条
+			&.is-follow {
+				border-top-width: var(--vc-table-footer-follow-border-width);
+			}
 		}
 
 		// 首列（合计文案）不换行
@@ -818,6 +824,7 @@ $sizes: (
 
 	@include modifier(divider) {
 		--vc-table-td-border-bottom: 1px solid;
+		--vc-table-footer-follow-border-width: 0px;
 		--vc-table-range-outset-y: 1px;
 		--vc-table-th-border-top: 1px solid;
 		--vc-table-th-border-bottom: 1px solid;

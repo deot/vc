@@ -25,15 +25,11 @@ it('updates empty and summary text when the locale changes and preserves explici
 		expect(empty.text()).toContain('No data');
 		expect(summary.find('.vc-table__footer').text()).toContain('Total');
 		await empty.setProps({ emptyText: 'Custom empty' });
-		await summary.setProps({ sumText: 'Custom total' });
 		expect(empty.text()).toContain('Custom empty');
-		expect(summary.find('.vc-table__footer').text()).toContain('Custom total');
 		await empty.setProps({ emptyText: '' });
-		await summary.setProps({ sumText: '' });
 		// 显式的空字符串不回落到默认文案，也不渲染空的文字节点
 		expect(empty.find('.vc-table__empty-wrapper').text()).toBe('');
 		expect(empty.find('.vc-table__empty-text').exists()).toBe(false);
-		expect(summary.find('.vc-table__footer .vc-table__cell').text()).toBe('');
 	} finally {
 		empty.unmount();
 		summary.unmount();

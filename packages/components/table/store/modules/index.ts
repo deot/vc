@@ -1,4 +1,5 @@
-export { Block, computeMergePlan, normalizeSpan } from './block';
+export { Block, computeMergePlan, normalizeSpan, resolveCells } from './block';
+export type { MergeCell } from './block';
 export { Column, columnsToRowsEffect } from './column';
 export { Drag } from './drag';
 export type { TableDropPosition, TableMove } from './drag';
@@ -9,4 +10,5 @@ export { Range } from './range';
 export { Row } from './row';
 export { Selection } from './selection';
 export { Sheet, toCellText } from './sheet';
+export { Summary } from './summary';
 export { Tree } from './tree';

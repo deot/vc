@@ -11,6 +11,7 @@ import {
 	Sheet,
 	Row,
 	Selection,
+	Summary,
 	Tree
 } from './modules';
 
@@ -29,6 +30,7 @@ class Store extends BaseWatcher {
 	selection: Selection;
 	range: Range;
 	sheet: Sheet;
+	summary: Summary;
 
 	/**
 	 * 可选择的行：树形子行可选择（expandSelectable）时为全部行，否则为根行
@@ -64,6 +66,7 @@ class Store extends BaseWatcher {
 		this.selection = new Selection(this);
 		this.range = new Range(this);
 		this.sheet = new Sheet(this);
+		this.summary = new Summary(this);
 	}
 
 	setData(data: any[]) {

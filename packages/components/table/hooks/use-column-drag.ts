@@ -204,7 +204,7 @@ export const useColumnDrag = (options: Options) => {
 
 	/**
 	 * 被拖列变暗：表头单元格（分组连同子列，按 id，限定在表头内而不涉及跟随块）与表体、合计行单元格（按 data-column，排除嵌套表格；
-	 * getSpan 横向合并时连同跨过该列的合并格），以样式表实现，虚拟滚动新渲染的行同样生效，拖动过程不触发表格重渲染；
+	 * 横向合并时连同跨过该列的合并格），以样式表实现，虚拟滚动新渲染的行同样生效，拖动过程不触发表格重渲染；
 	 * 透明度与被拖块一致（--vc-table-dragging-opacity）
 	 * @param root 表格根节点
 	 * @param column 被拖动的列
@@ -214,10 +214,12 @@ export const useColumnDrag = (options: Options) => {
 	const createDimmedStyle = (root: HTMLElement, column: TableColumnNode, leaves: number[]) => {
 		const scope = `.vc-table.${ROOT_DRAGGING_CLASS}`;
 		const heads = getAllColumnNodes([column]).map(item => `${scope} .vc-table__header-wrapper .vc-table__th.${item.states.id}`);
+		const { block, summary } = store;
 		const cells = leaves
 			.flatMap(index => [
 				`[data-column="${index}"]`,
-				...store.block.getSpansCovering(index).map(({ start, colspan }) => `[data-column="${start}"][aria-colspan="${colspan}"]`)
+				...[...block.getSpansCovering(index), ...block.getSpansCovering(index, summary.plan.value)]
+					.map(({ start, colspan }) => `[data-column="${start}"][aria-colspan="${colspan}"]`)
 			])
 			.map(attr => `${scope} .vc-table__td${attr}:not(${scope} .vc-table .vc-table__td)`);
 		const style = document.createElement('style');
