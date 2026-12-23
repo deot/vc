@@ -403,11 +403,12 @@ VcInstance.configure({
 
 ### Editor 全局配置
 
-设置统一的编辑器初始化配置和工具栏资源选择方式。详见 [Editor](../editor/README.md)。
+设置统一的编辑器库接入、初始化配置和工具栏资源选择方式。详见 [Editor](../editor/README.md)。
 
 | 配置项 | 具体作用 | 默认值 |
 | --- | --- | --- |
-| options | 提供 Quill 初始化配置，在 Editor 默认配置之后、组件 `options` 之前合并 | `undefined` |
+| provider | 编辑器库接入：接收容器、内容与配置，返回操作句柄；组件的 `provider` 优先。写法见 [接入其它编辑器](../editor/README.md#接入其它编辑器) | `undefined`，组件回退为内置的 `quillProvider` |
+| options | 工具栏、占位文案与编辑器库的初始化配置（默认为 Quill 的配置），在 Editor 默认配置之后、组件 `options` 之前合并 | `undefined` |
 | enhancer | 接收 `{ instance, type, types, mobile }`，`types` 为 `[type]`，`mobile` 为是否为 MEditor；返回真值或 resolve 真值时终止默认工具栏上传；需要组件启用 `enhancer`，缺省回退到 `UploadPicker.enhancer` | `undefined` |
 
 ```js
