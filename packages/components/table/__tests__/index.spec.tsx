@@ -1242,11 +1242,16 @@ describe('Tree rows', () => {
 			expect(names()).toEqual(['r1', 'c1', 'r2']);
 			expect(treeCell(0).find('.vc-spin').exists()).toBe(false);
 
-			// 加载失败：退出加载态，节点仍可再次加载
+			// 加载失败：错误照常抛出，退出加载态，节点仍可再次加载
+			const onError = vi.fn();
+			process.on('unhandledRejection', onError);
 			await treeCell(2).find('.vc-table__expand-icon').trigger('click');
 			await flush();
 			await sleep(0);
 			await flush();
+			process.off('unhandledRejection', onError);
+			expect(onError).toHaveBeenCalledTimes(1);
+			expect(onError.mock.calls[0][0].message).toContain('failed');
 			expect(vm().store.states.treeLoading[2]).toBeUndefined();
 			expect(vm().store.tree.nodes[2].loadable).toBe(true);
 			expect(treeCell(2).find('.vc-spin').exists()).toBe(false);

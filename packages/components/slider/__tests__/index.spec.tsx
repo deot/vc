@@ -1031,6 +1031,8 @@ describe('index.ts', () => {
 		const bar = plain.wrapper.find('.vc-slider__bar');
 
 		expect(bar.classes()).not.toContain('is-draggable');
+		// Vue 忽略与监听器绑定在同一毫秒内冒泡上来的事件，等时钟走过挂载的时刻
+		await sleep(2);
 		// 未开启时按住选中条等同按住轨道：最近的滑块跟手（越过相邻滑块时一起推动），而不是整体平移成 [50, 80]
 		mouseDown(bar.element, 30);
 		mouseMove(60);
