@@ -174,7 +174,7 @@ export const getMount = (el: HTMLElement, root: Element) => {
 };
 
 export default () => {
-	const getRect = ({ mount, triggerEl, el }) => {
+	const getRect = ({ mount, triggerEl, el, hidden }) => {
 		let rect: PopoverRect;
 		if (mount === 'container') {
 			const elRect = triggerEl.getBoundingClientRect();
@@ -182,7 +182,8 @@ export default () => {
 			const y = elRect.y - parentRect.y;
 			const x = elRect.x - parentRect.x;
 
-			if (x < 0 || y < 0) {
+			// 触发节点在容器内滚出时坐标可以为负，不算配置错误
+			if ((x < 0 || y < 0) && !hidden && !el.parentElement.contains(triggerEl)) {
 				throw new VcError('popover', '浮层的挂载容器应包含触发器');
 			}
 			rect = {

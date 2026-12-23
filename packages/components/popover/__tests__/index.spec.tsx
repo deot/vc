@@ -1205,6 +1205,13 @@ describe('Popover 位置自适应 (use-pos)', () => {
 		const el = getWrapperEl()!;
 		expect([el.style.left, el.style.top]).toEqual(['120px', '74px']);
 
+		// 触发节点在容器内滚到上方：坐标为负，照常跟随而不是报错
+		container.appendChild(wrapper.element);
+		setRect(wrapper.element, { x: 100, y: -100, width: 80, height: 30, top: -100, left: 100, bottom: -70, right: 180 });
+		document.dispatchEvent(new Event('scroll'));
+		await flush();
+		expect(getWrapperEl()!.style.top).toBe('-76px');
+
 		wrapper.unmount();
 		document.body.removeChild(container);
 	});

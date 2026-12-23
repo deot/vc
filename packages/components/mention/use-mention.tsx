@@ -201,6 +201,8 @@ export const useMention = (
 			<Popover
 				ref={popover}
 				{...suggest.popover.value}
+				// 锚点在不可见的镜像层里：不挂到 body 时挂到根节点，不能留在锚点内
+				to={props.portal ? undefined : root.value}
 				tag="span"
 				autoWidth
 				class="vc-mention__anchor"

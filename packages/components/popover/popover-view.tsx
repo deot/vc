@@ -172,7 +172,7 @@ export const PopoverView = defineComponent({
 			const { hidden, viewport, boundary } = getClip(scrollers, triggerRect);
 
 			const mount = getMount(vnode.el, props.triggerElement as Element);
-			const rect = getRect({ mount, triggerEl, el: vnode.el });
+			const rect = getRect({ mount, triggerEl, el: vnode.el, hidden });
 
 			// 挂在 body 上的 hover 弹层（提示等）只按视口翻转：不受容器裁剪，而朝下翻转会挡住向下移动的鼠标（如 Table 前几行）
 			// 其余弹层按容器可视区翻转：click 弹层（下拉）尽量留在容器内，挂在容器内的弹层会被容器裁剪

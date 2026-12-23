@@ -166,6 +166,21 @@ describe('Mention', () => {
 		wrapper.unmount();
 	});
 
+	it('portal=false：面板渲染在组件内，但不在不可见的镜像层里', async () => {
+		const { wrapper, value } = mountMention({ portal: false });
+		const el = getTextarea(wrapper);
+		el.focus();
+		await typeInto(el, '@');
+		expect(isOpen()).toBe(true);
+		const panel = document.querySelector('.vc-suggest-wrapper')!;
+		expect(wrapper.element.contains(panel)).toBe(true);
+		expect(panel.closest('.vc-mention__mirror')).toBe(null);
+		getOptions()[1].click();
+		await flush();
+		expect(value.value).toBe('@成员乙 ');
+		wrapper.unmount();
+	});
+
 	it('Esc 关闭；失焦关闭；disabled 不打开', async () => {
 		const { wrapper } = mountMention();
 		const el = getTextarea(wrapper);
