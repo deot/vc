@@ -7,6 +7,7 @@ import type { DescriptionsOptions } from '../descriptions/types';
 import type { FilePreviewOptions } from '../file-preview/types';
 import type { ImageFormatter } from '../image/image-props';
 import type { SnapshotDownload } from '../snapshot/snapshot-props';
+import type { SnapshotProvider } from '../snapshot/provider/types';
 import type { ChartProvider } from '../chart/provider/types';
 import type { TourConfig } from '../tour/types';
 import type { UploadCallback, UploadEnhancer } from '../upload/types';
@@ -71,8 +72,9 @@ export type Options = Partial<{
 		provider?: ChartProvider;
 	};
 	Snapshot: {
+		// 组件未传 provider 时使用，仍缺省为内置的 snapdomProvider
+		provider?: SnapshotProvider;
 		options?: Record<string, any>;
-		source?: any;
 		download?: SnapshotDownload;
 	};
 	Upload: Partial<Pick<UploadCallback, 'onRequest' | 'onResponse' | 'onMessage'>> & {
@@ -142,8 +144,8 @@ export const defaults: ResolvedOptions = {
 		provider: nil
 	},
 	Snapshot: {
+		provider: nil,
 		options: nil,
-		source: nil,
 		download: nil
 	},
 	TableColumn: {

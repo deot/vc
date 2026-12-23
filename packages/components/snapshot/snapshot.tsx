@@ -1,10 +1,13 @@
 /** @jsxImportSource vue */
 
-import { nextTick, defineComponent, ref, onMounted, getCurrentInstance } from 'vue';
+import { nextTick, defineComponent, shallowRef, onMounted, watch, getCurrentInstance } from 'vue';
 import { props as snapshotProps } from './snapshot-props';
 import { VcInstance, VcError } from '../vc/index';
 import { Message } from '../message/index';
 import { useLocale } from '../locale';
+import { snapdomProvider } from './provider/snapdom';
+import { createResult } from './result';
+import type { SnapshotHandle, SnapshotResult } from './provider/types';
 
 const COMPONENT_NAME = 'vc-snapshot';
 
@@ -14,78 +17,58 @@ export const Snapshot = defineComponent({
 	emits: ['ready'],
 	setup(props, { emit, slots, expose }) {
 		const { t } = useLocale();
-		let snapDOM: any;
 		const instance = getCurrentInstance()!;
-		const current = ref<any>();
-		const snapshot = ref();
+		const current = shallowRef<HTMLElement>();
+		const snapshot = shallowRef<SnapshotResult>();
+
+		// 加载中或已加载的 Provider；失败后清空，下次调用时重试
+		let loading: Promise<SnapshotHandle> | undefined;
+		const load = () => {
+			if (loading) return loading;
+
+			const provider = props.provider || VcInstance.options.Snapshot?.provider || snapdomProvider;
+			const target = (async () => provider())();
+			loading = target;
+			target.catch(() => loading === target && (loading = void 0));
+			return target;
+		};
 
 		const refresh = async () => {
+			const handle = await load();
 			await nextTick();
-			snapshot.value = await snapDOM(
-				current.value,
-				{
-					fast: false, // dom太大时会卡死一会儿
+			const capture = await handle.capture({
+				el: current.value!,
+				options: {
 					...VcInstance.options.Snapshot?.options,
 					...props.options
 				}
-			);
+			});
 
+			snapshot.value = createResult(capture);
 			return snapshot.value;
 		};
 
-		const onLoad = () => {
-			return props.showLoading && Message.loading(t('vc.Snapshot.generating'));
-		};
-
-		const onLoaded = (ctx: any) => {
-			ctx?.destroy?.();
-		};
-
-		const toDataURL = async (type = 'svg') => {
-			const loadContext = onLoad();
+		const withLoading = async <T, >(fn: () => Promise<T>) => {
+			const message = props.showLoading ? Message.loading(t('vc.Snapshot.generating')) : void 0;
 			try {
-				await refresh();
-				if (type === 'png') {
-					const img = await snapshot.value.toPng();
-					return img.src;
-				}
-				return snapshot.value.toRaw();
+				return await fn();
 			} finally {
-				onLoaded(loadContext);
+				message?.destroy?.();
 			}
 		};
 
-		const downloadByDefault = async (options: any) => {
-			await refresh();
-			return snapshot.value.download(options);
-		};
+		const toDataURL = (type?: string) => withLoading(async () => (await refresh()).toDataURL(type));
 
-		const download = async (options: any) => {
-			const loadContext = onLoad();
-			const downloadByUser = props.download || VcInstance.options.Snapshot?.download || (() => false);
-			const skip = downloadByUser({ instance, options });
+		const download = (options?: any) => withLoading(async () => {
+			const downloadByUser = props.download || VcInstance.options.Snapshot?.download;
+			const result = downloadByUser?.({ instance, options });
+			const value = await result;
+			// 返回 Promise 时，兑现为 undefined 也视为已处理
+			const skip = !!value || (typeof result?.then === 'function' && typeof value === 'undefined');
 
-			const done = async (v: boolean) => {
-				try {
-					v || await downloadByDefault(options);
-				} finally {
-					onLoaded(loadContext);
-				}
-			};
-
-			if (skip && skip.then) {
-				let skip$ = false;
-				skip
-					.then((v: any) => {
-						skip$ = typeof v === 'undefined' ? true : !!v;
-						return v;
-					})
-					.finally(() => done(skip$));
-				return skip;
-			}
-
-			done(skip);
-		};
+			skip || await (await refresh()).download(options);
+			return value;
+		});
 
 		expose({
 			snapshot,
@@ -94,22 +77,28 @@ export const Snapshot = defineComponent({
 			download
 		});
 
-		onMounted(async () => {
+		const init = async () => {
+			const target = load();
+			// 加载期间已卸载或又切换了 Provider
+			const isStale = () => instance.isUnmounted || (!!loading && loading !== target);
 			try {
-				snapDOM = (window as any).snapdom || await import('@zumer/snapdom');
-				snapDOM = snapDOM.snapdom || snapDOM;
+				const { dependencies } = await target;
+				if (isStale()) return;
 
 				!props.lazy && (await refresh());
+				if (isStale()) return;
 
-				emit('ready', {
-					instance,
-					dependencies: {
-						snapDOM
-					}
-				});
+				emit('ready', { instance, dependencies });
 			} catch (e) {
+				if (isStale()) return;
 				throw new VcError('snapshot', e);
 			}
+		};
+
+		onMounted(init);
+		watch(() => props.provider, () => {
+			loading = void 0;
+			return init();
 		});
 
 		return () => {
