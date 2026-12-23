@@ -126,10 +126,10 @@ export const EditorSelect = defineComponent({
 		return () => {
 			const { disabled } = props;
 			const caret = !getFormat().icon;
-			const classes = ['vc-editor__select', `is-${props.name}`, { 'is-disabled': disabled }];
+			const classes = ['vc-editor__select', `is-${props.name}`];
 			if (props.components?.ActionSheet) {
 				return (
-					<button type="button" class={classes} disabled={disabled} onClick={openSheet}>
+					<button type="button" class={[classes, { 'is-disabled': disabled }]} disabled={disabled} onClick={openSheet}>
 						{renderTrigger()}
 						{ caret && <Icon type="triangle-down" class="vc-editor__caret" /> }
 					</button>
@@ -141,9 +141,10 @@ export const EditorSelect = defineComponent({
 					placement="bottom-left"
 					caret={caret}
 					class={classes}
+					disabled={disabled}
 					portalClass="vc-editor-dropdown"
-					// disabled、keepFocus 透传给 Popover；click 为 Dropdown 的菜单项事件
-					{...{ disabled, keepFocus: true, onClick: handleSelect }}
+					// keepFocus 透传给 Popover；click 为 Dropdown 的菜单项事件
+					{...{ keepFocus: true, onClick: handleSelect }}
 				>
 					{{ default: renderTrigger, content: renderMenu }}
 				</Dropdown>

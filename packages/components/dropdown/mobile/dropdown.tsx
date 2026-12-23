@@ -206,7 +206,7 @@ export const MDropdown = defineComponent({
 			return (
 				<Tag
 					ref={root}
-					class={[classes.value, { 'is-disabled': props.disabled }]}
+					class={classes.value}
 					onClick={handleClick}
 				>
 					{renderTrigger()}

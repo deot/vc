@@ -75,7 +75,7 @@ const handleReady = () => {
 
 ### 点击触发与菜单项状态
 
-`selected` 只控制选中样式，选中值由调用方维护。`disabled` 阻止菜单项事件和关闭；`:closable="false"` 允许连续选择。`divided` 添加上分割线，`arrow` 显示浮层的箭头，`caret` 在触发内容之后显示箭头（展开时翻转）。`v-model` 同步菜单的显隐，内部显隐操作时还会触发 `visible-change`。
+`selected` 只控制选中样式，选中值由调用方维护。菜单项的 `disabled` 阻止菜单项事件和关闭；Dropdown 的 `disabled` 使触发区不响应操作；`:closable="false"` 允许连续选择。`divided` 添加上分割线，`arrow` 显示浮层的箭头，`caret` 在触发内容之后显示箭头（展开时翻转）。`v-model` 同步菜单的显隐，内部显隐操作时还会触发 `visible-change`。
 
 :::playground
 <!--
@@ -336,7 +336,7 @@ const handleClick = (value) => {
 
 - `trigger` 只有 `click`（默认）与 `custom`。
 - 没有 `arrow`、`scrollable`、`scrollerOptions`；`portalClass`、`portalStyle` 作用于弹层容器。
-- `tag`、`disabled`、`portal`、`to` 为声明的属性（桌面端经 Popover 透传）。
+- `tag`、`portal`、`to` 为声明的属性（桌面端经 Popover 透传）。
 - `header`、`footer` 插槽放在面板的顶部和底部，不随内容滚动，可放置「重置」「确定」等按钮。
 
 :::playground
@@ -463,7 +463,7 @@ const handleToggle = (value) => {
 | 参数 | 使用位置 | 值 |
 | --- | --- | --- |
 | color-dark-lighter | 菜单项文字 | 亮色：`#515151`；暗色：`#D9D9D9` |
-| color-dark-extralight | 禁用菜单文字 | 亮色：`#909399`；暗色：`#B9B9B9` |
+| color-dark-extralight | 禁用菜单文字；桌面端禁用时的触发区文字 | 亮色：`#909399`；暗色：`#B9B9B9` |
 | color-neutral-light | 菜单分组分隔线 | 亮色：`#EDEFF1`；暗色：`#3B4354` |
 | color-primary | 菜单悬停及选中文字；移动端展开时的触发区与 `caret` | `#456CF6` |
 | background-color-primary-light | 可用菜单项悬停背景 | 亮色：`#E6F7FF`；暗色：`#273E5E` |
@@ -483,6 +483,7 @@ const handleToggle = (value) => {
 | icon-transform | `caret` 箭头变换（收起） | `scale(0.8)` |
 | icon-active-color | `caret` 箭头颜色（展开） | `currentcolor` |
 | icon-active-transform | `caret` 箭头变换（展开） | `scale(0.8) rotate(180deg)` |
+| disabled-color | 禁用时触发区的文字（移动端沿用原色，整体半透明） | 全局 `color-dark-extralight` |
 | menu-min-width | 菜单最小宽度 | `100px` |
 | item-padding | 菜单项内边距 | `7px 16px` |
 | item-font-size | 菜单项字号 | `12px` |
@@ -499,6 +500,7 @@ const handleToggle = (value) => {
 | modelValue | 是否显示菜单，支持 `v-model`，适用于所有触发模式 | `boolean` | - | `false` |
 | trigger | 触发方式；`custom` 由调用方控制，`strictHover` 移出触发区即延时关闭，`focus` 需触发根节点可聚焦 | `string` | `hover` / `strictHover` / `click` / `focus` / `custom` | `hover` |
 | placement | 首选弹出位置 | `string` | `top` / `top-left` / `top-right` / `bottom` / `bottom-left` / `bottom-right` / `left` / `left-top` / `left-bottom` / `right` / `right-top` / `right-bottom` | `bottom` |
+| disabled | 是否禁用：触发区不响应点击、悬停等操作，根节点加 `is-disabled`；不影响 `v-model` 控制显隐 | `boolean` | - | `false` |
 | arrow | 是否显示浮层的箭头 | `boolean` | - | `false` |
 | caret | 是否在触发内容之后显示箭头；展开时翻转 | `boolean` | - | `false` |
 | portalClass | 浮层附加类名 | `string \| object` | - | - |

@@ -38,6 +38,7 @@ export const Dropdown = defineComponent({
 					modelValue={isActive.value}
 					placement={props.placement}
 					trigger={props.trigger}
+					disabled={props.disabled}
 					arrow={props.arrow}
 					scrollable={props.scrollable}
 					scrollerOptions={props.scrollerOptions}

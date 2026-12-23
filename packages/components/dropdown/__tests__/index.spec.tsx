@@ -367,6 +367,23 @@ describe('DropdownItem 点击交互', () => {
 		wrapper.unmount();
 	});
 
+	it('disabled: 点击触发区不打开，恢复后可以打开', async () => {
+		const wrapper = mount(Dropdown, {
+			props: { disabled: true, trigger: 'click' },
+			slots: { default: () => <span class="trigger">打开</span>, content: () => <DropdownMenu /> },
+			attachTo: document.body
+		});
+		await wrapper.trigger('click');
+		expect(wrapper.classes()).toContain('is-disabled');
+		expect(wrapper.classes()).not.toContain('is-active');
+
+		await wrapper.setProps({ disabled: false });
+		await wrapper.trigger('click');
+		expect(wrapper.classes()).not.toContain('is-disabled');
+		expect(wrapper.classes()).toContain('is-active');
+		wrapper.unmount();
+	});
+
 	it('disabled item: 点击不触发事件也不收起', async () => {
 		const onItemClick = vi.fn();
 		const onDropdownClick = vi.fn();

@@ -8,6 +8,7 @@ import { Icon } from '../icon';
 interface Props {
 	modelValue: boolean;
 	caret: boolean;
+	disabled: boolean;
 }
 
 /**
@@ -64,7 +65,7 @@ export const useDropdown = (
 	});
 
 	const classes = computed(() => {
-		return [name, { 'is-active': isActive.value }];
+		return [name, { 'is-active': isActive.value, 'is-disabled': props.disabled }];
 	});
 
 	// 触发区：默认插槽，caret 时其后接箭头（展开时由样式翻转）

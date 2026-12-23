@@ -2,7 +2,7 @@ import type { ExtractPropTypes, PropType } from 'vue';
 import { pick } from 'lodash-es';
 import { props as dropdownProps } from '../dropdown-props';
 
-const keys = ['modelValue', 'placement', 'caret', 'portalClass'] as const;
+const keys = ['modelValue', 'placement', 'disabled', 'caret', 'portalClass'] as const;
 
 export const props = {
 	...(pick(dropdownProps, keys) as Pick<typeof dropdownProps, typeof keys[number]>),
@@ -16,10 +16,6 @@ export const props = {
 	tag: {
 		type: String,
 		default: 'span'
-	},
-	disabled: {
-		type: Boolean,
-		default: false
 	},
 	// 弹层挂到 body；为 false 时渲染在原位（弹层仍为 fixed 定位）
 	portal: {

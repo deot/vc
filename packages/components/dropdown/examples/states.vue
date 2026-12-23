@@ -21,6 +21,14 @@
 				</DropdownMenu>
 			</template>
 		</Dropdown>
+		<Dropdown caret disabled>
+			<span>不可用</span>
+			<template #content>
+				<DropdownMenu>
+					<DropdownItem label="选项" />
+				</DropdownMenu>
+			</template>
+		</Dropdown>
 	</div>
 </template>
 

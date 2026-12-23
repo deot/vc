@@ -10,6 +10,7 @@ $background-color-primary-light: varfix(background-color-primary-light, dropdown
 
 // 桌面端尺寸，写成局部变量 --vc-dropdown-<键>（默认值为下表），MDropdown 在 .vcm-dropdown* 上覆盖（mobile/style.scss）
 // - icon-*：caret 箭头；transform 为收起时，active-transform 为展开时
+// - disabled-color：禁用时触发区的文字；触发区自带颜色（如 Button）时不受影响
 // - menu-min-width：菜单最小宽度；item-*：菜单项；divided-gap：divided 分割线上方的间距
 $sizes: (
 	icon-size: unitfix(12),
@@ -18,6 +19,7 @@ $sizes: (
 	icon-transform: scale(.8),
 	icon-active-color: currentcolor,
 	icon-active-transform: scale(.8) rotate(180deg),
+	disabled-color: $color-dark-extralight,
 	menu-min-width: unitfix(100),
 	item-padding: unitfix(7) unitfix(16),
 	item-font-size: unitfix(12),
@@ -47,6 +49,12 @@ $sizes: (
 			transform: v(icon-active-transform);
 		}
 	}
+}
+
+// 优先级为 0：触发节点自己的类名（如 Editor 工具栏）可以直接改写
+:where(.vc-dropdown.is-disabled) {
+	color: v(disabled-color);
+	cursor: not-allowed;
 }
 
 @include block(vc-dropdown-menu) {

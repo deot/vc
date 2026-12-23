@@ -15,7 +15,8 @@ $background-color-light: varfix(background-color-light, dropdown);
 		icon-color: $color-neutral,
 		icon-transform: rotate(180deg),
 		icon-active-color: $color-primary,
-		icon-active-transform: none
+		icon-active-transform: none,
+		disabled-color: currentcolor
 	));
 
 	-webkit-tap-highlight-color: transparent;

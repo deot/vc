@@ -18,6 +18,11 @@ export const props = {
 		type: String,
 		default: 'hover'
 	},
+	// 禁用触发：不响应点击、悬停等操作
+	disabled: {
+		type: Boolean,
+		default: false
+	},
 	// 弹出浮层的箭头
 	arrow: {
 		type: Boolean,
