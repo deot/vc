@@ -271,6 +271,25 @@ export const getSummaryValues = (options: {
 };
 
 /**
+ * 格子的固定列类名与样式：横向合并时边缘取它跨过的最后一列——
+ * 右侧固定按最后一列的偏移贴边，左侧固定跨到交界列时带上交界阴影类
+ * @param columns 叶子列
+ * @param columnIndex 起始列号
+ * @param colspan 跨列数
+ * @returns 类名与样式，非固定列均为 undefined
+ */
+export const getCellSticky = (columns: TableColumnNode[], columnIndex: number, colspan = 1) => {
+	const { stickyClass, stickyStyle } = columns[columnIndex].states;
+	if (colspan > 1 && stickyStyle) {
+		// 只处理同侧：从左侧固定列跨到右侧固定列时，保持起始列的固定
+		const last = columns[columnIndex + colspan - 1].states;
+		if (stickyStyle.right && last.stickyStyle?.right) return { stickyClass, stickyStyle: last.stickyStyle };
+		if (stickyStyle.left && last.stickyStyle?.left) return { stickyClass: last.stickyClass, stickyStyle };
+	}
+	return { stickyClass, stickyStyle };
+};
+
+/**
  * 表体的可见范围（视口坐标）：纵向为表体视口与外层滚动视口的交集，去掉吸顶表头与吸底 dock；横向为表体视口。
  * clipped 为表体在该方向是否被外层视口遮住（交给外层自动滚动）
  * @param elements 表体（横向滚动的容器）、表头、吸底 dock

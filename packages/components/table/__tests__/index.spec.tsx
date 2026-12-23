@@ -4669,6 +4669,26 @@ describe('Table utils', () => {
 		wrapper.unmount();
 	});
 
+	it('sticky: getSpan 横向合并固定列时按外侧边缘贴边，并带上交界阴影类', async () => {
+		const wrapper = mount(() => (
+			<Table data={buildData(1)} getSpan={({ columnIndex }: any) => ([0, 3].includes(columnIndex) ? [1, 2] : [1, 1])}>
+				<TableColumn label="A" fixed="left" width={100} />
+				<TableColumn label="B" fixed="left" width={100} />
+				<TableColumn label="C" width={900} />
+				<TableColumn label="D" fixed="right" width={80} />
+				<TableColumn label="E" fixed="right" width={60} />
+			</Table>
+		), { attachTo: document.body });
+		await flush();
+		const left = wrapper.find('.vc-table__body-wrapper .vc-table__td.is-fixed-left');
+		const right = wrapper.find('.vc-table__body-wrapper .vc-table__td.is-fixed-right');
+		expect((left.element as HTMLElement).style.left).toBe('0px');
+		expect(left.classes()).toContain('is-fixed-left-tail');
+		expect((right.element as HTMLElement).style.right).toBe('0px');
+		expect(right.classes()).toContain('is-fixed-right-head');
+		wrapper.unmount();
+	});
+
 	it('sticky: TableFooter cells consume precomputed stickyStyle when showSummary + maxHeight', async () => {
 		const wrapper = mount(() => (
 			<Table data={buildData(2)} maxHeight={300} showSummary>

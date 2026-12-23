@@ -3,7 +3,7 @@
 import { defineComponent, inject, Fragment } from 'vue';
 import { TableGrid } from '../table-grid';
 import { TableExpand } from './table-expand';
-import { getRowValue, parseHeight } from '../utils';
+import { getCellSticky, getRowValue, parseHeight } from '../utils';
 import { useMeasuring } from '../../measuring';
 import type { TableProvide } from '../types';
 import type { TableColumnStates } from '../table-column/table-column-node';
@@ -28,7 +28,7 @@ const getCellStyle = (cellStyle: CellProps['cellStyle'], rowIndex: number, colum
 };
 
 const getCellClass = (cellClass: CellProps['cellClass'], rowIndex: number, columnIndex: number, row: RowData, column: TableColumnStates) => {
-	const classes = [column.realAlign, column.class, column.stickyClass];
+	const classes = [column.realAlign, column.class];
 
 	if (typeof cellClass === 'string') {
 		classes.push(cellClass);
@@ -143,6 +143,7 @@ export const TableBodyBlock = defineComponent({
 				if (!rowState || !columnNode) return pre;
 				const column = columnNode.states;
 				const row = rowState.data;
+				const { stickyClass, stickyStyle } = getCellSticky(columns, cell.columnIndex, cell.colspan);
 				// 区域选择：不订阅区域（变化时由 use-range-paint 直接刷新已渲染的格子），这里给出渲染时的状态
 				const rangeClass = range.getCellClass(cell.rowIndex, cell.columnIndex, cell.rowspan, cell.colspan);
 
@@ -155,12 +156,13 @@ export const TableBodyBlock = defineComponent({
 					class: [
 						rowState.class,
 						getCellClass(cellClass, cell.rowIndex, cell.columnIndex, row, column),
+						stickyClass,
 						rangeClass,
 						'vc-table__td'
 					],
 					style: [
 						getCellStyle(cellStyle, cell.rowIndex, cell.columnIndex, row, column),
-						column.stickyStyle
+						stickyStyle
 					],
 					attrs: {
 						'data-row': cell.rowIndex,
