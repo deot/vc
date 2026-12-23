@@ -723,14 +723,17 @@ $sizes: (
 		background-image: linear-gradient(var(--vc-table-range-background), var(--vc-table-range-background));
 	}
 
+	// 调整尺寸的辅助线：1px 主色线，两侧各 1px 浅主色；与单元格的边线重合，按下时正好盖住它
 	@include element(column-resize-proxy) {
 		position: absolute;
 		top: 0;
 		bottom: 0;
 		left: 200px;
 		z-index: 10;
-		width: 0;
-		border-left: 1px solid $color-neutral-light;
+		width: 1px;
+		margin-left: -1px;
+		background-color: $color-primary;
+		box-shadow: 0 0 0 1px $background-color-primary-light;
 	}
 
 	@include element(row-resize-proxy) {
@@ -738,41 +741,43 @@ $sizes: (
 		right: 0;
 		left: 0;
 		z-index: 10;
-		height: 0;
-		border-top: 1px solid $color-neutral-light;
+		height: 1px;
+		margin-top: -1px;
+		background-color: $color-primary;
+		box-shadow: 0 0 0 1px $background-color-primary-light;
 	}
 
 	// 调整中的尺寸数值：坐标（--vc-table-resize-x / y）由脚本写入，为辅助线与指针在根节点内的位置。
+	// 列宽在辅助线右侧、表头单元格的中线上；行高在指针右侧、辅助线的中线上。
 	// 宽高固定：不超出表格只靠 clamp，拖动中不必测量；辅助线拖出表格被裁掉时，数值仍贴边可见
 	@include element(resize-label) {
 		--vc-table-resize-label-width: 52px;
 		--vc-table-resize-label-height: 18px;
+		--vc-table-resize-label-gap: 12px;
+
+		// 右侧放得下时为间距，放不下时翻到左侧（剩余宽度乘以大数，使 clamp 只取两端）
+		--vc-table-resize-label-offset:
+			clamp(
+				-1 * (var(--vc-table-resize-label-width) + var(--vc-table-resize-label-gap)),
+				(100% - var(--vc-table-resize-x) - var(--vc-table-resize-label-width) - var(--vc-table-resize-label-gap)) * 9999,
+				var(--vc-table-resize-label-gap)
+			);
 
 		position: absolute;
+		top: clamp(0px, var(--vc-table-resize-y) - var(--vc-table-resize-label-height) / 2, 100% - var(--vc-table-resize-label-height));
+		left: clamp(0px, var(--vc-table-resize-x) + var(--vc-table-resize-label-offset), 100% - var(--vc-table-resize-label-width));
 		z-index: 11;
 		width: var(--vc-table-resize-label-width);
 		height: var(--vc-table-resize-label-height);
 		font-size: 11px;
 		font-variant-numeric: tabular-nums;
 		line-height: var(--vc-table-resize-label-height);
-		color: $background-color-lightest;
+		color: #fff;
 		text-align: center;
 		white-space: nowrap;
 		pointer-events: none;
-		background-color: $foreground-color;
-		border-radius: 2px;
-
-		// 列宽：在表头单元格内垂直居中，位于辅助线左侧，让开指针
-		@include when(column) {
-			top: calc(var(--vc-table-resize-y) - var(--vc-table-resize-label-height) / 2);
-			left: clamp(0px, var(--vc-table-resize-x) - var(--vc-table-resize-label-width) - 12px, 100% - var(--vc-table-resize-label-width));
-		}
-
-		// 行高：在辅助线上方、指针右侧；高度加间距不超过最小行高（24px），不压到上一行
-		@include when(row) {
-			top: clamp(0px, var(--vc-table-resize-y) - var(--vc-table-resize-label-height) - 4px, 100% - var(--vc-table-resize-label-height));
-			left: clamp(0px, var(--vc-table-resize-x) + 12px, 100% - var(--vc-table-resize-label-width));
-		}
+		background-color: $color-primary;
+		border-radius: 4px;
 	}
 
 	@include element(tooltip) {

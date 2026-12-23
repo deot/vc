@@ -613,7 +613,7 @@ export const useTable = (
 					// @ts-ignore
 					vShow={!!resize.session.value}
 					ref={resize.label}
-					class={['vc-table__resize-label', `is-${resize.session.value?.zone.axis ?? 'row'}`]}
+					class="vc-table__resize-label"
 					aria-hidden="true"
 				/>
 			</div>

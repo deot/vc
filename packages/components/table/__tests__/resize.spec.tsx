@@ -69,14 +69,13 @@ const mockHeaderRects = (wrapper: any) => {
 /**
  * 数值提示：没显示时为 null
  * @param wrapper ~
- * @returns 文字、方向与坐标
+ * @returns 文字与坐标
  */
 const getLabel = (wrapper: any) => {
 	const el = wrapper.find('.vc-table__resize-label').element as HTMLElement;
 	if (el.style.display === 'none') return null;
 	return {
 		text: el.textContent,
-		axis: el.classList.contains('is-column') ? 'column' : 'row',
 		x: el.style.getPropertyValue('--vc-table-resize-x'),
 		y: el.style.getPropertyValue('--vc-table-resize-y')
 	};
@@ -292,10 +291,10 @@ describe('table/resize', () => {
 
 			mouse(getCell(wrapper, 1), 'mousedown', 77);
 			await flush();
-			expect(getLabel(wrapper)).toEqual({ text: '40px', axis: 'row', x: '10px', y: '80px' });
+			expect(getLabel(wrapper)).toEqual({ text: '40px', x: '10px', y: '80px' });
 
 			drag.fireMouse(document, 'mousemove', { clientX: 60, clientY: 107 });
-			expect(getLabel(wrapper)).toEqual({ text: '70px', axis: 'row', x: '60px', y: '110px' });
+			expect(getLabel(wrapper)).toEqual({ text: '70px', x: '60px', y: '110px' });
 			// 不低于下限
 			mouse(document, 'mousemove', 0);
 			expect(getLabel(wrapper)).toMatchObject({ text: '24px', y: '64px' });
@@ -464,7 +463,7 @@ describe('table/resize', () => {
 
 			mouseX(th, 'mousedown', 95);
 			await flush();
-			expect(getLabel(wrapper)).toEqual({ text: '100px', axis: 'column', x: '100px', y: '15px' });
+			expect(getLabel(wrapper)).toEqual({ text: '100px', x: '100px', y: '15px' });
 
 			mouseX(document, 'mousemove', -100);
 			expect(getLabel(wrapper)).toMatchObject({ text: '30px', x: '30px' });
