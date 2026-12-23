@@ -224,7 +224,9 @@ export const exportScss = (parameters: ThemeParameter[], changes: ThemeChanges) 
 		const dark = parameterValue(parameter,
 			changes,
 			'dark');
-		return `\t${parameter.name}: ${light === dark ? light : `(light: ${light}, dark: ${dark})`},`;
+		// 多层阴影以逗号分隔，在 map 里要加括号
+		const wrap = (value: string) => parameter.kind === 'shadow' ? `(${value})` : value;
+		return `\t${parameter.name}: ${light === dark ? wrap(light) : `(light: ${wrap(light)}, dark: ${wrap(dark)})`},`;
 	});
 	return `$theme: (\n${rows.join('\n')}\n) !default;`;
 };

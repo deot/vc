@@ -30,11 +30,12 @@ $theme: (
 	color-error: #f53f3f,
 	color-error-light: #f76560,
 
+	// 由表面向对比方向逐级加强：亮色渐深，暗色渐亮；deep / deeper 为填充及其悬停，deepest / extradeep 为轨道、圆点与弱化的图标、文字
 	color-light: (light: #fff, dark: #000),
-	color-light-deep: (light: #F3F4F6, dark: #C0C4CC),
-	color-light-deeper: (light: #EBEDEF, dark: #D5D9E1),
-	color-light-deepest: (light: #C0C4CC, dark: #e8e8e8),
-	color-light-extradeep: (light: #b9b9b9, dark: #f8f8f8),
+	color-light-deep: (light: #F3F4F6, dark: #2D3444),
+	color-light-deeper: (light: #EBEDEF, dark: #3B4354),
+	color-light-deepest: (light: #C0C4CC, dark: #626C80),
+	color-light-extradeep: (light: #b9b9b9, dark: #737D8C),
 
 	// 遮罩：亮暗都压暗页面，暗色加深
 	color-mask: (light: rgb(0 0 0 / 40%), dark: rgb(0 0 0 / 60%)),
@@ -77,7 +78,8 @@ $theme: (
 	foreground-color-inactive: (light: #C0C4CC, dark: #737D8C),
 
 	// 阴影
-	box-shadow: (light: 0 0 8px 0 rgb(0 0 0 / 10%), dark: 0 0 8px 0 rgb(255 255 255 / 5%)),
+	// 暗色下浮层与页面同色，由 1px 描边划出边界
+	box-shadow: (light: 0 0 8px 0 rgb(0 0 0 / 10%), dark: (0 0 0 1px rgb(255 255 255 / 10%), 0 4px 16px 0 rgb(0 0 0 / 40%))),
 	box-shadow-floating: (light: 0 4px 12px rgb(0 0 0 / 12%), dark: 0 4px 12px rgb(0 0 0 / 32%)),
 	box-shadow-top: (light: 0 -2px 10px 0 rgb(0 0 0 / 8%), dark: 0 -2px 10px 0 rgb(255 255 255 / 5%)),
 
@@ -116,6 +118,10 @@ $theme-derived: (
 	background-color-error-light: (error, 15%, transparent),
 
 	color-light: (dark: (black, 100%)),
+	color-light-deep: (dark: (black, 90%, #fff)),
+	color-light-deeper: (dark: (black, 85%, #fff)),
+	color-light-deepest: (dark: (black, 60%, #fff)),
+	color-light-extradeep: (dark: (black, 50%, #fff)),
 	background-color: (dark: (black, 94%, #fff)),
 	background-color-lightest: (dark: (black, 94%, #fff)),
 	background-color-lighter: (dark: (black, 92%, #fff)),

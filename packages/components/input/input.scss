@@ -6,48 +6,10 @@ $color-dark-extralight: varfix(color-dark-extralight, input);
 $color-disabled: varfix(color-disabled, input);
 $color-error: varfix(color-error, input);
 $color-primary: varfix(color-primary, input);
-$color-primary-light: varfix(color-primary-light, input);
 $color-primary-lighter: varfix(color-primary-lighter, input);
-$background-color-light: varfix(background-color-light, input);
 $background-color-lightest: varfix(background-color-lightest, input);
 $border-color: varfix(border-color, input);
 $foreground-color: varfix(foreground-color, input);
-
-@mixin input-theme($light) {
-	.vc-input.is-focus:not(.is-error) {
-		&::after, &::before {
-			border-color: if(sass($light): $color-primary; else: $color-primary-light);
-		}
-	}
-
-	.vc-input.is-disabled,
-	.vc-input__prepend.is-disabled,
-	.vc-input__append.is-disabled,
-	.vc-input-number__up[disabled="disabled"],
-	.vc-input-number__down[disabled="disabled"] {
-		background-color: if(sass($light): $color-disabled; else: $background-color-light);
-	}
-}
-
-@media (prefers-color-scheme: light) {
-	:root {
-		@include input-theme(true);
-	}
-}
-
-@media (prefers-color-scheme: dark) {
-	:root {
-		@include input-theme(false);
-	}
-}
-
-[data-vc-theme="light"] {
-	@include input-theme(true);
-}
-
-[data-vc-theme="dark"] {
-	@include input-theme(false);
-}
 
 @include block($component-name) {
 	position: relative;

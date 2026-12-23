@@ -2554,7 +2554,7 @@ const handleSize = (value) => {
 | --- | --- | --- |
 | color-dark-extralight | 空状态、把手悬停；提示图标；筛选图标、筛选普通文字（table-filter）；排序图标悬停（table-sort） | 亮色：`#909399`；暗色：`#B9B9B9` |
 | color-error | 必填标记、不允许拖入的线框 | `#F53F3F` |
-| color-light-deepest | 展开图标及拖拽把手 | 亮色：`#C0C4CC`；暗色：`#E8E8E8` |
+| color-light-deepest | 展开图标及拖拽把手 | 亮色：`#C0C4CC`；暗色：`#626C80` |
 | color-neutral-light | 边框、分隔线、列宽辅助线；筛选操作区分隔线（table-filter） | 亮色：`#EDEFF1`；暗色：`#3B4354` |
 | color-primary | 激活排序/筛选、单选选中项、拖拽落点线、区域边框 | 亮色：`#456CF6`；暗色：`#6D8CFF` |
 | color-primary-lighter | 树节点内部落点底色 | `rgb(45 140 240 / 20%)` |

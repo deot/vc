@@ -648,7 +648,7 @@ const formatPercent = (value) => {
 | 参数 | 使用位置 | 值 |
 | --- | --- | --- |
 | color-contrast-light | 滑块背景、标签圆点背景 | `#FFFFFF`（亮暗主题相同） |
-| color-light-deepest | 未选中的刻度、标签圆点边框 | 亮色：`#C0C4CC`；暗色：`#E8E8E8` |
+| color-light-deepest | 未选中的刻度、标签圆点边框 | 亮色：`#C0C4CC`；暗色：`#626C80` |
 | color-primary | 已选范围背景、滑块边框、选中的刻度和标签圆点边框 | 亮色：`#456CF6`；暗色：`#6D8CFF` |
 | color-primary-light | 禁用主色派生 | `#4A96FF` |
 | color-primary-lighter | 滑块键盘聚焦光环、禁用主色降级色 | `rgba(45, 140, 240, 0.2)` |

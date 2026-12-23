@@ -799,15 +799,14 @@ const handleCancel = () => {
 | --- | --- | --- |
 | color-dark-light | 输入文字 | 亮色：`#080F20`；暗色：`#E8E8E8` |
 | color-dark-extralight | 占位文字、数字按钮及附加图标 | 亮色：`#909399`；暗色：`#B9B9B9` |
-| color-disabled | 亮色禁用输入区、附加区及数字按钮背景 | 亮色：`#EBEEF5`；暗色：`#2D3444` |
+| color-disabled | 禁用输入区、附加区及数字按钮背景 | 亮色：`#EBEEF5`；暗色：`#2D3444` |
 | color-error | 错误边框 | `#F53F3F` |
-| color-light-extradeep | 桌面端搜索区域文字、移动端步进按钮禁用文字 | 亮色：`#B9B9B9`；暗色：`#F8F8F8` |
+| color-light-extradeep | 桌面端搜索区域文字、移动端步进按钮禁用文字 | 亮色：`#B9B9B9`；暗色：`#737D8C` |
 | color-neutral-light | 移动端步进器 `theme="border"` 的边框 | 亮色：`#EDEFF1`；暗色：`#3B4354` |
-| color-primary | 亮色聚焦及悬停边框；移动端光标及搜索取消文字 | 亮色：`#456CF6`；暗色：`#6D8CFF` |
-| color-primary-light | 暗色聚焦边框、数字按钮悬停图标 | `#4A96FF` |
+| color-primary | 聚焦及悬停边框；移动端光标及搜索取消文字 | 亮色：`#456CF6`；暗色：`#6D8CFF` |
+| color-primary-light | 数字按钮悬停图标 | `#4A96FF` |
 | color-primary-lighter | 焦点阴影及移动端步进按钮激活背景 | `rgba(45, 140, 240, 0.2)` |
 | background-color | 移动端数字输入区及按钮背景、搜索输入框背景 | 亮色：`#F5F6FA`；暗色：`#252B3A` |
-| background-color-light | 暗色禁用输入区、附加区及数字按钮背景 | 亮色：`#F7F8FA`；暗色：`#2D3444` |
 | background-color-lightest | 输入区、附加区及桌面端数字按钮背景 | 亮色：`#FFFFFF`；暗色：`#252B3A` |
 | border-color | 桌面端输入边框及数字按钮的纵向、横向分隔线 | 亮色：`#D5D9E1`；暗色：`#4C566B` |
 | foreground-color | 附加区文字及移动端附加图标 | 亮色：`#080F20`；暗色：`#F8F8F8` |

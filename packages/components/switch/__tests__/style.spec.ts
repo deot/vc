@@ -17,29 +17,16 @@ const valuesFor = (css: postcss.Root, selector: string) => {
 describe.each([
 	['desktop', 'vc-switch', '../style.scss', 'color-light-deepest'],
 	['mobile', 'vcm-switch', '../mobile/style.scss', 'color-light-deeper']
-])('Switch %s theme contrast', (platform, component, path, lightTrack) => {
+])('Switch %s theme contrast', (platform, component, path, parameter) => {
 	const css = postcss.parse(sass.compile(new URL(path, import.meta.url).pathname).css);
 	const wrapper = platform === 'desktop' ? ` .${component}__wrapper` : '';
-	const ordinary = `.${component}:not(.is-checked)${wrapper}`;
-	it.each([
-		['light', lightTrack],
-		['dark', 'background-color-light']
-	])('uses the %s unchecked track without changing the checked track', (mode, parameter) => {
+	it('uses the same unchecked track parameter in both themes', () => {
 		const track = `var(--vc-switch-${parameter}, var(--vc-${parameter}))`;
+		const values = valuesFor(css, platform === 'desktop' ? `.${component}__wrapper` : `.${component}`);
+		expect(values['background-color']).toBe(track);
 		// 桌面端轨道带同色边框，移动端没有边框
-		const expected = platform === 'desktop'
-			? { 'background-color': track, 'border-color': track }
-			: { 'background-color': track };
-		expect(valuesFor(css, `[data-vc-theme=${mode}] ${ordinary}`)).toEqual(expected);
-		let systemTrack: postcss.Rule | undefined;
-		css.walkRules((rule) => {
-			if (rule.selectors.includes(`:root ${ordinary}`) && rule.parent?.type === 'atrule'
-				&& rule.parent.name === 'media' && rule.parent.params === `(prefers-color-scheme: ${mode})`) {
-				systemTrack = rule;
-			}
-		});
-		expect(systemTrack).toBeDefined();
-		expect(systemTrack!.nodes.filter(node => node.type === 'decl').map(node => node.value)).toEqual(Object.values(expected));
+		expect(values.border).toBe(platform === 'desktop' ? `1px solid ${track}` : undefined);
+		expect(css.toString()).not.toMatch(/data-vc-theme|prefers-color-scheme/);
 	});
 
 	it('uses the primary track when checked and dims the whole control when disabled', () => {

@@ -495,7 +495,7 @@ onUnmounted(() => {
 | color-mask | 遮罩背景 | 亮色：`rgb(0 0 0 / 40%)`；暗色：`rgb(0 0 0 / 60%)` |
 | color-neutral-light | 头部和底部分隔线 | 亮色：`#EDEFF1`；暗色：`#3B4354` |
 | background-color-lightest | 抽屉面板背景 | 亮色：`#FFFFFF`；暗色：`#252B3A` |
-| box-shadow | 抽屉面板阴影 | 亮色：`0 0 8px 0 rgb(0 0 0 / 10%)`；暗色：`0 0 8px 0 rgb(255 255 255 / 5%)` |
+| box-shadow | 抽屉面板阴影 | 亮色：`0 0 8px 0 rgb(0 0 0 / 10%)`；暗色：`0 0 0 1px rgb(255 255 255 / 10%), 0 4px 16px 0 rgb(0 0 0 / 40%)` |
 
 ### 局部
 

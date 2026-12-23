@@ -9,16 +9,16 @@ const surface = 'var(--vc-button-background-color-lightest, var(--vc-background-
 const fallback = 'var(--vc-button-color-primary-lighter, var(--vc-color-primary-lighter))';
 
 describe('Button neutral hover styles', () => {
-	it('uses the same locally overridable neutral color for the dark default hover surface and border', () => {
-		const hover = '[data-vc-theme=dark] .vc-button.is-default:not(.is-disabled):not(.is-solid):hover';
+	it('uses the same locally overridable fill and border in both themes, without theme-specific rules', () => {
 		const values: Record<string, string> = {};
 		css.walkRules((rule) => {
-			if (rule.selectors.includes(hover)) {
+			expect(rule.selector).not.toContain('data-vc-theme');
+			if (rule.selectors.includes('.vc-button.is-default:hover')) {
 				rule.walkDecls((declaration) => { values[declaration.prop] = declaration.value; });
 			}
 		});
-		const neutral = 'var(--vc-button-color-neutral-light, var(--vc-color-neutral-light))';
-		expect(values).toMatchObject({ 'background-color': neutral, 'border-color': neutral });
+		const fill = 'var(--vc-button-color-light-deeper, var(--vc-color-light-deeper))';
+		expect(values).toEqual({ 'background-color': fill, 'border-color': fill });
 	});
 });
 

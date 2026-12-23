@@ -358,7 +358,7 @@ const handleIncrease = () => {
 | color-dark | 标题文字 | 亮色：`#000000`；暗色：`#FFFFFF` |
 | color-neutral-light | 普通及悬停边框、标题分隔线 | 亮色：`#EDEFF1`；暗色：`#3B4354` |
 | background-color-lightest | 卡片背景 | 亮色：`#FFFFFF`；暗色：`#252B3A` |
-| box-shadow | 开启 shadow 时的阴影 | 亮色：`0 0 8px 0 rgba(0, 0, 0, 0.1)`；暗色：`0 0 8px 0 rgba(255, 255, 255, 0.05)` |
+| box-shadow | 开启 shadow 时的阴影 | 亮色：`0 0 8px 0 rgba(0, 0, 0, 0.1)`；暗色：`0 0 0 1px rgba(255, 255, 255, 0.1), 0 4px 16px 0 rgba(0, 0, 0, 0.4)` |
 | box-shadow-floating | 悬停阴影 | 亮色：`0 4px 12px rgba(0, 0, 0, 0.12)`；暗色：`0 4px 12px rgba(0, 0, 0, 0.32)` |
 
 ### 局部

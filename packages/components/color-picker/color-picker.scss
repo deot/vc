@@ -11,9 +11,7 @@ $color-disabled: varfix(color-disabled, color-picker);
 $color-error: varfix(color-error, color-picker);
 $color-neutral-light: varfix(color-neutral-light, color-picker);
 $color-primary: varfix(color-primary, color-picker);
-$color-primary-light: varfix(color-primary-light, color-picker);
 $color-primary-lighter: varfix(color-primary-lighter, color-picker);
-$background-color-light: varfix(background-color-light, color-picker);
 $background-color-lightest: varfix(background-color-lightest, color-picker);
 $border-color: varfix(border-color, color-picker);
 $component-name: vc-color-picker;
@@ -41,40 +39,6 @@ $sizes: (
 		width: unitfix($swatch);
 		height: unitfix($swatch);
 	}
-}
-
-@mixin color-picker-theme($light) {
-	.vc-color-picker__trigger {
-		&.is-focus, &:focus-visible {
-			&::after, &::before {
-				border-color: if(sass($light): $color-primary; else: $color-primary-light);
-			}
-		}
-
-		&.is-disabled {
-			background-color: if(sass($light): $color-disabled; else: $background-color-light);
-		}
-	}
-}
-
-@media (prefers-color-scheme: light) {
-	:root {
-		@include color-picker-theme(true);
-	}
-}
-
-@media (prefers-color-scheme: dark) {
-	:root {
-		@include color-picker-theme(false);
-	}
-}
-
-[data-vc-theme="light"] {
-	@include color-picker-theme(true);
-}
-
-[data-vc-theme="dark"] {
-	@include color-picker-theme(false);
 }
 
 @include block($component-name) {

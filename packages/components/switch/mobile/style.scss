@@ -1,5 +1,4 @@
 @use '../../style/helper' as *;
-@use '../theme';
 
 $color-contrast-light: varfix(color-contrast-light, switch);
 $color-light-deeper: varfix(color-light-deeper, switch);
@@ -7,8 +6,6 @@ $color-primary: varfix(color-primary, switch);
 $color-primary-lighter: varfix(color-primary-lighter, switch);
 $foreground-color-light: varfix(foreground-color-light, switch);
 $component-name: vcm-switch;
-
-@include theme.switch-themes($component-name, $color-light-deeper);
 
 // 轨道最小 102 × 62，内边距 4；滑块 54；文字较长时轨道随之加宽
 @include block($component-name) {

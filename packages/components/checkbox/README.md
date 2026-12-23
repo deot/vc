@@ -613,7 +613,7 @@ const handleCheckAll = (value) => {
 | --- | --- | --- |
 | color-contrast-light | 勾选标记（checkbox / m-checkbox） | `#FFFFFF`（亮暗主题相同） |
 | color-error | 校验错误边框及分组样式的错误文字（checkbox / m-checkbox / checkbox-group / m-checkbox-group） | `#F53F3F` |
-| color-light-extradeep | 禁用且选中时的勾选标记（checkbox） | 亮色：`#B9B9B9`；暗色：`#F8F8F8` |
+| color-light-extradeep | 禁用且选中时的勾选标记（checkbox） | 亮色：`#B9B9B9`；暗色：`#737D8C` |
 | color-primary | 选中及半选背景、边框；移动端禁用且选中的浅底；分组样式选中文字及边框（checkbox / m-checkbox / checkbox-group / m-checkbox-group） | 亮色：`#456CF6`；暗色：`#6D8CFF` |
 | color-primary-lighter | 焦点阴影（checkbox / checkbox-group / m-checkbox-group） | `rgba(45, 140, 240, 0.2)` |
 | background-color | 禁用勾选框背景；分组样式禁用背景（checkbox / m-checkbox / checkbox-group / m-checkbox-group） | 亮色：`#F5F6FA`；暗色：`#252B3A` |

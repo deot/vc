@@ -1061,7 +1061,7 @@ const handleOpen = async () => {
 | color-dark-extralight | 附加图标、分组标题及禁用选项（select / select-option-group / select-option） | 亮色：`#909399`；暗色：`#B9B9B9` |
 | color-primary | 选中选项、全选文字及搜索命中的文字（select-option / select-all / select-highlight） | 亮色：`#456CF6`；暗色：`#6D8CFF` |
 | color-primary-light | 已全选状态文字（select-all） | `#4A96FF` |
-| background-color | 禁用输入区背景（select） | 亮色：`#F5F6FA`；暗色：`#252B3A` |
+| background-color-light | 禁用输入区背景（select） | 亮色：`#F7F8FA`；暗色：`#2D3444` |
 | background-color-lightest | 输入区背景（select） | 亮色：`#FFFFFF`；暗色：`#252B3A` |
 | background-color-primary-light | 选项高亮背景（键盘或鼠标所在的一项，select-option） | 亮色：`#E6F7FF`；暗色：`#273E5E` |
 

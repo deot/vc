@@ -983,10 +983,10 @@ onUnmounted(() => leaf?.destroy());
 | 参数 | 使用位置 | 值 |
 | --- | --- | --- |
 | color-dark-lighter | 弹层默认文字 | 亮色：`#515151`；暗色：`#D9D9D9` |
-| color-light | dark 外观文字及 light 外观面板、箭头背景 | 亮色：`#FFFFFF`；暗色：`#000000` |
+| color-light | dark 外观文字 | 亮色：`#FFFFFF`；暗色：`#000000` |
 | color-mask-dark | dark 外观面板及箭头背景 | 亮色：`rgba(0, 0, 0, 0.75)`；暗色：`rgba(255, 255, 255, 0.75)` |
 | color-shadow-fixed | 弹层箭头阴影 | 亮色：`rgba(0, 0, 0, 0.06)`；暗色：`rgba(0, 0, 0, 0.24)` |
-| box-shadow | 弹层阴影 | 亮色：`0 0 8px 0 rgba(0, 0, 0, 0.1)`；暗色：`0 0 8px 0 rgba(255, 255, 255, 0.05)` |
+| box-shadow | 弹层阴影 | 亮色：`0 0 8px 0 rgba(0, 0, 0, 0.1)`；暗色：`0 0 0 1px rgba(255, 255, 255, 0.1), 0 4px 16px 0 rgba(0, 0, 0, 0.4)` |
 | font-size-small | 弹层默认字号 | `13px` |
 | line-height-large | 弹层默认行高 | `20px` |
 
@@ -994,6 +994,7 @@ onUnmounted(() => leaf?.destroy());
 
 | 参数 | 使用位置 | 值 |
 | --- | --- | --- |
+| color-light | light 外观面板及箭头背景（设置后同时作用于 dark 外观文字） | `var(--vc-background-color-lightest)` |
 | border-radius | 弹层圆角 | `4px` |
 | padding | 弹层各分区（header、内容区、footer）的内边距 | `5px 12px` |
 

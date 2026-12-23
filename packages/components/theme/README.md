@@ -401,7 +401,7 @@ const variables = computed(() => Object.fromEntries(
 | --vc-theme-success | 成功色 | `color-success`、`color-success-light` |
 | --vc-theme-warning | 警告色 | `color-warning`、`color-warning-light` |
 | --vc-theme-error | 错误色 | `color-error`、`color-error-light`、`background-color-error-light` |
-| --vc-theme-black | 暗色的底色，亮色不受影响 | `color-light`、`background-color` 及其各级、`color-disabled` 及其 `light`、`color-neutral`、`color-neutral-light`、`border-color`：按白色占比由底色推亮，表面约 6%，边框约 24% |
+| --vc-theme-black | 暗色的底色，亮色不受影响 | `color-light`、`background-color` 及各自的各级、`color-disabled` 及其 `light`、`color-neutral`、`color-neutral-light`、`border-color`：按白色占比由底色推亮，表面约 6%，边框约 24% |
 
 全站使用时写在 `html` 上：
 

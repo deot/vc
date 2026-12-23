@@ -1,13 +1,10 @@
 @use '../style/helper' as *;
-@use './theme';
 
 $color-contrast-light: varfix(color-contrast-light, switch);
 $color-light-deepest: varfix(color-light-deepest, switch);
 $color-primary: varfix(color-primary, switch);
 $color-primary-lighter: varfix(color-primary-lighter, switch);
 $component-name: vc-switch;
-
-@include theme.switch-themes($component-name, $color-light-deepest, ' .vc-switch__wrapper');
 
 // 控制在32px
 @include block($component-name) {

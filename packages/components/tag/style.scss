@@ -9,15 +9,8 @@ $color-neutral-light: varfix(color-neutral-light, tag);
 $color-primary: varfix(color-primary, tag);
 $color-success: varfix(color-success, tag);
 $color-warning: varfix(color-warning, tag);
-$background-color-light: varfix(background-color-light, tag);
 $background-color-lightest: varfix(background-color-lightest, tag);
 $foreground-color: varfix(foreground-color, tag);
-
-@mixin tag-theme($name, $light) {
-	.#{$name} {
-		background-color: if(sass($light): $color-light-deep; else: $background-color-light);
-	}
-}
 
 // 桌面端尺寸；三种 type 高度不同：default 22 / border 24 / dot 28
 // 写成局部变量 --vc-tag-<键>（默认值为下表），MTag 在 .vcm-tag 上覆盖（mobile/style.scss）
@@ -50,26 +43,6 @@ $sizes: (
 	}
 
 	@return localfix(tag, $key, $value);
-}
-
-@media (prefers-color-scheme: light) {
-	:root {
-		@include tag-theme(vc-tag, true);
-	}
-}
-
-@media (prefers-color-scheme: dark) {
-	:root {
-		@include tag-theme(vc-tag, false);
-	}
-}
-
-[data-vc-theme="light"] {
-	@include tag-theme(vc-tag, true);
-}
-
-[data-vc-theme="dark"] {
-	@include tag-theme(vc-tag, false);
 }
 
 @include block(vc-tag) {

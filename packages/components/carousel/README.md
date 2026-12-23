@@ -450,7 +450,7 @@ import { MCarousel, MCarouselItem } from '@deot/vc';
 | --- | --- | --- |
 | color-contrast-dark | 桌面箭头及移动端指示器背景的派生基色 | `#000000`（亮暗主题相同） |
 | color-contrast-light | 箭头、内置圆点、指示器文字及轮播项遮罩 | `#FFFFFF`（亮暗主题相同） |
-| color-light-deepest | 桌面及移动端外置圆点 | 亮色：`#C0C4CC`；暗色：`#E8E8E8` |
+| color-light-deepest | 桌面及移动端外置圆点 | 亮色：`#C0C4CC`；暗色：`#626C80` |
 
 ### 局部
 

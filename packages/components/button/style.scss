@@ -5,15 +5,12 @@
  * 可配制的主题色提取, Button可单独配置，默认使用全局值
  */
 $color-contrast-light: varfix(color-contrast-light, button);
-$color-dark-light: varfix(color-dark-light, button);
 $color-dark-lighter: varfix(color-dark-lighter, button);
 $color-error: varfix(color-error, button);
 $color-error-light: varfix(color-error-light, button);
 $color-light-deep: varfix(color-light-deep, button);
 $color-light-deeper: varfix(color-light-deeper, button);
-$color-light-deepest: varfix(color-light-deepest, button);
 $color-neutral: varfix(color-neutral, button);
-$color-neutral-light: varfix(color-neutral-light, button);
 $color-neutral-deep: varfix(color-neutral-deep, button);
 $color-primary: varfix(color-primary, button);
 $color-primary-light: varfix(color-primary-light, button);
@@ -73,66 +70,6 @@ $foreground-color: varfix(foreground-color, button);
 	}
 }
 
-@mixin button-theme($name, $light) {
-	.#{$name}.is-default:not(.is-disabled) {
-		background-color: if(sass($light): $color-light-deep; else: $background-color-light);
-		border-color: if(sass($light): $color-light-deep; else: $background-color-light);
-
-		&:not(.is-solid) {
-			@include hover {
-				background-color: if(sass($light): $color-light-deeper; else: $color-neutral-light);
-				border-color: if(sass($light): $color-light-deeper; else: $color-neutral-light);
-			}
-		}
-
-		&.is-solid {
-			background-color: $background-color-lightest;
-			border-color: $color-neutral;
-
-			@include hover {
-				border-color: $color-neutral-deep;
-			}
-		}
-	}
-
-	.#{$name}.is-default.is-disabled {
-		&,
-		&:hover,
-		&:active {
-			color: if(sass($light): $color-neutral; else: $color-dark-lighter);
-			background-color: if(sass($light): $color-light-deep; else: $background-color-light);
-			border-color: if(sass($light): $color-light-deep; else: $background-color-light);
-		}
-
-		&.is-solid {
-			&,
-			&:hover,
-			&:active {
-				border-color: if(sass($light): $color-light-deeper; else: $background-color-light);
-			}
-		}
-	}
-
-	.#{$name}.is-text.is-disabled {
-		&,
-		&:hover,
-		&:active {
-			color: if(sass($light): $color-neutral; else: $color-dark-lighter);
-		}
-	}
-
-	.#{$name}.is-primary.is-solid:not(.is-disabled) {
-		color: if(sass($light): $color-primary; else: $color-primary-light);
-		border-color: if(sass($light): $color-primary; else: $color-primary-light);
-
-		@include hover {
-			color: if(sass($light): $color-primary-light; else: $color-contrast-light);
-			border-color: currentcolor;
-		}
-	}
-}
-
-
 // 桌面端尺寸（px）：高度由内边距与行高决定，small 26 / medium 32 / large 38 / mini 22
 $sizes: (
 	medium: (
@@ -186,27 +123,6 @@ $sizes: (
 
 	@return localfix(button, #{$size}-#{$key}, $value);
 }
-
-@media (prefers-color-scheme: light) {
-	:root {
-		@include button-theme(vc-button, true);
-	}
-}
-
-@media (prefers-color-scheme: dark) {
-	:root {
-		@include button-theme(vc-button, false);
-	}
-}
-
-[data-vc-theme="light"] {
-	@include button-theme(vc-button, true);
-}
-
-[data-vc-theme="dark"] {
-	@include button-theme(vc-button, false);
-}
-
 
 // 加载图标、图标、文字横向排列并垂直居中；无论是否带图标、是否加载中都是同一套布局
 @include block(vc-button) {
@@ -266,12 +182,12 @@ $sizes: (
 
 	@include when(default) {
 		color: $foreground-color;
-		background-color: $background-color-light;
-		border-color: $background-color-light;
+		background-color: $color-light-deep;
+		border-color: $color-light-deep;
 
 		@include hover {
-			color: $foreground-color;
-			border-color: $color-primary;
+			background-color: $color-light-deeper;
+			border-color: $color-light-deeper;
 		}
 
 		@include when(solid) {
@@ -279,7 +195,7 @@ $sizes: (
 			border-color: $color-neutral;
 
 			@include hover {
-				border-color: $color-primary-light;
+				border-color: $color-neutral-deep;
 			}
 		}
 	}
@@ -364,6 +280,32 @@ $sizes: (
 			color: $color-dark-lighter;
 			background: $background-color-light;
 			border-color: $background-color-light;
+		}
+
+		@include when(default) {
+			&,
+			&:hover,
+			&:active {
+				color: $color-neutral;
+				background-color: $color-light-deep;
+				border-color: $color-light-deep;
+			}
+
+			@include when(solid) {
+				&,
+				&:hover,
+				&:active {
+					border-color: $color-light-deeper;
+				}
+			}
+		}
+
+		@include when(text) {
+			&,
+			&:hover,
+			&:active {
+				color: $color-neutral;
+			}
 		}
 
 		@include when(primary) {

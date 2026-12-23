@@ -730,7 +730,7 @@ onUnmounted(() => {
 | color-warning | 警告图标 | `#E6A23C` |
 | background-color-lightest | 弹窗面板背景 | 亮色：`#FFFFFF`；暗色：`#252B3A` |
 | foreground-color | 桌面端弹窗文字 | 亮色：`#080F20`；暗色：`#F8F8F8` |
-| box-shadow | 弹窗面板阴影 | 亮色：`0 0 8px 0 rgb(0 0 0 / 10%)`；暗色：`0 0 8px 0 rgb(255 255 255 / 5%)` |
+| box-shadow | 弹窗面板阴影 | 亮色：`0 0 8px 0 rgb(0 0 0 / 10%)`；暗色：`0 0 0 1px rgb(255 255 255 / 10%), 0 4px 16px 0 rgb(0 0 0 / 40%)` |
 
 ### 局部
 

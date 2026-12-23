@@ -475,7 +475,7 @@ const handleNext = () => {
 | color-dark-lighter | 未激活图标和标题 | 亮色：`#515151`；暗色：`#D9D9D9` |
 | color-dark-extralight | 步骤描述；移动端未开始步骤的标题 | 亮色：`#909399`；暗色：`#B9B9B9` |
 | color-error | 错误步骤及错误连接线；移动端失败步骤的标题 | `#F53F3F` |
-| color-light-deepest | 默认点（移动端为空心环）及导航箭头 | 亮色：`#C0C4CC`；暗色：`#E8E8E8` |
+| color-light-deepest | 默认点（移动端为空心环）及导航箭头 | 亮色：`#C0C4CC`；暗色：`#626C80` |
 | color-neutral-light | 默认连接线 | 亮色：`#EDEFF1`；暗色：`#3B4354` |
 | color-primary | 当前、完成步骤及已完成连接线；可点击步骤悬停文字（arrow 的 pending/error 除外）；移动端当前步骤的标题 | 亮色：`#456CF6`；暗色：`#6D8CFF` |
 | color-primary-lighter | 完成步骤背景 | `rgba(45, 140, 240, 0.2)` |

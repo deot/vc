@@ -48,7 +48,7 @@ describe('主题变量', () => {
 
 		const cwd = new URL('../../', import.meta.url).pathname;
 		const rows = globSync('*/README.md', { cwd }).flatMap(file => (
-			[...readFileSync(cwd + file, 'utf8').matchAll(/^\| ([\w-]+) \| .* \| (.*`.*) \|$/gm)]
+			[...readFileSync(cwd + file, 'utf8').matchAll(/^\| `?([\w-]+)`? \| .* \| (.*`(?:#|rgb|\d).*) \|$/gm)]
 				.filter(([, name]) => defaults.has(name))
 				.map(([, name, cell]) => ({ file, name, values: [...cell.matchAll(/`([^`]+)`/g)].map(it => normalize(it[1])) }))
 		));
