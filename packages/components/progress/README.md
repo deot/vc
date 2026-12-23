@@ -313,7 +313,7 @@ const handleIncrease = () => {
 
 | 参数 | 使用位置 | 值 |
 | --- | --- | --- |
-| color-primary | 默认状态的进度色 | `#456CF6` |
+| color-primary | 默认状态的进度色 | 亮色：`#456CF6`；暗色：`#6D8CFF` |
 | color-success | 成功状态的进度色及图标 | `#1DB88C` |
 | color-error | 失败状态的进度色及图标 | `#F53F3F` |
 | color-neutral-light | 进度轨道 | 亮色：`#EDEFF1`；暗色：`#3B4354` |

@@ -489,11 +489,11 @@ const selectedOption = ref('option-a');
 | color-error | 校验错误的圆点边框、按钮文字及描边（radio / radio-group / m-radio / m-radio-group） | `#F53F3F` |
 | color-light-deepest | 桌面端单选框边框（radio） | 亮色：`#C0C4CC`；暗色：`#E8E8E8` |
 | color-neutral-light | 胶囊容器背景、文字样式分隔线、圆角样式悬停及选中背景、按钮背景（radio-group / m-radio-group） | 亮色：`#EDEFF1`；暗色：`#3B4354` |
-| color-primary | 桌面端选中标记、文字及边框，移动端选中背景及边框；桌面端选中且禁用时，文字及选中标记取 70%、描边取 50% 不透明度；移动端禁用且选中的浅底（radio / radio-group / m-radio / m-radio-group） | `#456CF6` |
+| color-primary | 桌面端选中标记、文字及边框，移动端选中背景及边框；桌面端选中且禁用时，文字及选中标记取 70%、描边取 50% 不透明度；移动端禁用且选中的浅底（radio / radio-group / m-radio / m-radio-group） | 亮色：`#456CF6`；暗色：`#6D8CFF` |
 | color-primary-lighter | 桌面端焦点阴影（radio / radio-group） | `rgba(45, 140, 240, 0.2)` |
 | background-color | 禁用背景、桌面端文字样式悬停背景（radio / radio-group / m-radio / m-radio-group） | 亮色：`#F5F6FA`；暗色：`#252B3A` |
 | background-color-lightest | 单选框及卡片背景、胶囊样式悬停及选中项背景（radio / radio-group / m-radio / m-radio-group） | 亮色：`#FFFFFF`；暗色：`#252B3A` |
-| border-color | 卡片边框，与输入框相同；移动端单选框边框（radio-group / m-radio / m-radio-group） | `#D5D9E1`（亮暗主题相同） |
+| border-color | 卡片边框，与输入框相同；移动端单选框边框（radio-group / m-radio / m-radio-group） | 亮色：`#D5D9E1`；暗色：`#4C566B` |
 | foreground-color-inactive | 胶囊样式分隔线（radio-group / m-radio-group） | 亮色：`#C0C4CC`；暗色：`#737D8C` |
 
 ### 局部

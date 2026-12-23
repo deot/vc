@@ -4,7 +4,7 @@ import {
 } from 'vue';
 import { mount } from '@vue/test-utils';
 import { PARAMETERS, useAuditTheme } from '../examples/theme-audit/use-audit-theme';
-import { STORAGE_KEY } from '../examples/theme-audit/model';
+import { INPUTS, STORAGE_KEY } from '../examples/theme-audit/model';
 import TabsDemo from '../examples/theme-audit/modules/tabs.vue';
 import { MTabs } from '../../tabs/index.m';
 import { MODULES } from '../examples/theme-audit/modules';
@@ -34,10 +34,12 @@ vi.mock('../examples/theme-audit/parameters.module.scss',
 			'color-neutral-light__kind': 'color',
 			'color-neutral-light__light': '#EDEFF1',
 			'color-neutral-light__dark': '#3B4354',
-			'color-primary__mode': 'shared',
+			'color-primary__mode': 'paired',
 			'color-primary__kind': 'color',
 			'color-primary__light': '#456CF6',
 			'color-primary__dark': '#456CF6',
+			'color-primary__light-rule': 'primary, 100%',
+			'color-primary__dark-rule': 'primary, 80%, #fff',
 			'background-color-lightest__mode': 'paired',
 			'background-color-lightest__kind': 'color',
 			'background-color-lightest__light': '#fff',
@@ -88,25 +90,20 @@ describe('Theme audit demo: independent modules',
 			});
 		it('renders Chart immediately and updates from live theme previews',
 			async () => {
-				const effectiveMode = ref('light');
-				const liveChanges = ref({});
-				const originalStyle = document.body.getAttribute('style');
-				document.body.style.setProperty('--vc-color-primary', '#123456');
+				const primaryColor = ref('#123456');
+				const color = (name: string) => name === 'color-primary' ? primaryColor.value : '#000';
 				const wrapper = mount(MODULES.Chart, {
-					shallow: true, global: { provide: { 'theme-audit': { effectiveMode, liveChanges } } }
+					shallow: true, global: { provide: { 'theme-audit': { color } } }
 				});
 				try {
 					expect(wrapper.findComponent(Chart).exists()).toBe(true);
 					await nextTick();
 					expect(wrapper.findComponent(Chart).props('options')!.color[0]).toBe('#123456');
-					document.body.style.setProperty('--vc-color-primary', '#abcdef');
-					liveChanges.value = { shared: { 'color-primary': '#abcdef' } };
+					primaryColor.value = '#abcdef';
 					await nextTick();
 					expect(wrapper.findComponent(Chart).props('options')!.color[0]).toBe('#abcdef');
 				} finally {
 					wrapper.unmount();
-					if (originalStyle === null) document.body.removeAttribute('style');
-					else document.body.setAttribute('style', originalStyle);
 				}
 			});
 		it.each([
@@ -393,7 +390,7 @@ describe('Theme audit demo: runtime',
 				expect(audit.handleCommit(primary,
 					'#abcdef')).toBe(true);
 				await nextTick();
-				expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).changes.shared['color-primary']).toBe('#abcdef');
+				expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).changes.light['color-primary']).toBe('#abcdef');
 			});
 		it('keeps paired values independent and rejects invalid commits',
 			async () => {
@@ -421,8 +418,8 @@ describe('Theme audit demo: runtime',
 				audit.handlePreview(surface, '#333333', 'light');
 				audit.handlePreview(surface, '#444444', 'dark');
 				audit.handleCancelPreview(surface, 'light');
-				expect(audit.liveChanges.value.light[surface.name]).toBe('#111111');
-				expect(audit.liveChanges.value.dark[surface.name]).toBe('#444444');
+				expect(audit.liveValue(surface, 'light')).toBe('#111111');
+				expect(audit.liveValue(surface, 'dark')).toBe('#444444');
 				audit.handleCommit(surface, 'invalid', 'light');
 				expect(audit.errors[audit.errorKey(surface, 'light')]).toBeTruthy();
 				expect(audit.errors[audit.errorKey(surface, 'dark')]).toBeUndefined();
@@ -432,7 +429,7 @@ describe('Theme audit demo: runtime',
 				wrapper = mount(ThemeAudit, { shallow: true, global: { stubs: { 'vc-input': false, 'vc-scroller': false } } });
 				expect(wrapper.find('.audit-toolbar').exists()).toBe(false);
 				expect(wrapper.find('.audit-panel').text()).toContain(`${COMPONENT_COUNT} 个组件`);
-				expect(wrapper.find('.audit-panel__heading > p').text()).toBe(`3 个参数 · ${COMPONENT_COUNT} 个组件`);
+				expect(wrapper.find('.audit-panel__heading > p').text()).toBe(`5 个色系 · 3 个参数 · ${COMPONENT_COUNT} 个组件`);
 				expect(wrapper.text()).not.toContain('配置自动保存在本地');
 				expect(wrapper.text()).not.toContain('取消取色恢复预览');
 				expect(wrapper.text()).not.toContain('关闭本页弹层');
@@ -448,13 +445,13 @@ describe('Theme audit demo: runtime',
 				expect(scroller.classes()).toContain('audit-panel__scroller');
 				expect(scroller.find('summary').exists()).toBe(false);
 				expect(scroller.find('[aria-label="搜索参数"]').exists()).toBe(false);
-				expect(scroller.findAll('.audit-parameter')).toHaveLength(3);
+				expect(scroller.findAll('.audit-parameter')).toHaveLength(8);
 				expect(scroller.findAll('.audit-parameter').map(parameter => parameter.attributes('data-parameter'))).toEqual([
-					'color-neutral-light', 'color-primary', 'background-color-lightest'
+					...INPUTS.map(input => input.name), 'color-neutral-light', 'color-primary', 'background-color-lightest'
 				]);
 				expect(wrapper.find('.audit-panel__heading summary').text()).toContain('查看导出代码');
 				expect(wrapper.find('.audit-panel__heading [aria-label="搜索参数"]').exists()).toBe(true);
-				expect(scroller.findAllComponents(Button).map(button => button.props('size'))).toEqual(['mini', 'mini', 'mini']);
+				expect(scroller.findAllComponents(Button).map(button => button.props('size'))).toEqual(Array(8).fill('mini'));
 				const groups = wrapper.findAllComponents(RadioGroup);
 				expect(groups.map(group => group.props('modelValue'))).toEqual(['light', 'scss']);
 				groups[0].vm.$emit('update:modelValue', 'dark');
@@ -462,9 +459,9 @@ describe('Theme audit demo: runtime',
 				await nextTick();
 				expect(wrapper.find('.theme-audit').attributes('data-preview-mode')).toBe('dark');
 				expect(wrapper.find('.theme-audit').classes()).toContain('is-dark');
-				expect((wrapper.find('.audit-code').element as HTMLTextAreaElement).value).toMatch(/^:root \{/);
-				expect(clipboard.props('value')).toMatch(/^:root \{/);
-				expect(wrapper.findAllComponents(ColorPicker)).toHaveLength(5);
+				expect((wrapper.find('.audit-code').element as HTMLTextAreaElement).value).toBe('/* 没有修改 */');
+				expect(clipboard.props('value')).toBe('/* 没有修改 */');
+				expect(wrapper.findAllComponents(ColorPicker)).toHaveLength(11);
 				const light = wrapper.find('#audit-background-color-lightest-light');
 				const dark = wrapper.find('#audit-background-color-lightest-dark');
 				await light.setValue('#abcdef');
@@ -478,6 +475,44 @@ describe('Theme audit demo: runtime',
 				expect(light.attributes('aria-invalid')).toBe('true');
 				expect(dark.attributes('aria-invalid')).toBe('false');
 			});
+		it('derives a color family from one input and marks the rules it drives', async () => {
+			wrapper = mount(ThemeAudit, { shallow: true, global: { stubs: { 'vc-input': false, 'vc-scroller': false } } });
+			const family = wrapper.find('[data-parameter="theme-primary"]');
+			expect(family.text()).toContain('亮暗同时派生');
+			expect(family.findAll('.audit-palette__item')).toHaveLength(2);
+			const rules = () => wrapper.findAll('[data-parameter="color-primary"] .audit-parameter__rule');
+			expect(rules().map(rule => rule.text())).toEqual(['= theme-primary', 'theme-primary 80% + #fff']);
+			expect(rules().every(rule => rule.classes('is-idle'))).toBe(true);
+
+			const input = family.find('#audit-theme-primary');
+			await input.setValue('#000000');
+			await input.trigger('blur');
+			const style = document.querySelector('style[data-theme-audit]')!;
+			expect(style.textContent).toBe('html {\n\t--vc-theme-primary: #000000;\n}');
+			expect((wrapper.find('#audit-color-primary-dark').element as HTMLInputElement).value).toBe('#333333');
+			expect(rules().every(rule => rule.classes('is-active'))).toBe(true);
+
+			const dark = wrapper.find('#audit-color-primary-dark');
+			await dark.setValue('#123456');
+			await dark.trigger('blur');
+			expect(rules().map(rule => rule.classes('is-overridden'))).toEqual([false, true]);
+
+			await input.setValue('');
+			await input.trigger('blur');
+			expect(style.textContent).not.toContain('--vc-theme-primary');
+			expect(wrapper.text()).toContain('1 项已修改');
+		});
+		it('includes the inputs in reset and in the changed count', async () => {
+			start();
+			audit.handleCommit(INPUTS[0], '#000000');
+			expect(audit.changedCount.value).toBe(1);
+			audit.handlePreview(INPUTS[0], '#ffffff');
+			expect(audit.value(primary, 'light')).toBe('#000000');
+			expect(audit.liveValue(primary, 'light')).toBe('#ffffff');
+			audit.handleReset();
+			expect(audit.changedCount.value).toBe(0);
+			expect(audit.liveValue(primary, 'light')).toBe('#456CF6');
+		});
 		it('groups and exports neutral overrides independently for both themes', async () => {
 			wrapper = mount(ThemeAudit, { shallow: true, global: { stubs: { 'vc-input': false, 'vc-scroller': false } } });
 			const parameter = wrapper.find('[data-parameter="color-neutral-light"]');
@@ -528,7 +563,7 @@ describe('Theme audit demo: runtime',
 				localStorage.setItem(STORAGE_KEY,
 					JSON.stringify({
 						mode: 'system',
-						changes: { shared: { 'color-primary': '#123456' } }
+						changes: { light: { 'color-primary': '#123456' } }
 					}));
 				start();
 				await nextTick();

@@ -660,11 +660,11 @@ const handleClear = () => {
 | --- | --- | --- |
 | color-dark-extralight | 占位文字、待办列表标记及默认色块的斜线 | 亮色：`#909399`；暗色：`#B9B9B9` |
 | color-neutral-light | 工具栏下边线、内容表格、引用块及链接预览的分隔线 | 亮色：`#EDEFF1`；暗色：`#3B4354` |
-| color-primary | 链接、激活与悬停的工具 | `#456CF6` |
+| color-primary | 链接、激活与悬停的工具 | 亮色：`#456CF6`；暗色：`#6D8CFF` |
 | background-color | 代码及代码块背景 | 亮色：`#F5F6FA`；暗色：`#252B3A` |
 | background-color-primary-light | 激活与悬停工具的底色 | 亮色：`#E6F7FF`；暗色：`#273E5E` |
 | background-color-lightest | 编辑区背景及上传时的遮罩 | 亮色：`#FFFFFF`；暗色：`#252B3A` |
-| border-color | 编辑区外框及默认色块边框 | `#D5D9E1` |
+| border-color | 编辑区外框及默认色块边框 | 亮色：`#D5D9E1`；暗色：`#4C566B` |
 | foreground-color | 正文、代码、工具栏图标与文字、选中色块的边框 | 亮色：`#080F20`；暗色：`#F8F8F8` |
 
 ### 局部

@@ -241,3 +241,179 @@ VcInstance.configure({
 ### 与组件库主题的关系
 
 本组件不自动切换组件库的 SCSS 主题，也不自动添加 `vc-` 前缀。引用已有的 `--vc-color-primary` 时传入 `color="vc-color-primary"`。`VcInstance.options.Theme.variables` 是此组件的 JavaScript 映射配置，与共享 SCSS token 系统独立。
+
+## 组件库的主题
+
+组件库的颜色都是 `--vc-*` 变量，亮暗各一套：默认跟随系统，在 `html` 或 `body` 上设置 `data-vc-theme="light"` / `"dark"` 可以固定，写在局部容器上则只作用于该容器。
+
+### 一个值改全部色系
+
+设置下面的输入变量，整组颜色随之派生，亮暗两套同时生效。不设置时使用默认配色。
+
+:::playground
+<!--
+<config lang="json5">
+{
+	previewInset: 16
+}
+</config>
+-->
+```vue
+<template>
+	<div class="theme-inputs">
+		<div class="theme-inputs__toolbar">
+			<Button v-for="item in presets" :key="item.label" size="small" @click="values = { ...item.values }">
+				{{ item.label }}
+			</Button>
+		</div>
+		<div class="theme-inputs__toolbar">
+			<label v-for="item in inputs" :key="item.name" class="theme-inputs__field">
+				{{ item.label }}
+				<ColorPicker v-model="values[item.name]" clearable />
+			</label>
+		</div>
+		<div class="theme-inputs__areas">
+			<section
+				v-for="mode in ['light', 'dark']" :key="mode"
+				class="theme-inputs__area" :data-vc-theme="mode" :style="variables"
+			>
+				<div class="theme-inputs__swatches">
+					<span v-for="name in names" :key="name" :title="name" :style="{ background: `var(--vc-${name})` }" />
+				</div>
+				<div class="theme-inputs__content">
+					<Button type="primary">主要</Button>
+					<Button type="success">成功</Button>
+					<Button type="warning">警告</Button>
+					<Button type="error">错误</Button>
+					<Button>默认</Button>
+				</div>
+				<div class="theme-inputs__content">
+					<Input v-model="text" style="width: 120px;" />
+					<Input model-value="禁用" disabled style="width: 120px;" />
+					<Checkbox v-model="checked">选中</Checkbox>
+					<Switch v-model="checked" />
+				</div>
+				<Alert type="error" title="错误提示" />
+				<Tabs v-model="tab" type="card">
+					<TabsPane label="标签一" value="1">内容一</TabsPane>
+					<TabsPane label="标签二" value="2">内容二</TabsPane>
+				</Tabs>
+				<Pagination :count="30" :show-sizer="false" />
+			</section>
+		</div>
+	</div>
+</template>
+
+<script setup>
+import { computed, ref } from 'vue';
+import {
+	Alert, Button, Checkbox, ColorPicker, Input, Pagination, Switch, Tabs, TabsPane
+} from '@deot/vc';
+
+const inputs = [
+	{ name: 'primary', label: '主色' },
+	{ name: 'success', label: '成功色' },
+	{ name: 'warning', label: '警告色' },
+	{ name: 'error', label: '错误色' },
+	{ name: 'black', label: '暗色底色' }
+];
+const presets = [
+	{ label: '默认', values: {} },
+	{ label: '绿色', values: { primary: '#12A150', black: '#071410' } },
+	{ label: '紫色', values: { primary: '#7A5AF8', black: '#080216' } },
+	{ label: '橙色', values: { primary: '#F2711C', error: '#D92D20', black: '#17110D' } }
+];
+// 由输入派生的部分变量
+const names = [
+	'color-primary', 'color-primary-light', 'background-color-primary-light',
+	'color-success', 'color-warning', 'color-error',
+	'background-color', 'background-color-light', 'color-disabled', 'border-color', 'color-neutral'
+];
+
+const values = ref({ ...presets[1].values });
+const text = ref('文本');
+const checked = ref(true);
+const tab = ref('1');
+
+// 没有设置的不输出，使用默认配色
+const variables = computed(() => Object.fromEntries(
+	Object.entries(values.value).filter(([, value]) => value).map(([name, value]) => [`--vc-theme-${name}`, value])
+));
+</script>
+
+<style scoped>
+.theme-inputs {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}
+
+.theme-inputs__toolbar,
+.theme-inputs__content {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 12px;
+}
+
+.theme-inputs__field {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.theme-inputs__areas {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+	gap: 16px;
+}
+
+.theme-inputs__area {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	min-width: 0;
+	padding: 16px;
+	color: var(--vc-foreground-color);
+	background: var(--vc-background-color-lightest);
+	border: 1px solid var(--vc-border-color);
+	border-radius: 8px;
+}
+
+.theme-inputs__swatches {
+	display: flex;
+	gap: 4px;
+}
+
+.theme-inputs__swatches > span {
+	flex: 1;
+	height: 24px;
+	border: 1px solid var(--vc-border-color);
+	border-radius: 4px;
+}
+</style>
+```
+:::
+
+| 变量 | 说明 | 派生的变量 |
+| --- | --- | --- |
+| --vc-theme-primary | 主色 | `color-primary`（暗色自动提亮）、`color-primary-light`、`color-primary-lighter`、`background-color-primary-light` |
+| --vc-theme-success | 成功色 | `color-success`、`color-success-light` |
+| --vc-theme-warning | 警告色 | `color-warning`、`color-warning-light` |
+| --vc-theme-error | 错误色 | `color-error`、`color-error-light`、`background-color-error-light` |
+| --vc-theme-black | 暗色的底色，亮色不受影响 | `color-light`、`background-color` 及其各级、`color-disabled` 及其 `light`、`color-neutral`、`color-neutral-light`、`border-color`：按白色占比由底色推亮，表面约 6%，边框约 24% |
+
+全站使用时写在 `html` 上：
+
+```css
+html {
+	--vc-theme-primary: #12a150;
+	--vc-theme-black: #080216;
+}
+```
+
+- 组件库只读取、不声明这些变量，`body` 等元素上带有 `data-vc-theme` 时也不会被覆盖。
+- 只在局部生效时，与 `data-vc-theme` 写在同一个元素上（如上例）。弹层挂在 `body` 下，不在该容器内，需要跟随时写在 `html` 上。
+- 需要单独调整某一级时，直接覆盖对应的 `--vc-*` 变量，优先于派生的结果。此时要写在带 `data-vc-theme` 的元素上，且选择器权重更高，例如 `html body[data-vc-theme]`。
+- 设置后，用 `getComputedStyle` 读取 `--vc-*` 得到的可能是 `color-mix(…)` 表达式。画布等需要具体色值时，把变量写到元素的 `color` 上再读取。
+- 派生使用 `color-mix`；不支持的浏览器中，只有亮色的主色与各状态色本身跟随，其余保持默认配色。

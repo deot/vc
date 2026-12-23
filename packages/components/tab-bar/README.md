@@ -408,7 +408,7 @@ const handleItemClick = (e) => {
 | 参数 | 使用位置 | 值 |
 | --- | --- | --- |
 | color-dark-extralight | 未选中项的图标与文字 | 亮色：`#909399`；暗色：`#B9B9B9` |
-| color-primary | 选中项的图标与文字 | `#456CF6` |
+| color-primary | 选中项的图标与文字 | 亮色：`#456CF6`；暗色：`#6D8CFF` |
 | color-neutral-light | 顶部分隔线 | 亮色：`#EDEFF1`；暗色：`#3B4354` |
 | background-color-lightest | 背景 | 亮色：`#FFFFFF`；暗色：`#252B3A` |
 

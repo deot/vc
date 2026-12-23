@@ -436,7 +436,7 @@ onBeforeUnmount(() => urls.forEach(url => URL.revokeObjectURL(url)));
 | color-dark-extralight | 添加方格文字、整行上传百分比、服务端接收中 | 亮色：`#909399`；暗色：`#B9B9B9` |
 | color-error | 上传失败文字、方格失败描边 | `#F53F3F` |
 | color-neutral-light | 添加方格虚线边框 | 亮色：`#EDEFF1`；暗色：`#3B4354` |
-| color-primary | 悬停（按下）时上传入口的文字与描边、「重试」、进度条 | `#456CF6` |
+| color-primary | 悬停（按下）时上传入口的文字与描边、「重试」、进度条 | 亮色：`#456CF6`；暗色：`#6D8CFF` |
 | color-primary-light | 上传按钮底色与描边、方格进度条轨道（20%）、桌面端删除按钮背景 | `#4A96FF` |
 
 ### 局部

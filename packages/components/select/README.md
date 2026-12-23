@@ -1059,7 +1059,7 @@ const handleOpen = async () => {
 | color-dark-light | 内联搜索时，下拉未打开状态下的已选文字（select-trigger） | 亮色：`#080F20`；暗色：`#E8E8E8` |
 | color-dark-lighter | 前置内容及选项文字（select / select-option） | 亮色：`#515151`；暗色：`#D9D9D9` |
 | color-dark-extralight | 附加图标、分组标题及禁用选项（select / select-option-group / select-option） | 亮色：`#909399`；暗色：`#B9B9B9` |
-| color-primary | 选中选项、全选文字及搜索命中的文字（select-option / select-all / select-highlight） | `#456CF6` |
+| color-primary | 选中选项、全选文字及搜索命中的文字（select-option / select-all / select-highlight） | 亮色：`#456CF6`；暗色：`#6D8CFF` |
 | color-primary-light | 已全选状态文字（select-all） | `#4A96FF` |
 | background-color | 禁用输入区背景（select） | 亮色：`#F5F6FA`；暗色：`#252B3A` |
 | background-color-lightest | 输入区背景（select） | 亮色：`#FFFFFF`；暗色：`#252B3A` |

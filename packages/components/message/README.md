@@ -415,8 +415,8 @@ const handleReset = () => {
 | 参数 | 使用位置 | 值 |
 | --- | --- | --- |
 | color-error | 错误图标 | `#F53F3F` |
-| color-mask | 遮罩背景 | 亮色：`rgb(0 0 0 / 40%)`；暗色：`rgb(255 255 255 / 40%)` |
-| color-primary | 信息图标 | `#456CF6` |
+| color-mask | 遮罩背景 | 亮色：`rgb(0 0 0 / 40%)`；暗色：`rgb(0 0 0 / 60%)` |
+| color-primary | 信息图标 | 亮色：`#456CF6`；暗色：`#6D8CFF` |
 | color-success | 成功图标 | `#1DB88C` |
 | color-warning | 警告图标 | `#E6A23C` |
 | background-color-lightest | 提示面板背景 | 亮色：`#FFFFFF`；暗色：`#252B3A` |

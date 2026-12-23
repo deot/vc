@@ -397,7 +397,7 @@ const handleOk = () => {
 | --- | --- | --- |
 | color-dark-light | 确认标题 | 亮色：`#080F20`；暗色：`#E8E8E8` |
 | color-error | 错误图标 | `#F53F3F` |
-| color-primary | 信息图标 | `#456CF6` |
+| color-primary | 信息图标 | 亮色：`#456CF6`；暗色：`#6D8CFF` |
 | color-success | 成功图标 | `#1DB88C` |
 | color-warning | 警告图标 | `#E6A23C` |
 

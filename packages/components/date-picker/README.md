@@ -972,7 +972,7 @@ const timeOptions = { disabledHours: [0, 1, 2, 3, 4, 5, 6, 7, 8, 19, 20, 21, 22,
 | background-color-lighter | 移动端范围起止栏背景 | 亮色：`#FAFAFA`；暗色：`#292F3E` |
 | color-dark-extralight | 导航箭头、表头、禁用及相邻日期文字 | 亮色：`#909399`；暗色：`#B9B9B9` |
 | color-neutral-light | 日期头、时间列、确认区及范围面板分隔线 | 亮色：`#EDEFF1`；暗色：`#3B4354` |
-| color-primary | 选中日期、今天标记及导航激活状态 | `#456CF6` |
+| color-primary | 选中日期、今天标记及导航激活状态 | 亮色：`#456CF6`；暗色：`#6D8CFF` |
 | color-primary-lighter | 时间选项键盘焦点背景（非悬停） | `rgba(45, 140, 240, 0.2)` |
 | background-color | 快捷选项背景 | 亮色：`#F5F6FA`；暗色：`#252B3A` |
 | background-color-light | 日期、月份、季度、年份禁用背景，时间选项选中（非悬停）及禁用选项悬停背景 | 亮色：`#F7F8FA`；暗色：`#2D3444` |

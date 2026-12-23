@@ -357,7 +357,7 @@ const handleShow = () => {
 | color-dark-lighter | 说明文字 | 亮色：`#515151`；暗色：`#D9D9D9` |
 | color-dark-lightest | 关闭入口 | 亮色：`#64758B`；暗色：`#C9C9C9` |
 | color-error | 对应状态的图标、强调文字（`<em>`）、边框及浅底派生色 | `#F53F3F` |
-| color-primary | 对应状态的图标、强调文字（`<em>`）、边框及浅底派生色 | `#456CF6` |
+| color-primary | 对应状态的图标、强调文字（`<em>`）、边框及浅底派生色 | 亮色：`#456CF6`；暗色：`#6D8CFF` |
 | color-success | 对应状态的图标、强调文字（`<em>`）、边框及浅底派生色 | `#1DB88C` |
 | color-warning | 对应状态的图标、强调文字（`<em>`）、边框及浅底派生色 | `#E6A23C` |
 | font-size-small | 单行提示文字、说明文字 | `13px` |

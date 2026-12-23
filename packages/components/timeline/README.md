@@ -412,7 +412,7 @@ const text = '内容较长时自动换行，与下一项之间保持间距，这
 | color-dark-light | 时间轴正文 | 亮色：`#080F20`；暗色：`#E8E8E8` |
 | color-dark-extralight | 标签文字 | 亮色：`#909399`；暗色：`#B9B9B9` |
 | color-neutral-light | 连接线 | 亮色：`#EDEFF1`；暗色：`#3B4354` |
-| color-primary | 节点及自定义节点颜色 | `#456CF6` |
+| color-primary | 节点及自定义节点颜色 | 亮色：`#456CF6`；暗色：`#6D8CFF` |
 | background-color-lightest | 自定义节点背景 | 亮色：`#FFFFFF`；暗色：`#252B3A` |
 
 ### 局部

@@ -357,7 +357,7 @@ onBeforeUnmount(() => leaf?.destroy());
 | color-dark-lighter | 任务列表列文字 | 亮色：`#515151`；暗色：`#D9D9D9` |
 | color-error | 上传失败状态 | `#F53F3F` |
 | color-neutral-light | 任务标题及列表分隔线 | 亮色：`#EDEFF1`；暗色：`#3B4354` |
-| color-primary | 任务结果区域背景 | `#456CF6` |
+| color-primary | 任务结果区域背景 | 亮色：`#456CF6`；暗色：`#6D8CFF` |
 | color-primary-light | 任务进度浅底派生 | `#4A96FF` |
 | color-primary-lighter | 任务进度浅底降级色 | `rgba(45, 140, 240, 0.2)` |
 | color-success | 上传成功状态 | `#1DB88C` |

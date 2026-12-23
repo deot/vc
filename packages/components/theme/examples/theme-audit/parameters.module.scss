@@ -6,13 +6,26 @@
 /* stylelint-disable-next-line selector-pseudo-class-no-unknown -- CSS Modules 参数导出 */
 :export {
 	@each $key, $value in source.$theme {
-		$is-paired: meta.type-of($value) == 'map';
-		$light: if(sass($is-paired): map.get($value, light); else: $value);
-		$dark: if(sass($is-paired): map.get($value, dark); else: $value);
+		$light: source.get-mode-value($value, light);
+		$dark: source.get-mode-value($value, dark);
+		$rule: map.get(source.$theme-derived, $key);
+		$light-rule: source.get-mode-value($rule, light);
+		$dark-rule: source.get-mode-value($rule, dark);
+
+		// 默认值相同、派生规则不同的也按亮暗两个值编辑
+		$is-paired: $light != $dark or $light-rule != $dark-rule;
 
 		#{$key}__mode: #{if(sass($is-paired): paired; else: shared)};
 		#{$key}__kind: #{if(sass(meta.type-of($light) == 'color'): color; else: if(sass($key == box-shadow or $key == box-shadow-floating or $key == box-shadow-top): shadow; else: dimension))};
 		#{$key}__light: #{$light};
 		#{$key}__dark: #{$dark};
+
+		@if $light-rule {
+			#{$key}__light-rule: #{$light-rule};
+		}
+
+		@if $dark-rule {
+			#{$key}__dark-rule: #{$dark-rule};
+		}
 	}
 }

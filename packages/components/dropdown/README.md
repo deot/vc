@@ -471,10 +471,10 @@ const handleToggle = (value) => {
 | color-dark-lighter | 菜单项文字 | 亮色：`#515151`；暗色：`#D9D9D9` |
 | color-dark-extralight | 禁用菜单文字；桌面端禁用时的触发区文字 | 亮色：`#909399`；暗色：`#B9B9B9` |
 | color-neutral-light | 菜单分组分隔线 | 亮色：`#EDEFF1`；暗色：`#3B4354` |
-| color-primary | 菜单悬停及选中文字；移动端展开时的触发区与 `caret` | `#456CF6` |
+| color-primary | 菜单悬停及选中文字；移动端展开时的触发区与 `caret` | 亮色：`#456CF6`；暗色：`#6D8CFF` |
 | background-color-primary-light | 可用菜单项悬停背景 | 亮色：`#E6F7FF`；暗色：`#273E5E` |
 | color-dark-light | 移动端菜单项文字 | 亮色：`#080F20`；暗色：`#E8E8E8` |
-| color-neutral | 移动端 `caret` 箭头（收起） | 亮色：`#C4C9D2`；暗色：`#E8E8E8` |
+| color-neutral | 移动端 `caret` 箭头（收起） | 亮色：`#C4C9D2`；暗色：`#626C80` |
 | background-color-light | 移动端菜单项按下背景 | 亮色：`#F7F8FA`；暗色：`#2D3444` |
 
 ### 局部

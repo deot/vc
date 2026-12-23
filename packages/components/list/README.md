@@ -269,7 +269,7 @@ const bothOptions = {
 | --- | --- | --- |
 | color-dark-light | label 与 icon | 亮色：`#080F20`；暗色：`#E8E8E8` |
 | color-dark-extralight | extra、description、header、footer | 亮色：`#909399`；暗色：`#B9B9B9` |
-| color-neutral | 箭头 | 亮色：`#C4C9D2`；暗色：`#E8E8E8` |
+| color-neutral | 箭头 | 亮色：`#C4C9D2`；暗色：`#626C80` |
 | color-neutral-light | 列表边框和列表项分隔线 | 亮色：`#EDEFF1`；暗色：`#3B4354` |
 | background-color-light | 可点击列表项按下时的背景 | 亮色：`#F7F8FA`；暗色：`#2D3444` |
 | background-color-lightest | 列表及列表项背景 | 亮色：`#FFFFFF`；暗色：`#252B3A` |

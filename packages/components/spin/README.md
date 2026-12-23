@@ -396,7 +396,7 @@ const handleClick = () => {
 
 | 参数 | 使用位置 | 值 |
 | --- | --- | --- |
-| color-primary | 转动弧、提示文字 | `#456CF6` |
+| color-primary | 转动弧、提示文字 | 亮色：`#456CF6`；暗色：`#6D8CFF` |
 | color-light-deepest | 轨道 | 亮色：`#C0C4CC`；暗色：`#E8E8E8` |
 
 ### 局部

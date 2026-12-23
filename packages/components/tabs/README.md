@@ -607,11 +607,11 @@ const value = ref('标签一');
 | color-dark-lightest | 桌面端标签文字 | 亮色：`#64758B`；暗色：`#C9C9C9` |
 | color-dark-extralight | 桌面端禁用标签文字 | 亮色：`#909399`；暗色：`#B9B9B9` |
 | color-neutral-light | 桌面 line 底部分隔线、button 底色与描边、capsule 容器、text 分隔线、round 悬停与选中底色 | 亮色：`#EDEFF1`；暗色：`#3B4354` |
-| color-primary | 桌面端激活标签、悬停文字及指示线 | `#456CF6` |
+| color-primary | 桌面端激活标签、悬停文字及指示线 | 亮色：`#456CF6`；暗色：`#6D8CFF` |
 | color-shadow-fixed | 移动端普通滚动边缘阴影 | 亮色：`rgb(0 0 0 / 6%)`；暗色：`rgb(0 0 0 / 24%)` |
 | background-color | 桌面 card 禁用底色、text 悬停底色 | 亮色：`#F5F6FA`；暗色：`#252B3A` |
 | background-color-lightest | 桌面 card 底色、capsule 选中项底色及移动端 light 外观背景 | 亮色：`#FFFFFF`；暗色：`#252B3A` |
-| border-color | 桌面卡片边框 | `#D5D9E1` |
+| border-color | 桌面卡片边框 | 亮色：`#D5D9E1`；暗色：`#4C566B` |
 | foreground-color-dark | 移动端 light 外观选中文字及指示线 | 亮色：`#000000`；暗色：`#F8F8F8` |
 | foreground-color-inactive | 桌面 capsule 项间分隔线 | 亮色：`#C0C4CC`；暗色：`#737D8C` |
 

@@ -4,7 +4,7 @@
 			<aside class="audit-panel" aria-label="主题参数编辑器">
 				<div class="audit-panel__heading">
 					<h2 class="audit-panel__title">主题参数 <small>{{ changedCount }} 项已修改</small></h2>
-					<p class="audit-panel__description">{{ PARAMETERS.length }} 个参数 · {{ COMPONENT_COUNT }} 个组件</p>
+					<p class="audit-panel__description">{{ INPUTS.length }} 个色系 · {{ PARAMETERS.length }} 个参数 · {{ COMPONENT_COUNT }} 个组件</p>
 					<div class="audit-config-actions">
 						<div class="audit-config-field">预览主题
 							<RadioGroup v-model="mode" type="button" aria-label="预览主题" class="audit-config-radio">
@@ -42,18 +42,18 @@
 						>
 							<div class="audit-parameter__heading">
 								<span class="audit-parameter__name">{{ parameter.name }}</span>
-								<span class="audit-parameter__type">{{ parameter.mode === 'shared' ? '共用' : '亮 / 暗' }}</span>
+								<span class="audit-parameter__type">{{ typeLabel(parameter) }}</span>
 								<Button class="audit-parameter__reset" size="mini" type="text"
 									:aria-label="`恢复 ${parameter.name}`" @click="handleRestoreOne(parameter)">↺</Button>
 							</div>
 							<div class="audit-parameter__values">
 								<div v-for="editorMode in parameterModes(parameter)" :key="editorMode" :data-editor-mode="editorMode">
 									<label :for="`audit-${errorKey(parameter, editorMode)}`" class="audit-parameter__mode">
-										{{ modeLabel(parameter, editorMode) }}
+										{{ INPUT_LABELS[parameter.name] || modeLabel(parameter, editorMode) }}
 									</label>
 									<div class="audit-parameter__edit">
 										<ColorPicker
-											v-if="parameter.kind === 'color'" :model-value="pickerValue(value(parameter, editorMode))"
+											v-if="parameter.kind === 'color'" :model-value="formatColor(value(parameter, editorMode))"
 											alpha format="rgb" portal-class="audit-parameter-picker"
 											@change="handlePickerCommit(parameter, $event, editorMode)"
 											@color-change="handlePreview(parameter, $event, editorMode)"
@@ -62,13 +62,17 @@
 										<Input
 											class="audit-parameter__input" :input-id="`audit-${errorKey(parameter, editorMode)}`"
 											:model-value="drafts[errorKey(parameter, editorMode)] ?? value(parameter, editorMode)"
-											controllable :allow-dispatch="false"
+											controllable :allow-dispatch="false" :placeholder="parameter.light ? '' : '未设置'"
 											:aria-invalid="!!errors[errorKey(parameter, editorMode)]"
 											:aria-label="`${parameter.name} ${modeLabel(parameter, editorMode)}参数值`"
 											@update:model-value="drafts[errorKey(parameter, editorMode)] = $event"
 											@blur="handleTextCommit(parameter, editorMode)" @enter="handleTextCommit(parameter, editorMode)"
 										/>
 									</div>
+									<p
+										v-if="parameter.rules[editorMode]" class="audit-parameter__rule"
+										:class="`is-${ruleStatus(parameter, editorMode)}`"
+									>{{ ruleLabel(parameter.rules[editorMode]) }}</p>
 									<div
 										v-if="parameter.kind === 'shadow'" class="audit-shadow-preview"
 										:style="{ boxShadow: value(parameter, editorMode) }"
@@ -77,6 +81,14 @@
 										{{ errors[errorKey(parameter, editorMode)] }}
 									</p>
 								</div>
+							</div>
+							<div v-for="palette in getPalettes(parameter)" :key="palette.mode" class="audit-palette" :class="`is-${palette.mode}`">
+								<span class="audit-palette__label">{{ palette.mode === 'light' ? '亮' : '暗' }}</span>
+								<span
+									v-for="item in palette.parameters" :key="item.name" class="audit-palette__item"
+									:title="`${item.name}  ${liveValue(item, palette.mode)}`"
+									:style="{ background: liveValue(item, palette.mode) }"
+								/>
 							</div>
 						</div>
 					</section>
@@ -132,14 +144,15 @@ import { ColorPicker, Input, Button, Select, RadioGroup, RadioButton, Clipboard,
 import { COMPONENT_COUNT, GROUPS, MOBILE_COMPONENTS, MOBILE_ONLY } from './theme-audit/catalogue';
 import GallerySamples from './theme-audit/gallery.vue';
 import AuditGrid from './theme-audit/audit-grid.vue';
-import { exportCss, exportScss } from './theme-audit/model';
-import { PARAMETERS, useAuditTheme } from './theme-audit/use-audit-theme';
+import { exportCss, exportScss, formatColor, INPUT_LABELS, INPUTS } from './theme-audit/model';
+import { EDITABLE, PARAMETERS, useAuditTheme } from './theme-audit/use-audit-theme';
 
 const {
-	mode, effectiveMode, changes, liveChanges, errors, errorKey, changedCount, isChanged, value,
+	mode, effectiveMode, changes, errors, errorKey, changedCount, isChanged, value, liveValue, ruleStatus,
 	handleCommit, handlePreview, handleCancelPreview, handleRestore, handleReset
 } = useAuditTheme();
-provide('theme-audit', { effectiveMode, liveChanges });
+// 供 canvas 等不能使用 CSS 变量的案例取具体值
+provide('theme-audit', { color: name => liveValue(PARAMETERS.find(parameter => parameter.name === name)) });
 const drafts = reactive({});
 const parameterSearch = ref('');
 const componentSearch = ref('');
@@ -155,7 +168,11 @@ const exportFormatOptions = [{ value: 'scss', label: 'SCSS' }, { value: 'css', l
 const platformOptions = [
 	{ value: 'all', label: '桌面 + 移动端' }, { value: 'desktop', label: '桌面端' }, { value: 'mobile', label: '移动端与通用组件' }
 ];
-const exportCode = computed(() => exportFormat.value === 'scss' ? exportScss(PARAMETERS, changes) : exportCss(PARAMETERS, changes));
+const exportCode = computed(() => (
+	exportFormat.value === 'scss'
+		? exportScss(PARAMETERS, changes)
+		: exportCss(PARAMETERS, changes) || '/* 没有修改 */'
+));
 const visibleGroups = computed(() => GROUPS.map(group => ({
 	...group,
 	names: group.names.filter(name => (
@@ -164,15 +181,33 @@ const visibleGroups = computed(() => GROUPS.map(group => ({
 	))
 })).filter(group => group.names.length));
 const parameterGroups = computed(() => [
-	['颜色 · color-*', 'color-'], ['背景 · background-color-*', 'background-color'],
+	['色系 · theme-*', 'theme-'], ['颜色 · color-*', 'color-'], ['背景 · background-color-*', 'background-color'],
 	['边框 · border-color-*', 'border-color'], ['文字 · foreground-color-*', 'foreground-color'],
 	['阴影 · box-shadow-*', 'box-shadow'], ['尺寸与属性', 'dimensions']
 ].map(([label, prefix]) => ({
 	label,
-	parameters: PARAMETERS.filter(parameter => (prefix === 'dimensions' ? parameter.kind === 'dimension' : parameter.name.startsWith(prefix))
-		&& parameter.name.toLowerCase().includes(parameterQuery.value))
+	parameters: EDITABLE.filter(({ name, kind }) => (
+		(prefix === 'dimensions' ? kind === 'dimension' : name.startsWith(prefix)) && name.toLowerCase().includes(parameterQuery.value)
+	))
 })).filter(group => group.parameters.length));
 const modeLabel = (parameter, editorMode) => parameter.mode === 'shared' ? '共用' : editorMode === 'light' ? '亮色' : '暗色';
+// 每个色系派生的参数，按亮暗分开
+const PALETTES = Object.fromEntries(INPUTS.map(({ name }) => [
+	name,
+	['light', 'dark'].map(paletteMode => ({
+		mode: paletteMode,
+		parameters: PARAMETERS.filter(parameter => parameter.rules[paletteMode]?.input === name)
+	})).filter(palette => palette.parameters.length)
+]));
+const getPalettes = parameter => PALETTES[parameter.name] || [];
+const typeLabel = (parameter) => {
+	const palettes = getPalettes(parameter);
+	if (palettes.length) return palettes.length > 1 ? '亮暗同时派生' : '仅暗色派生';
+	return parameter.mode === 'shared' ? '共用' : '亮 / 暗';
+};
+const ruleLabel = ({ input, percent, color, reference }) => {
+	return percent === 1 ? `= ${input}` : `${input} ${Math.round(percent * 100)}% + ${reference?.name || color}`;
+};
 const parameterModes = parameter => parameter.mode === 'shared' ? ['light'] : ['light', 'dark'];
 const handleTextCommit = (parameter, editorMode) => {
 	const key = errorKey(parameter, editorMode);
@@ -180,7 +215,7 @@ const handleTextCommit = (parameter, editorMode) => {
 	if (handleCommit(parameter, drafts[key], editorMode)) delete drafts[key];
 };
 const handlePickerCommit = (parameter, newValue, editorMode) => {
-	if (handleCommit(parameter, newValue, editorMode)) delete drafts[errorKey(parameter, editorMode)];
+	if (handleCommit(parameter, formatColor(newValue), editorMode)) delete drafts[errorKey(parameter, editorMode)];
 };
 const handleRestoreOne = (parameter) => {
 	handleRestore(parameter);
@@ -191,16 +226,6 @@ const handleResetAll = () => {
 	Object.keys(drafts).forEach(name => delete drafts[name]);
 };
 const handleNavigate = id => document.getElementById(`audit-group-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-// 颜色文本可以用具名色或现代 rgb()；取色器统一接收浏览器规范化后的 hex/rgba。
-let colorContext;
-const pickerValue = (color) => {
-	if (typeof document === 'undefined') return color;
-	colorContext ??= document.createElement('canvas').getContext('2d');
-	if (!colorContext) return color;
-	colorContext.fillStyle = '#000';
-	colorContext.fillStyle = color;
-	return colorContext.fillStyle;
-};
 </script>
 
 <style lang="scss">

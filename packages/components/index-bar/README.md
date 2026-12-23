@@ -335,7 +335,7 @@ const data = Array.from({ length: 26 }, (_, i) => {
 | background-color-light | 分组标题背景 | 亮色：`#F7F8FA`；暗色：`#2D3444` |
 | color-dark-extralight | 分组标题、侧栏文字 | 亮色：`#909399`；暗色：`#B9B9B9` |
 | color-dark-light | 项的文字 | 亮色：`#080F20`；暗色：`#E8E8E8` |
-| color-primary | 侧栏当前项、悬停色，桌面端拖动提示背景 | `#456CF6` |
+| color-primary | 侧栏当前项、悬停色，桌面端拖动提示背景 | 亮色：`#456CF6`；暗色：`#6D8CFF` |
 | color-contrast-light | 桌面端侧栏当前项文字、拖动提示文字 | `#FFFFFF` |
 | color-neutral-light | 移动端项的分隔线 | 亮色：`#EDEFF1`；暗色：`#3B4354` |
 

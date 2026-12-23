@@ -558,8 +558,8 @@ const handleDecrease = () => {
 | color-error | 数字、文字、圆点的背景；`error` 状态点 | `#F53F3F` |
 | color-contrast-light | 数字、文字的颜色 | `#FFFFFF`（亮暗主题相同） |
 | background-color-lightest | 数字、文字、圆点的外圈；自定义徽标的背景 | 亮色：`#FFFFFF`；暗色：`#252B3A` |
-| color-neutral | `default` 状态点 | 亮色：`#C4C9D2`；暗色：`#E8E8E8` |
-| color-primary | `pending` 状态点 | `#456CF6` |
+| color-neutral | `default` 状态点 | 亮色：`#C4C9D2`；暗色：`#626C80` |
+| color-primary | `pending` 状态点 | 亮色：`#456CF6`；暗色：`#6D8CFF` |
 | color-success | `success` 状态点 | `#1DB88C` |
 | color-warning | `warning` 状态点 | `#E6A23C` |
 | foreground-color | 状态点旁的文字 | 亮色：`#080F20`；暗色：`#F8F8F8` |

@@ -266,7 +266,7 @@ const handleChange = () => {
 | 参数 | 使用位置 | 值 |
 | --- | --- | --- |
 | color-neutral-deep | `type: 'default'` 的按钮背景 | `#86909C` |
-| color-primary / color-success / color-warning / color-error | 对应 `type` 的按钮背景 | `#456CF6` / `#1DB88C` / `#E6A23C` / `#F53F3F` |
+| color-primary / color-success / color-warning / color-error | 对应 `type` 的按钮背景 | `#456CF6`（暗色 `#6D8CFF`）/ `#1DB88C` / `#E6A23C` / `#F53F3F` |
 
 ### 局部
 

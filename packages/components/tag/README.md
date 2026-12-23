@@ -313,7 +313,7 @@ const handleClose = (event, value) => {
 | color-light-deep | 亮色默认标签背景 | 亮色：`#F3F4F6`；暗色：`#C0C4CC` |
 | color-light-deepest | 默认圆点 | 亮色：`#C0C4CC`；暗色：`#E8E8E8` |
 | color-neutral-light | 默认标签边框 | 亮色：`#EDEFF1`；暗色：`#3B4354` |
-| color-primary | 主色标签背景、边框或文字 | `#456CF6` |
+| color-primary | 主色标签背景、边框或文字 | 亮色：`#456CF6`；暗色：`#6D8CFF` |
 | color-success | 成功标签背景、边框或文字 | `#1DB88C` |
 | color-warning | 警告标签背景、边框或文字 | `#E6A23C` |
 | background-color-light | 暗色默认标签背景 | 亮色：`#F7F8FA`；暗色：`#2D3444` |

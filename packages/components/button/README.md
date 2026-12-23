@@ -469,10 +469,10 @@ const handleAsync = () => new Promise((resolve) => {
 | `color-light-deep` | 亮色 `default` 普通、禁用背景（含 `solid` 禁用）；非 `solid` 普通、禁用边框（`button`） | 亮色：`#F3F4F6`；暗色：`#C0C4CC`（此处不使用暗色值） |
 | `color-light-deeper` | 基础边框；亮色 `default` 非 `solid` 悬停背景、边框及 `solid` 禁用边框（`button`） | 亮色：`#EBEDEF`；暗色：`#D5D9E1` |
 | `color-light-deepest` | 默认加载图标的灰色（`button`） | 亮色：`#C0C4CC`；暗色：`#E8E8E8` |
-| `color-neutral` | `default` + `solid` 普通边框（亮暗主题）；亮色 `default`、`text` 禁用文字（`button`） | 亮色：`#C4C9D2`；暗色：`#E8E8E8` |
+| `color-neutral` | `default` + `solid` 普通边框（亮暗主题）；亮色 `default`、`text` 禁用文字（`button`） | 亮色：`#C4C9D2`；暗色：`#626C80` |
 | `color-neutral-light` | 暗色 `default` 非 `solid` 悬停背景、边框（`button`）；按钮组默认按钮边框（`button-group`） | 亮色：`#EDEFF1`；暗色：`#3B4354` |
 | `color-neutral-deep` | `default` + `solid` 悬停边框（亮暗主题，仅边框变化，背景不变）（`button`） | `#86909C`（亮暗主题相同） |
-| `color-primary` | 非 `solid` 的 `primary` 普通背景、边框；亮色 `solid` 普通文字、边框（`button`） | `#456CF6` |
+| `color-primary` | 非 `solid` 的 `primary` 普通背景、边框；亮色 `solid` 普通文字、边框（`button`） | 亮色：`#456CF6`；暗色：`#6D8CFF` |
 | `color-primary-light` | 非 `solid` 的 `primary` 悬停背景、边框；亮色 `primary` + `solid` 悬停文字及 `currentColor` 边框；暗色 `primary` + `solid` 普通文字、边框；`text` 悬停文字；禁用主色派生基色（`button`） | `#4A96FF` |
 | `color-primary-lighter` | 不支持 `color-mix` 时，禁用 `primary` 非 `solid` 背景、边框及 `solid` 文字、边框的降级色（`button`） | `rgba(45, 140, 240, 0.2)` |
 | `color-success` | 非 `solid` 的 `success` 普通背景、边框；`solid` 普通文字、边框（`button`） | `#1DB88C` |

@@ -4,8 +4,8 @@ import { runInNewContext } from 'node:vm';
 import { parse, compileScript, compileTemplate } from '@vue/compiler-sfc';
 import * as sass from 'sass';
 import {
-	createChanges, exportCss, exportScss, parameterProperty, parameterValue, readParameters,
-	readSaved, restoreParameter, setParameter, validValue
+	createChanges, exportCss, exportScss, formatColor, INPUTS, isOverridden, mixColor, parameterProperty, parameterValue,
+	readParameters, readSaved, restoreParameter, setParameter, validValue
 } from '../examples/theme-audit/model';
 import {
 	COMPONENT_COUNT, GROUPS, MOBILE_COMPONENTS, MOBILE_ONLY
@@ -18,6 +18,7 @@ const compiled = sass.compile(path.pathname).css;
 const exports = Object.fromEntries([...compiled.matchAll(/^\s+([\w-]+): ([^;]+);$/gm)].map(match => [match[1], match[2]]));
 const parameters = readParameters(exports);
 const find = (name: string) => parameters.find(parameter => parameter.name === name)!;
+const findInput = (name: string) => INPUTS.find(input => input.name === name)!;
 const supports = (_property: string, value: string) => value !== 'invalid';
 
 describe('Theme audit demo: balanced grid', () => {
@@ -70,11 +71,12 @@ describe('Theme audit demo: source parameters',
 				const theme = readFileSync(new URL('../../style/theme.scss',
 					import.meta.url),
 				'utf8');
-				const names = [...theme.matchAll(/^\t([a-z][a-z-]+):/gm)].map(match => match[1]);
+				// $theme-derived 的键与 $theme 相同，只取前一段
+				const names = [...theme.split('$theme-derived')[0].matchAll(/^\t([a-z][a-z-]+):/gm)].map(match => match[1]);
 				expect(parameters.map(parameter => parameter.name)).toEqual(names);
 				expect(parameters).toHaveLength(50);
-				expect(parameters.filter(parameter => parameter.mode === 'paired')).toHaveLength(27);
-				expect(parameters.filter(parameter => parameter.mode === 'shared')).toHaveLength(23);
+				expect(parameters.filter(parameter => parameter.mode === 'paired')).toHaveLength(33);
+				expect(parameters.filter(parameter => parameter.mode === 'shared')).toHaveLength(17);
 				expect(parameters.filter(parameter => parameter.kind === 'color')).toHaveLength(40);
 				expect(parameters.filter(parameter => parameter.kind === 'shadow')).toHaveLength(3);
 				expect(parameters.filter(parameter => parameter.kind === 'dimension')).toHaveLength(7);
@@ -84,9 +86,6 @@ describe('Theme audit demo: source parameters',
 			const index = names.indexOf('color-neutral');
 			expect(names.slice(index, index + 3)).toEqual(['color-neutral', 'color-neutral-light', 'color-neutral-deep']);
 			expect(find('color-neutral-light')).toMatchObject({ mode: 'paired', kind: 'color', light: '#EDEFF1', dark: '#3B4354' });
-			const variables = sass.compile(new URL('../../style/variables.scss', import.meta.url).pathname).css;
-			expect(variables.match(/--vc-color-neutral-light: #EDEFF1;/g)).toHaveLength(2);
-			expect(variables.match(/--vc-color-neutral-light: #3B4354;/g)).toHaveLength(2);
 		});
 		it('orders the existing grades without inventing missing shades', () => {
 			const names = parameters.map(parameter => parameter.name);
@@ -123,7 +122,8 @@ describe('Theme audit demo: source parameters',
 			const scss = exportScss(parameters, changes);
 			expect([...scss.matchAll(/^\t([a-z][a-z-]+):/gm)].map(match => match[1])).toEqual(names);
 			const cssNames = [...exportCss(parameters, changes).matchAll(/--vc-([a-z-]+):/g)].map(match => match[1]);
-			expect(cssNames).toEqual([...names, ...names, ...names, ...names]);
+			// 只输出改动：跟随系统与强制各一份，先亮后暗
+			expect(cssNames).toEqual(['color-neutral-light', 'background-color-light', 'color-neutral-light', 'background-color-light']);
 		});
 		it('matches all seven sidebar groups and covers every family plus Theme',
 			() => {
@@ -201,7 +201,7 @@ describe('Theme audit demo: changes and persistence',
 		it('edits shared values for both modes and paired values independently',
 			() => {
 				const changes = createChanges();
-				setParameter(find('color-primary'),
+				setParameter(find('color-success'),
 					changes,
 					'light',
 					'#123456');
@@ -209,7 +209,7 @@ describe('Theme audit demo: changes and persistence',
 					changes,
 					'dark',
 					'#334455');
-				expect(parameterValue(find('color-primary'),
+				expect(parameterValue(find('color-success'),
 					changes,
 					'dark')).toBe('#123456');
 				expect(parameterValue(find('background-color-lightest'),
@@ -222,7 +222,7 @@ describe('Theme audit demo: changes and persistence',
 		it('restores a single parameter without clearing other changes',
 			() => {
 				const changes = createChanges();
-				setParameter(find('color-primary'),
+				setParameter(find('color-success'),
 					changes,
 					'light',
 					'#123456');
@@ -237,14 +237,14 @@ describe('Theme audit demo: changes and persistence',
 				restoreParameter(find('background-color-lightest'),
 					changes);
 				expect(changes).toEqual({
-					shared: { 'color-primary': '#123456' },
+					shared: { 'color-success': '#123456' },
 					light: {},
 					dark: {}
 				});
-				setParameter(find('color-primary'),
+				setParameter(find('color-success'),
 					changes,
 					'light',
-					find('color-primary').light);
+					find('color-success').light);
 				expect(changes).toEqual(createChanges());
 			});
 		it.each([
@@ -252,13 +252,13 @@ describe('Theme audit demo: changes and persistence',
 			'color-mix(in srgb, red, blue)', 'currentColor', 'inherit'
 		])('rejects unsafe or invalid value %s',
 			(value) => {
-				expect(validValue(find('color-primary'),
+				expect(validValue(find('color-success'),
 					value,
 					supports)).toBe(false);
 			});
 		it('accepts concrete colors, transparent values, shadows and dimensions',
 			() => {
-				expect(validValue(find('color-primary'),
+				expect(validValue(find('color-success'),
 					'#123456',
 					supports)).toBe(true);
 				expect(validValue(find('color-mask'),
@@ -277,13 +277,13 @@ describe('Theme audit demo: changes and persistence',
 					mode: 'system',
 					changes: {
 						shared: {
-							'color-primary': '#123456',
+							'color-success': '#123456',
 							'background-color-lightest': '#ff0000',
 							'unknown-token': '#abc'
 						},
 						light: {
 							'background-color-lightest': '#abcdef',
-							'color-primary': '#000'
+							'color-success': '#000'
 						},
 						dark: { 'background-color-lightest': 'invalid' }
 					}
@@ -293,7 +293,7 @@ describe('Theme audit demo: changes and persistence',
 				expect(saved).toEqual({
 					mode: 'system',
 					changes: {
-						shared: { 'color-primary': '#123456' },
+						shared: { 'color-success': '#123456' },
 						light: { 'background-color-lightest': '#abcdef' },
 						dark: {}
 					}
@@ -324,7 +324,7 @@ describe('Theme audit demo: copy output',
 		it('compiles complete SCSS preserving maps and shared values',
 			() => {
 				const changes = createChanges();
-				setParameter(find('color-primary'),
+				setParameter(find('color-success'),
 					changes,
 					'light',
 					'rgba(12, 34, 56, .7)');
@@ -334,29 +334,93 @@ describe('Theme audit demo: copy output',
 					'#334455');
 				const output = exportScss(parameters,
 					changes);
-				expect(output).toContain('color-primary: rgba(12, 34, 56, .7),');
+				expect(output).toContain('color-success: rgba(12, 34, 56, .7),');
 				expect(output).toContain('background-color-lightest: (light: #fff, dark: #334455),');
 				expect([...output.matchAll(/^\t[a-z][a-z-]+:/gm)]).toHaveLength(50);
-				expect(() => sass.compileString(output + '\n@use "sass:map"; .proof { color: map.get($theme, color-primary); }')).not.toThrow();
+				expect(() => sass.compileString(output + '\n@use "sass:map"; .proof { color: map.get($theme, color-success); }')).not.toThrow();
 			});
-		it('outputs all values with system and forced modes in the correct order',
-			() => {
-				const output = exportCss(parameters,
-					createChanges());
-				expect(output.startsWith(':root {')).toBe(true);
-				expect(output).toContain('@media (prefers-color-scheme: dark)');
-				expect(output.indexOf('[data-vc-theme="light"]')).toBeGreaterThan(output.indexOf('@media'));
-				expect(output.indexOf('[data-vc-theme="dark"]')).toBeGreaterThan(output.indexOf('[data-vc-theme="light"]'));
-				expect([...output.matchAll(/--vc-color-primary:/g)]).toHaveLength(4);
-				expect([...output.matchAll(/--vc-[\w-]+:/g)]).toHaveLength(200);
-			});
-		it('isolates the live style to this page and leaves system mode available',
-			() => {
-				const output = exportCss(parameters,
-					createChanges(),
-					'body.vc-theme-audit-page');
-				expect(output).toContain('body.vc-theme-audit-page:not([data-vc-theme])');
-				expect(output).toContain('body.vc-theme-audit-page[data-vc-theme="dark"]');
-				expect(output).not.toContain(':root');
-			});
+		it('outputs only the changes, with system and forced modes in the correct order', () => {
+			const changes = createChanges();
+			expect(exportCss(parameters, changes)).toBe('');
+			setParameter(find('color-success'), changes, 'light', '#123456');
+			setParameter(find('background-color-lightest'), changes, 'light', '#eeeeee');
+			setParameter(find('background-color-lightest'), changes, 'dark', '#334455');
+			setParameter(findInput('theme-black'), changes, 'light', '#080216');
+			setParameter(findInput('theme-primary'), changes, 'light', '#12a150');
+			expect(exportCss(parameters, changes)).toBe([
+				'html {\n\t--vc-theme-primary: #12a150;\n\t--vc-theme-black: #080216;\n}',
+				':root,\n[data-vc-theme] {\n\t--vc-color-success: #123456;\n}',
+				'@media (prefers-color-scheme: light) {\n\t:root {\n\t\t--vc-background-color-lightest: #eeeeee;\n\t}\n}',
+				'@media (prefers-color-scheme: dark) {\n\t:root {\n\t\t--vc-background-color-lightest: #334455;\n\t}\n}',
+				'[data-vc-theme="light"] {\n\t--vc-background-color-lightest: #eeeeee;\n}',
+				'[data-vc-theme="dark"] {\n\t--vc-background-color-lightest: #334455;\n}'
+			].join('\n\n'));
+		});
+		it('isolates the live style to this page and leaves system mode available', () => {
+			const changes = createChanges();
+			setParameter(find('background-color-lightest'), changes, 'dark', '#334455');
+			setParameter(find('color-success'), changes, 'light', '#123456');
+			const output = exportCss(parameters, changes, 'body.vc-theme-audit-page');
+			expect(output).toContain('body.vc-theme-audit-page:not([data-vc-theme]),\nbody.vc-theme-audit-page[data-vc-theme] {');
+			expect(output).toContain('body.vc-theme-audit-page[data-vc-theme="dark"]');
+			expect(output).not.toContain(':root');
+		});
 	});
+
+describe('Theme audit demo: derived color families', () => {
+	it('lists every input used by the source rules', () => {
+		const names = parameters.flatMap(({ rules }) => [rules.light, rules.dark]).flatMap(rule => rule ? [rule.input] : []);
+		expect(new Set(INPUTS.map(input => input.name))).toEqual(new Set(names));
+	});
+	it.each([
+		['#000', 0.8, '#fff', '#333333'],
+		['#12A150', 0.2, 'transparent', 'rgba(18, 161, 80, 0.2)'],
+		['rgb(0 0 0 / 50%)', 0.5, '#fff', 'rgba(170, 170, 170, 0.75)'],
+		['transparent', 0.5, 'transparent', 'rgba(0, 0, 0, 0)']
+	])('mixes %s by %d with %s like color-mix', (value, percent, other, expected) => {
+		expect(mixColor(value, percent, other)).toBe(expected);
+	});
+	it('formats picked colors as hex, keeping transparency and empty values', () => {
+		expect(formatColor('rgba(18, 161, 80, 1)')).toBe('#12A150');
+		expect(formatColor('rgba(18, 161, 80, .5)')).toBe('rgba(18, 161, 80, 0.5)');
+		expect(formatColor('')).toBe('');
+	});
+	it('derives both modes from one input and falls back once it is cleared', () => {
+		const changes = createChanges();
+		const input = findInput('theme-primary');
+		setParameter(input, changes, 'light', '#000');
+		expect(parameterValue(find('color-primary'), changes, 'light')).toBe('#000');
+		expect(parameterValue(find('color-primary'), changes, 'dark')).toBe('#333333');
+		expect(parameterValue(find('border-color'), changes, 'dark')).toBe(find('border-color').dark);
+		expect(validValue(input, '', supports)).toBe(true);
+		expect(validValue(find('color-primary'), '', supports)).toBe(false);
+		setParameter(input, changes, 'light', '');
+		expect(changes).toEqual(createChanges());
+	});
+	it('follows a referenced parameter when mixing', () => {
+		const changes = createChanges();
+		setParameter(findInput('theme-primary'), changes, 'light', '#fff');
+		setParameter(find('background-color'), changes, 'dark', '#000');
+		expect(parameterValue(find('background-color-primary-light'), changes, 'dark')).toBe('#404040');
+	});
+	it('keeps separately set values over the derived ones, even when they equal the default', () => {
+		const changes = createChanges();
+		setParameter(findInput('theme-primary'), changes, 'light', '#000');
+		const parameter = find('color-primary');
+		setParameter(parameter, changes, 'light', parameter.light);
+		expect(isOverridden(parameter, changes, 'light')).toBe(true);
+		expect(isOverridden(parameter, changes, 'dark')).toBe(false);
+		expect(parameterValue(parameter, changes, 'light')).toBe(parameter.light);
+		expect(readSaved(JSON.stringify({ mode: 'dark', changes }), parameters, supports).changes).toEqual(changes);
+		setParameter(parameter, changes, 'light', '#000');
+		expect(isOverridden(parameter, changes, 'light')).toBe(false);
+	});
+	it('writes the derived values into the complete SCSS', () => {
+		const changes = createChanges();
+		setParameter(findInput('theme-primary'), changes, 'light', '#000');
+		const output = exportScss(parameters, changes);
+		expect(output).toContain('color-primary: (light: #000, dark: #333333),');
+		expect(output).not.toContain('theme-primary');
+		expect(() => sass.compileString(output)).not.toThrow();
+	});
+});

@@ -846,7 +846,7 @@ const cascaderData = [
 | color-dark-light | 滚动选项和标题文字 | 亮色：`#080F20`；暗色：`#E8E8E8` |
 | color-neutral-light | 选中框上下的发丝线 | 亮色：`#EDEFF1`；暗色：`#3B4354` |
 | foreground-color-inactive | 禁用选项的文字；置灰的「取消」「确定」（PickerPopup） | 亮色：`#C0C4CC`；暗色：`#737D8C` |
-| color-primary | 头部操作文字 | `#456CF6` |
+| color-primary | 头部操作文字 | 亮色：`#456CF6`；暗色：`#6D8CFF` |
 | background-color-lightest | 选择器、滚动列及渐变遮罩背景 | 亮色：`#FFFFFF`；暗色：`#252B3A` |
 
 ### 局部

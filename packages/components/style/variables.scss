@@ -1,15 +1,34 @@
+@use 'sass:list';
 @use 'sass:map';
-@use 'sass:meta';
 @use "./theme" as *;
 
-@mixin generate-theme($light: true) {
-	@if $light {
-		@each $key, $value in $theme {
-			--vc-#{$key}: #{if(sass(meta.type-of($value) == "map"): map.get($value, "light"); else: $value)};
+@mixin generate-theme($mode) {
+	@each $key, $value in $theme {
+		$current: get-mode-value($value, $mode);
+		$rule: get-mode-value(map.get($theme-derived, $key), $mode);
+
+		@if not $rule {
+			--vc-#{$key}: #{$current};
+		} @else if list.nth($rule, 2) == 100% {
+			$input: list.nth($rule, 1);
+
+			--vc-#{$key}: var(--vc-theme-#{$input}, #{$current});
+		} @else {
+			// 混合的结果先写入中间变量：输入没有设置时它无效，回退到 $theme 的值
+			--vc-#{$key}: var(--vc-theme-mix-#{$key}, #{$current});
 		}
-	} @else {
-		@each $key, $value in $theme {
-			--vc-#{$key}: #{if(sass(meta.type-of($value) == "map"): if(sass(map.get($value, "dark")): map.get($value, "dark"); else: map.get($value, "light")); else: $value)};
+	}
+
+	// 不支持 color-mix 时不派生，只有占比 100% 的跟随输入
+	@supports (color: color-mix(in srgb, black, white)) {
+		@each $key, $value in $theme-derived {
+			$rule: get-mode-value($value, $mode);
+
+			@if $rule and list.nth($rule, 2) != 100% {
+				$input: list.nth($rule, 1);
+
+				--vc-theme-mix-#{$key}: color-mix(in srgb, var(--vc-theme-#{$input}) #{list.nth($rule, 2)}, #{list.nth($rule, 3)});
+			}
 		}
 	}
 }
@@ -17,20 +36,20 @@
 // 跟随系统
 @media (prefers-color-scheme: light) {
 	:root {
-		@include generate-theme(true); }
+		@include generate-theme(light); }
 }
 
 @media (prefers-color-scheme: dark) {
 	:root {
-		@include generate-theme(false); }
+		@include generate-theme(dark); }
 }
 
 // 可以在body标签上强制设置
 [data-vc-theme="light"] {
-	@include generate-theme(true); }
+	@include generate-theme(light); }
 
 [data-vc-theme="dark"] {
-	@include generate-theme(false); }
+	@include generate-theme(dark); }
 
 
 

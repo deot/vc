@@ -492,7 +492,7 @@ onUnmounted(() => {
 | 参数 | 使用位置 | 值 |
 | --- | --- | --- |
 | color-dark-lightest | 关闭图标 | 亮色：`#64758B`；暗色：`#C9C9C9` |
-| color-mask | 遮罩背景 | 亮色：`rgb(0 0 0 / 40%)`；暗色：`rgb(255 255 255 / 40%)` |
+| color-mask | 遮罩背景 | 亮色：`rgb(0 0 0 / 40%)`；暗色：`rgb(0 0 0 / 60%)` |
 | color-neutral-light | 头部和底部分隔线 | 亮色：`#EDEFF1`；暗色：`#3B4354` |
 | background-color-lightest | 抽屉面板背景 | 亮色：`#FFFFFF`；暗色：`#252B3A` |
 | box-shadow | 抽屉面板阴影 | 亮色：`0 0 8px 0 rgb(0 0 0 / 10%)`；暗色：`0 0 8px 0 rgb(255 255 255 / 5%)` |

@@ -794,8 +794,8 @@ Tour.open({ cache: 'feature-guide-v1', steps: [{ element: '#feature-entry', titl
 
 | 参数 | 使用位置 | 值 |
 | --- | --- | --- |
-| color-mask | 镂空蒙层 | 亮色：`rgb(0 0 0 / 40%)`；暗色：`rgb(255 255 255 / 40%)` |
-| color-primary | 当前步骤的进度点 | `#456CF6` |
+| color-mask | 镂空蒙层 | 亮色：`rgb(0 0 0 / 40%)`；暗色：`rgb(0 0 0 / 60%)` |
+| color-primary | 当前步骤的进度点 | 亮色：`#456CF6`；暗色：`#6D8CFF` |
 | background-color-lightest | 卡片及箭头背景 | 亮色：`#FFFFFF`；暗色：`#252B3A` |
 | foreground-color | 标题及默认文字 | 亮色：`#080F20`；暗色：`#F8F8F8` |
 | foreground-color-light | 正文及关闭图标 | 亮色：`#667383`；暗色：`#C9C9C9` |

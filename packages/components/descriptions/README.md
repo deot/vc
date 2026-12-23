@@ -636,7 +636,7 @@ const handleSize = (value) => {
 | color-dark-light | 标题、值 | 亮色：`#080F20`；暗色：`#E8E8E8` |
 | color-dark-lighter | 分组标题 | 亮色：`#515151`；暗色：`#D9D9D9` |
 | color-dark-lightest | 标签 | 亮色：`#64758B`；暗色：`#C9C9C9` |
-| color-primary | link 类型的文字、copy 类型的图标 | `#456CF6` |
+| color-primary | link 类型的文字、copy 类型的图标 | 亮色：`#456CF6`；暗色：`#6D8CFF` |
 | color-neutral-light | 分组分隔线、border 主题的边框 | 亮色：`#EDEFF1`；暗色：`#3B4354` |
 | background-color-light | fill 主题的面板、border 主题的标签格 | 亮色：`#F7F8FA`；暗色：`#2D3444` |
 | background-color-lightest | inverted 主题的面板 | 亮色：`#FFFFFF`；暗色：`#252B3A` |

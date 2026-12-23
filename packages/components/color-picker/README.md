@@ -743,17 +743,17 @@ const handleReset = () => {
 | color-contrast-light | 色相、透明度条的滑块背景 | `#FFFFFF`（亮暗主题相同） |
 | color-dark-light | 不可编辑时的色值文字（含移动端取值行） | 亮色：`#080F20`；暗色：`#E8E8E8` |
 | color-dark-extralight | 触发器箭头及清除图标 | 亮色：`#909399`；暗色：`#B9B9B9` |
-| color-disabled | 亮色禁用触发器背景 | `#EBEEF5` |
+| color-disabled | 亮色禁用触发器背景 | 亮色：`#EBEEF5`；暗色：`#2D3444` |
 | color-error | 未选择时色块斜线 | `#F53F3F` |
 | color-neutral-light | 底部分隔线 | 亮色：`#EDEFF1`；暗色：`#3B4354` |
-| color-primary | 触发器悬停及亮色聚焦边框、预设色选中阴影、移动端「清空」文字及预设色选中环 | `#456CF6` |
+| color-primary | 触发器悬停及亮色聚焦边框、预设色选中阴影、移动端「清空」文字及预设色选中环 | 亮色：`#456CF6`；暗色：`#6D8CFF` |
 | color-primary-light | 暗色聚焦边框 | `#4A96FF` |
 | color-primary-lighter | 触发器聚焦光晕、色板、滑块及预设色的键盘聚焦光环 | `rgba(45, 140, 240, 0.2)` |
 | color-shadow-fixed | 色相、透明度条的滑块阴影 | 亮色：`rgb(0 0 0 / 6%)`；暗色：`rgb(0 0 0 / 24%)` |
 | background-color-light | 暗色禁用触发器背景 | 亮色：`#F7F8FA`；暗色：`#2D3444` |
 | background-color | 移动端取值行输入框的灰底 | 亮色：`#F5F6FA`；暗色：`#252B3A` |
 | background-color-lightest | 触发器背景、未选择时色块底色、移动端视图背景及预设色选中环的间隙 | 亮色：`#FFFFFF`；暗色：`#252B3A` |
-| border-color | 触发器边框、色相及透明度条的滑块边框 | `#D5D9E1` |
+| border-color | 触发器边框、色相及透明度条的滑块边框 | 亮色：`#D5D9E1`；暗色：`#4C566B` |
 
 ### 局部
 

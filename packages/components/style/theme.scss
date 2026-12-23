@@ -1,3 +1,6 @@
+@use 'sass:map';
+@use 'sass:meta';
+
 /**
  * 采用CSS Variables
  * 1. 兼容问题暂不考虑，如需处理引入一段js，强制样式为指定值
@@ -21,8 +24,8 @@ $theme: (
 	color-dark-lightest: (light: #64758B, dark: #c9c9c9),
 	color-dark-extralight: (light: #909399, dark: #b9b9b9),
 
-	color-disabled: #EBEEF5,
-	color-disabled-light: #f4f4f4,
+	color-disabled: (light: #EBEEF5, dark: #2D3444),
+	color-disabled-light: (light: #f4f4f4, dark: #292F3E),
 
 	color-error: #f53f3f,
 	color-error-light: #f76560,
@@ -33,14 +36,16 @@ $theme: (
 	color-light-deepest: (light: #C0C4CC, dark: #e8e8e8),
 	color-light-extradeep: (light: #b9b9b9, dark: #f8f8f8),
 
-	color-mask: (light: rgb(0 0 0 / 40%), dark: rgb(255 255 255 / 40%)),
+	// 遮罩：亮暗都压暗页面，暗色加深
+	color-mask: (light: rgb(0 0 0 / 40%), dark: rgb(0 0 0 / 60%)),
+	// 文字提示的底色：与表面相反，随亮暗反转
 	color-mask-dark: (light: rgb(0 0 0 / 75%), dark: rgb(255 255 255 / 75%)),
 
-	color-neutral: (light: #C4C9D2, dark: #E8E8E8),
+	color-neutral: (light: #C4C9D2, dark: #626C80),
 	color-neutral-light: (light: #EDEFF1, dark: #3B4354),
 	color-neutral-deep: #86909C,
 
-	color-primary: #456CF6,
+	color-primary: (light: #456CF6, dark: #6D8CFF),
 	color-primary-light: #4A96FF,
 	color-primary-lighter: rgb(45 140 240 / 20%),
 
@@ -63,7 +68,7 @@ $theme: (
 	background-color-primary-light: (light: #E6F7FF, dark: #273E5E),
 
 	// 边框颜色：按视觉用途区分，线条也可以通过 background 绘制
-	border-color: #D5D9E1,
+	border-color: (light: #D5D9E1, dark: #4C566B),
 
 	// 文字颜色
 	foreground-color: (light: #080F20, dark: #f8f8f8),
@@ -88,3 +93,41 @@ $theme: (
 	line-height-limit: 32px,
 
 ) !default;
+
+// 主题输入：业务设置一个值，整组变量随之派生；没有设置时用 $theme 的值
+// 	--vc-theme-primary / success / warning / error：亮暗共用的品牌色与状态色
+// 	--vc-theme-black：暗色的底色，各级背景与边框按白色占比由它推亮
+// 组件库只读取、不声明它们：写在 html 上即可，不会被 body 等元素上的 data-vc-theme 重新声明覆盖
+// 派生规则：键与 $theme 相同；亮暗相同时只写一次，不同时写成 (light: …, dark: …)，不派生的模式不写；(输入, 占比, 混入的颜色)，占比 100% 即输入本身
+$theme-derived: (
+	color-primary: (light: (primary, 100%), dark: (primary, 80%, #fff)),
+	color-primary-light: (light: (primary, 80%, #fff), dark: (primary, 65%, #fff)),
+	color-primary-lighter: (light: (primary, 20%, transparent), dark: (primary, 30%, transparent)),
+	background-color-primary-light: (light: (primary, 10%, #fff), dark: (primary, 25%, var(--vc-background-color))),
+
+	color-success: (success, 100%),
+	color-success-light: (success, 80%, #fff),
+
+	color-warning: (warning, 100%),
+	color-warning-light: (warning, 80%, #fff),
+
+	color-error: (error, 100%),
+	color-error-light: (error, 80%, #fff),
+	background-color-error-light: (error, 15%, transparent),
+
+	color-light: (dark: (black, 100%)),
+	background-color: (dark: (black, 94%, #fff)),
+	background-color-lightest: (dark: (black, 94%, #fff)),
+	background-color-lighter: (dark: (black, 92%, #fff)),
+	background-color-light: (dark: (black, 90%, #fff)),
+	color-disabled-light: (dark: (black, 92%, #fff)),
+	color-disabled: (dark: (black, 90%, #fff)),
+	color-neutral-light: (dark: (black, 85%, #fff)),
+	border-color: (dark: (black, 76%, #fff)),
+	color-neutral: (dark: (black, 60%, #fff)),
+) !default;
+
+// 取 $theme、$theme-derived 中某一项在指定模式下的值；没有时为 null
+@function get-mode-value($value, $mode) {
+	@return if(sass(meta.type-of($value) == 'map'): map.get($value, $mode); else: $value);
+}

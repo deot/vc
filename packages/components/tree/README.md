@@ -1174,7 +1174,7 @@ TreeSelect 使用 `portal: true` 时，选项变量需设置在浮层祖先（�
 | color-dark-lightest | 展开图标（tree） | 亮色：`#64758B`；暗色：`#C9C9C9` |
 | color-dark-extralight | 空状态、加载、附加图标及级联禁用文字（tree / tree-select）；级联搜索结果的空状态与禁用文字（select-paths） | 亮色：`#909399`；暗色：`#B9B9B9` |
 | color-neutral-light | 级联列分隔线（tree-select） | 亮色：`#EDEFF1`；暗色：`#3B4354` |
-| color-primary | 拖拽落点及当前浏览的级联选项文字（tree / tree-select）；搜索命中的文字（select-highlight） | `#456CF6` |
+| color-primary | 拖拽落点及当前浏览的级联选项文字（tree / tree-select）；搜索命中的文字（select-highlight） | 亮色：`#456CF6`；暗色：`#6D8CFF` |
 | color-primary-lighter | 当前节点高亮背景（tree，`highlightCurrent`） | `rgba(45, 140, 240, 0.2)` |
 | background-color-lightest | 树背景及拖拽跟随行的背景（tree）；MTreeSelect 弹层面板背景（tree-select-panel） | 亮色：`#FFFFFF`；暗色：`#252B3A` |
 | box-shadow-floating | 拖拽跟随行的阴影（tree） | 亮色：`0 4px 12px rgb(0 0 0 / 12%)`；暗色：`0 4px 12px rgb(0 0 0 / 32%)` |

@@ -372,7 +372,7 @@ const handleClick = () => new Promise((resolve) => {
 | color-contrast-light | 滑块、桌面端文字、移动端选中文字 | `#FFFFFF`（亮暗主题相同） |
 | color-light-deepest | 桌面端亮色未选中轨道及同色边框 | 亮色：`#C0C4CC`；暗色：`#E8E8E8` |
 | color-light-deeper | 移动端亮色未选中轨道 | 亮色：`#EBEDEF`；暗色：`#D5D9E1` |
-| color-primary | 选中轨道（桌面端含同色边框）、加载标记的转动弧 | `#456CF6` |
+| color-primary | 选中轨道（桌面端含同色边框）、加载标记的转动弧 | 亮色：`#456CF6`；暗色：`#6D8CFF` |
 | color-primary-lighter | 键盘聚焦光环、加载标记的底环 | `rgba(45, 140, 240, 0.2)` |
 | background-color-light | 暗色未选中轨道 | 亮色：`#F7F8FA`；暗色：`#2D3444` |
 | foreground-color-light | 移动端未选中文字 | 亮色：`#667383`；暗色：`#C9C9C9` |

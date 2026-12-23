@@ -415,7 +415,7 @@ import { Splitter, SplitterPanel, Icon } from '@deot/vc';
 | --- | --- | --- |
 | color-neutral-light | 分隔线、折叠按钮边框 | 亮色：`#EDEFF1`；暗色：`#3B4354` |
 | foreground-color-inactive | 把手 | 亮色：`#C0C4CC`；暗色：`#737D8C` |
-| color-primary | 悬停、聚焦、拖动中的分隔线与把手，lazy 的预览线 | `#456CF6` |
+| color-primary | 悬停、聚焦、拖动中的分隔线与把手，lazy 的预览线 | 亮色：`#456CF6`；暗色：`#6D8CFF` |
 | background-color-lightest | 折叠按钮背景 | 亮色：`#FFFFFF`；暗色：`#252B3A` |
 | foreground-color-light | 折叠按钮图标 | 亮色：`#667383`；暗色：`#C9C9C9` |
 

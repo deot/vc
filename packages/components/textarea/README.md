@@ -520,11 +520,11 @@ const form = reactive({ note: '' });
 | color-dark-light | 输入文字 | 亮色：`#080F20`；暗色：`#E8E8E8` |
 | color-dark-extralight | 占位、字数提示、桌面及移动端禁用文字 | 亮色：`#909399`；暗色：`#B9B9B9` |
 | color-error | 错误边框；计数超出 maxlength | `#F53F3F` |
-| color-primary | 焦点及悬停边框；移动端光标 | `#456CF6` |
+| color-primary | 焦点及悬停边框；移动端光标 | 亮色：`#456CF6`；暗色：`#6D8CFF` |
 | color-primary-lighter | 焦点阴影 | `rgba(45, 140, 240, 0.2)` |
 | background-color-light | 桌面端禁用背景 | 亮色：`#F7F8FA`；暗色：`#2D3444` |
 | background-color-lightest | 文本域背景 | 亮色：`#FFFFFF`；暗色：`#252B3A` |
-| border-color | 桌面端边框 | `#D5D9E1` |
+| border-color | 桌面端边框 | 亮色：`#D5D9E1`；暗色：`#4C566B` |
 
 ### 局部
 

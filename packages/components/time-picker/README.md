@@ -428,7 +428,7 @@ TimePicker 共用 DatePicker 时间面板，使用 date-picker 命名空间；In
 | color-dark-lighter | 时间弹层文字 | 亮色：`#515151`；暗色：`#D9D9D9` |
 | color-dark-extralight | 禁用时间文字 | 亮色：`#909399`；暗色：`#B9B9B9` |
 | color-neutral-light | 时间列、范围及确认区分隔线 | 亮色：`#EDEFF1`；暗色：`#3B4354` |
-| color-primary | 选中时间文字 | `#456CF6` |
+| color-primary | 选中时间文字 | 亮色：`#456CF6`；暗色：`#6D8CFF` |
 | color-primary-lighter | 时间选项键盘焦点背景（非悬停） | `rgba(45, 140, 240, 0.2)` |
 | background-color-light | 时间选项选中（非悬停）及禁用选项悬停背景 | 亮色：`#F7F8FA`；暗色：`#2D3444` |
 | background-color-primary-light | 可用时间选项悬停背景（含选中及焦点选项） | 亮色：`#E6F7FF`；暗色：`#273E5E` |

@@ -614,11 +614,11 @@ const handleCheckAll = (value) => {
 | color-contrast-light | 勾选标记（checkbox / m-checkbox） | `#FFFFFF`（亮暗主题相同） |
 | color-error | 校验错误边框及分组样式的错误文字（checkbox / m-checkbox / checkbox-group / m-checkbox-group） | `#F53F3F` |
 | color-light-extradeep | 禁用且选中时的勾选标记（checkbox） | 亮色：`#B9B9B9`；暗色：`#F8F8F8` |
-| color-primary | 选中及半选背景、边框；移动端禁用且选中的浅底；分组样式选中文字及边框（checkbox / m-checkbox / checkbox-group / m-checkbox-group） | `#456CF6` |
+| color-primary | 选中及半选背景、边框；移动端禁用且选中的浅底；分组样式选中文字及边框（checkbox / m-checkbox / checkbox-group / m-checkbox-group） | 亮色：`#456CF6`；暗色：`#6D8CFF` |
 | color-primary-lighter | 焦点阴影（checkbox / checkbox-group / m-checkbox-group） | `rgba(45, 140, 240, 0.2)` |
 | background-color | 禁用勾选框背景；分组样式禁用背景（checkbox / m-checkbox / checkbox-group / m-checkbox-group） | 亮色：`#F5F6FA`；暗色：`#252B3A` |
 | background-color-lightest | 勾选框背景；卡片、按钮及胶囊选中项背景（checkbox / m-checkbox / checkbox-group / m-checkbox-group） | 亮色：`#FFFFFF`；暗色：`#252B3A` |
-| border-color | 勾选框边框及禁用边框；卡片边框（checkbox / m-checkbox / checkbox-group / m-checkbox-group） | `#D5D9E1` |
+| border-color | 勾选框边框及禁用边框；卡片边框（checkbox / m-checkbox / checkbox-group / m-checkbox-group） | 亮色：`#D5D9E1`；暗色：`#4C566B` |
 | color-dark-light | 胶囊、文字、圆角样式的悬停文字（checkbox-group） | 亮色：`#080F20`；暗色：`#E8E8E8` |
 | color-dark-lightest | 分组样式文字（checkbox-group / m-checkbox-group） | 亮色：`#64758B`；暗色：`#C9C9C9` |
 | color-dark-extralight | 分组样式的禁用文字（checkbox-group / m-checkbox-group） | 亮色：`#909399`；暗色：`#B9B9B9` |

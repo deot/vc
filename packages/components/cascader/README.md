@@ -1063,10 +1063,10 @@ const handleOpen = async () => {
 | color-dark-lighter | 级联选项文字（cascader-column）；搜索结果文字（select-paths）；移动端选项与已选层级的标签（cascader-view） | 亮色：`#515151`；暗色：`#D9D9D9` |
 | color-dark-extralight | 输入区附加图标（cascader）；`disabled` 选项文字（cascader-column）；搜索结果的空状态文字（select-paths） | 亮色：`#909399`；暗色：`#B9B9B9` |
 | color-neutral-light | 级联列分隔线（cascader-column） | 亮色：`#EDEFF1`；暗色：`#3B4354` |
-| color-primary | 选中选项文字（cascader-column）；搜索结果中当前路径的文字（cascader）；搜索命中的文字（select-highlight） | `#456CF6` |
+| color-primary | 选中选项文字（cascader-column）；搜索结果中当前路径的文字（cascader）；搜索命中的文字（select-highlight） | 亮色：`#456CF6`；暗色：`#6D8CFF` |
 | background-color-primary-light | 选项悬停及当前浏览选项背景（cascader-column）；搜索结果的高亮背景（select-paths） | 亮色：`#E6F7FF`；暗色：`#273E5E` |
 | color-dark-extralight | 移动端待选一级的标签、「清空」、无搜索结果的提示（cascader-view） | 亮色：`#909399`；暗色：`#B9B9B9` |
-| color-primary | 移动端选中项、标签下划线、搜索命中的文字（cascader-view） | `#456CF6` |
+| color-primary | 移动端选中项、标签下划线、搜索命中的文字（cascader-view） | 亮色：`#456CF6`；暗色：`#6D8CFF` |
 | foreground-color-inactive | 移动端禁用项（cascader-view） | 亮色：`#C0C4CC`；暗色：`#737D8C` |
 | background-color-light | 移动端选项按下时的背景（cascader-view） | 亮色：`#F7F8FA`；暗色：`#2D3444` |
 | background-color-lightest | 移动端视图背景（cascader-view） | 亮色：`#FFFFFF`；暗色：`#252B3A` |

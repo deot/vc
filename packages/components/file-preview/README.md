@@ -519,7 +519,7 @@ const handleFiles = () => {
 | color-contrast-light | 查看器控件与文字、方格播放标记 | `#FFFFFF`（亮暗主题相同） |
 | color-dark-light | 整行文字 | 亮色：`#080F20`；暗色：`#E8E8E8` |
 | color-dark-lighter | 方格文件名，音频、文件图标 | 亮色：`#515151`；暗色：`#D9D9D9` |
-| color-primary | 扩展名角标文字 | `#456CF6` |
+| color-primary | 扩展名角标文字 | 亮色：`#456CF6`；暗色：`#6D8CFF` |
 | color-primary-light | 整行底色（10%，悬停 20%） | `#4A96FF` |
 | color-primary-lighter | 扩展名角标底色 | `rgba(45, 140, 240, 0.2)` |
 | background-color | 方格及行首缩略图底色（亮色） | 亮色：`#F5F6FA`；暗色：`#252B3A`（此处不使用） |

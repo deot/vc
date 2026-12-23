@@ -3,12 +3,13 @@ import {
 } from 'vue';
 import parameterExports from './parameters.module.scss';
 import {
-	createChanges, exportCss, parameterValue, readParameters, readSaved,
+	createChanges, exportCss, getBucket, INPUTS, isOverridden, parameterValue, readParameters, readSaved,
 	restoreParameter, setParameter, STORAGE_KEY, validValue
 } from './model';
 import type { AuditMode, ThemeParameter } from './model';
 
 export const PARAMETERS = readParameters(parameterExports);
+export const EDITABLE = [...INPUTS, ...PARAMETERS];
 
 export const useAuditTheme = () => {
 	const mode = ref<AuditMode>('light');
@@ -19,7 +20,7 @@ export const useAuditTheme = () => {
 	const storageMessage = ref('配置自动保存在本地，不写入源码');
 	const effectiveMode = computed(() => mode.value === 'system' ? (isSystemDark.value ? 'dark' : 'light') : mode.value);
 	const isChanged = (parameter: ThemeParameter) => Object.values(changes).some(bucket => parameter.name in bucket);
-	const changedCount = computed(() => PARAMETERS.filter(isChanged).length);
+	const changedCount = computed(() => EDITABLE.filter(isChanged).length);
 	const liveChanges = computed(() => ({
 		shared: {
 			...changes.shared,
@@ -52,7 +53,7 @@ export const useAuditTheme = () => {
 		? parameter.name
 		: `${parameter.name}-${editorMode}`;
 	const cancelPreview = (parameter: ThemeParameter, editorMode = effectiveMode.value) => {
-		delete previews[parameter.mode === 'shared' ? 'shared' : editorMode][parameter.name];
+		delete previews[getBucket(parameter, editorMode)][parameter.name];
 	};
 	const handleCommit = (parameter: ThemeParameter, value: string, editorMode = effectiveMode.value) => {
 		if (!validValue(parameter,
@@ -71,8 +72,7 @@ export const useAuditTheme = () => {
 	const handlePreview = (parameter: ThemeParameter, value: string, editorMode = effectiveMode.value) => {
 		if (validValue(parameter,
 			value)) {
-			const bucket = parameter.mode === 'shared' ? 'shared' : editorMode;
-			previews[bucket][parameter.name] = value;
+			previews[getBucket(parameter, editorMode)][parameter.name] = value;
 		}
 	};
 	const handleRestore = (parameter: ThemeParameter) => {
@@ -80,12 +80,11 @@ export const useAuditTheme = () => {
 			changes);
 		restoreParameter(parameter,
 			previews);
-		delete errors[parameter.name];
 		delete errors[errorKey(parameter, 'light')];
 		delete errors[errorKey(parameter, 'dark')];
 	};
 	const handleReset = () => {
-		for (const parameter of PARAMETERS) handleRestore(parameter);
+		for (const parameter of EDITABLE) handleRestore(parameter);
 	};
 	const save = () => {
 		try {
@@ -172,7 +171,6 @@ export const useAuditTheme = () => {
 		debugControls.forEach(({ element, hidden }) => { element.hidden = hidden; });
 	});
 	return {
-		liveChanges,
 		errorKey,
 		mode,
 		effectiveMode,
@@ -188,6 +186,16 @@ export const useAuditTheme = () => {
 		handleCancelPreview: cancelPreview,
 		value: (parameter: ThemeParameter, editorMode = effectiveMode.value) => parameterValue(parameter,
 			changes,
-			editorMode)
+			editorMode),
+		// 含取色中的预览
+		liveValue: (parameter: ThemeParameter, editorMode = effectiveMode.value) => parameterValue(parameter,
+			liveChanges.value,
+			editorMode),
+		// 派生规则的状态：输入未设置 / 已派生 / 被单独设置覆盖
+		ruleStatus: (parameter: ThemeParameter, editorMode = effectiveMode.value) => {
+			const rule = parameter.rules[editorMode];
+			if (!rule || !(rule.input in liveChanges.value.shared)) return 'idle';
+			return isOverridden(parameter, liveChanges.value, editorMode) ? 'overridden' : 'active';
+		}
 	};
 };

@@ -2556,7 +2556,7 @@ const handleSize = (value) => {
 | color-error | 必填标记、不允许拖入的线框 | `#F53F3F` |
 | color-light-deepest | 展开图标及拖拽把手 | 亮色：`#C0C4CC`；暗色：`#E8E8E8` |
 | color-neutral-light | 边框、分隔线、列宽辅助线；筛选操作区分隔线（table-filter） | 亮色：`#EDEFF1`；暗色：`#3B4354` |
-| color-primary | 激活排序/筛选、单选选中项、拖拽落点线、区域边框 | `#456CF6` |
+| color-primary | 激活排序/筛选、单选选中项、拖拽落点线、区域边框 | 亮色：`#456CF6`；暗色：`#6D8CFF` |
 | color-primary-lighter | 树节点内部落点底色 | `rgb(45 140 240 / 20%)` |
 | color-shadow-fixed | 固定列边缘阴影 | 亮色：`rgb(0 0 0 / 6%)`；暗色：`rgb(0 0 0 / 24%)` |
 | background-color-light | 表头、合计、hover、当前行及关联高亮 | 亮色：`#F7F8FA`；暗色：`#2D3444` |

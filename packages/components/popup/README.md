@@ -803,7 +803,7 @@ const handleModalOpen = playground.run(560, { visible: isPreviewVisible }, () =>
 | --- | --- | --- |
 | color-contrast-dark | 移动端深色外观背景的派生基色 | `#000000`（亮暗主题相同） |
 | color-contrast-light | 移动端深色外观文字 | `#FFFFFF`（亮暗主题相同） |
-| color-mask | 遮罩背景 | 亮色：`rgba(0, 0, 0, 0.4)`；暗色：`rgba(255, 255, 255, 0.4)` |
+| color-mask | 遮罩背景 | 亮色：`rgb(0 0 0 / 40%)`；暗色：`rgb(0 0 0 / 60%)` |
 | background-color-lightest | light 外观面板背景 | 亮色：`#FFFFFF`；暗色：`#252B3A` |
 | foreground-color | light 外观文字 | 亮色：`#080F20`；暗色：`#F8F8F8` |
 
