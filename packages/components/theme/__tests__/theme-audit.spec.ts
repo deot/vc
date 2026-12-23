@@ -48,6 +48,26 @@ describe('Theme audit demo: balanced grid', () => {
 		expect(desktop[2].row).toBe(13);
 		expect(balanceGrid(items, 1).map(item => [item.row, item.width])).toEqual([[1, 1], [6, 1], [18, 1]]);
 	});
+	it.each([3, 4, 6])('fills %i columns evenly around cards that span two columns', (columns) => {
+		const spans = [90, 40, 55, 70, 30, 65, 45, 80, 35, 60, 50, 75, 25, 85, 20, 95];
+		const items = spans.map((span, index) => ({ span, wide: index === 3 || index === 8 }));
+		const layout = balanceGrid(items, columns);
+		// 两列以上放得下时宽卡片并排，否则上下排列
+		expect(layout[3]).toEqual({ row: 1, column: 1, span: 70, width: 2 });
+		expect(layout[8]).toEqual(columns > 3 ? { row: 1, column: 3, span: 35, width: 2 } : { row: 71, column: 1, span: 35, width: 2 });
+		const bottoms = Array.from({ length: columns }, (_, index) => {
+			const entries = layout.filter(item => item.column <= index + 1 && item.column + item.width > index + 1)
+				.sort((a, b) => a.row - b.row);
+			entries.slice(1).forEach((item, order) => expect(item.row).toBe(entries[order].row + entries[order].span));
+			return entries.at(-1)!.row + entries.at(-1)!.span;
+		});
+		expect(Math.max(...bottoms) - Math.min(...bottoms)).toBeLessThanOrEqual(20);
+		expect(layout.every(item => item.column + item.width - 1 <= columns)).toBe(true);
+		// 高度变化时沿用分列
+		const fixed = layout.map(item => item.column);
+		const changed = items.map((item, index) => index === 0 ? { ...item, span: 300 } : item);
+		expect(balanceGrid(changed, columns, fixed).map(item => item.column)).toEqual(fixed);
+	});
 	it('keeps columns stable while cards grow or shrink, without adding blank space', () => {
 		const items = [8, 15, 23, 27].map(span => ({ span, wide: false }));
 		const columns = balanceGrid(items, 2).map(item => item.column);

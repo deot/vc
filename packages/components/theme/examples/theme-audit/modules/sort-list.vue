@@ -1,6 +1,6 @@
 <template>
 	<div class="audit-stack">
-		<component :is="mobile ? MSortList : SortList" v-model="items" mask>
+		<component :is="mobile ? MSortList : SortList" v-model="items" mask class="audit-inset">
 			<template #default="{ row }"><div class="audit-sort-item">{{ row.label }}</div></template>
 		</component>
 		<p class="audit-hint">{{ mobile ? '长按并拖动；移动端不提供桌面遮罩。' : '按住项目拖动检查遮罩。' }}</p>

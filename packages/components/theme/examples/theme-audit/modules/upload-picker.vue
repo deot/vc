@@ -3,7 +3,7 @@
 		<div v-for="disabled in [false, true]" :key="String(disabled)" class="audit-sample" :data-state="disabled ? '禁用' : '普通 · 删除 · 本地选择'">
 			<div class="audit-sample__label">{{ disabled ? '禁用' : '普通 · 删除 · 本地选择' }}</div>
 			<component
-				:is="mobile ? MUploadPicker : UploadPicker" v-model="values[`picker-${disabled}`]"
+				:is="mobile ? MUploadPicker : UploadPicker" class="audit-inset" v-model="values[`picker-${disabled}`]"
 				:disabled="disabled" :picker="['image', 'video', 'audio', 'file']"
 				:upload-options="uploadOptions"
 			/>
@@ -11,7 +11,7 @@
 		<div v-for="state in ['上传中', '失败']" :key="state" class="audit-sample" :data-state="`真实项目组件 · ${state}`">
 			<div class="audit-sample__label">真实项目组件 · {{ state }}</div>
 			<component
-				:is="mobile ? MUploadPicker : UploadPicker"
+				:is="mobile ? MUploadPicker : UploadPicker" class="audit-inset"
 				:ref="el => stateRefs[state] = el"
 				:picker="['image', 'file']"
 				:upload-options="stateOptions[state]"

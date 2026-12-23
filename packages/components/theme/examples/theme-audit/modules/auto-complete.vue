@@ -4,6 +4,7 @@
 			<div class="audit-sample__label">{{ item.label }}</div>
 			<component
 				:is="mobile ? MAutoComplete : AutoComplete" :key="`${index}-${generation}`" v-model="item.value"
+				:portal="!mobile"
 				:data="options" :disabled="item.disabled" placeholder="聚焦查看联想项" clearable
 			/>
 		</div>

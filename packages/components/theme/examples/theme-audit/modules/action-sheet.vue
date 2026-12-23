@@ -1,6 +1,6 @@
 <template>
 	<div class="audit-stack">
-		<Button @click="handleOpen">打开操作面板</Button>
+		<div class="audit-row"><Button @click="handleOpen">打开操作面板</Button></div>
 		<p class="audit-hint">可长按普通项或取消按钮检查按下背景。禁用项不可点击。</p>
 	</div>
 </template>

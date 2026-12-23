@@ -98,7 +98,10 @@
 			<main class="audit-gallery">
 				<div class="audit-gallery__controls">
 					<div class="audit-gallery__filters">
-						<input v-model="componentSearch" class="audit-native-input" placeholder="搜索组件，例如 Input / Table" aria-label="搜索组件">
+						<input
+							v-model="componentSearch" class="audit-native-input audit-gallery__search"
+							placeholder="搜索组件，例如 Input / Table" aria-label="搜索组件"
+						>
 						<Select
 							v-model="platform" :data="platformOptions" :clearable="false" aria-label="展示平台"
 							class="audit-gallery__platform"
@@ -123,7 +126,7 @@
 					<AuditGrid>
 						<article
 							v-for="name in group.names" :id="`audit-component-${name}`" :key="name" class="audit-card"
-							:class="{ 'is-wide': ['Button', 'Table', 'Calendar', 'Editor'].includes(name) }" :data-component="name"
+							:class="{ 'is-wide': WIDE_COMPONENTS.has(name), 'is-split': SPLIT_COMPONENTS.has(name) }" :data-component="name"
 						>
 							<header class="audit-card__heading">
 								<h3>{{ name }}</h3><span class="audit-card__meta">{{ MOBILE_COMPONENTS.has(name) ? '含移动端' : '通用' }}</span>
@@ -141,7 +144,7 @@
 <script setup>
 import { computed, provide, reactive, ref } from 'vue';
 import { ColorPicker, Input, Button, Select, RadioGroup, RadioButton, Clipboard, Scroller } from '@deot/vc';
-import { COMPONENT_COUNT, GROUPS, MOBILE_COMPONENTS, MOBILE_ONLY } from './theme-audit/catalogue';
+import { COMPONENT_COUNT, GROUPS, MOBILE_COMPONENTS, MOBILE_ONLY, SPLIT_COMPONENTS, WIDE_COMPONENTS } from './theme-audit/catalogue';
 import GallerySamples from './theme-audit/gallery.vue';
 import AuditGrid from './theme-audit/audit-grid.vue';
 import { exportCss, exportScss, formatColor, INPUT_LABELS, INPUTS } from './theme-audit/model';

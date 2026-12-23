@@ -12,7 +12,7 @@
 		<div class="audit-sample" data-state="分组">
 			<div class="audit-sample__label">分组</div>
 			<div class="audit-stack">
-				<component :is="mobile ? MRadioGroup : RadioGroup" v-model="groupValue">
+				<component :is="mobile ? MRadioGroup : RadioGroup" v-model="groupValue" class="audit-inset">
 					<component :is="mobile ? MRadio : Radio"
 						v-for="(value, index) in ['a', 'b', 'c']" :key="value"
 						:value="value"

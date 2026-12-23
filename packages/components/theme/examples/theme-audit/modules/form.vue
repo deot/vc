@@ -1,7 +1,9 @@
 <template>
 	<div class="audit-stack">
-		<Button @click="formError = formError ? '' : '请输入内容'">{{ formError ? '清除校验错误' : '展示校验错误' }}</Button>
-		<component :is="mobile ? MForm : Form" :model="formData" border :label-width="80" @submit.prevent>
+		<div class="audit-row">
+			<Button @click="formError = formError ? '' : '请输入内容'">{{ formError ? '清除校验错误' : '展示校验错误' }}</Button>
+		</div>
+		<component :is="mobile ? MForm : Form" :model="formData" border :label-width="mobile ? 160 : 80" @submit.prevent>
 			<component :is="mobile ? MFormItem : FormItem" label="普通" prop="normal">
 				<component :is="mobile ? MInput : Input" v-model="formData.normal" />
 			</component>

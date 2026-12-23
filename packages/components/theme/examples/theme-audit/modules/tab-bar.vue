@@ -1,5 +1,5 @@
 <template>
-	<MTabBar v-model="value" :data="data" />
+	<MTabBar v-model="value" fixed :data="data" />
 </template>
 <script setup>
 import { ref } from 'vue';

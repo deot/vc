@@ -1,16 +1,17 @@
 <template>
-	<div class="audit-stack">
+	<div class="audit-versions">
 		<div v-for="mobile in versions" :key="mobile ? 'mobile' : 'desktop'" class="audit-version">
 			<div v-if="hasMobile" class="audit-version__label">{{ mobile ? '移动端 · 独立实现' : '桌面端' }}</div>
-			<div :class="{ 'audit-mobile': mobile }">
+			<component :is="mobile ? PhoneFrame : 'div'">
 				<component :is="MODULES[name]" :mobile="mobile" :overlay-generation="overlayGeneration" />
-			</div>
+			</component>
 		</div>
 	</div>
 </template>
 <script setup>
 import { computed } from 'vue';
 import { MODULES } from './modules';
+import PhoneFrame from './phone-frame.vue';
 import { MOBILE_COMPONENTS, MOBILE_ONLY } from './catalogue';
 
 const props = defineProps({

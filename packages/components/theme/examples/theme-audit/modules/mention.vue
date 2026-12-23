@@ -4,6 +4,7 @@
 			<div class="audit-sample__label">{{ item.label }}</div>
 			<component
 				:is="mobile ? MMention : Mention" :key="`${index}-${generation}`" v-model="item.value"
+				:portal="!mobile"
 				:data="options" :disabled="item.disabled" :rows="2" placeholder="输入 @ 查看联想"
 			/>
 		</div>

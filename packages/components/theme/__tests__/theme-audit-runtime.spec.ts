@@ -9,6 +9,7 @@ import TabsDemo from '../examples/theme-audit/modules/tabs.vue';
 import { MTabs } from '../../tabs/index.m';
 import { MODULES } from '../examples/theme-audit/modules';
 import GallerySamples from '../examples/theme-audit/gallery.vue';
+import PhoneFrame from '../examples/theme-audit/phone-frame.vue';
 import { COMPONENT_COUNT, MOBILE_ONLY } from '../examples/theme-audit/catalogue';
 import { Chart } from '../../chart';
 import { Button } from '../../button';
@@ -16,6 +17,7 @@ import { Input } from '../../input';
 import { Upload } from '../../upload';
 import { Countdown } from '../../countdown';
 import { Portal } from '../../portal';
+import { VcInstance } from '../../vc';
 import { ColorPicker } from '../../color-picker';
 import { RadioGroup } from '../../radio';
 import { Editor } from '../../editor';
@@ -47,24 +49,31 @@ vi.mock('../examples/theme-audit/parameters.module.scss',
 		}
 	}));
 
+// 案例用替身，手机框内的插槽照常渲染
+const mountGallery = async (props: { name: string; platform?: string }) => {
+	const wrapper = mount(GallerySamples, { props, shallow: true, global: { stubs: { PhoneFrame: false } } });
+	await nextTick();
+	return wrapper;
+};
+
 describe('Theme audit demo: independent modules',
 	() => {
 		it('resolves every module through the gallery',
-			() => {
+			async () => {
 				expect(Object.keys(MODULES)).toHaveLength(COMPONENT_COUNT);
 				for (const [name, component] of Object.entries(MODULES)) {
-					const wrapper = mount(GallerySamples, { props: { name }, shallow: true });
+					const wrapper = await mountGallery({ name });
 					try { expect(wrapper.findComponent(component).exists(), name).toBe(true); } finally { wrapper.unmount(); }
 				}
 			});
 		it('preserves desktop and mobile platform filtering',
-			() => {
-				const wrapper = mount(GallerySamples, { props: { name: 'Input', platform: 'all' }, shallow: true });
+			async () => {
+				const wrapper = await mountGallery({ name: 'Input', platform: 'all' });
 				try {
 					expect(wrapper.findAllComponents(MODULES.Input)).toHaveLength(2);
 				} finally { wrapper.unmount(); }
 				for (const name of MOBILE_ONLY) {
-					const mobile = mount(GallerySamples, { props: { name, platform: 'mobile' }, shallow: true });
+					const mobile = await mountGallery({ name, platform: 'mobile' });
 					try {
 						expect((mobile.findComponent(MODULES[name]).props() as Record<string, unknown>).mobile).toBe(true);
 					} finally { mobile.unmount(); }
@@ -291,6 +300,44 @@ describe('Theme audit demo: card grid', () => {
 			expect(unobserve).toHaveBeenCalledTimes(1);
 		} finally { wrapper.unmount(); rectangle.mockRestore(); vi.unstubAllGlobals(); }
 		expect(disconnect).toHaveBeenCalledOnce();
+	});
+});
+
+describe('Theme audit demo: phone frame', () => {
+	const mountElement = () => (VcInstance.options as any).Portal?.element;
+	const createProbe = (seen: unknown[]) => defineComponent({
+		setup: () => {
+			seen.push(mountElement());
+			return () => h('button', { class: 'probe', onClick: () => seen.push(mountElement()) });
+		}
+	});
+
+	it('mounts overlays inside the frame the action came from, then restores the global mount point', async () => {
+		const original = mountElement();
+		const seen: unknown[][] = [[], []];
+		const frames = seen.map(list => mount(PhoneFrame, { slots: { default: createProbe(list) }, attachTo: document.body }));
+		try {
+			const overlays = frames.map(frame => frame.find('.audit-phone__overlay').element);
+			await nextTick();
+			// 多个手机框同时挂载，各自的内容初始化时读到自己的挂载点
+			expect(seen.map(list => list[0])).toEqual(overlays);
+			await vi.waitFor(() => expect(mountElement()).toBe(original));
+			await frames[0].find('.probe').trigger('click');
+			expect(seen[0][1]).toBe(overlays[0]);
+			await vi.waitFor(() => expect(mountElement()).toBe(original));
+		} finally { frames.forEach(frame => frame.unmount()); }
+	});
+	it('scales --vc-rem with the selected width', async () => {
+		const wrapper = mount(PhoneFrame, { attachTo: document.body });
+		const viewport = () => wrapper.find('.audit-phone__viewport').element as HTMLElement;
+		// jsdom 没有布局，宽度为 0：按放不下 375 处理
+		await nextTick();
+		expect(wrapper.find<HTMLElement>('.audit-phone').element.style.width).toBe('100%');
+		await wrapper.findComponent(RadioGroup).vm.$emit('update:modelValue', 414);
+		await nextTick();
+		expect(wrapper.find<HTMLElement>('.audit-phone').element.style.width).toBe('414px');
+		expect(viewport().style.getPropertyValue('--vc-rem')).toBe('0.552px');
+		wrapper.unmount();
 	});
 });
 

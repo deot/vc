@@ -1,5 +1,5 @@
 <template>
-	<MNavBar title="标题" back="返回" @back="() => {}">
+	<MNavBar fixed title="标题" back="返回" @back="() => {}">
 		<template #right>
 			<MIcon type="share" />
 		</template>
