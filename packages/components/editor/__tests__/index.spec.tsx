@@ -75,8 +75,7 @@ const makeEditorContext = () => {
 		getLength: vi.fn(() => 9),
 		insertEmbed: vi.fn(),
 		insertText: vi.fn(),
-		setSelection: vi.fn(),
-		format: vi.fn()
+		setSelection: vi.fn()
 	};
 
 	return {
@@ -253,6 +252,56 @@ describe('Editor component', () => {
 		wrapper.unmount();
 	});
 
+	it('首次编辑前的 focus / blur 带上初始内容', async () => {
+		const blur = vi.fn();
+		const wrapper = mount(Editor, {
+			attachTo: document.body,
+			props: { modelValue: '<p>initial</p>' },
+			global: { provide: { 'vc-form-item': { blur } } }
+		});
+		await flush();
+		const editor = getEditor(wrapper);
+		emitEditorEvent(editor, 'selection-change', { index: 1 });
+		emitEditorEvent(editor, 'selection-change', null);
+		expect(wrapper.emitted('focus')).toEqual([[{ value: '<p>initial</p>', editor }]]);
+		expect(wrapper.emitted('blur')).toEqual([[{ value: '<p>initial</p>', editor }]]);
+		expect(blur).toHaveBeenCalledWith('<p>initial</p>');
+		wrapper.unmount();
+	});
+
+	it('加载 Quill 期间卸载：不再创建编辑器', async () => {
+		const onError = vi.fn();
+		const wrapper = mount(Editor, { global: { config: { errorHandler: onError } } });
+		wrapper.unmount();
+		await flush();
+		expect(onError).not.toHaveBeenCalled();
+		expect(wrapper.emitted('ready')).toBeUndefined();
+	});
+
+	it('add：在光标处插入（含文首），失焦后为最后的光标处；附件之后可以接着插入', async () => {
+		const wrapper = mount(Editor, { attachTo: document.body, props: { modelValue: '<p>abc</p>' } });
+		await flush();
+		const editor = getEditor(wrapper);
+		const add = (name: string) => (wrapper.vm as any).add([{ value: `https://site/${name}`, target: { name } }]);
+		const getTexts = () => editor.getContents().ops.map((op: any) => (typeof op.insert === 'string' ? op.insert : op.insert.image));
+
+		editor.setSelection(0);
+		add('a.png');
+		expect(getTexts()).toEqual(['https://site/a.png', 'abc\n']);
+
+		editor.setSelection(2);
+		add('m.pdf');
+		add('n.pdf');
+		expect(getTexts()).toEqual(['https://site/a.png', 'a', 'm.pdf', 'n.pdf', 'bc\n']);
+
+		editor.setSelection(1);
+		editor.blur();
+		expect(editor.getSelection()).toBe(null);
+		add('b.png');
+		expect(getTexts().slice(0, 3)).toEqual(['https://site/a.png', 'https://site/b.png', 'a']);
+		wrapper.unmount();
+	});
+
 	it('reacts to disabled and modelValue changes', async () => {
 		const wrapper = mount(Editor, {
 			attachTo: document.body,
@@ -308,7 +357,6 @@ describe('Editor component', () => {
 		const undo = vi.spyOn(editor.history, 'undo');
 		const redo = vi.spyOn(editor.history, 'redo');
 		const insertText = vi.spyOn(editor, 'insertText');
-		const format = vi.spyOn(editor, 'format');
 		const icons = wrapper.findAll('.vc-editor__tool.is-upload');
 		await icons[0].trigger('click');
 		expect(uploadOpen).toHaveBeenCalledWith(expect.objectContaining({ accept: 'video/*' }));
@@ -330,8 +378,7 @@ describe('Editor component', () => {
 		await wrapper.setProps({ disabled: false });
 
 		(wrapper.vm as any).add([{ value: 'https://site/file.txt', target: { name: 'file.txt' } }]);
-		expect(insertText).toHaveBeenCalledWith(expect.any(Number), 'file.txt');
-		expect(format).toHaveBeenCalledWith('link', 'https://site/file.txt');
+		expect(insertText).toHaveBeenCalledWith(expect.any(Number), 'file.txt', 'link', 'https://site/file.txt');
 
 		// poster 传到视频插入流程
 		(wrapper.vm as any).add([{ value: 'https://site/a.mp4', target: { name: 'a.mp4' } }]);
@@ -769,8 +816,9 @@ describe('Editor extends', () => {
 		expect(context.editor.setSelection).toHaveBeenLastCalledWith(3);
 
 		insertFile({ value: 'https://site/doc.pdf', target: { name: 'doc.pdf' } }, context);
-		expect(context.editor.insertText).toHaveBeenCalledWith(2, 'doc.pdf');
-		expect(context.editor.format).toHaveBeenCalledWith('link', 'https://site/doc.pdf');
+		expect(context.editor.insertText).toHaveBeenCalledWith(2, 'doc.pdf', 'link', 'https://site/doc.pdf');
+		// 光标在文件名之后
+		expect(context.editor.setSelection).toHaveBeenLastCalledWith(9);
 
 		insertFile({ value: 'https://site/a.mp3', target: { name: 'a.mp3' } }, context);
 		expect(context.editor.insertEmbed).toHaveBeenCalledWith(2, 'vc/audio', {
@@ -793,8 +841,7 @@ describe('Editor extends', () => {
 		VcInstance.options.FilePreview!.getFileType = ({ source }) => (/\.jpg!/.test(source) ? 'image' : undefined);
 		try {
 			insertFile({ value: 'https://site/download?id=1' }, context);
-			expect(context.editor.insertText).toHaveBeenCalledWith(2, '报价单.pdf');
-			expect(context.editor.format).toHaveBeenCalledWith('link', 'https://site/download?id=1');
+			expect(context.editor.insertText).toHaveBeenCalledWith(2, '报价单.pdf', 'link', 'https://site/download?id=1');
 
 			insertFile({ value: 'https://site/a.jpg!4-4' }, context);
 			expect(context.editor.insertEmbed).toHaveBeenCalledWith(2, 'image', 'https://site/a.jpg!4-4');
@@ -908,6 +955,7 @@ describe('Editor extends', () => {
 		const dropEvent = {
 			target,
 			preventDefault: vi.fn(),
+			stopImmediatePropagation: vi.fn(),
 			clientX: 1,
 			clientY: 2,
 			dataTransfer: {
@@ -916,6 +964,8 @@ describe('Editor extends', () => {
 		};
 		module.handleDrop(dropEvent);
 		expect(dropEvent.preventDefault).toHaveBeenCalledTimes(1);
+		// 不再交给 Quill 的 uploader，否则会多插入一张 base64 图片
+		expect(dropEvent.stopImmediatePropagation).toHaveBeenCalledTimes(1);
 		expect(selection.setBaseAndExtent).toHaveBeenCalled();
 
 		// 禁用时粘贴、拖入的文件都不上传
@@ -967,14 +1017,14 @@ describe('Editor extends', () => {
 		expect(videoNode.getAttribute('src')).toBe('video.mp4');
 		expect(videoNode.getAttribute('poster')).toBe('poster.png');
 		expect(VideoBlot.value(videoNode)).toEqual(expect.objectContaining({
-			url: 'video.mp4',
+			src: 'video.mp4',
 			poster: 'poster.png'
 		}));
 
 		const AudioBlot = Quill.import('formats/vc/audio') as any;
 		const audioNode = AudioBlot.create({ src: 'audio.mp3' });
 		expect(audioNode.getAttribute('src')).toBe('audio.mp3');
-		expect(AudioBlot.value(audioNode)).toEqual({ url: 'audio.mp3' });
+		expect(AudioBlot.value(audioNode)).toEqual({ src: 'audio.mp3' });
 
 		expect(getWhitelist(Quill.import('formats/font-size'))).toEqual(toolbarDefaultsMap['font-size']);
 		expect(getWhitelist(Quill.import('formats/line-height'))).toEqual(expect.arrayContaining(toolbarDefaultsMap['line-height']));

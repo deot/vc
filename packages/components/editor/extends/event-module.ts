@@ -24,6 +24,16 @@ const getResponseValue = (response: unknown) => {
 	return values.find((value): value is string => typeof value === 'string');
 };
 
+/**
+ * 插入位置：当前光标；失焦时（如点了外部按钮、选择文件）为最后一次光标所在处
+ * @param editor Quill 实例
+ * @returns ~
+ */
+const getInsertIndex = (editor: Quill) => {
+	const range = editor.getSelection();
+	return range ? range.index : Math.min(editor.selection.savedRange.index, editor.getLength() - 1);
+};
+
 export const insertFile = (body: any, context: any) => {
 	if (!body.target) {
 		body.target = {
@@ -31,15 +41,16 @@ export const insertFile = (body: any, context: any) => {
 		};
 	}
 	const fileType = resolveFileType(body.target.name);
-	const index = (context.editor.getSelection() || {}).index || context.editor.getLength();
+	const index = getInsertIndex(context.editor);
+	// 插入内容占的长度：嵌入节点为 1，附件为文件名的长度
+	let length = 1;
 	switch (fileType) {
 		case 'image':
 			context.editor.insertEmbed(index, 'image', body.value);
 			break;
 		case 'file':
-			context.editor.insertText(index, body.target.name);
-			context.editor.setSelection(index, body.target.name.length);
-			context.editor.format('link', body.value);
+			context.editor.insertText(index, body.target.name, 'link', body.value);
+			length = body.target.name.length;
 			break;
 		case 'audio':
 			context.editor.insertEmbed(index, 'vc/audio', {
@@ -55,7 +66,7 @@ export const insertFile = (body: any, context: any) => {
 		default :
 			break;
 	}
-	context.editor.setSelection(index + 1);
+	context.editor.setSelection(index + length);
 };
 export const uploadFile = (type: File | string, context: any) => {
 	const silent = typeof type !== 'string';
@@ -129,6 +140,8 @@ export const registerEventModule = (QuillClass: typeof Quill) => {
 			// 禁用时不接收拖入的文件
 			if (!this.editor.isEnabled()) return;
 			if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+				// Quill 的 uploader 模块也监听 drop，会再插入一张 base64 图片
+				e.stopImmediatePropagation();
 				if (document.caretRangeFromPoint) {
 					const selection = document.getSelection();
 					const range = document.caretRangeFromPoint(e.clientX, e.clientY);

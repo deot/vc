@@ -70,7 +70,8 @@ export const useFormats = (editor: ShallowRef<Quill | undefined>, isDisabled: ()
 				if (name === 'list' && value === 'check') {
 					next = current === 'checked' || current === 'unchecked' ? false : 'unchecked';
 				} else {
-					next = String(current) === String(next) ? false : next;
+					// 不带取值的按钮是开关：如代码块当前取值为语言名（plain），也应清除
+					next = (value === undefined ? current : String(current) === String(next)) ? false : next;
 				}
 			}
 			// 从左到右切到从右到左时一并右对齐，反向时取消

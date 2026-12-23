@@ -92,6 +92,9 @@ export const normalizeHTML = (html: string, root?: HTMLElement) => {
 	return body.innerHTML;
 };
 
+// 空文档的 getSemanticHTML：不同版本的 Quill 分别为这两种
+const EMPTY_HTML = ['<p></p>', '<p><br></p>'];
+
 /**
  * 编辑器当前内容；空文档返回 ''
  * @param editor Quill 实例
@@ -99,5 +102,5 @@ export const normalizeHTML = (html: string, root?: HTMLElement) => {
  */
 export const getEditorHTML = (editor: Quill) => {
 	const html = editor.getSemanticHTML();
-	return html === '<p><br></p>' ? '' : normalizeHTML(html, editor.root);
+	return EMPTY_HTML.includes(html) ? '' : normalizeHTML(html, editor.root);
 };

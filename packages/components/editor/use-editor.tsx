@@ -156,6 +156,10 @@ export const useEditor = (
 			editor.value.clipboard.dangerouslyPasteHTML(props.modelValue);
 			const length = editor.value.getLength();
 			editor.value.setSelection(length + 1); // 光标位置
+			// 初始内容不进入撤销记录，否则撤销会清空内容
+			editor.value.history.clear();
+			// 首次编辑前的 focus / blur 也要带上初始内容
+			currentValue.value = props.modelValue;
 		}
 
 		// Ctrl / Cmd + K 编辑链接
@@ -204,12 +208,15 @@ export const useEditor = (
 
 	onMounted(async () => {
 		const quill = (window as any).quill || await import('quill');
+		// 加载期间已卸载
+		if (instance!.isUnmounted) return;
 
 		hasLoad.value = true;
 		// 兼容webpack 3.0/4.0 写法
 		quillInstance.value = quill.default ? quill.default : quill;
 
 		await nextTick();
+		if (instance!.isUnmounted) return;
 		init();
 		emit('ready', { dependencies: { quill: quillInstance.value } });
 	});

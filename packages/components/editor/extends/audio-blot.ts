@@ -13,7 +13,7 @@ export const registerAudioBlot = (quillInstance: typeof Quill) => {
 
 		static create(value: any) {
 			const node = super.create() as any; // BlockEmbed
-			node.setAttribute('src', value.src);
+			node.setAttribute('src', value.src ?? value.url ?? ''); // url：旧版本保存的 Delta
 			node.setAttribute('controls', value.controls || 'controls');
 			node.setAttribute('width', value.width || 'auto');
 			node.setAttribute('height', value.height || 'auto');
@@ -23,7 +23,7 @@ export const registerAudioBlot = (quillInstance: typeof Quill) => {
 
 		static value(node: any) {
 			return {
-				url: node.getAttribute('src'),
+				src: node.getAttribute('src'),
 			};
 		}
 	}
