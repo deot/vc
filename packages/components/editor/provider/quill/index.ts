@@ -1,7 +1,7 @@
 import type Quill from 'quill';
 import { registerExtends } from './register';
 import { addLineHeightMatcher } from './line-height-matcher';
-import { getEditorHTML } from './html';
+import { createSerializer } from './html';
 import type { EditorHandle, EditorNode, EditorProvider, EditorRange } from '../types';
 
 type QuillRange = { index: number; length: number };
@@ -43,6 +43,7 @@ export const quillProvider: EditorProvider = async ({ el, value, options, disabl
 	delete modules.EventExtend;
 	const quill = new QuillClass(el, { ...options, theme: undefined, modules });
 	addLineHeightMatcher(quill);
+	const serializer = createSerializer(quill);
 
 	// Quill 只看文档的选区：Firefox 里焦点移到输入框后，文档的选区仍在编辑区内
 	const getSelection = () => {
@@ -108,7 +109,7 @@ export const quillProvider: EditorProvider = async ({ el, value, options, disabl
 		instance: quill,
 		dependencies: { quill: QuillClass },
 
-		getValue: () => getEditorHTML(quill),
+		getValue: serializer.getValue,
 		setValue,
 		setDisabled: v => quill.enable(!v),
 		setPlaceholder: v => (quill.root.dataset.placeholder = v),
@@ -188,7 +189,7 @@ export const quillProvider: EditorProvider = async ({ el, value, options, disabl
 			return () => quill.off('editor-change', listener);
 		},
 		// Quill 没有销毁方法：监听由组件取消，实例随容器一起释放
-		destroy: () => {}
+		destroy: serializer.destroy
 	};
 	return handle;
 };

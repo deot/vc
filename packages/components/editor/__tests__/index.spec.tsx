@@ -13,10 +13,12 @@ import { Upload } from '../../upload';
 import { defaults, toolbarDefaultsMap } from '../default-options';
 import { getToolbarValues } from '../provider/quill/style-attributor';
 import { registerExtends } from '../provider/quill/register';
-import { normalizeHTML } from '../provider/quill/html';
+import { createSerializer, normalizeHTML } from '../provider/quill/html';
 import { useEditor, emits as editorEmits } from '../use-editor';
 import { props as mobileEditorProps } from '../mobile/editor-props';
 import { flush, getEditor, mockRangeRect, sleep } from './utils';
+
+const normalize = (raw: string, nodes: Element[] = []) => normalizeHTML([{ raw, nodes }])[0];
 
 const emitEditorEvent = (editor: any, event: string, ...args: any[]) => {
 	editor.emitter.emit(event, ...args);
@@ -160,7 +162,6 @@ describe('Editor component', () => {
 		await flush();
 
 		const editor = getEditor(wrapper);
-		const getSemanticHTML = vi.spyOn(editor, 'getSemanticHTML');
 		// 光标在编辑区内移动不重复触发 focus
 		editor.root.focus();
 		emitEditorEvent(editor, 'editor-change', 'selection-change', { index: 1 });
@@ -169,8 +170,7 @@ describe('Editor component', () => {
 		expect(wrapper.emitted('blur')).toBeUndefined();
 		editor.root.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
 		editor.root.blur();
-		getSemanticHTML.mockReturnValue('<p>Hello</p>');
-		emitEditorEvent(editor, 'text-change');
+		editor.setText('Hello');
 		await flush();
 
 		expect(wrapper.emitted('focus')).toEqual([[{ value: '', editor }]]);
@@ -183,12 +183,10 @@ describe('Editor component', () => {
 		expect(formChange).toHaveBeenCalledWith('<p>Hello</p>');
 
 		// 空格还原为普通空格，英文可以换行
-		getSemanticHTML.mockReturnValue('<p>a&nbsp;b</p>');
-		emitEditorEvent(editor, 'text-change');
+		editor.setText('a b');
 		expect(value.current).toBe('<p>a b</p>');
 
-		getSemanticHTML.mockReturnValue('<p><br></p>');
-		emitEditorEvent(editor, 'text-change');
+		editor.setText('');
 		expect(value.current).toBe('');
 
 		wrapper.unmount();
@@ -665,17 +663,67 @@ describe('EditorView and utils', () => {
 	});
 
 	it('restores spaces turned into &nbsp; by getSemanticHTML', () => {
-		expect(normalizeHTML('<p>a&nbsp;b</p>')).toBe('<p>a b</p>');
+		expect(normalize('<p>a&nbsp;b</p>')).toBe('<p>a b</p>');
 		// 连续空格交替保留 &nbsp;，段首段尾保留 &nbsp;
-		expect(normalizeHTML('<p>a&nbsp;&nbsp;&nbsp;b</p>')).toBe('<p>a &nbsp; b</p>');
-		expect(normalizeHTML('<p>&nbsp;a&nbsp;</p>')).toBe('<p>&nbsp;a&nbsp;</p>');
+		expect(normalize('<p>a&nbsp;&nbsp;&nbsp;b</p>')).toBe('<p>a &nbsp; b</p>');
+		expect(normalize('<p>&nbsp;a&nbsp;</p>')).toBe('<p>&nbsp;a&nbsp;</p>');
 		// 跨行内元素按整段判断
-		expect(normalizeHTML('<p><strong>a</strong>&nbsp;b&nbsp;<em>c</em></p>')).toBe('<p><strong>a</strong> b <em>c</em></p>');
-		expect(normalizeHTML('<ol><li>a&nbsp;b</li></ol><h1>c&nbsp;d</h1>')).toBe('<ol><li>a b</li></ol><h1>c d</h1>');
+		expect(normalize('<p><strong>a</strong>&nbsp;b&nbsp;<em>c</em></p>')).toBe('<p><strong>a</strong> b <em>c</em></p>');
+		expect(normalize('<ol><li>a&nbsp;b</li></ol><h1>c&nbsp;d</h1>')).toBe('<ol><li>a b</li></ol><h1>c d</h1>');
 		// pre / code 原样保留
-		expect(normalizeHTML('<pre>a&nbsp;&nbsp;b</pre>')).toBe('<pre>a&nbsp;&nbsp;b</pre>');
-		expect(normalizeHTML('<p>x&nbsp;<code>a&nbsp;b</code></p>')).toBe('<p>x <code>a&nbsp;b</code></p>');
-		expect(normalizeHTML('<p>plain</p>')).toBe('<p>plain</p>');
+		expect(normalize('<pre>a&nbsp;&nbsp;b</pre>')).toBe('<pre>a&nbsp;&nbsp;b</pre>');
+		expect(normalize('<p>x&nbsp;<code>a&nbsp;b</code></p>')).toBe('<p>x <code>a&nbsp;b</code></p>');
+		expect(normalize('<p>plain</p>')).toBe('<p>plain</p>');
+	});
+
+	it('分段缓存：任意修改后与整篇转换的结果一致，只重新转换改动过的部分', () => {
+		registerExtends(Quill);
+		const editor = new Quill(document.createElement('div'), { modules: { history: { delay: 0 } } });
+		const serializer = createSerializer(editor);
+		// 固定的随机序列，失败时可以重现
+		let seed = 7;
+		const random = (max: number) => {
+			seed = (seed * 16807) % 2147483647;
+			return seed % max;
+		};
+		editor.setText(Array.from({ length: 50 }, (_, i) => `line ${i} "a"  b`).join('\n'));
+		editor.history.clear();
+		const actions = [
+			() => editor.insertText(random(editor.getLength()), 'x '),
+			() => editor.insertText(random(editor.getLength()), '\n'),
+			() => editor.deleteText(random(editor.getLength()), random(20)),
+			() => editor.formatText(random(editor.getLength()), 12, 'bold', !!random(2)),
+			() => editor.formatLine(random(editor.getLength()), 20, 'list', ['ordered', 'bullet', false][random(3)]),
+			() => editor.formatLine(random(editor.getLength()), 1, 'header', [1, false][random(2)]),
+			() => editor.formatLine(random(editor.getLength()), 30, 'align', ['center', false][random(2)]),
+			() => editor.formatLine(random(editor.getLength()), 1, 'code-block', !!random(2)),
+			() => editor.insertEmbed(random(editor.getLength()), 'vc/video', { src: 'a.mp4' }),
+			() => editor.history.undo()
+		];
+		for (let i = 0; i < 60; i++) {
+			actions[random(actions.length)]();
+			const raw = editor.getSemanticHTML();
+			const isPlain = !/&nbsp;|<li/.test(raw);
+			expect(serializer.getValue()).toBe(isPlain ? raw : normalize(raw, [editor.root]));
+		}
+
+		editor.setText(Array.from({ length: 200 }, (_, i) => `line ${i}`).join('\n'));
+		serializer.getValue();
+		const getSemanticHTML = vi.spyOn(editor, 'getSemanticHTML');
+		serializer.getValue();
+		expect(getSemanticHTML).not.toHaveBeenCalled();
+		editor.insertText(500, 'x');
+		serializer.getValue();
+		expect(getSemanticHTML).toHaveBeenCalledTimes(1);
+
+		// 缩进跳级的列表补不回格式，不影响其它列表
+		editor.setText('a\nb\nc\n');
+		editor.formatLine(0, 1, { list: 'ordered', align: 'center' });
+		editor.formatLine(4, 1, { list: 'ordered', align: 'center', indent: 2 });
+		expect(serializer.getValue()).toContain('<li class="ql-align-center">a</li></ol><p>b</p>');
+		editor.setText('');
+		expect(serializer.getValue()).toBe('');
+		serializer.destroy();
 	});
 
 	it('opens the preview when an image inside the view is clicked', async () => {
