@@ -1565,6 +1565,12 @@ describe('TableHeader sort & resize', () => {
 		const w2 = mount(() => (<TableSort order="ascending" onClick={onClick2} />), { attachTo: document.body });
 		await w2.find('.vc-table-sort__icon--ascending').trigger('click');
 		expect(onClick2).toHaveBeenCalledWith('');
+
+		// 上下两个三角，只有当前方向高亮
+		const icons = w2.findAllComponents({ name: 'vc-icon' });
+		expect(icons.map(i => i.props('type'))).toEqual(['triangle-up', 'triangle-down']);
+		expect(w2.find('.vc-table-sort__icon--ascending').classes()).toContain('is-ascending');
+		expect(w2.find('.vc-table-sort__icon--descending').classes()).not.toContain('is-descending');
 		w1.unmount();
 		w2.unmount();
 	});
@@ -2441,6 +2447,21 @@ describe('Additional source-path coverage', () => {
 		expect(data.store).toBeInstanceOf(Store);
 		expect(document.body.textContent).toContain('<ins class="tooltip-probe">函数提示</ins>');
 		expect(document.querySelector('.tooltip-probe')).toBeNull();
+		wrapper.unmount();
+	});
+
+	it('column filters: the trigger icon defaults to filter and can be replaced', async () => {
+		const wrapper = mount(() => (
+			<Table data={[{ id: 1, name: 'a' }]} primaryKey="id">
+				<TableColumn label="名称" prop="name" filterOptions={{ data: [] }} />
+				<TableColumn label="类型" prop="type" filterOptions={{ data: [], icon: 'filter-solid' }} />
+			</Table>
+		), { attachTo: document.body });
+		await flush();
+		const types = wrapper.findAllComponents({ name: 'vc-icon' })
+			.filter(i => i.classes().includes('vc-table-filter__icon'))
+			.map(i => i.props('type'));
+		expect(types).toEqual(['filter', 'filter-solid']);
 		wrapper.unmount();
 	});
 

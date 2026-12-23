@@ -124,7 +124,7 @@ export const TableFilter = defineComponent({
 					{{
 						default: () => (
 							<Icon
-								type={props.icon || 'filter-solid'}
+								type={props.icon || 'filter'}
 								class={[{ 'is-active': isFiltered.value }, 'vc-table-filter__icon']}
 							/>
 						),

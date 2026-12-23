@@ -1,4 +1,5 @@
 import { defineComponent, withModifiers } from 'vue';
+import { Icon } from '../../icon';
 
 export const TableSort = defineComponent({
 	name: 'vc-table-sort',
@@ -20,7 +21,9 @@ export const TableSort = defineComponent({
 							'vc-table-sort__icon vc-table-sort__icon--ascending'
 						]}
 						onClick={withModifiers(() => handleClick('ascending'), ['stop'])}
-					/>
+					>
+						<Icon type="triangle-up" />
+					</span>
 
 					<span
 						class={[
@@ -28,7 +31,9 @@ export const TableSort = defineComponent({
 							'vc-table-sort__icon vc-table-sort__icon--descending'
 						]}
 						onClick={withModifiers(() => handleClick('descending'), ['stop'])}
-					/>
+					>
+						<Icon type="triangle-down" />
+					</span>
 				</span>
 			);
 		};

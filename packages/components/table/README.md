@@ -2520,8 +2520,9 @@ const handleSize = (value) => {
 | drag-handle-size / drag-handle-font-size | `40` / `32` |
 | empty-height / empty-padding | `160` / `40` |
 | footer-min-height | medium：`88`；其他尺寸：`auto` |
+| th-icon-gap / tooltip-font-size | `8` / `26` |
 
-排序三角、筛选图标随行高缩放（与行等高），展开图标、拖拽把手、筛选图标的可点区域向外扩到整格。
+排序三角随行高缩放，筛选图标与行等高、字号为 `26`，展开图标、拖拽把手、筛选图标的可点区域向外扩到整格。
 
 ## 主题与局部覆盖
 
@@ -2531,9 +2532,9 @@ const handleSize = (value) => {
 
 | 参数 | 使用位置 | 值 |
 | --- | --- | --- |
-| color-dark-extralight | 空状态、筛选普通文字、把手悬停 | 亮色：`#909399`；暗色：`#B9B9B9` |
+| color-dark-extralight | 空状态、把手悬停；提示图标；筛选图标、筛选普通文字（table-filter）；排序图标悬停（table-sort） | 亮色：`#909399`；暗色：`#B9B9B9` |
 | color-error | 必填标记、不允许拖入的线框 | `#F53F3F` |
-| color-light-deepest | 展开、筛选、未激活排序图标及拖拽把手 | 亮色：`#C0C4CC`；暗色：`#E8E8E8` |
+| color-light-deepest | 展开图标及拖拽把手 | 亮色：`#C0C4CC`；暗色：`#E8E8E8` |
 | color-neutral-light | 边框、分隔线、列宽辅助线；筛选操作区分隔线（table-filter） | 亮色：`#EDEFF1`；暗色：`#3B4354` |
 | color-primary | 激活排序/筛选、单选选中项、拖拽落点线、区域边框 | `#456CF6` |
 | color-primary-lighter | 树节点内部落点底色 | `rgb(45 140 240 / 20%)` |
@@ -2544,8 +2545,8 @@ const handleSize = (value) => {
 | background-color-error-light | 不允许拖入的底色 | `rgb(245 63 63 / 15%)` |
 | background-color-primary-light | 区域底色及对应表头、序号列的底色；单选、多选筛选的可用选项 hover 背景（table-filter） | 亮色：`#E6F7FF`；暗色：`#273E5E` |
 | foreground-color | 表体文字 | 亮色：`#080F20`；暗色：`#F8F8F8` |
-| foreground-color-light | 表头、合计文字 | 亮色：`#667383`；暗色：`#C9C9C9` |
-| foreground-color-inactive | 筛选禁用文字 | 亮色：`#C0C4CC`；暗色：`#737D8C` |
+| foreground-color-light | 表头、合计文字；提示图标、筛选图标（table-filter）的悬停 | 亮色：`#667383`；暗色：`#C9C9C9` |
+| foreground-color-inactive | 筛选禁用文字（table-filter）；未激活的排序图标（table-sort） | 亮色：`#C0C4CC`；暗色：`#737D8C` |
 | box-shadow-floating | 拖拽浮层阴影 | 亮色：`0 4px 12px rgb(0 0 0 / 12%)`；暗色：`0 4px 12px rgb(0 0 0 / 32%)` |
 
 ### 局部
@@ -2565,11 +2566,13 @@ const handleSize = (value) => {
 | range-background / range-border-color | 区域底色（表头、序号列高亮同色）、外框颜色 | `background-color-primary-light` / `color-primary` |
 | range-border-width / range-active-background | 区域外框的宽度、活动格（锚点）的底色 | `2px` / `transparent` |
 | td-padding-y | 单元格上下内边距 | medium：`8px`；large：`12px`；small：`6px`；mini：`4px` |
+| th-icon-gap | 表头图标（提示、排序、筛选）与文字、彼此之间的间隔；排序、筛选图标自带约 `2px` 的留白，不随它变化 | `4px` |
 | th-padding-y | 表头上下内边距 | medium：`10px`；large：`12px`；small：`8px`；mini：`6px` |
+| tooltip-font-size | 表头提示图标的字号 | `12px` |
 
 多选筛选的选项采用 `12px` 字号、`26px` 行高；重置和确认复用 Button 的 `small` 尺寸，按钮颜色通过 `--vc-button-<参数>` 覆盖。
 
-排序三角、筛选图标的大小分别由 `--vc-table-sort-unit`（`1px`，三角按它的倍数绘制）、`--vc-table-filter-size`（`20px`）控制。移动端的取值见[移动端](#移动端)。
+排序三角的大小由 `--vc-table-sort-unit`（`1px`，三角按它的倍数绘制）控制；筛选图标的高度、字号由 `--vc-table-filter-size`（`20px`）、`--vc-table-filter-font-size`（`12px`）控制。移动端的取值见[移动端](#移动端)。
 
 ## API
 
@@ -2768,7 +2771,7 @@ VcInstance.configure({
 | modelValue | 当前生效的筛选值，形态同 `Select`：数组，或 `'a,b'` 字符串 / 单个值；写了这个字段即为受控 | `Array \| string \| number` | - |
 | separator | 字符串形态的分隔符，同 `Select` | `string` | `,` |
 | numerable | 字符串形态对应数字选项时设为 `true`，同 `Select` | `boolean` | `false` |
-| icon | 筛选图标 | `string` | `filter-solid` |
+| icon | 筛选图标 | `string` | `filter` |
 | portalClass | 弹层的自定义类名 | `string` | - |
 | onUpdate:modelValue | 生效值变化时触发，受控时在这里写回 | `(value) => void` | - |
 | onChange | 生效值变化时触发 | `(value) => void` | - |

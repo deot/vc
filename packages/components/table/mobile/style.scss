@@ -28,7 +28,8 @@ $sizes: (
 		unit: calc(var(--vc-table-line-height) / 20)
 	));
 	@include localvars(table-filter, (
-		size: var(--vc-table-line-height)
+		size: var(--vc-table-line-height),
+		font-size: remfix(26)
 	));
 
 	-webkit-tap-highlight-color: transparent;
@@ -41,6 +42,8 @@ $sizes: (
 		--vc-table-expand-icon-size: #{remfix(40)};
 		--vc-table-expand-icon-font-size: #{remfix(24)};
 		--vc-table-expand-icon-gap: #{remfix(8)};
+		--vc-table-th-icon-gap: #{remfix(8)};
+		--vc-table-tooltip-font-size: #{remfix(26)};
 		--vc-table-expanded-padding: #{remfix(24)} #{remfix(32)};
 		--vc-table-drag-handle-size: #{remfix(40)};
 		--vc-table-drag-handle-font-size: #{remfix(32)};

@@ -55,7 +55,7 @@ export const MTableFilter = defineComponent({
 			return (
 				<span class="vc-table-filter vcm-table-filter vc-drag-ignore" onClick={handleClick}>
 					<Icon
-						type={props.icon || 'filter-solid'}
+						type={props.icon || 'filter'}
 						class={[{ 'is-active': isFiltered.value }, 'vc-table-filter__icon']}
 					/>
 				</span>

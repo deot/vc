@@ -24,6 +24,18 @@ describe('TableFilter styles', () => {
 		expect(declarationsFor('.vc-table-filter__item:hover')).not.toHaveProperty('background-color');
 	});
 
+	it('draws the header icons with the same size, and hover never overrides the active color', () => {
+		expect(declarationsFor('.vc-table-filter')).toMatchObject({ 'font-size': 'var(--vc-table-filter-font-size, 12px)' });
+		expect(declarationsFor('.vc-table')).toMatchObject({ '--vc-table-tooltip-font-size': '12px', '--vc-table-th-icon-gap': '4px' });
+		expect(declarationsFor('.vc-table-filter__icon')).toMatchObject({
+			color: 'var(--vc-table-filter-color-dark-extralight, var(--vc-color-dark-extralight))'
+		});
+		expect(declarationsFor('.vc-table-sort__icon.is-ascending')).toMatchObject({
+			color: 'var(--vc-table-sort-color-primary, var(--vc-color-primary))'
+		});
+		expect(declarationsFor('.vc-table-filter:hover .vc-table-filter__icon')).toEqual({});
+	});
+
 	it('uses compact 26px multiple rows and the Tree checkbox label spacing', () => {
 		expect(declarationsFor('.vc-table-filter__item')).toMatchObject({ 'font-size': '12px' });
 		expect(declarationsFor('.vc-table-filter__item.vc-checkbox')).toMatchObject({

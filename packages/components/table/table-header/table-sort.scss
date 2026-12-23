@@ -1,46 +1,57 @@
 @use '../../style/helper' as *;
 
-$color-light-deepest: varfix(color-light-deepest, table-sort);
+$color-dark-extralight: varfix(color-dark-extralight, table-sort);
 $color-primary: varfix(color-primary, table-sort);
+$foreground-color-inactive: varfix(foreground-color-inactive, table-sort);
 
 // 尺寸按 1 个单位（默认 1px）缩放，移动端在 ../mobile/style.scss 里改写
 $unit: localfix(table-sort, unit, 1px);
 
 @include block(vc-table-sort) {
-	position: relative;
 	display: inline-flex;
-	width: calc(#{$unit} * 14);
+	width: calc(#{$unit} * 12);
 	height: calc(#{$unit} * 20);
-	overflow: initial;
 	cursor: pointer;
 	user-select: none;
 	flex-direction: column;
-	align-items: center;
+	flex-shrink: 0;
 
+	// 上下各占一半，整块可点；三角（可见约 7.2 × 4.8）贴近中线，间隔约 2
 	@include element(icon) {
-		position: absolute;
-		left: calc(#{$unit} * 3);
-		width: 0;
-		height: 0;
-		border: calc(#{$unit} * 5) solid transparent;
+		display: flex;
+		height: 50%;
+		font-size: calc(#{$unit} * 9);
+		color: $foreground-color-inactive;
+		transition: color 0.2s;
+		justify-content: center;
 
-		// 两个三角的可见部分（各 5px，间隔 2px）在 20px 盒子里上下对称
+		// 触屏点按后悬停态会一直停留，只在可悬停的设备上生效
+		@media (hover: hover) {
+			&:hover {
+				color: $color-dark-extralight;
+			}
+		}
+
+		// 图标的字符框上下各留白约 2，向中线移 1
 		@include modifier(ascending) {
-			top: calc(#{$unit} * -1);
-			border-bottom-color: $color-light-deepest;
+			align-items: flex-end;
+
+			> .vc-icon {
+				margin-bottom: calc(#{$unit} * -1);
+			}
 		}
 
 		@include modifier(descending) {
-			bottom: calc(#{$unit} * -1);
-			border-top-color: $color-light-deepest;
+			align-items: flex-start;
+
+			> .vc-icon {
+				margin-top: calc(#{$unit} * -1);
+			}
 		}
 
-		@include when(ascending) {
-			border-bottom-color: $color-primary;
-		}
-
-		@include when(descending) {
-			border-top-color: $color-primary;
+		&.is-ascending,
+		&.is-descending {
+			color: $color-primary;
 		}
 	}
 }

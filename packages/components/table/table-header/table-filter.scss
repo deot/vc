@@ -1,26 +1,47 @@
 @use '../../style/helper' as *;
 
 $color-dark-extralight: varfix(color-dark-extralight, table-filter);
-$color-light-deepest: varfix(color-light-deepest, table-filter);
 $color-neutral-light: varfix(color-neutral-light, table-filter);
 $color-primary: varfix(color-primary, table-filter);
 $background-color-primary-light: varfix(background-color-primary-light, table-filter);
 $foreground-color-inactive: varfix(foreground-color-inactive, table-filter);
+$foreground-color-light: varfix(foreground-color-light, table-filter);
+
+// 触发图标的高度（与行等高）；左右各留 0.1 倍的空白，与相邻图标隔开
+$size: localfix(table-filter, size, 20px);
 
 @include block(vc-table-filter) {
+	position: relative;
 	display: inline-flex;
-	width: localfix(table-filter, size, 20px);
-	height: localfix(table-filter, size, 20px);
+	height: $size;
+	padding: 0 calc(#{$size} * 0.1);
+	font-size: localfix(table-filter, font-size, 12px);
 	cursor: pointer;
 	user-select: none;
 	justify-content: center;
 	align-items: center;
+	flex-shrink: 0;
+
+	// 可点区域左右各外扩 2px
+	&::after {
+		position: absolute;
+		inset: 0 -2px;
+		content: "";
+	}
 
 	@include element(icon) {
-		color: $color-light-deepest;
+		color: $color-dark-extralight;
+		transition: color 0.2s;
 
 		@include when(active) {
 			color: $color-primary;
+		}
+	}
+
+	// 触屏点按后悬停态会一直停留，只在可悬停的设备上生效
+	@media (hover: hover) {
+		&:hover .vc-table-filter__icon:not(.is-active) {
+			color: $foreground-color-light;
 		}
 	}
 

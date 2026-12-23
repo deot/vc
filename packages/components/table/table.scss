@@ -49,6 +49,10 @@ $sizes: (
 	--vc-table-expand-icon-font-size: 12px;
 	--vc-table-expand-icon-gap: 3px;
 
+	// 表头图标（提示 / 排序 / 筛选）：与文字、彼此之间的可见间隔，提示图标的字号
+	--vc-table-th-icon-gap: 4px;
+	--vc-table-tooltip-font-size: 12px;
+
 	// 展开行内容的内边距
 	--vc-table-expanded-padding: 20px 50px;
 
@@ -505,6 +509,11 @@ $sizes: (
 			flex: 1 1 auto;
 		}
 
+		// 每个图标左右各自带半个间隔，紧跟文字的图标补上另外半个
+		& + * {
+			margin-left: calc(var(--vc-table-th-icon-gap) / 2);
+		}
+
 		// 默认 label 的多行省略：th 为 nowrap，须恢复换行，clamp 才能生效
 		> .vc-table__text-line {
 			white-space: normal;
@@ -709,7 +718,17 @@ $sizes: (
 
 
 	@include element(tooltip) {
-		margin-left: 2px;
+		padding: 0 calc(var(--vc-table-th-icon-gap) / 2);
+		font-size: var(--vc-table-tooltip-font-size);
+		color: $color-dark-extralight;
+		transition: color 0.2s;
+		flex-shrink: 0;
+
+		@media (hover: hover) {
+			&:hover {
+				color: $foreground-color-light;
+			}
+		}
 	}
 
 	@include modifier(striped) {
