@@ -181,7 +181,8 @@ export const useInput = (props: Props, context: SetupContext<Emits>) => {
 
 		// 非聚焦时清数据，modelValue接收同步后再触发focus(如input-number在focus事件中使用了props.modelValue)
 		nextTick(() => {
-			input.value!.focus();
+			// 清除时可能随即卸载（如 clear 里关闭所在的弹层）
+			input.value?.focus();
 			setTimeout(() => {
 				isClearing.value = false;
 			}, 0);
