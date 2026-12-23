@@ -33,11 +33,14 @@ import { Store } from '../store';
 import type { RecycleListItemNodeRaw, ScrollLeaf } from '../store';
 import { Viewport } from '../viewport';
 import { Measuring } from '../../measuring';
-import { resolvePortalElement } from '../../portal/utils';
+import { getPortalElement } from '../../portal/utils';
+import { useHydrating } from '../../vc/hydration';
 
 const isTouch = typeof document !== 'undefined' && 'ontouchend' in document;
 // scrollToIndex 定位后重排时重新定位目标项的时长（ms）：覆盖随后几帧内的渲染测量与预估值调整
 const TARGET_ANCHOR_HOLD = 500;
+// useRem 在服务端的读数（375 宽）
+const SERVER_REM = 0.5;
 
 export interface ScrollToIndexOptions {
 	offset?: number;
@@ -73,8 +76,11 @@ export const useRecycleList = (
 	const leaf = instance as unknown as ScrollLeaf;
 	const store = props.store || new Store(props);
 	// 移动端的 gap / estimateSize 是 750 稿长度：store 按 unit（1 个单位的 px）换算
-	const rem = mobile ? useRem({ element: resolvePortalElement() }) : undefined;
-	rem && (store.states.unit = rem.value);
+	const rem = mobile ? useRem({ element: getPortalElement() }) : undefined;
+	// 列间距在首次渲染时就写进样式：水合时先用服务端的读数（375 宽），挂载后再按实际宽度换算
+	const isHydrating = useHydrating();
+	const getUnit = () => (isHydrating.value ? SERVER_REM : rem!.value);
+	rem && (store.states.unit = getUnit());
 	const K = useDirectionKeys();
 	const isMounted = ref(false);
 
@@ -1002,7 +1008,7 @@ export const useRecycleList = (
 	};
 
 	// 1 个单位的 px 变了（旋转屏幕、视口跨过封顶宽度、业务调整 --rem）：预估尺寸与列间距都按新值换算，再走列宽变化的流程
-	rem && watch(rem, (v) => {
+	rem && watch(getUnit, (v) => {
 		store.states.unit = v;
 		store.nodes.reestimate();
 		return relayoutColumns();

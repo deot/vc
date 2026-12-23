@@ -1,7 +1,6 @@
 import type { ExtractPropTypes, StyleValue, PropType } from 'vue';
 import { pick } from 'lodash-es';
 import { props as barProps } from './track-props';
-import { getScrollBarWidth } from '../utils';
 
 const barKeys = [
 	'always',
@@ -16,7 +15,8 @@ export const props = {
 	// 	Scroller 中设置 always 时按 false 处理（常显只有自绘滚动条能做到）
 	native: {
 		type: Boolean,
-		default: !getScrollBarWidth(),
+		// 不传时由 Scroller 按滚动条是否占宽决定，见 use-scroller
+		default: undefined
 	},
 	autoResize: {
 		type: Boolean,

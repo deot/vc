@@ -1,9 +1,9 @@
 import { defineComponent, h, computed, watch } from 'vue';
 import * as Load from '@deot/helper-load';
-import * as Utils from '@deot/helper-utils';
 import { kebabCase } from 'lodash-es';
 import { props as themeProps } from './theme-props';
 import { VcInstance } from '../vc';
+import { useUid } from '../vc/hydration';
 
 const COMPONENT_NAME = 'vc-theme';
 
@@ -11,7 +11,7 @@ export const Theme = defineComponent({
 	name: COMPONENT_NAME,
 	props: themeProps,
 	setup(props, { slots }) {
-		const themeId = Utils.getUid('vc-theme');
+		const themeId = useUid('vc-theme');
 		const setVar = (name?: string) => {
 			/* istanbul ignore next -- @preserve */
 			if (!name) return '';

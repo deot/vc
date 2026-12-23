@@ -1,6 +1,7 @@
 import { defineComponent, Fragment, h, Teleport } from 'vue';
 import { props as portalProps } from './portal-view-props';
 import { getPortalElement } from './utils';
+import { useHydrating } from '../vc/hydration';
 
 const COMPONENT_NAME = 'vc-portal-view';
 
@@ -11,6 +12,8 @@ export const PortalView = defineComponent({
 	name: COMPONENT_NAME,
 	props: portalProps,
 	setup(props, { slots }) {
+		// 服务端不输出 content：水合时挂载点里还有别的节点，找不到起点
+		const isHydrating = useHydrating();
 		return () => {
 			/**
 			 * 考虑占位的情况下需要渲染default
@@ -19,7 +22,7 @@ export const PortalView = defineComponent({
 				Fragment,
 				[
 					h(props.tag, { class: 'vc-portal-view' }, slots?.default?.()),
-					h(Teleport as any, { to: getPortalElement() }, slots?.content?.())
+					isHydrating.value ? null : h(Teleport as any, { to: getPortalElement() }, slots?.content?.())
 				]
 			);
 		};

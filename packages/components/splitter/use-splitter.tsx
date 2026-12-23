@@ -2,11 +2,11 @@
 
 import { ref, shallowRef, computed, h, cloneVNode, onMounted, onBeforeUnmount, nextTick } from 'vue';
 import type { VNode, SetupContext } from 'vue';
-import { getUid } from '@deot/helper-utils';
 import { useDrag } from '@deot/vc-hooks';
 import type { DragPoint } from '@deot/vc-hooks';
 import { getChildren } from '../fragment/utils';
 import { Icon } from '../icon';
+import { useUid } from '../vc/hydration';
 import { SplitterPanel } from './splitter-panel';
 import type { Props } from './splitter-props';
 import type { SplitterResizePayload, SplitterCollapseChangePayload, SplitterPanelCollapsible } from './types';
@@ -68,6 +68,8 @@ export const useSplitter = (
 	const drag = shallowRef<DragSession | null>(null);
 
 	const states = new Map<PropertyKey, PanelState>();
+	const uid = useUid('splitter-panel');
+	let count = 0;
 	// 最近一次渲染的面板（原始 / 克隆）、状态与可折叠配置
 	let panels: VNode[] = [];
 	let clones: VNode[] = [];
@@ -91,7 +93,7 @@ export const useSplitter = (
 			let state = states.get(key);
 			keys.add(key);
 			if (!state) {
-				state = { id: getUid('splitter-panel'), source: size, ...parseSize(size) };
+				state = { id: `${uid}-${++count}`, source: size, ...parseSize(size) };
 				states.set(key, state);
 			} else if (state.source !== size) {
 				Object.assign(state, parseSize(size), { source: size });

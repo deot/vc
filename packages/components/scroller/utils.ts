@@ -2,6 +2,10 @@ import { getScroller as getScroller$ } from '@deot/helper-dom';
 
 let scrollBarWidth: number;
 
+/**
+ * 浏览器滚动条占用的宽度，只测量一次
+ * @returns 宽度，单位 px；不占宽时为 0；只能在浏览器中调用
+ */
 export const getScrollBarWidth = () => {
 	if (scrollBarWidth !== undefined) return scrollBarWidth;
 

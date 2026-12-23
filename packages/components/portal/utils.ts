@@ -10,11 +10,11 @@ export const getPortalElement = (): string | HTMLElement => {
 };
 
 /**
- * 解析为元素：选择器找不到或没有 DOM 时回退 body
+ * 解析为元素：选择器找不到时回退 body；只能在浏览器中调用
  * @returns 挂载点元素
  */
 export const resolvePortalElement = (): HTMLElement => {
 	const element = getPortalElement();
 	if (typeof element !== 'string') return element;
-	return (typeof document !== 'undefined' && document.querySelector<HTMLElement>(element)) || document.body;
+	return document.querySelector<HTMLElement>(element) || document.body;
 };

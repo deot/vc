@@ -4,7 +4,6 @@ import { provide, computed, ref, watch, getCurrentInstance, nextTick, onBeforeUn
 import type { SetupContext } from 'vue';
 import { debounce } from 'lodash-es';
 import { Resize } from '@deot/helper-resize';
-import { getUid } from '@deot/helper-utils';
 import { useRem } from '@deot/vc-hooks';
 import { parseHeight } from '../utils';
 
@@ -39,7 +38,8 @@ import { useRangeSelect } from './use-range-select';
 import { useRangePaint } from './use-range-paint';
 import { useRangeKeyboard } from './use-range-keyboard';
 import type { Nullable } from '@deot/helper-shared';
-import { resolvePortalElement } from '../../portal/utils';
+import { getPortalElement } from '../../portal/utils';
+import { useUid } from '../../vc/hydration';
 
 const COMPONENT_NAME = 'vc-table';
 
@@ -86,7 +86,7 @@ export const useTable = (
 	const { layout } = store;
 
 	// 移动端的数字长度（列宽、高度、行高）是 750 稿：按 unit（1 个单位的 px）换算成 px 后进入布局，之后的计算两端相同
-	const rem = mobile ? useRem({ element: resolvePortalElement() }) : undefined;
+	const rem = mobile ? useRem({ element: getPortalElement() }) : undefined;
 	if (rem) {
 		store.states.unit = rem.value;
 		watch(rem, (v) => {
@@ -403,7 +403,7 @@ export const useTable = (
 		blockDrag.handleTouchstart(e) || columnDrag.handleTouchstart(e);
 	};
 
-	const tableId = getUid('table');
+	const tableId = useUid('table');
 	onMounted(() => {
 		bindEvents();
 		store.column.sortTree();

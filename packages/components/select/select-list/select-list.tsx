@@ -8,7 +8,7 @@ import type { ExternalCarrier } from '../../scroller/core/carrier';
 import { RecycleList } from '../../recycle-list/index';
 import { isScrollOf, useScrollIdle } from '../../scroller/core/scroll-idle';
 import { resolveListCarrier, scrollIntoScroller } from './scroll';
-import { resolvePortalElement } from '../../portal/utils';
+import { getPortalElement } from '../../portal/utils';
 import './select-list.scss';
 
 const COMPONENT_NAME = 'vc-select-list';
@@ -68,7 +68,7 @@ export const SelectList = defineComponent({
 		// 渲染出来的行的实际高度（px），代替初始的预估值
 		const measured = ref<number>();
 		// 750 稿上 1 个单位的 px
-		const rem = props.mobile ? useRem({ element: resolvePortalElement() }) : undefined;
+		const rem = props.mobile ? useRem({ element: getPortalElement() }) : undefined;
 		const getEstimateSize = () => {
 			if (!measured.value) return ESTIMATE_SIZE[+props.mobile];
 			return rem?.value ? measured.value / rem.value : measured.value;

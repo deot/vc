@@ -1,5 +1,5 @@
 import type { ExtractPropTypes, PropType } from 'vue';
-import { getUid } from '@deot/helper-utils';
+import { useUid } from '../vc/hydration';
 import { RADIO_SIZES } from './radio-props';
 import type { RadioGroupType, RadioSize } from './types';
 
@@ -26,7 +26,7 @@ export const props = {
 	},
 	name: {
 		type: String,
-		default: () => getUid('radio')
+		default: () => useUid('radio')
 	},
 	disabled: {
 		type: Boolean,

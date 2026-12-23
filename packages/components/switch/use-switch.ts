@@ -89,18 +89,20 @@ export const useSwitch = (props: Props, context: SetupContext<['update:modelValu
 	/**
 	 * 开、关两段文字叠在同一格里，只显示当前值对应的一段：轨道宽度取较宽的一段，切换时不跳动
 	 * @param name 组件类名
-	 * @returns 文字节点，未设置的一段不渲染
+	 * @returns 文字节点，未设置的一段为 null：相邻的空字符串会让水合错位
 	 */
 	const renderText = (name: string) => {
 		const { slots } = context;
 		return [
 			[props.checkedValue, slots.checked, props.checkedText],
 			[props.uncheckedValue, slots.unchecked, props.uncheckedText]
-		].map(([value, slot, text]) => (slot || text) && h(
-			'span',
-			{ class: [`${name}__text`, { 'is-hidden': currentValue.value !== value }] },
-			slot ? (slot as () => any)() : text as string
-		));
+		].map(([value, slot, text]) => ((slot || text)
+			? h(
+					'span',
+					{ class: [`${name}__text`, { 'is-hidden': currentValue.value !== value }] },
+					slot ? (slot as () => any)() : text as string
+				)
+			: null));
 	};
 
 	expose({ reset });

@@ -6,6 +6,7 @@ import { toPx, toRem } from '@deot/vc-shared';
 import { IconManager } from './manager';
 import type { IconPath } from './manager';
 import type { Props } from './icon-props';
+import { useHydrating } from '../vc/hydration';
 
 // 12 -> [12, 12]; [20] -> [20, 20]; [100, 24] -> [100, 24]
 const pair = (v: any): any[] => (Array.isArray(v) ? [v[0], v[1] || v[0]] : [v, v]);
@@ -32,8 +33,10 @@ export const useIcon = (props: Props, _context?: SetupContext, options: { mobile
 		path.value = IconManager.icons[props.type].path;
 	};
 
+	// 服务端没有图标数据，客户端可能已有缓存：水合的首次渲染与服务端一样留空，挂载后再读取
+	const isHydrating = useHydrating();
 	watch(
-		() => props.type,
+		() => (isHydrating.value ? undefined : props.type),
 		(v, old) => {
 			// 先移除旧 type 上等待中的监听（切换到已加载的 type 或空值时也需要移除）
 			old && IconManager.off(old, getConfig);

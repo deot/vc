@@ -6,6 +6,7 @@ import { ScrollerManager } from './manager';
 import { getAxisKeys, resolveExternalCarrier } from './carrier';
 import type { ExternalCarrier } from './carrier';
 import { getPortalElement } from '../../portal/utils';
+import { useHydrating } from '../../vc/hydration';
 
 const AXIS_KEYS = getAxisKeys(true);
 const SHARED = { shared: true };
@@ -122,8 +123,10 @@ export const useCarrierArea = (options: UseCarrierAreaOptions) => {
 		(listeners.resize || listeners.layout)();
 	};
 
-	// 切换 portal 后锚点变了，重新查找
-	watch(options.portal, bind, { flush: 'post' });
+	// 服务端不输出挂到 body 的内容（水合时 body 里还有别的节点，找不到起点），水合后才渲染
+	const isHydrating = useHydrating();
+	// 切换 portal 后锚点变了、水合后悬浮元素才出现：重新查找并定位
+	watch([options.portal, () => isHydrating.value], bind, { flush: 'post' });
 
 	onMounted(bind);
 
@@ -144,7 +147,7 @@ export const useCarrierArea = (options: UseCarrierAreaOptions) => {
 		if (!options.portal()) return node;
 		return [
 			h('span', { ref: placeholder, class: options.placeholderClass }),
-			h(Teleport, { to: getPortalElement() }, [node])
+			isHydrating.value ? null : h(Teleport, { to: getPortalElement() }, [node])
 		];
 	};
 

@@ -4,8 +4,9 @@ import { computed, onBeforeUnmount, onMounted, ref, provide, reactive, nextTick,
 import { Resize } from '@deot/helper-resize';
 import { scrollIntoView } from '@deot/helper-dom';
 import { toPx, toRem } from '@deot/vc-shared';
-import { getPadding } from '../utils';
+import { getPadding, getScrollBarWidth } from '../utils';
 import { ScrollerManager } from '../core/manager';
+import { useHydrating } from '../../vc/hydration';
 import { Bar } from '../scroller-bar/bar';
 import { useWheel } from './use-wheel';
 import type { SetupContext } from 'vue';
@@ -58,7 +59,11 @@ export const useScrollerState = (props: Props, context: SetupContext<['scroll']>
 
 	// 是否使用原生滚动条：always（常显）只有自绘滚动条能做到，设置后不再使用原生滚动条
 	// 移动端没有悬停，自绘滚动条只有常显一种形态：未设置 always 时始终使用原生滚动条（native=false 不生效）
-	const isNative = computed(() => (mobile || props.native) && !props.always);
+	// 不传 native 时，滚动条不占宽才使用原生滚动条；服务端测不到宽度，按不占宽处理，水合的首次渲染与它一致
+	const isHydrating = useHydrating();
+	const isNative = computed(() => {
+		return !props.always && (mobile || (props.native ?? (isHydrating.value || !getScrollBarWidth())));
+	});
 
 	const wrapperClass = computed(() => {
 		return [
