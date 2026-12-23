@@ -608,6 +608,14 @@ export const useTable = (
 					ref={resize.proxies.row}
 					class="vc-table__row-resize-proxy"
 				/>
+				{/* 调整中的尺寸数值：文字与坐标由 useResize 直接写入 */}
+				<div
+					// @ts-ignore
+					vShow={!!resize.session.value}
+					ref={resize.label}
+					class={['vc-table__resize-label', `is-${resize.session.value?.zone.axis ?? 'row'}`]}
+					aria-hidden="true"
+				/>
 			</div>
 		);
 	};

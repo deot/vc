@@ -4,6 +4,7 @@ import type { Nullable } from '@deot/helper-shared';
 import { useDrag } from '@deot/vc-hooks';
 import type { DragPoint } from '@deot/vc-hooks';
 import { BODY_DRAGGING_CLASS, toRootOffset } from '../../drag';
+import type { RootOffset } from '../../drag';
 import { findColumnByCell, resolveBodyCell, resolveHeaderCell } from '../utils';
 import type { Store } from '../store';
 import type { TableColumnNode } from '../table-column/table-column-node';
@@ -47,19 +48,24 @@ type Session = {
 	zone: Zone;
 	// 行：所在行的数据
 	row?: any;
+	// 按下时的尺寸（px，取整）
 	oldSize: number;
 	// 按下时的指针坐标（行为 clientY，列为 clientX）
 	start: number;
 	// 边缘在表格根节点内的位置，辅助线从这里开始
 	edge: number;
+	// 表格根节点的坐标原点（视口坐标），用于把指针换算到根节点内
+	origin: RootOffset;
+	// 列：表头单元格的垂直中线在根节点内的位置，数值提示固定在表头里
+	middle: number;
 };
 
 /**
  * 拖动调整行高与列宽（resizable 的两项）：表体单元格的下缘、表头叶子单元格的右缘为拖拽区，
- * 按下后显示辅助线，松开且尺寸有变化时写入并发出 row-resize / column-resize。
+ * 按下后显示辅助线与当前尺寸的数值，松开且尺寸有变化时写入并发出 row-resize / column-resize。
  * 只用鼠标；调整中置 states.dragging（不做 hover 高亮、不弹出提示、不发起拖拽排序），拖动过就吞掉松开后随之而来的 click
  * @param options 表格的 store、根节点与事件
- * @returns 根节点上的指针处理，两条辅助线与调整中的会话
+ * @returns 根节点上的指针处理，两条辅助线、数值提示与调整中的会话
  */
 export const useResize = (options: Options) => {
 	const { store, emit, tableWrapper } = options;
@@ -68,7 +74,9 @@ export const useResize = (options: Options) => {
 		row: ref<Nullable<HTMLElement>>(null),
 		column: ref<Nullable<HTMLElement>>(null)
 	};
-	// 调整中的会话：有值时显示对应方向的辅助线
+	// 数值提示：两个方向共用
+	const label = ref<Nullable<HTMLElement>>(null);
+	// 调整中的会话：有值时显示对应方向的辅助线与数值提示
 	const session = shallowRef<Nullable<Session>>(null);
 
 	let zone: Nullable<Zone> = null;
@@ -147,21 +155,39 @@ export const useResize = (options: Options) => {
 	 * 指针位置对应的尺寸
 	 * @param current 调整中的会话
 	 * @param point 指针
-	 * @returns 尺寸（px），不低于下限
+	 * @returns 尺寸（px，取整），不低于下限；辅助线、数值提示与松开后写入的都是它
 	 */
 	const resolveSize = (current: Session, point: DragPoint) => {
 		const { client, min } = AXES[current.zone.axis];
-		return Math.max(current.oldSize + point[client] - current.start, min);
+		return Math.max(Math.round(current.oldSize + point[client] - current.start), min);
+	};
+
+	/**
+	 * 更新辅助线与数值提示：直接写 DOM，拖动中表格不重新渲染。
+	 * 数值提示的坐标经 CSS 变量给出，与辅助线的间距、不超出表格的限制由样式负责
+	 * @param current 调整中的会话
+	 * @param point 指针
+	 */
+	const paint = (current: Session, point: DragPoint) => {
+		const { axis } = current.zone;
+		const proxy = proxies[axis].value;
+		if (!proxy || !label.value) return;
+		const size = resolveSize(current, point);
+		const edge = current.edge + size - current.oldSize;
+		const [x, y] = axis === 'column' ? [edge, current.middle] : [point.clientX - current.origin.left, edge];
+		proxy.style[AXES[axis].position] = `${edge}px`;
+		label.value.textContent = `${size}px`;
+		label.value.style.setProperty('--vc-table-resize-x', `${x}px`);
+		label.value.style.setProperty('--vc-table-resize-y', `${y}px`);
 	};
 
 	/**
 	 * 写入新尺寸并发出事件
 	 * @param current 调整中的会话
 	 * @param size 新尺寸（px，取整）
-	 * @param oldSize 原尺寸（px，取整）
 	 */
-	const commit = (current: Session, size: number, oldSize: number) => {
-		const target = current.zone;
+	const commit = (current: Session, size: number) => {
+		const { zone: target, oldSize } = current;
 		if (target.axis === 'row') {
 			layout.setRowHeight(current.row, size);
 			emit('row-resize', { row: current.row, rowIndex: target.rowIndex, height: size, oldHeight: oldSize });
@@ -199,29 +225,33 @@ export const useResize = (options: Options) => {
 		start: (_, point: DragPoint) => {
 			const target = zone!;
 			const { side, client, position, cursor } = AXES[target.axis];
-			const proxy = proxies[target.axis].value;
 			const row = target.axis === 'row' ? store.states.renderData[target.rowIndex] : void 0;
-			if (!proxy || (target.axis === 'row' && row === undefined)) return false;
+			if (target.axis === 'row' && row === undefined) return false;
 
-			const edge = target.cell.getBoundingClientRect()[side] - toRootOffset(tableWrapper.value!)[position];
-			session.value = { zone: target, row, oldSize: measure(target), start: point[client], edge };
-			proxy.style[position] = `${edge}px`;
+			const rect = target.cell.getBoundingClientRect();
+			const origin = toRootOffset(tableWrapper.value!);
+			session.value = {
+				zone: target,
+				row,
+				oldSize: Math.round(measure(target)),
+				start: point[client],
+				edge: rect[side] - origin[position],
+				origin,
+				middle: rect.top + rect.height / 2 - origin.top
+			};
+			paint(session.value, point);
 			store.states.dragging = true;
 			setBodyCursor(cursor);
 		},
 		move: (_, point: DragPoint) => {
-			const current = session.value;
-			const proxy = current && proxies[current.zone.axis].value;
-			if (!proxy) return;
-			proxy.style[AXES[current.zone.axis].position] = `${current.edge + resolveSize(current, point) - current.oldSize}px`;
+			session.value && paint(session.value, point);
 		},
 		end: (_, point: DragPoint) => {
 			const current = session.value;
 			reset();
 			if (!current) return;
-			const oldSize = Math.round(current.oldSize);
-			const size = Math.round(resolveSize(current, point));
-			size !== oldSize && commit(current, size, oldSize);
+			const size = resolveSize(current, point);
+			size !== current.oldSize && commit(current, size);
 		},
 		// mouseup 丢失时的指针位置不作数，放弃这次调整
 		cancel: reset
@@ -247,5 +277,5 @@ export const useResize = (options: Options) => {
 		zone && !layout.resizable.value[AXES[zone.axis].index] && setZone(null);
 	});
 
-	return { proxies, session, handleMousemove, handleMouseleave, handleMousedown };
+	return { proxies, label, session, handleMousemove, handleMouseleave, handleMousedown };
 };

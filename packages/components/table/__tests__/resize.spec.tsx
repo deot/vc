@@ -66,6 +66,22 @@ const mockHeaderRects = (wrapper: any) => {
 	(wrapper.find('.vc-table').element as HTMLElement).getBoundingClientRect = () => ({ top: 0, left: 0 } as DOMRect);
 };
 
+/**
+ * 数值提示：没显示时为 null
+ * @param wrapper ~
+ * @returns 文字、方向与坐标
+ */
+const getLabel = (wrapper: any) => {
+	const el = wrapper.find('.vc-table__resize-label').element as HTMLElement;
+	if (el.style.display === 'none') return null;
+	return {
+		text: el.textContent,
+		axis: el.classList.contains('is-column') ? 'column' : 'row',
+		x: el.style.getPropertyValue('--vc-table-resize-x'),
+		y: el.style.getPropertyValue('--vc-table-resize-y')
+	};
+};
+
 const getHeaderCell = (wrapper: any, index = 0) => wrapper.findAll('.vc-table__th')[index].element as HTMLElement;
 
 /**
@@ -268,6 +284,29 @@ describe('table/resize', () => {
 			wrapper.unmount();
 		});
 
+		it('数值提示：按下显示当前行高，拖动中跟随指针与辅助线，松开后隐藏', async () => {
+			const { wrapper } = mountTable({ resizable: [true, false], rowHeight: 40 });
+			await flush();
+			mockRects(wrapper);
+			expect(getLabel(wrapper)).toBe(null);
+
+			mouse(getCell(wrapper, 1), 'mousedown', 77);
+			await flush();
+			expect(getLabel(wrapper)).toEqual({ text: '40px', axis: 'row', x: '10px', y: '80px' });
+
+			drag.fireMouse(document, 'mousemove', { clientX: 60, clientY: 107 });
+			expect(getLabel(wrapper)).toEqual({ text: '70px', axis: 'row', x: '60px', y: '110px' });
+			// 不低于下限
+			mouse(document, 'mousemove', 0);
+			expect(getLabel(wrapper)).toMatchObject({ text: '24px', y: '64px' });
+
+			mouse(document, 'mouseup', 0);
+			await flush();
+			expect(getLabel(wrapper)).toBe(null);
+			expect(getGrids(wrapper)[1].style.gridTemplateRows).toBe('24px');
+			wrapper.unmount();
+		});
+
 		it('最小 24px；行高没变时不发事件', async () => {
 			const onRowResize = vi.fn();
 			const { wrapper } = mountTable({ resizable: [true, false], rowHeight: 40, onRowResize });
@@ -294,6 +333,13 @@ describe('table/resize', () => {
 			await flush();
 			const anchor = getCell(wrapper, 0);
 			expect(anchor.getAttribute('aria-rowspan')).toBe('2');
+
+			// 数值提示与事件一致：最后一行的行高，不是合并格的总高
+			mockRects(wrapper);
+			mouse(anchor, 'mousedown', 78);
+			await flush();
+			expect(getLabel(wrapper)).toMatchObject({ text: '40px', y: '80px' });
+			mouse(document, 'mouseup', 78);
 
 			await dragEdge(wrapper, anchor, 78, 98);
 			expect(onRowResize).toHaveBeenCalledWith(expect.objectContaining({ rowIndex: 1, height: 60, oldHeight: 40 }));
@@ -413,6 +459,26 @@ describe('table/resize', () => {
 			wrapper.unmount();
 		});
 
+		it('数值提示：固定在表头单元格的中线上，数值与 column-resize 一致', async () => {
+			const { wrapper, th, onColumnResize } = await mountColumns();
+
+			mouseX(th, 'mousedown', 95);
+			await flush();
+			expect(getLabel(wrapper)).toEqual({ text: '100px', axis: 'column', x: '100px', y: '15px' });
+
+			mouseX(document, 'mousemove', -100);
+			expect(getLabel(wrapper)).toMatchObject({ text: '30px', x: '30px' });
+			// 指针移出表头，提示仍在表头里
+			mouseX(document, 'mousemove', 150, { clientY: 300 });
+			expect(getLabel(wrapper)).toMatchObject({ text: '155px', x: '155px', y: '15px' });
+
+			mouseX(document, 'mouseup', 150);
+			await flush();
+			expect(getLabel(wrapper)).toBe(null);
+			expect(onColumnResize).toHaveBeenCalledWith(expect.objectContaining({ width: 155 }));
+			wrapper.unmount();
+		});
+
 		it('最小 30px；原地按下松开不发事件，也不标记为调整过', async () => {
 			const { wrapper, th, onColumnResize, columns } = await mountColumns();
 
@@ -479,6 +545,7 @@ describe('table/resize', () => {
 			mouseX(document, 'mousemove', 180, { buttons: 0 });
 			await flush();
 			expect(proxy()).toBe(null);
+			expect(getLabel(wrapper)).toBe(null);
 			expect(document.body.style.cursor).toBe('');
 
 			mouseX(document, 'mousemove', 190);

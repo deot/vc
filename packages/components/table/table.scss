@@ -742,6 +742,38 @@ $sizes: (
 		border-top: 1px solid $color-neutral-light;
 	}
 
+	// 调整中的尺寸数值：坐标（--vc-table-resize-x / y）由脚本写入，为辅助线与指针在根节点内的位置。
+	// 宽高固定：不超出表格只靠 clamp，拖动中不必测量；辅助线拖出表格被裁掉时，数值仍贴边可见
+	@include element(resize-label) {
+		--vc-table-resize-label-width: 52px;
+		--vc-table-resize-label-height: 18px;
+
+		position: absolute;
+		z-index: 11;
+		width: var(--vc-table-resize-label-width);
+		height: var(--vc-table-resize-label-height);
+		font-size: 11px;
+		font-variant-numeric: tabular-nums;
+		line-height: var(--vc-table-resize-label-height);
+		color: $background-color-lightest;
+		text-align: center;
+		white-space: nowrap;
+		pointer-events: none;
+		background-color: $foreground-color;
+		border-radius: 2px;
+
+		// 列宽：在表头单元格内垂直居中，位于辅助线左侧，让开指针
+		@include when(column) {
+			top: calc(var(--vc-table-resize-y) - var(--vc-table-resize-label-height) / 2);
+			left: clamp(0px, var(--vc-table-resize-x) - var(--vc-table-resize-label-width) - 12px, 100% - var(--vc-table-resize-label-width));
+		}
+
+		// 行高：在辅助线上方、指针右侧；高度加间距不超过最小行高（24px），不压到上一行
+		@include when(row) {
+			top: clamp(0px, var(--vc-table-resize-y) - var(--vc-table-resize-label-height) - 4px, 100% - var(--vc-table-resize-label-height));
+			left: clamp(0px, var(--vc-table-resize-x) + 12px, 100% - var(--vc-table-resize-label-width));
+		}
+	}
 
 	@include element(tooltip) {
 		padding: 0 calc(var(--vc-table-th-icon-gap) / 2);

@@ -2079,7 +2079,7 @@ const handleResize = ({ column, width, oldWidth }) => {
 
 ### 调整行高
 
-`resizable` 为 `[行高, 列宽]`：第一项开启后，拖动表体单元格的下缘调整这一行的行高，拖动时显示辅助线，松开后生效并触发 `row-resize`。`get-span` 合并格的下缘调整它跨过的最后一行。
+`resizable` 为 `[行高, 列宽]`：第一项开启后，拖动表体单元格的下缘调整这一行的行高，拖动时显示辅助线与当前行高，松开后生效并触发 `row-resize`。`get-span` 合并格的下缘调整它跨过的最后一行，显示的也是这一行的行高。
 
 :::playground
 <!--
@@ -2619,7 +2619,7 @@ const handleSize = (value) => {
 | getSpan | 合并行或列的计算方法；开启 / 关闭（传入与否）立即生效，换成另一个函数时在 data 或列变化后按新规则生效 | `(context: { row: any; column: any; rowIndex: number; columnIndex: number }) => number[] \| { rowspan?: number; colspan?: number } \| undefined` | - | - |
 | indeterminate | 在多选表格中，当仅有部分行被选中时，点击表头的多选框时的行为。若为 `true`，则选中所有行；若为 `false`，则取消选择所有行 | `boolean` | - | `true` |
 | sort | 当前排序状态，支持 `v-model:sort`；数据排序由外部处理 | `{ prop?: string; order?: string }` | `ascending`、`descending`、`''` | `{}` |
-| resizable | 拖动调整尺寸，数组依次为 `[行高, 列宽]`，`true` 等于 `[false, true]`（只调整列宽）；缺省都不开启，不随 `border` 开启。行高拖动表体单元格的下缘，见[调整行高](#调整行高)；列宽拖动表头右缘，还需列本身 `resizable=true`。触屏不支持 | `boolean`、`[boolean, boolean]` | - | `false` |
+| resizable | 拖动调整尺寸，数组依次为 `[行高, 列宽]`，`true` 等于 `[false, true]`（只调整列宽）；缺省都不开启，不随 `border` 开启。行高拖动表体单元格的下缘，见[调整行高](#调整行高)；列宽拖动表头右缘，还需列本身 `resizable=true`。拖动时显示当前尺寸。触屏不支持 | `boolean`、`[boolean, boolean]` | - | `false` |
 | affix | 流式高度下（含 `virtualized` 外部虚拟化，未设置 `height`/`max-height`）表头吸顶、底部 dock（横向滚动条 + 合计行）吸底。`boolean` 同时作用于两端；`array` 为 `[top, bottom]`，每项可为 `boolean` 或 [Affix](../affix) 配置对象；`object` 同时作用于两端。没有合计行时 bottom 项只控制横向滚动条。设置了 `height`/`max-height` 时强制失效。 | `boolean \| object \| [boolean \| object, boolean \| object]` | - | `false` |
 | columns | 列配置：与 TableColumn 等价的配置写法，每项的字段与 TableColumn 的属性同名（含 `renderCell`、`renderHeader`、`renderExpand`），`children` 为分组表头的子列，`class` / `style` 落在列上；数组增删、重排、改字段都生效。与模板中的 TableColumn 同时使用时，配置的列在前 | `(TableColumnProps & { children?: [], class?: any; style?: any })[]` | - | `[]` |
 | columnLayout | `v-model`，列布局：全部叶子列的显隐、固定、列宽与顺序，每项为 `{ key, label, prop, type, hidden, fixed, width }`，按 `key`（`prop`，结构列为 `type`）匹配写回，可以保存后恢复；省略的字段不改，空数组恢复默认。列拖拽、拖动列宽后同样经此发出。见[列布局](#列布局) | `{ key: string; hidden?: boolean; fixed?: boolean \| string; width?: number }[]` | - | `[]` |
