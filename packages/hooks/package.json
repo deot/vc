@@ -1,6 +1,7 @@
 {
   "name": "@deot/vc-hooks",
   "version": "1.4.0",
+  "description": "@deot/vc 的 Vue 组合式工具",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",

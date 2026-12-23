@@ -1,7 +1,7 @@
 {
   "private": true,
   "version": "1.0.0",
-  "description": "custom helpers",
+  "description": "面向 Vue 3 的桌面端与移动端组件库",
   "type": "module",
   "packageManager": "pnpm@11.7.0",
   "scripts": {
@@ -37,7 +37,7 @@
     "url": "git+https://github.com/deot/vc.git"
   },
   "author": "deot",
-  "license": "ISC",
+  "license": "MIT",
   "bugs": {
     "url": "https://github.com/deot/vc/issues"
   },

@@ -1,6 +1,7 @@
 {
   "name": "@deot/vc-shared",
   "version": "1.4.0",
+  "description": "@deot/vc 各包之间的共享能力",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",

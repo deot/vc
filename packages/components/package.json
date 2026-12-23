@@ -1,6 +1,7 @@
 {
   "name": "@deot/vc-components",
   "version": "1.4.0",
+  "description": "@deot/vc 的桌面端与移动端组件",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",

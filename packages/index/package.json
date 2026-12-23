@@ -1,6 +1,7 @@
 {
   "name": "@deot/vc",
   "version": "1.4.0",
+  "description": "面向 Vue 3 的桌面端与移动端组件库，支持按需引入和 tree-shaking",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",

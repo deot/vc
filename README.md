@@ -90,11 +90,9 @@ $ npm run lint
 - Publish
 
 ```console
-$ npm run pub
+$ npm run release
 ```
 
 ## Links
-
-[CONTRIBUTING](./.github/CONTRIBUTING.md)
 
 [LICENSE (MIT)](./LICENSE)
