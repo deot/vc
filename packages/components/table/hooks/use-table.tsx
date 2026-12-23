@@ -371,7 +371,17 @@ export const useTable = (
 		Resize.off(instance.vnode.el as any, handleResize);
 		unbindHeaderResize();
 	};
-	const debouncedUpdateLayout = debounce(() => updateLayout(), 50);
+	// 列宽在本轮渲染之前重算（同一轮多次合并为一次）：剩余宽度随改动一起重新分配。
+	// 若也等防抖，中间几帧只有被改的列是新宽度，其余列先被挤开再跳回
+	const widthVersion = ref(0);
+	watch(widthVersion, () => isReady.value && layout.updateColumnsWidth());
+
+	// 表体高度、滚动条与吸附依赖渲染后的 DOM，防抖后统一刷新
+	const flushLayout = debounce(() => updateLayout(), 50);
+	const debouncedUpdateLayout = () => {
+		widthVersion.value++;
+		flushLayout();
+	};
 
 	// 把 props 同步进 store / layout；其中 immediate 的 watch 会在此处立即执行，须保持调用位置
 	usePropsSync(props, store, { isReady, updateLayout });

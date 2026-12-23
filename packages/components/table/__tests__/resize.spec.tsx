@@ -478,6 +478,28 @@ describe('table/resize', () => {
 			wrapper.unmount();
 		});
 
+		it('松开后其余列在同一次渲染里分到剩余宽度，不等防抖的布局', async () => {
+			const { wrapper, tableRef, th, columns } = await mountColumns();
+			const root = wrapper.find('.vc-table').element as HTMLElement;
+			Object.defineProperty(root, 'clientWidth', { value: 500, configurable: true });
+			const update = vi.spyOn(tableRef.value.store.layout, 'updateColumnsWidth');
+
+			mouseX(th, 'mousedown', 95);
+			mouseX(document, 'mousemove', 150);
+			mouseX(document, 'mouseup', 150);
+			await nextTick();
+			expect(columns().map((states: any) => states.realWidth)).toEqual([155, 345]);
+			expect(root.style.getPropertyValue('--vc-table-columns')).toContain('155px');
+
+			// 同一轮里多次改动只重算一次
+			update.mockClear();
+			tableRef.value.store.scheduleLayout();
+			tableRef.value.store.scheduleLayout();
+			await nextTick();
+			expect(update).toHaveBeenCalledTimes(1);
+			wrapper.unmount();
+		});
+
 		it('最小 30px；原地按下松开不发事件，也不标记为调整过', async () => {
 			const { wrapper, th, onColumnResize, columns } = await mountColumns();
 
