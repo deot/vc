@@ -16,16 +16,9 @@ const accepts: Record<string, string | undefined> = {
 	video: ACCEPTS.video
 };
 
-const getResponseValue = (response: unknown) => {
-	if (!response || typeof response !== 'object') return;
-
-	const values = [
-		Reflect.get(response, 'value'),
-		Reflect.get(response, 'source'),
-		Reflect.get(response, 'url')
-	];
-	return values.find((value): value is string => typeof value === 'string');
-};
+const getResponseValue = (response: any): string | undefined => (
+	[response?.value, response?.source, response?.url].find(value => typeof value === 'string')
+);
 
 /**
  * 把光标放到指针所在处；浏览器不支持或指针不在编辑区的文字上时不处理
@@ -62,7 +55,7 @@ const moveCaret = (e: DragEvent) => {
 export const useFiles = (
 	props: Props,
 	handle: ShallowRef<EditorHandle | undefined>,
-	components?: Partial<EditorComponents>
+	components?: EditorComponents
 ) => {
 	// 并发上传各自开始、结束，计数归零才隐藏加载
 	const loadingCount = ref(0);
@@ -71,16 +64,15 @@ export const useFiles = (
 		const editor = handle.value;
 		if (!editor) return;
 		const name = target?.name ?? resolveFileName(value);
-		switch (resolveFileType(name)) {
+		const type = resolveFileType(name);
+		switch (type) {
 			case 'image':
-				return editor.insert({ type: 'image', value });
 			case 'audio':
-				return editor.insert({ type: 'audio', value });
+				return editor.insert({ type, value });
 			case 'video':
-				return editor.insert({ type: 'video', value, poster: props.poster?.({ value, type: 'video' }) });
-			case 'file':
-				return editor.insert({ type: 'link', value, label: name });
+				return editor.insert({ type, value, poster: props.poster?.({ value, type }) });
 			default:
+				return editor.insert({ type: 'link', value, label: name });
 		}
 	};
 
@@ -130,10 +122,7 @@ export const useFiles = (
 	};
 
 	const handleClick = (e: MouseEvent) => {
-		const target = e.target as Element;
-		props.previewable
-		&& target.nodeName === 'IMG'
-		&& previewImages(e.currentTarget as Element, target, components?.ImagePreview);
+		props.previewable && previewImages(e, components?.ImagePreview);
 	};
 
 	return {

@@ -1,14 +1,10 @@
-import { shallowRef, watch, onBeforeUnmount } from 'vue';
+import { shallowRef, watch } from 'vue';
 import type { ShallowRef } from 'vue';
+import { isEqual } from 'lodash-es';
 import type { EditorHandle } from '../provider/types';
-import type { FormatValue } from './utils';
-
-export type Formats = Record<string, any>;
-
-const isSame = (a: Formats, b: Formats) => {
-	const keys = Object.keys(a);
-	return keys.length === Object.keys(b).length && keys.every(key => String(a[key]) === String(b[key]));
-};
+import { listen } from '../utils';
+import { isFormatActive } from './utils';
+import type { Formats, FormatValue } from './utils';
 
 /**
  * 当前选区的格式与应用格式；供工具栏和 toolbar 插槽使用
@@ -19,26 +15,22 @@ const isSame = (a: Formats, b: Formats) => {
 export const useFormats = (handle: ShallowRef<EditorHandle | undefined>, isDisabled: () => boolean) => {
 	const formats = shallowRef<Formats>({});
 
+	let latest = 0;
 	// 失焦时保留最后一次的格式，避免工具栏状态闪烁
 	const refresh = () => {
+		const id = ++latest;
 		const editor = handle.value;
-		if (!editor?.getSelection()) return;
+		// 读取选区可能同步引出一次选区变化（Quill 在内容变化后如此），那时已在内层读过格式。
+		// 不能为了省去它而延后读取：Quill 靠这次读取记下撤销时恢复的光标
+		if (!editor?.getSelection() || id !== latest) return;
 		const next = editor.getFormats();
-		isSame(next, formats.value) || (formats.value = next);
+		isEqual(next, formats.value) || (formats.value = next);
 	};
 
-	let offs: Array<() => void> = [];
-	const unbind = () => {
-		offs.forEach(off => off());
-		offs = [];
-	};
-	watch(handle, (editor) => {
-		unbind();
+	watch(handle, (editor, _, onCleanup) => {
 		formats.value = {};
-		if (!editor) return;
-		offs = [editor.on('change', refresh), editor.on('selection', refresh)];
+		editor && onCleanup(listen(editor, refresh));
 	}, { immediate: true, flush: 'sync' });
-	onBeforeUnmount(unbind);
 
 	/**
 	 * 应用格式
@@ -59,16 +51,13 @@ export const useFormats = (handle: ShallowRef<EditorHandle | undefined>, isDisab
 			return;
 		}
 
-		const { [name]: current, direction, align } = editor.getFormats();
+		const current = editor.getFormats();
+		const { direction, align } = current;
 		if (name === 'indent') {
 			const step = (value === '+1' ? 1 : -1) * (direction === 'rtl' ? -1 : 1);
 			editor.format('indent', step > 0 ? '+1' : '-1');
 		} else {
-			let next: any = value ?? true;
-			if (toggle) {
-				// 不带取值的按钮是开关：如代码块当前取值为语言名（plain），也应清除
-				next = (value === undefined ? current : String(current) === String(next)) ? false : next;
-			}
+			const next = toggle && isFormatActive(current, name, value) ? false : (value ?? true);
 			// 从左到右切到从右到左时一并右对齐，反向时取消
 			if (name === 'direction') {
 				if (next === 'rtl' && !align) {
@@ -82,21 +71,9 @@ export const useFormats = (handle: ShallowRef<EditorHandle | undefined>, isDisab
 		refresh();
 	};
 
-	/**
-	 * 按钮是否处于激活状态
-	 * @param name 格式名
-	 * @param value 按钮取值
-	 * @returns ~
-	 */
-	const isActive = (name: string, value?: FormatValue) => {
-		const current = formats.value[name];
-		return value === undefined ? !!current : String(current) === String(value);
-	};
-
 	return {
 		formats,
 		refresh,
-		format,
-		isActive
+		format
 	};
 };

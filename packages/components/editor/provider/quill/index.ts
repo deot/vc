@@ -45,7 +45,10 @@ export const quillProvider: EditorProvider = async ({ el, value, options, disabl
 	addLineHeightMatcher(quill);
 
 	// Quill 只看文档的选区：Firefox 里焦点移到输入框后，文档的选区仍在编辑区内
-	const getSelection = () => (quill.hasFocus() ? quill.getSelection() : null);
+	const getSelection = () => {
+		const range = quill.hasFocus() ? quill.getSelection() : null;
+		return range && toRange(range.index, range.length);
+	};
 
 	const setValue = (html: string) => {
 		const range = getSelection();
@@ -114,15 +117,11 @@ export const quillProvider: EditorProvider = async ({ el, value, options, disabl
 			quill.focus();
 			range && quill.setSelection(range.index + range.length, 0, 'user');
 		},
-		getSelection: () => {
-			const range = getSelection();
-			return range && toRange(range.index, range.length);
-		},
+		getSelection,
 		getBounds: ({ index, length }) => {
-			const bounds = quill.getBounds(index, length);
-			if (!bounds) return null;
-			const rect = quill.container.getBoundingClientRect();
-			return { top: rect.top + bounds.top, left: rect.left + bounds.left, width: bounds.width, height: bounds.height };
+			// 不用 quill.getBounds：它换算为相对容器的位置
+			const bounds = quill.selection.getBounds(index, length);
+			return bounds && { top: bounds.top, left: bounds.left, width: bounds.width, height: bounds.height };
 		},
 
 		getFormats: () => {
@@ -157,7 +156,7 @@ export const quillProvider: EditorProvider = async ({ el, value, options, disabl
 		},
 
 		insert: (node, range) => {
-			const { index, length } = (range as EditorRange & QuillRange) || getCurrentRange();
+			const { index, length } = range || getCurrentRange();
 			length && quill.deleteText(index, length, getSource());
 			const size = embed(index, node);
 			quill.setSelection(index + size, 0, getSource());
@@ -171,8 +170,9 @@ export const quillProvider: EditorProvider = async ({ el, value, options, disabl
 			const [line, offset] = quill.getLine(range.index);
 			if (!line) return null;
 			const start = range.index - offset;
-			const text = quill.getContents(start, Math.max(0, line.length() - 1)).ops
-				.map(op => (typeof op.insert === 'string' ? op.insert : EMBED_CHAR))
+			// 不用 quill.getContents：它从文首开始遍历
+			const text = (line as any).delta().slice(0, line.length() - 1).ops
+				.map((op: any) => (typeof op.insert === 'string' ? op.insert : EMBED_CHAR))
 				.join('');
 			return { text, offset, toRange: (from, to) => toRange(start + from, to - from) };
 		},

@@ -4,7 +4,7 @@ $color-primary: varfix(color-primary, editor);
 $background-color-lightest: varfix(background-color-lightest, editor);
 $color-neutral-light: varfix(color-neutral-light, editor);
 
-// 移动端尺寸（750 稿，随 --vc-rem 缩放）；结构与颜色沿用 ../style.scss，这里只覆盖局部变量与移动端独有的规则
+// 移动端尺寸（750 稿，随 --vc-rem 缩放）；结构与颜色沿用 ../editor.scss，这里只覆盖局部变量与移动端独有的规则
 // 正文 32（375 宽下 16px，iOS 聚焦时不放大页面）
 @include block((vcm-editor, vcm-editor-view)) {
 	@include localvars(editor, (
@@ -46,10 +46,6 @@ $color-neutral-light: varfix(color-neutral-light, editor);
 	}
 
 	.vc-editor__select {
-		font: inherit;
-		font-weight: 500;
-		background: none;
-		border: none;
 		-webkit-tap-highlight-color: transparent;
 	}
 

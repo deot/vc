@@ -15,14 +15,11 @@ import type { Props } from './editor-view-props';
  */
 export const useEditorView = (
 	props: Props,
-	options: { mobile?: boolean; components?: Pick<Partial<EditorComponents>, 'ImagePreview'> } = {}
+	options: { mobile?: boolean; components?: Pick<EditorComponents, 'ImagePreview'> } = {}
 ) => {
 	const name = options.mobile ? 'vc-editor-view vcm-editor-view' : 'vc-editor-view';
 	const handleClick = (e: MouseEvent) => {
-		const target = e.target as Element;
-		props.previewable
-		&& target.nodeName === 'IMG'
-		&& previewImages(e.currentTarget as Element, target, options.components?.ImagePreview);
+		props.previewable && previewImages(e, options.components?.ImagePreview);
 	};
 
 	return () => {

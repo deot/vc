@@ -2,7 +2,7 @@ import type Quill from 'quill';
 
 const NBSP = '\u00a0';
 // 段落级元素：按其中的文字整体判断空格是否位于开头、结尾
-const BLOCK_SELECTOR = 'p, li, h1, h2, h3, h4, h5, h6, blockquote';
+export const BLOCK_SELECTOR = 'p, li, h1, h2, h3, h4, h5, h6, blockquote';
 
 /**
  * getSemanticHTML 会把所有空格转为 &nbsp;，展示时英文无法换行。
@@ -12,6 +12,8 @@ const BLOCK_SELECTOR = 'p, li, h1, h2, h3, h4, h5, h6, blockquote';
  */
 const restoreSpaces = (body: HTMLElement) => {
 	body.querySelectorAll(BLOCK_SELECTOR).forEach((block) => {
+		// 每次输入都会处理整篇内容：没有空格的段落不必逐字检查
+		if (!block.textContent!.includes(NBSP)) return;
 		const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
 		// pre / code 内的文字参与判断首尾，但不改动
 		const nodes: Array<{ node: Text; fixed: boolean }> = [];

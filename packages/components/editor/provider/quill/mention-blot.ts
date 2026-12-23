@@ -9,11 +9,11 @@ const MODULE_NAME = 'formats/vc/mention';
 /**
  * 提及：原子的内联节点（整体选中、整体删除），保存 value（如成员 id）与显示的文字
  * 输出的 HTML：<span class="vc-editor-mention" data-value="…" data-prefix="@">@文字</span>；粘贴、回填同样的 HTML 时还原为提及
- * @param quillInstance Quill 构造器
+ * @param QuillClass Quill 构造器
  */
-export const registerMentionBlot = (quillInstance: typeof Quill) => {
-	if (quillInstance.imports[MODULE_NAME]) return;
-	const Embed = quillInstance.import('blots/embed') as typeof Parchment.EmbedBlot;
+export const registerMentionBlot = (QuillClass: typeof Quill) => {
+	if (QuillClass.imports[MODULE_NAME]) return;
+	const Embed = QuillClass.import('blots/embed') as typeof Parchment.EmbedBlot;
 
 	class MentionBlot extends Embed {
 		static blotName = 'vc/mention';
@@ -41,5 +41,5 @@ export const registerMentionBlot = (quillInstance: typeof Quill) => {
 		}
 	}
 
-	quillInstance.register(MODULE_NAME, MentionBlot);
+	QuillClass.register(MODULE_NAME, MentionBlot);
 };

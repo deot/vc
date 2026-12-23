@@ -1,7 +1,8 @@
 /** @jsxImportSource vue */
 
-import { nextTick, ref, shallowRef, inject, computed, watch, onMounted, onUnmounted, getCurrentInstance, Teleport } from 'vue';
+import { nextTick, ref, shallowRef, inject, computed, watch, onUnmounted, getCurrentInstance, Teleport } from 'vue';
 import type { SetupContext } from 'vue';
+import { isEqual } from 'lodash-es';
 import { defaults } from './default-options';
 import { VcInstance } from '../vc/index';
 import { quillProvider } from './provider/quill';
@@ -17,7 +18,7 @@ import { useLocale } from '../locale';
 import { EditorToolbar, EditorPrompt, useFormats, parseToolbar, filterToolbar } from './toolbar';
 import { useKeyboardDock } from './toolbar/use-keyboard-dock';
 import { EditorMention } from './editor-mention';
-import type { FormatValue, PromptMode } from './toolbar';
+import type { PromptMode, ToolbarItem } from './toolbar';
 import { getPortalElement } from '../portal/utils';
 
 export const emits = ['ready', 'blur', 'focus', 'input', 'update:modelValue', 'change', 'mention-select'] as const;
@@ -37,7 +38,7 @@ export const emits = ['ready', 'blur', 'focus', 'input', 'update:modelValue', 'c
 export const useEditor = (
 	props: Props,
 	{ slots, emit, expose }: SetupContext<typeof emits[number][]>,
-	options: { mobile?: boolean; components?: Partial<EditorComponents> } = {}
+	options: { mobile?: boolean; components?: EditorComponents } = {}
 ) => {
 	const mobile = !!options.mobile;
 	const { t } = useLocale();
@@ -53,7 +54,7 @@ export const useEditor = (
 	const version = ref(0);
 
 	const handle = shallowRef<EditorHandle>();
-	const editor = shallowRef<any>();
+	const editor = computed<any>(() => handle.value?.instance);
 	// 编辑器的当前内容；不需要驱动渲染
 	let currentValue = props.modelValue || '';
 
@@ -67,10 +68,14 @@ export const useEditor = (
 			modules: { ...baseOptions.modules, ...props.options?.modules }
 		};
 	});
-	const groups = computed(() => filterToolbar(parseToolbar(currentOptions.value.toolbar), handle.value?.supports));
+	// 模板里内联的 options 每次渲染都是新对象：工具没变就沿用原来的，工具栏不必更新
+	const groups = computed<ToolbarItem[][]>((previous) => {
+		const next = filterToolbar(parseToolbar(currentOptions.value.toolbar), handle.value?.supports);
+		return isEqual(previous, next) ? previous! : next;
+	});
 
 	const { loadingCount, insertFile, uploadFile, listeners } = useFiles(props, handle, options.components);
-	const { formats, format, isActive, refresh: refreshFormats } = useFormats(handle, () => props.disabled);
+	const { formats, format, refresh: refreshFormats } = useFormats(handle, () => props.disabled);
 
 	// 聚焦时停在虚拟键盘上方：只在移动端生效
 	const isDocked = computed(() => mobile && props.toolbarPlacement === 'keyboard' && isFocused.value && !props.disabled);
@@ -107,7 +112,7 @@ export const useEditor = (
 		});
 
 		// 创建期间已卸载或重建：作废
-		if (id !== creating || instance!.isUnmounted) {
+		if (id !== creating) {
 			target.destroy();
 			return;
 		}
@@ -117,7 +122,6 @@ export const useEditor = (
 		initial.placeholder !== currentOptions.value.placeholder && target.setPlaceholder?.(currentOptions.value.placeholder ?? '');
 
 		handle.value = target;
-		editor.value = target.instance;
 		off = target.on('change', handleChange);
 		initial.value !== currentValue && target.setValue(currentValue);
 
@@ -132,21 +136,16 @@ export const useEditor = (
 		off = undefined;
 		const target = handle.value;
 		handle.value = undefined;
-		editor.value = undefined;
 		isFocused.value = false;
 		target?.destroy();
 	};
 
-	// 切换 provider：在新的空容器里重建，保留当前内容
-	const refresh = async () => {
+	// 有了新的空容器就创建：挂载后，以及切换 provider 后（保留当前内容）
+	watch(content, el => el && create(), { flush: 'post' });
+	watch(() => props.provider, () => {
 		destroy();
-		const id = creating;
 		version.value++;
-		await nextTick();
-		id === creating && !instance!.isUnmounted && create();
-	};
-
-	watch(() => props.provider, refresh);
+	});
 	watch(() => currentOptions.value.placeholder, v => handle.value?.setPlaceholder?.(v ?? ''));
 	watch(() => props.disabled, v => handle.value?.setDisabled(v));
 	watch(
@@ -159,9 +158,7 @@ export const useEditor = (
 		}
 	);
 
-	const handlePrompt = (mode: PromptMode) => {
-		!props.disabled && prompt.value?.open(mode);
-	};
+	const handlePrompt = (mode: PromptMode) => prompt.value?.open(mode);
 
 	// Ctrl / Cmd + K 编辑链接
 	const handleKeydown = (e: KeyboardEvent) => {
@@ -206,20 +203,14 @@ export const useEditor = (
 		uploadFile(type);
 	};
 
-	const handleAction = (name: 'undo' | 'redo' | 'clean') => {
-		if (props.disabled || !handle.value) return;
-		name === 'clean' ? format('clean') : handle.value[name]();
+	const handleAction = (name: 'undo' | 'redo') => {
+		!props.disabled && handle.value?.[name]();
 	};
 
-	const handleFormat = (name: string, value?: FormatValue, toggle?: boolean) => {
-		format(name, value, toggle);
-	};
-
-	onMounted(create);
 	onUnmounted(destroy);
 	expose({
 		editor,
-		// 跟update-picker 对外暴露的增加方法保持同名（给enhancer）
+		// 跟 upload-picker 对外暴露的增加方法保持同名（给enhancer）
 		add: (source: EditorFile[] = []) => source.forEach(insertFile)
 	});
 
@@ -230,19 +221,17 @@ export const useEditor = (
 				class={{ 'is-docked': isDocked.value }}
 				groups={groups.value}
 				formats={formats.value}
-				isActive={isActive}
 				disabled={props.disabled}
 				mobile={mobile}
 				components={options.components}
 				style={dock.style.value}
 				// @ts-ignore
-				onFormat={handleFormat}
+				onFormat={format}
 				onUpload={handleUpload}
 				onAction={handleAction}
 				onPrompt={handlePrompt}
-			>
-				{{ extend: slots.extend }}
-			</EditorToolbar>
+				extend={slots.extend}
+			/>
 		);
 		// 可能停靠（移动端 keyboard）时才包 Teleport：停靠时移到弹层挂载点（Portal.element，缺省 body）。fixed 的工具栏留在编辑器里会受祖先限制——
 		// 根节点（isolation）或弹出层等祖先形成的层叠上下文让它被后面的内容盖住，有 transform 的祖先还会让 fixed 改以它为参照
@@ -261,7 +250,7 @@ export const useEditor = (
 				>
 					{
 						slots.toolbar
-							? slots.toolbar({ formats: formats.value, format: handleFormat, editor: editor.value })
+							? slots.toolbar({ formats: formats.value, format, editor: editor.value })
 							: handle.value && renderToolbar()
 					}
 				</div>
@@ -297,7 +286,6 @@ export const useEditor = (
 					// 提及：只在开启时挂载（监听编辑器的变化、键盘与弹层）
 					props.mentionOptions && handle.value?.getLine && (
 						<EditorMention
-							key={version.value}
 							ref={mention}
 							editor={handle.value}
 							root={root.value}

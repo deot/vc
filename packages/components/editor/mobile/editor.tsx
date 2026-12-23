@@ -13,7 +13,7 @@ import type { EditorComponents } from '../types';
 
 const COMPONENT_NAME = 'vcm-editor';
 
-export const components: EditorComponents = {
+const components: EditorComponents = {
 	ActionSheet: MActionSheet,
 	Popup: MPopup,
 	Input: MInput,
@@ -28,7 +28,7 @@ export const components: EditorComponents = {
  * 1. 工具栏单行横向滚动；选择项用动作面板，颜色、链接输入用底部弹出层
  * 2. toolbarPlacement 默认 keyboard：聚焦时工具栏停在虚拟键盘上方
  * 3. 点击图片打开移动端查看器；enhancer 入参 mobile 为 true
- * 4. 提及（mentionOptions）的列表停靠在虚拟键盘上方
+ * 4. 提及（mentionOptions）的列表同样是跟随光标的下拉
  */
 export const MEditor = defineComponent({
 	name: COMPONENT_NAME,

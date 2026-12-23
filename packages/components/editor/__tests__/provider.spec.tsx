@@ -3,18 +3,12 @@
 import { Editor } from '@deot/vc-components';
 import type { EditorHandle, EditorProvider } from '@deot/vc-components';
 import { mount } from '@vue/test-utils';
-import { nextTick } from 'vue';
+import { nextTick, ref } from 'vue';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { VcInstance } from '../../vc';
 import { Upload } from '../../upload';
 import { ImagePreview } from '../../file-preview';
-
-const sleep = (ms = 0) => new Promise<void>(resolve => setTimeout(resolve, ms));
-const flush = async () => {
-	await nextTick();
-	await sleep(0);
-	await nextTick();
-};
+import { flush, sleep } from './utils';
 
 /**
  * 不依赖任何编辑器库的 Provider：选区是编号，不是下标，确认组件不做位置运算
@@ -203,6 +197,50 @@ describe('Editor provider', () => {
 		await flush();
 		expect(document.querySelectorAll('.vc-editor-dropdown .vc-dropdown-item')).toHaveLength(2);
 		wrapper.unmount();
+	});
+
+	it('输入、父组件重新渲染时工具栏不更新；extend 插槽的变化照常显示', async () => {
+		const fake = createProvider();
+		const value = ref('');
+		const count = ref(0);
+		const updated = vi.fn();
+		const wrapper = mount(() => (
+			<Editor
+				provider={fake.provider}
+				modelValue={value.value}
+				// 内联对象：每次渲染都是新的
+				options={{ toolbar: ['bold', { header: [1, false] }, 'color'] }}
+				onUpdate:modelValue={(v: string) => (value.value = v)}
+			/>
+		), {
+			global: {
+				mixins: [{
+					updated() {
+						updated(this.$options.name);
+					}
+				}]
+			}
+		});
+		await flush();
+		updated.mockClear();
+		fake.state.value = '<p>a</p>';
+		fake.emit('change');
+		await flush();
+		const names = updated.mock.calls.map(([name]) => name);
+		expect(names).toContain('vc-editor');
+		expect(names.filter(name => /toolbar|select|color|dropdown|popover/.test(name || ''))).toEqual([]);
+		wrapper.unmount();
+
+		const extended = mount(() => (
+			<Editor provider={fake.provider} options={{ toolbar: ['bold'] }}>
+				{{ extend: () => <i class="extra">{count.value}</i> }}
+			</Editor>
+		));
+		await flush();
+		count.value++;
+		await nextTick();
+		expect(extended.find('.extra').text()).toBe('1');
+		extended.unmount();
 	});
 
 	it('格式：切换、联动与换向由组件算好，provider 只收到最终的取值', async () => {

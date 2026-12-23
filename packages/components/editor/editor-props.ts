@@ -31,7 +31,7 @@ export const props = {
 		type: [Function, Boolean] as PropType<PickerEnhancer | boolean>,
 		default: true
 	},
-	// 点击img元素是否可以进行预览，为false的时候会将光标聚焦到该元素后面
+	// 点击编辑区内的图片时是否打开预览；为 false 时点击由编辑器库处理
 	previewable: {
 		type: Boolean,
 		default: true

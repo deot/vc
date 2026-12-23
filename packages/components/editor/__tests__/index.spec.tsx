@@ -11,57 +11,22 @@ import { VcInstance } from '../../vc';
 import { ImagePreview } from '../../file-preview';
 import { Upload } from '../../upload';
 import { defaults, toolbarDefaultsMap } from '../default-options';
-import { registerAudioBlot } from '../provider/quill/audio-blot';
-import { registerFontSize } from '../provider/quill/font-size';
-import { registerLetterSpacing } from '../provider/quill/letter-spacing';
-import { registerLineHeight } from '../provider/quill/line-height';
-import { registerVideoBlot } from '../provider/quill/video-blot';
 import { getToolbarValues } from '../provider/quill/style-attributor';
 import { registerExtends } from '../provider/quill/register';
 import { normalizeHTML } from '../provider/quill/html';
 import { useEditor, emits as editorEmits } from '../use-editor';
 import { props as mobileEditorProps } from '../mobile/editor-props';
-
-const sleep = (ms = 0) => new Promise<void>(resolve => setTimeout(resolve, ms));
-const flush = async () => {
-	await nextTick();
-	await sleep(0);
-	await nextTick();
-};
-
-const getEditor = (wrapper: any): Quill => {
-	const exposed = (wrapper.vm as any).editor;
-	return exposed?.value || exposed;
-};
+import { flush, getEditor, mockRangeRect, sleep } from './utils';
 
 const emitEditorEvent = (editor: any, event: string, ...args: any[]) => {
 	editor.emitter.emit(event, ...args);
 };
 
 const getWhitelist = (format: any) => {
-	return format.whitelist || format.options?.whitelist;
+	return format.whitelist;
 };
 
-beforeAll(() => {
-	const rect = () => ({
-		x: 0,
-		y: 0,
-		top: 0,
-		right: 0,
-		bottom: 0,
-		left: 0,
-		width: 0,
-		height: 0,
-		toJSON: () => {}
-	});
-
-	if (!Range.prototype.getBoundingClientRect) {
-		Range.prototype.getBoundingClientRect = rect;
-	}
-	if (!Range.prototype.getClientRects) {
-		Range.prototype.getClientRects = () => [] as any;
-	}
-});
+beforeAll(mockRangeRect);
 
 describe('Editor component', () => {
 	beforeEach(() => {
@@ -812,11 +777,7 @@ describe('Editor extends', () => {
 	});
 
 	it('registers media blots and style attributors', () => {
-		registerVideoBlot(Quill);
-		registerAudioBlot(Quill);
-		registerFontSize(Quill);
-		registerLineHeight(Quill);
-		registerLetterSpacing(Quill);
+		registerExtends(Quill);
 
 		const VideoBlot = Quill.import('formats/vc/video') as any;
 		const videoNode = VideoBlot.create({
@@ -844,8 +805,7 @@ describe('Editor extends', () => {
 		expect(getWhitelist(Quill.import('formats/letter-spacing'))).toEqual(toolbarDefaultsMap['letter-spacing']);
 		expect((Quill.import('formats/line-height') as any).scope).toBe((Quill.import('parchment') as any).Scope.BLOCK_ATTRIBUTE);
 
-		registerVideoBlot(Quill);
-		registerAudioBlot(Quill);
+		registerExtends(Quill);
 		expect(Quill.import('formats/vc/video')).toBe(VideoBlot);
 		expect(Quill.import('formats/vc/audio')).toBe(AudioBlot);
 	});

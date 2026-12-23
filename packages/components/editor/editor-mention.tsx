@@ -1,7 +1,7 @@
 /** @jsxImportSource vue */
 
-import { computed, defineComponent, onBeforeUnmount, onMounted, ref, shallowRef, nextTick, watch } from 'vue';
-import type { Component, PropType, Slots } from 'vue';
+import { computed, defineComponent, onBeforeUnmount, ref, shallowRef, nextTick, watch } from 'vue';
+import type { PropType, Slots } from 'vue';
 import { isEqual } from 'lodash-es';
 import { Popover } from '../popover/index';
 import { useSuggest, SUGGEST_DEFAULTS } from '../suggest';
@@ -10,7 +10,8 @@ import { findMention, toPrefixes } from '../mention/utils';
 import type { MentionMatch } from '../mention/utils';
 import { useMentionMatch } from '../mention/use-mention-match';
 import type { TreeData } from '../select/utils';
-import { getAnchorStyle } from './utils';
+import { listen, useAnchor } from './utils';
+import type { EditorComponents } from './types';
 import type { EditorMentionOptions } from './editor-props';
 import type { EditorHandle, EditorLine } from './provider/types';
 
@@ -43,14 +44,14 @@ export const EditorMention = defineComponent({
 		// 编辑区是否聚焦：失焦时关闭
 		focused: Boolean,
 		mobile: Boolean,
-		components: Object as PropType<{ RecycleList?: Component; Spin?: Component }>
+		components: Object as PropType<EditorComponents>
 	},
 	emits: ['select'],
 	setup(props, { emit, expose }) {
 		const match = shallowRef<MentionMatch | null>(null);
 		// 提及所在的段落：match 的位置相对它的文字
 		let line: EditorLine | null = null;
-		const anchorStyle = shallowRef<Record<string, string>>({});
+		const anchor = useAnchor(props);
 		const popover = ref<{ update: () => void }>();
 		const config = computed<SuggestConfig>(() => ({ ...SUGGEST_DEFAULTS, ...props.options }));
 
@@ -75,12 +76,10 @@ export const EditorMention = defineComponent({
 			components: props.components
 		});
 
-		// 前缀所在位置（相对 Editor 根节点）
+		// 锚点移到前缀所在的位置
 		const place = () => {
 			const current = match.value;
-			const bounds = current && line && props.editor.getBounds(line.toRange(current.start, current.start + current.prefix.length));
-			if (!bounds || !props.root) return;
-			anchorStyle.value = { position: 'absolute', ...getAnchorStyle(bounds, props.root) };
+			current && line && anchor.place(line.toRange(current.start, current.start + current.prefix.length));
 		};
 
 		const matcher = useMentionMatch(match, suggest, { onOpen: place });
@@ -116,10 +115,10 @@ export const EditorMention = defineComponent({
 			nextTick(() => popover.value?.update());
 		};
 
-		let offs: Array<() => void> = [];
-		onMounted(() => (offs = [props.editor.on('change', schedule), props.editor.on('selection', schedule)]));
+		// 编辑器重建时本组件随之重新挂载，不必跟随 props.editor 重新监听
+		const off = listen(props.editor, schedule);
 		onBeforeUnmount(() => {
-			offs.forEach(off => off());
+			off();
 			suggest.close();
 		});
 		expose({ handleScroll });
@@ -134,10 +133,9 @@ export const EditorMention = defineComponent({
 				<Popover
 					ref={popover}
 					{...suggest.popover.value}
-					tag="span"
 					autoWidth
-					class="vc-editor__mention-anchor"
-					style={anchorStyle.value}
+					class="vc-editor__anchor vc-editor__mention-anchor"
+					style={anchor.style.value}
 				>
 					{ anchorSlots }
 				</Popover>

@@ -3,24 +3,16 @@
 import { Editor, MEditor } from '@deot/vc-components';
 import { mount } from '@vue/test-utils';
 import Quill from 'quill';
-import { nextTick, ref } from 'vue';
+import { ref } from 'vue';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getMentions } from '../mentions';
-
-const sleep = (ms = 0) => new Promise<void>(resolve => setTimeout(resolve, ms));
-const flush = async () => {
-	await nextTick();
-	await sleep(0);
-	await nextTick();
-};
+import { flush, getEditor as getExposed, mockRangeRect } from './utils';
 
 const USERS = [{ value: 'u1', label: '成员甲' }, { value: 'u2', label: '成员乙' }, { value: 'u3', label: 'Alpha' }];
 
-const getEditor = (wrapper: any): Quill => {
-	const exposed = wrapper.findComponent({ name: 'vc-editor' }).exists()
-		? (wrapper.findComponent({ name: 'vc-editor' }).vm as any).editor
-		: (wrapper.findComponent({ name: 'vcm-editor' }).vm as any).editor;
-	return exposed?.value || exposed;
+const getEditor = (wrapper: any) => {
+	const editor = wrapper.findComponent({ name: 'vc-editor' });
+	return getExposed(editor.exists() ? editor : wrapper.findComponent({ name: 'vcm-editor' }));
 };
 const getOptions = () => Array.from(document.querySelectorAll('.vc-suggest .vc-select-option')) as HTMLElement[];
 const getTexts = () => getOptions().map(el => el.textContent);
@@ -58,15 +50,7 @@ const mountEditor = (props: Record<string, any> = {}, component: any = Editor) =
 	return { wrapper, value, onMentionSelect };
 };
 
-// jsdom 的 Range 没有尺寸：Quill 的 getBounds 用到
-beforeAll(() => {
-	if (!Range.prototype.getBoundingClientRect) {
-		Range.prototype.getBoundingClientRect = () => ({ x: 0, y: 0, top: 0, right: 0, bottom: 0, left: 0, width: 0, height: 0, toJSON: () => {} });
-	}
-	if (!Range.prototype.getClientRects) {
-		Range.prototype.getClientRects = () => [] as any;
-	}
-});
+beforeAll(mockRangeRect);
 
 describe('Editor mention', () => {
 	beforeEach(() => {

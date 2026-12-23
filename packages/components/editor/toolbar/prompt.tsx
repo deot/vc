@@ -1,12 +1,12 @@
 /** @jsxImportSource vue */
 
-import { defineComponent, ref, nextTick, watch, onBeforeUnmount } from 'vue';
+import { defineComponent, ref, nextTick, onBeforeUnmount } from 'vue';
 import type { PropType } from 'vue';
 import { Popover } from '../../popover';
 import { Input } from '../../input';
 import { Button } from '../../button';
 import { useLocale } from '../../locale';
-import { getAnchorStyle } from '../utils';
+import { useAnchor } from '../utils';
 import type { PromptMode } from './utils';
 import type { EditorComponents } from '../types';
 import type { EditorHandle, EditorRange } from '../provider/types';
@@ -29,15 +29,15 @@ export const EditorPrompt = defineComponent({
 		disabled: Boolean,
 		// 移动端：输入改为底部弹出层，链接预览仍为浮层
 		mobile: Boolean,
-		components: Object as PropType<Partial<EditorComponents>>
+		components: Object as PropType<EditorComponents>
 	},
 	setup(props, { expose }) {
 		const { t } = useLocale();
 		const isActive = ref(false);
 		const mode = ref<PromptMode | 'preview'>('link');
+		// 输入的内容；预览时为链接地址
 		const value = ref('');
-		const href = ref('');
-		const anchor = ref<Record<string, string>>({});
+		const anchor = useAnchor(props);
 		const input = ref<any>();
 
 		let range: EditorRange | null = null;
@@ -45,11 +45,6 @@ export const EditorPrompt = defineComponent({
 		let leaf: any;
 		// 光标所在链接的范围；编辑、删除时作用于整个链接
 		let linkRange: EditorRange | undefined;
-
-		const position = (target: EditorRange) => {
-			const bounds = props.editor.getBounds(target);
-			bounds && props.root && (anchor.value = getAnchorStyle(bounds, props.root));
-		};
 
 		const close = () => {
 			isActive.value = false;
@@ -71,7 +66,7 @@ export const EditorPrompt = defineComponent({
 			linkRange = link?.range;
 			mode.value = next;
 			value.value = link?.href || '';
-			if (props.mobile && props.components?.Popup) {
+			if (props.components?.Popup) {
 				isActive.value = false;
 				leaf = props.components.Popup.open({
 					title: t(`vc.Editor.${next}`),
@@ -81,7 +76,7 @@ export const EditorPrompt = defineComponent({
 					onClose: () => (leaf = undefined)
 				});
 			} else {
-				position(linkRange || range);
+				anchor.place(linkRange || range);
 				isActive.value = true;
 			}
 			await nextTick();
@@ -92,21 +87,21 @@ export const EditorPrompt = defineComponent({
 			const { editor } = props;
 			if (!range) return close();
 			const text = value.value.trim();
+			const isLink = mode.value === 'link';
 			let target: EditorRange | undefined = range;
-			if (mode.value === 'link') {
-				if (linkRange) {
-					editor.format('link', text || false, linkRange);
-				} else if (!text) {
-					// 未输入时不做处理
-				} else if (range.collapsed) {
-					// 没有选中文字：插入地址本身作为链接文字
-					editor.insert({ type: 'link', value: text, label: text }, range);
-					target = undefined;
-				} else {
-					editor.format('link', text, range);
-				}
+			if (linkRange) {
+				// 已有的链接：作用于整个链接，清空地址即删除
+				editor.format('link', text || false, linkRange);
+			} else if (text && isLink && !range.collapsed) {
+				editor.format('link', text, range);
 			} else if (text) {
-				editor.insert({ type: mode.value === 'formula' ? 'formula' : 'iframe', value: text }, range);
+				// 没有选中文字时，插入地址本身作为链接文字
+				editor.insert(
+					isLink
+						? { type: 'link', value: text, label: text }
+						: { type: mode.value === 'formula' ? 'formula' : 'iframe', value: text },
+					range
+				);
 				target = undefined;
 			}
 			close();
@@ -139,11 +134,10 @@ export const EditorPrompt = defineComponent({
 				mode.value === 'preview' && close();
 				return;
 			}
-			range = current;
 			linkRange = link.range;
-			href.value = link.href;
+			value.value = link.href;
 			mode.value = 'preview';
-			position(link.range);
+			anchor.place(link.range);
 			isActive.value = true;
 		};
 
@@ -152,19 +146,15 @@ export const EditorPrompt = defineComponent({
 			isActive.value && close();
 		};
 
-		let off: (() => void) | undefined;
-		watch(() => props.editor, (editor) => {
-			off?.();
-			off = editor.on('selection', handleSelection);
-		}, { immediate: true });
-		onBeforeUnmount(() => off?.());
+		// 编辑器重建时本组件随之重新挂载，不必跟随 props.editor 重新监听
+		onBeforeUnmount(props.editor.on('selection', handleSelection));
 
-		expose({ open, close, handleScroll });
+		expose({ open, handleScroll });
 
 		// 输入框：桌面端在浮层里，移动端在底部弹出层里（使用移动端的输入框与按钮）
 		const renderEditor = () => {
-			const Field: any = (props.mobile && props.components?.Input) || Input;
-			const Action: any = (props.mobile && props.components?.Button) || Button;
+			const Field: any = props.components?.Input || Input;
+			const Action: any = props.components?.Button || Button;
 			return (
 				<div class={['vc-editor-prompt', { 'is-mobile': props.mobile }]} onKeydown={handleKeydown}>
 					<span class="vc-editor-prompt__label">{t(`vc.Editor.${mode.value}`)}</span>
@@ -188,7 +178,7 @@ export const EditorPrompt = defineComponent({
 				return (
 					<div class="vc-editor-prompt is-preview">
 						<span class="vc-editor-prompt__label">{t('vc.Editor.open')}</span>
-						<a class="vc-editor-prompt__link" href={href.value} target="_blank" rel="noopener noreferrer">{href.value}</a>
+						<a class="vc-editor-prompt__link" href={value.value} target="_blank" rel="noopener noreferrer">{value.value}</a>
 						<span class="vc-editor-prompt__action" onClick={handleEdit}>{t('vc.Editor.edit')}</span>
 						<span class="vc-editor-prompt__action" onClick={handleRemove}>{t('vc.Editor.remove')}</span>
 					</div>
@@ -198,19 +188,18 @@ export const EditorPrompt = defineComponent({
 		};
 
 		return () => (
-			<span class="vc-editor__anchor" style={anchor.value}>
-				<Popover
-					v-model={isActive.value}
-					trigger="custom"
-					// 预览随光标出现：点击编辑区移动光标时不当作外部点击关闭，由选区变化决定是否显示
-					outsideClickable={mode.value !== 'preview'}
-					placement="bottom-left"
-					portalClass={['vc-editor-prompt-wrapper', { 'vcm-editor-prompt-wrapper': props.mobile }]}
-					class="vc-editor__anchor-target"
-				>
-					{{ content: renderContent }}
-				</Popover>
-			</span>
+			<Popover
+				v-model={isActive.value}
+				trigger="custom"
+				// 预览随光标出现：点击编辑区移动光标时不当作外部点击关闭，由选区变化决定是否显示
+				outsideClickable={mode.value !== 'preview'}
+				placement="bottom-left"
+				portalClass={['vc-editor-prompt-wrapper', { 'vcm-editor-prompt-wrapper': props.mobile }]}
+				class="vc-editor__anchor"
+				style={anchor.style.value}
+			>
+				{{ content: renderContent }}
+			</Popover>
 		);
 	}
 });

@@ -1,5 +1,7 @@
-import { ref, shallowRef, watch, onBeforeUnmount } from 'vue';
+import { ref, shallowRef, watch } from 'vue';
 import type { Ref, ShallowRef } from 'vue';
+import { isEqual } from 'lodash-es';
+import { listen } from '../utils';
 import type { EditorHandle } from '../provider/types';
 
 type DockStyle = { left: string; width: string; bottom: string };
@@ -21,7 +23,7 @@ const getDockStyle = (): DockStyle => {
 
 /**
  * 工具栏停靠在虚拟键盘上方（toolbarPlacement: 'keyboard'）
- * - 停靠时工具栏改为 fixed 并移到 body（见 use-editor），位置按 visualViewport 计算；位置没变时不替换 style（不引起渲染）
+ * - 停靠时工具栏改为 fixed 并移到弹层挂载点（见 use-editor），位置按 visualViewport 计算；位置没变时不替换 style（不引起渲染）
  * - 原位置由占位保持高度，内容不跳动
  * - 光标被工具栏挡住时滚动页面，让光标停在工具栏上方；可视区变化、内容与选区变化时下一帧检查
  * @param options ~
@@ -43,9 +45,7 @@ export const useKeyboardDock = (options: {
 
 	const update = () => {
 		const next = getDockStyle();
-		const current = style.value;
-		const isSame = !!current && current.left === next.left && current.width === next.width && current.bottom === next.bottom;
-		isSame || (style.value = next);
+		isEqual(style.value, next) || (style.value = next);
 	};
 
 	// 光标底边超过工具栏上沿时滚动页面
@@ -69,33 +69,24 @@ export const useKeyboardDock = (options: {
 		});
 	};
 
-	let offs: Array<() => void> = [];
-	const bind = (on: boolean) => {
+	watch(active, (value, _, onCleanup) => {
+		if (!value) return;
 		const viewport = window.visualViewport;
-		const method = on ? 'addEventListener' : 'removeEventListener';
-		viewport?.[method]('resize', refresh);
-		viewport?.[method]('scroll', refresh);
-		window[method]('resize', refresh);
-		offs.forEach(off => off());
-		offs = on && editor.value ? [editor.value.on('change', refresh), editor.value.on('selection', refresh)] : [];
-	};
-
-	watch(active, (value) => {
-		if (value) {
-			height.value = holder.value?.offsetHeight || 0;
-			update();
-			bind(true);
-			refresh();
-		} else {
-			bind(false);
+		height.value = holder.value?.offsetHeight || 0;
+		update();
+		viewport?.addEventListener('resize', refresh);
+		viewport?.addEventListener('scroll', refresh);
+		window.addEventListener('resize', refresh);
+		const off = editor.value && listen(editor.value, refresh);
+		refresh();
+		onCleanup(() => {
+			viewport?.removeEventListener('resize', refresh);
+			viewport?.removeEventListener('scroll', refresh);
+			window.removeEventListener('resize', refresh);
+			off?.();
 			cancelAnimationFrame(frame);
 			style.value = undefined;
-		}
-	});
-
-	onBeforeUnmount(() => {
-		active.value && bind(false);
-		cancelAnimationFrame(frame);
+		});
 	});
 
 	return {

@@ -5,10 +5,20 @@ $color-dark-extralight: varfix(color-dark-extralight, editor);
 $color-neutral-light: varfix(color-neutral-light, editor);
 $color-primary: varfix(color-primary, editor);
 $background-color: varfix(background-color, editor);
+$background-color-lightest: varfix(background-color-lightest, editor);
 $foreground-color: varfix(foreground-color, editor);
 
 // 有序列表各级的序号，三级一循环；Quill 最多 9 级
 $ordered-types: decimal, lower-alpha, lower-roman;
+
+// 各级标题的字号
+$heading-sizes: (1: 2em, 2: 1.5em, 3: 1.17em, 4: 1em, 5: .83em, 6: .67em);
+
+.vc-editor,
+.vc-editor-view {
+	color: $foreground-color;
+	background: $background-color-lightest;
+}
 
 .vc-editor .ql-editor,
 .vc-editor-view .ql-editor {
@@ -19,8 +29,8 @@ $ordered-types: decimal, lower-alpha, lower-roman;
 	}
 }
 
-// 其它编辑器库的编辑区：补上 .ql-editor 自带的基础排版，与 EditorView 一致；优先级低于下面的正文排版
-.vc-editor__content:where(:not(.ql-container)) {
+// 编辑区的基础排版：取值同 Quill 的 .ql-editor，使其它编辑器库与 EditorView 一致；优先级低于下面的正文排版
+.vc-editor__content {
 	font-family: Helvetica, Arial, sans-serif;
 	line-height: 1.42;
 	overflow-wrap: break-word;
@@ -53,28 +63,10 @@ $ordered-types: decimal, lower-alpha, lower-roman;
 	// 正文字号：桌面端同 Quill 默认 13px，MEditor / MEditorView 覆盖为 750 稿的 32
 	font-size: localfix(editor, font-size, 13px);
 
-	h1 {
-		font-size: 2em;
-	}
-
-	h2 {
-		font-size: 1.5em;
-	}
-
-	h3 {
-		font-size: 1.17em;
-	}
-
-	h4 {
-		font-size: 1em;
-	}
-
-	h5 {
-		font-size: .83em;
-	}
-
-	h6 {
-		font-size: .67em;
+	@each $level, $size in $heading-sizes {
+		h#{$level} {
+			font-size: $size;
+		}
 	}
 
 	a {
@@ -191,5 +183,12 @@ $ordered-types: decimal, lower-alpha, lower-roman;
 			padding-left: 1.5em;
 			list-style-type: none;
 		}
+	}
+}
+
+// 标题下拉的选项按级别显示字号，与正文的标题一致
+@each $level, $size in $heading-sizes {
+	.vc-editor-dropdown .vc-editor-dropdown__header.is-#{$level} {
+		font-size: $size;
 	}
 }

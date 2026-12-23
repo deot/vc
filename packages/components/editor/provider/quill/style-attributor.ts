@@ -1,7 +1,7 @@
 import type Quill from 'quill';
 import { toolbarDefaultsMap } from '../../default-options';
 
-type StyleKey = 'font-size' | 'line-height' | 'letter-spacing';
+export type StyleKey = 'font-size' | 'line-height' | 'letter-spacing';
 
 /**
  * 工具栏里某个样式的全部取值（含默认值），用于格式白名单
@@ -32,7 +32,7 @@ export const registerStyleAttributor = (
 	QuillClass: typeof Quill,
 	key: StyleKey,
 	scope: 'INLINE' | 'BLOCK',
-	values: string[] = toolbarDefaultsMap[key]
+	values: string[]
 ) => {
 	const Parchment = QuillClass.import('parchment') as any;
 	// 浏览器读回样式时会规范数值（如 2.0 → 2），两种写法都要放行

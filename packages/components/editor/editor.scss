@@ -44,7 +44,6 @@ $sizes: (
 	@include element(content) {
 		flex: 1;
 		overflow: auto;
-		border: none;
 	}
 
 	@include element(toolbar) {
@@ -84,22 +83,26 @@ $sizes: (
 		}
 	}
 
-	// 按钮与选择项共用的外观：方形点击区，悬停与激活时铺底色
-	@include element(tool) {
-		position: relative;
+	// 按钮与选择项共用的外观：悬停与激活时铺底色
+	@include element((tool, select)) {
 		display: inline-flex;
 		height: v(tool-size);
-		min-width: v(tool-size);
-		padding: 0;
 		font: inherit;
 		color: $foreground-color;
 		cursor: pointer;
 		background: none;
 		border: none;
 		border-radius: v(tool-radius);
-		outline: none;
 		transition: background-color .2s, color .2s;
 		align-items: center;
+	}
+
+	// 按钮：方形点击区
+	@include element(tool) {
+		position: relative;
+		min-width: v(tool-size);
+		padding: 0;
+		outline: none;
 		justify-content: center;
 		-webkit-tap-highlight-color: transparent;
 
@@ -114,21 +117,9 @@ $sizes: (
 	}
 
 	@include element(select) {
-		display: inline-flex;
-		height: v(tool-size);
 		padding: v(tool-padding);
 		font-weight: 500;
-		color: $foreground-color;
 		white-space: nowrap;
-		cursor: pointer;
-		border-radius: v(tool-radius);
-		transition: background-color .2s, color .2s;
-		align-items: center;
-
-		&.is-disabled {
-			cursor: not-allowed;
-			opacity: .5;
-		}
 
 		// 只有图标的选择项（对齐）与按钮同宽
 		&.is-align {
@@ -153,11 +144,6 @@ $sizes: (
 		background: currentcolor;
 	}
 
-	// 提及联想的锚点：前缀所在位置（位置与尺寸写在行内样式上），不响应指针
-	@include element(mention-anchor) {
-		pointer-events: none;
-	}
-
 	@include element(spin) {
 		position: absolute;
 		z-index: 1;
@@ -175,24 +161,16 @@ $sizes: (
 		}
 	}
 
-	// 输入浮层的定位锚点：覆盖在对应文字上，不拦截指针
+	// 链接浮层与提及的定位锚点：盖住对应的文字（位置与尺寸写在行内样式上），不拦截指针
 	@include element(anchor) {
-		position: absolute;
 		pointer-events: none;
 	}
+}
 
-	@include element(anchor-target) {
-		display: block;
-		width: 100%;
-		height: 100%;
-	}
-
-	@include when(disabled) {
-		.vc-editor__tool {
-			cursor: not-allowed;
-			opacity: .5;
-		}
-	}
+.vc-editor__tool:disabled,
+.vc-editor__select.is-disabled {
+	cursor: not-allowed;
+	opacity: .5;
 }
 
 // 只在可悬停的设备上显示悬停效果；触屏点按后不残留
@@ -200,17 +178,6 @@ $sizes: (
 	.vc-editor__tool:not(:disabled):hover,
 	.vc-editor__select:not(.is-disabled):hover {
 		background-color: $background-color-primary-light;
-	}
-}
-
-// 下拉选项：标题按级别显示字号
-.vc-editor-dropdown {
-	@for $level from 1 through 6 {
-		$sizes: (1: 2em, 2: 1.5em, 3: 1.17em, 4: 1em, 5: .83em, 6: .67em);
-
-		.vc-editor-dropdown__header.is-#{$level} {
-			font-size: map.get($sizes, $level);
-		}
 	}
 }
 

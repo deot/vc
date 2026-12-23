@@ -3,6 +3,9 @@ import { defaults, toolbarDefaultsMap } from '../default-options';
 
 export type FormatValue = string | number | boolean;
 
+// 选区的格式：格式名 → 取值，见 EditorHandle.getFormats
+export type Formats = Record<string, any>;
+
 // 弹出输入框的工具：链接、嵌入视频地址、公式
 export type PromptMode = 'link' | 'video' | 'formula';
 
@@ -12,10 +15,10 @@ export type ToolbarItem
 		| { type: 'color'; name: 'color' | 'background'; options: FormatValue[] }
 		| { type: 'upload'; value: PickerType }
 		| { type: 'prompt'; name: PromptMode }
-		| { type: 'action'; name: 'undo' | 'redo' | 'clean' };
+		| { type: 'action'; name: 'undo' | 'redo' };
 
 const PROMPTS = ['link', 'video', 'formula'];
-const ACTIONS = ['undo', 'redo', 'clean'];
+const ACTIONS = ['undo', 'redo'];
 const COLORS = ['color', 'background'];
 
 /**
@@ -103,8 +106,19 @@ export const filterToolbar = (groups: ToolbarItem[][], supports?: (name: string,
 		.filter(group => group.length);
 };
 
+/**
+ * 格式是否处于某个取值；不带取值时只看有没有（如代码块的取值为语言名 plain）
+ * @param formats 选区的格式
+ * @param name 格式名
+ * @param value 取值
+ * @returns ~
+ */
+export const isFormatActive = (formats: Formats, name: string, value?: FormatValue) => (
+	value === undefined ? !!formats[name] : String(formats[name]) === String(value)
+);
+
 // 图标：格式名 → 图标类型；带取值的按钮按取值区分
-export const ICONS: Record<string, string | Record<string, string>> = {
+const ICONS: Record<string, string | Record<string, string>> = {
 	'bold': 'bold',
 	'italic': 'italic',
 	'underline': 'underline',
