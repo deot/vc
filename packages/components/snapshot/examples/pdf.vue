@@ -1,7 +1,7 @@
 <template>
 	<div>
 		<Snapshot ref="target">
-			<div style="padding: 20px; background: white">
+			<div style="padding: 20px; background: white;">
 				<div v-for="item in count" :key="item">{{ item }}</div>
 				<Input placeholder="abc" />
 			</div>
@@ -14,7 +14,7 @@
 			下载
 		</Button>
 
-		<div style="background: #252b3a; padding: 20px">
+		<div style=" padding: 20px;background: #252b3a;">
 			<img :src="src">
 		</div>
 	</div>
