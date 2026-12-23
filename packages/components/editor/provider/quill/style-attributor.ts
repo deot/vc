@@ -1,5 +1,5 @@
 import type Quill from 'quill';
-import { toolbarDefaultsMap } from '../default-options';
+import { toolbarDefaultsMap } from '../../default-options';
 
 type StyleKey = 'font-size' | 'line-height' | 'letter-spacing';
 

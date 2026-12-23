@@ -74,6 +74,35 @@ export const parseToolbar = (toolbar: any): ToolbarItem[][] => {
 	return groups;
 };
 
+/**
+ * 去掉编辑器不支持的工具；选择项去掉不支持的取值
+ * @param groups 分组后的工具
+ * @param supports 见 EditorHandle；不提供时全部保留
+ * @returns ~
+ */
+export const filterToolbar = (groups: ToolbarItem[][], supports?: (name: string, value?: any) => boolean): ToolbarItem[][] => {
+	if (!supports) return groups;
+	const filter = (item: ToolbarItem): ToolbarItem | undefined => {
+		switch (item.type) {
+			case 'upload':
+				return supports(`upload/${item.value}`) ? item : undefined;
+			case 'button':
+				return supports(item.name, item.value) ? item : undefined;
+			case 'select':
+			case 'color': {
+				if (!supports(item.name)) return;
+				const options = item.options.filter(option => option === false || supports(item.name, option));
+				return options.some(Boolean) ? { ...item, options } : undefined;
+			}
+			default:
+				return supports(item.name) ? item : undefined;
+		}
+	};
+	return groups
+		.map(group => group.map(filter).filter(Boolean) as ToolbarItem[])
+		.filter(group => group.length);
+};
+
 // 图标：格式名 → 图标类型；带取值的按钮按取值区分
 export const ICONS: Record<string, string | Record<string, string>> = {
 	'bold': 'bold',

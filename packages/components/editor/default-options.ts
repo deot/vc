@@ -1,9 +1,10 @@
 import { zhCN } from '@deot/vc-locale';
-import type { QuillOptions } from 'quill';
 import { translate } from '../locale';
 
-interface Options extends QuillOptions {
+interface Options {
+	placeholder: string;
 	toolbar: any[];
+	[key: string]: any;
 }
 
 export const toolbarDefaultsMap = {
@@ -32,11 +33,7 @@ export const toolbarDefaultsMap = {
 };
 
 export const defaults: Options = {
-	modules: {
-		EventExtend: {} // 必须要配置，否则该扩展不生效
-	},
 	placeholder: translate('vc.Editor.placeholder', undefined, zhCN),
-	readOnly: false,
 	toolbar: [
 		['bold', 'italic', 'underline', 'strike'],
 		['blockquote', 'code-block'],

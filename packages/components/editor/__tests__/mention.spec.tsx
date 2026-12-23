@@ -5,7 +5,7 @@ import { mount } from '@vue/test-utils';
 import Quill from 'quill';
 import { nextTick, ref } from 'vue';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { getMentions } from '../extends/mention-blot';
+import { getMentions } from '../mentions';
 
 const sleep = (ms = 0) => new Promise<void>(resolve => setTimeout(resolve, ms));
 const flush = async () => {
@@ -35,12 +35,9 @@ const keydown = (key: string) => {
 	return event;
 };
 
-// jsdom 没有真实的选区：Quill 的 getSelection 改为返回给定位置，并通知编辑器变化
 const typeAt = async (quill: Quill, text: string) => {
 	quill.setText(text);
-	const index = text.length;
-	vi.spyOn(quill, 'getSelection').mockReturnValue({ index, length: 0 } as any);
-	quill.emitter.emit('editor-change', 'selection-change', { index, length: 0 }, null, 'user');
+	quill.setSelection(text.length, 0, 'user');
 	await flush();
 };
 
@@ -118,8 +115,7 @@ describe('Editor mention', () => {
 		quill.insertText(0, 'x');
 		quill.insertEmbed(1, 'vc/mention', { value: 'u1', prefix: '@', label: '成员甲' });
 		quill.insertText(2, '@');
-		vi.spyOn(quill, 'getSelection').mockReturnValue({ index: 3, length: 0 } as any);
-		quill.emitter.emit('editor-change', 'selection-change', { index: 3, length: 0 }, null, 'user');
+		quill.setSelection(3, 0, 'user');
 		await flush();
 		expect(isOpen()).toBe(false);
 		wrapper.unmount();
@@ -154,8 +150,7 @@ describe('Editor mention', () => {
 
 		await typeAt(quill, '@A');
 		expect(isOpen()).toBe(true);
-		vi.spyOn(quill, 'getSelection').mockReturnValue(null as any);
-		quill.emitter.emit('editor-change', 'selection-change', null, null, 'user');
+		quill.root.blur();
 		await flush();
 		expect(isOpen()).toBe(false);
 		wrapper.unmount();

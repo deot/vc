@@ -2,17 +2,16 @@
 
 import { defineComponent, ref, nextTick, watch, onBeforeUnmount } from 'vue';
 import type { PropType } from 'vue';
-import type Quill from 'quill';
 import { Popover } from '../../popover';
 import { Input } from '../../input';
 import { Button } from '../../button';
 import { useLocale } from '../../locale';
+import { getAnchorStyle } from '../utils';
 import type { PromptMode } from './utils';
 import type { EditorComponents } from '../types';
+import type { EditorHandle, EditorRange } from '../provider/types';
 
 const COMPONENT_NAME = 'vc-editor-prompt';
-
-type Range = { index: number; length: number };
 
 /**
  * 链接、视频地址、公式的输入浮层；光标停在链接里时显示链接预览（打开 / 编辑 / 删除）。
@@ -21,7 +20,12 @@ type Range = { index: number; length: number };
 export const EditorPrompt = defineComponent({
 	name: COMPONENT_NAME,
 	props: {
-		editor: Object as PropType<Quill>,
+		editor: {
+			type: Object as PropType<EditorHandle>,
+			required: true
+		},
+		// Editor 的根节点：锚点相对它定位
+		root: Object as PropType<HTMLElement>,
 		disabled: Boolean,
 		// 移动端：输入改为底部弹出层，链接预览仍为浮层
 		mobile: Boolean,
@@ -36,31 +40,15 @@ export const EditorPrompt = defineComponent({
 		const anchor = ref<Record<string, string>>({});
 		const input = ref<any>();
 
-		let range: Range | undefined;
+		let range: EditorRange | null = null;
 		// 移动端输入弹出层
 		let leaf: any;
 		// 光标所在链接的范围；编辑、删除时作用于整个链接
-		let linkRange: Range | undefined;
+		let linkRange: EditorRange | undefined;
 
-		const getLinkRange = (quill: Quill, at: Range): Range | undefined => {
-			const LinkBlot = (quill.constructor as typeof Quill).import('formats/link') as any;
-			const [link, offset] = quill.scroll.descendant(LinkBlot, at.index) as any;
-			if (!link) return;
-			// 选中文字时，只有完全落在同一个链接里才算
-			if (at.length && at.length > link.length() - offset) return;
-			return { index: at.index - offset, length: link.length() };
-		};
-
-		const position = (quill: Quill, target: Range) => {
-			const bounds = quill.getBounds(target.index, target.length);
-			if (!bounds) return;
-			const { container } = quill;
-			anchor.value = {
-				top: `${container.offsetTop + bounds.top}px`,
-				left: `${container.offsetLeft + bounds.left}px`,
-				width: `${bounds.width}px`,
-				height: `${bounds.height}px`
-			};
+		const position = (target: EditorRange) => {
+			const bounds = props.editor.getBounds(target);
+			bounds && props.root && (anchor.value = getAnchorStyle(bounds, props.root));
 		};
 
 		const close = () => {
@@ -74,12 +62,15 @@ export const EditorPrompt = defineComponent({
 		 * @param next 输入类型
 		 */
 		const open = async (next: PromptMode) => {
-			const quill = props.editor;
-			if (!quill || props.disabled) return;
-			range = quill.getSelection(true);
-			linkRange = next === 'link' ? getLinkRange(quill, range) : undefined;
+			const { editor } = props;
+			if (props.disabled) return;
+			editor.focus();
+			range = editor.getSelection();
+			if (!range) return;
+			const link = next === 'link' ? editor.getLink(range) : null;
+			linkRange = link?.range;
 			mode.value = next;
-			value.value = linkRange ? String(quill.getFormat(linkRange).link || '') : '';
+			value.value = link?.href || '';
 			if (props.mobile && props.components?.Popup) {
 				isActive.value = false;
 				leaf = props.components.Popup.open({
@@ -90,7 +81,7 @@ export const EditorPrompt = defineComponent({
 					onClose: () => (leaf = undefined)
 				});
 			} else {
-				position(quill, linkRange || range);
+				position(linkRange || range);
 				isActive.value = true;
 			}
 			await nextTick();
@@ -98,27 +89,29 @@ export const EditorPrompt = defineComponent({
 		};
 
 		const handleSave = () => {
-			const quill = props.editor;
-			if (!quill || !range) return close();
+			const { editor } = props;
+			if (!range) return close();
 			const text = value.value.trim();
+			let target: EditorRange | undefined = range;
 			if (mode.value === 'link') {
 				if (linkRange) {
-					quill.formatText(linkRange.index, linkRange.length, 'link', text || false, 'user');
+					editor.format('link', text || false, linkRange);
 				} else if (!text) {
 					// 未输入时不做处理
-				} else if (range.length) {
-					quill.formatText(range.index, range.length, 'link', text, 'user');
-				} else {
+				} else if (range.collapsed) {
 					// 没有选中文字：插入地址本身作为链接文字
-					quill.insertText(range.index, text, 'link', text, 'user');
-					range = { index: range.index + text.length, length: 0 };
+					editor.insert({ type: 'link', value: text, label: text }, range);
+					target = undefined;
+				} else {
+					editor.format('link', text, range);
 				}
 			} else if (text) {
-				quill.insertEmbed(range.index, mode.value, text, 'user');
-				range = { index: range.index + 1, length: 0 };
+				editor.insert({ type: mode.value === 'formula' ? 'formula' : 'iframe', value: text }, range);
+				target = undefined;
 			}
 			close();
-			quill.setSelection(range.index + range.length, 0, 'user');
+			// 插入后光标已在内容之后，其余情况回到打开时的位置
+			editor.focus(target);
 		};
 
 		const handleEdit = () => {
@@ -126,51 +119,47 @@ export const EditorPrompt = defineComponent({
 		};
 
 		const handleRemove = () => {
-			const quill = props.editor;
-			if (!quill || !linkRange) return close();
-			quill.formatText(linkRange.index, linkRange.length, 'link', false, 'user');
+			linkRange && props.editor.format('link', false, linkRange);
 			close();
 		};
 
 		const handleKeydown = (e: KeyboardEvent) => {
 			if (e.key !== 'Escape') return;
 			close();
-			props.editor?.focus();
+			props.editor.focus();
 		};
 
 		// 光标停在链接里时显示预览，离开时关闭
-		const handleSelectionChange = (current: Range | null) => {
-			const quill = props.editor;
-			if (!quill || !current || leaf || (isActive.value && mode.value !== 'preview')) return;
-			const link = current.length ? undefined : getLinkRange(quill, current);
-			if (!link || props.disabled) {
+		const handleSelection = () => {
+			const { editor } = props;
+			const current = editor.getSelection();
+			if (!current || leaf || (isActive.value && mode.value !== 'preview')) return;
+			const link = current.collapsed && !props.disabled ? editor.getLink(current) : null;
+			if (!link) {
 				mode.value === 'preview' && close();
 				return;
 			}
 			range = current;
-			linkRange = link;
-			href.value = String(quill.getFormat(link).link || '');
+			linkRange = link.range;
+			href.value = link.href;
 			mode.value = 'preview';
-			position(quill, link);
+			position(link.range);
 			isActive.value = true;
 		};
 
-		const handleScroll = () => isActive.value && close();
+		// 编辑区滚动：由编辑器在容器上调用
+		const handleScroll = () => {
+			isActive.value && close();
+		};
 
 		let off: (() => void) | undefined;
-		watch(() => props.editor, (quill) => {
+		watch(() => props.editor, (editor) => {
 			off?.();
-			if (!quill) return;
-			quill.on('selection-change', handleSelectionChange);
-			quill.container.addEventListener('scroll', handleScroll, true);
-			off = () => {
-				quill.off('selection-change', handleSelectionChange);
-				quill.container.removeEventListener('scroll', handleScroll, true);
-			};
+			off = editor.on('selection', handleSelection);
 		}, { immediate: true });
 		onBeforeUnmount(() => off?.());
 
-		expose({ open, close });
+		expose({ open, close, handleScroll });
 
 		// 输入框：桌面端在浮层里，移动端在底部弹出层里（使用移动端的输入框与按钮）
 		const renderEditor = () => {

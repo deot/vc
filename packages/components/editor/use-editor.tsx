@@ -2,18 +2,19 @@
 
 import { nextTick, ref, shallowRef, inject, computed, watch, onMounted, onUnmounted, getCurrentInstance, Teleport } from 'vue';
 import type { SetupContext } from 'vue';
-import type Quill from 'quill';
 import { defaults } from './default-options';
 import { VcInstance } from '../vc/index';
-import { uploadFile, insertFile, registerExtends, EXTENDS_CONTEXT_KEY } from './extends';
+import { quillProvider } from './provider/quill';
+import type { EditorHandle } from './provider/types';
+import { useFiles } from './use-files';
+import type { EditorFile } from './use-files';
 import { Spin } from '../spin';
 import type { Props } from './editor-props';
 import type { EditorComponents } from './types';
 import { resolveEnhancer } from '../upload-picker/utils';
 import type { PickerType } from '../upload-picker/types';
 import { useLocale } from '../locale';
-import { getEditorHTML } from './utils';
-import { EditorToolbar, EditorPrompt, useFormats, parseToolbar } from './toolbar';
+import { EditorToolbar, EditorPrompt, useFormats, parseToolbar, filterToolbar } from './toolbar';
 import { useKeyboardDock } from './toolbar/use-keyboard-dock';
 import { EditorMention } from './editor-mention';
 import type { FormatValue, PromptMode } from './toolbar';
@@ -42,150 +43,158 @@ export const useEditor = (
 	const { t } = useLocale();
 	const instance = getCurrentInstance();
 	const formItem = inject<any>('vc-form-item', {});
-	const hasLoad = ref(false);
-	const editorEl = ref(null);
 	const prompt = ref<any>();
-	const currentValue = ref('');
-	// 并发上传各自开始、结束，计数归零才隐藏加载
-	const loadingCount = ref(0);
+	const mention = ref<any>();
 	const isFocused = ref(false);
 	const holder = ref<HTMLElement>();
 	const root = ref<HTMLElement>();
+	const content = ref<HTMLElement>();
+	// 编辑区容器的 key：重建时换成新的空节点
+	const version = ref(0);
 
-	const quillInstance = shallowRef<typeof Quill>();
-	const editor = shallowRef<Quill>();
+	const handle = shallowRef<EditorHandle>();
+	const editor = shallowRef<any>();
+	// 编辑器的当前内容；不需要驱动渲染
+	let currentValue = props.modelValue || '';
+
 	const currentOptions = computed<typeof defaults>(() => {
 		const baseOptions = VcInstance.options?.Editor?.options || {};
-		const modules = {
-			...defaults.modules,
-			...baseOptions.modules,
-			...props.options?.modules
-		};
-		// 工具栏由组件渲染，不使用 Quill 的 toolbar 模块和主题
-		delete modules.toolbar;
 		return {
 			...defaults,
 			placeholder: t('vc.Editor.placeholder'),
-			...(baseOptions || {}),
+			...baseOptions,
 			...props.options,
-			theme: undefined,
-			modules
+			modules: { ...baseOptions.modules, ...props.options?.modules }
 		};
 	});
-	const groups = computed(() => parseToolbar(currentOptions.value.toolbar));
+	const groups = computed(() => filterToolbar(parseToolbar(currentOptions.value.toolbar), handle.value?.supports));
 
-	const { formats, format, isActive } = useFormats(editor, () => props.disabled);
+	const { loadingCount, insertFile, uploadFile, listeners } = useFiles(props, handle, options.components);
+	const { formats, format, isActive, refresh: refreshFormats } = useFormats(handle, () => props.disabled);
 
 	// 聚焦时停在虚拟键盘上方：只在移动端生效
 	const isDocked = computed(() => mobile && props.toolbarPlacement === 'keyboard' && isFocused.value && !props.disabled);
 	const toolbar = ref<{ $el: HTMLElement }>();
-	const dock = useKeyboardDock({ active: isDocked, holder, editor, getToolbar: () => toolbar.value?.$el });
+	const dock = useKeyboardDock({ active: isDocked, holder, editor: handle, getToolbar: () => toolbar.value?.$el });
 
 	const handleMentionSelect = (payload: Record<string, any>) => emit('mention-select', payload);
 
-	watch(
-		() => currentOptions.value.placeholder,
-		(value) => {
-			if (editor.value) {
-				editor.value.root.dataset.placeholder = value ?? '';
-			}
-		}
-	);
+	const getProvider = () => props.provider || VcInstance.options.Editor?.provider || quillProvider;
+	const getInfo = () => ({ value: currentValue, editor: editor.value });
 
-	watch(
-		() => props.disabled,
-		(v) => {
-			if (editor.value) {
-				editor.value.enable(!v);
-			}
-		}
-	);
+	const handleChange = () => {
+		currentValue = handle.value!.getValue();
 
+		emit('update:modelValue', currentValue);
+		emit('input', getInfo());
+		emit('change', getInfo());
+		formItem.change?.(currentValue);
+	};
+
+	// 创建的序号：销毁或重建时递增，使进行中的创建作废
+	let creating = 0;
+	let off: (() => void) | undefined;
+
+	const create = async () => {
+		const id = ++creating;
+		const initial = { value: currentValue, disabled: props.disabled, placeholder: currentOptions.value.placeholder };
+		const target = await getProvider()({
+			el: content.value!,
+			value: initial.value,
+			options: currentOptions.value,
+			disabled: initial.disabled,
+			register: props.register
+		});
+
+		// 创建期间已卸载或重建：作废
+		if (id !== creating || instance!.isUnmounted) {
+			target.destroy();
+			return;
+		}
+
+		// 创建期间的变化
+		initial.disabled !== props.disabled && target.setDisabled(props.disabled);
+		initial.placeholder !== currentOptions.value.placeholder && target.setPlaceholder?.(currentOptions.value.placeholder ?? '');
+
+		handle.value = target;
+		editor.value = target.instance;
+		off = target.on('change', handleChange);
+		initial.value !== currentValue && target.setValue(currentValue);
+
+		// 每次创建实例都通知（含切换 provider），避免外部持有已销毁的实例
+		await nextTick();
+		handle.value === target && emit('ready', { instance: target.instance, dependencies: target.dependencies });
+	};
+
+	const destroy = () => {
+		creating++;
+		off?.();
+		off = undefined;
+		const target = handle.value;
+		handle.value = undefined;
+		editor.value = undefined;
+		isFocused.value = false;
+		target?.destroy();
+	};
+
+	// 切换 provider：在新的空容器里重建，保留当前内容
+	const refresh = async () => {
+		destroy();
+		const id = creating;
+		version.value++;
+		await nextTick();
+		id === creating && !instance!.isUnmounted && create();
+	};
+
+	watch(() => props.provider, refresh);
+	watch(() => currentOptions.value.placeholder, v => handle.value?.setPlaceholder?.(v ?? ''));
+	watch(() => props.disabled, v => handle.value?.setDisabled(v));
 	watch(
 		() => props.modelValue,
 		(v) => {
-			if (editor.value) {
-				if (v && v !== currentValue.value) {
-					currentValue.value = v;
-					editor.value.clipboard.dangerouslyPasteHTML(v);
-				} else if (!v) {
-					editor.value.setText('');
-				}
-			}
+			const next = v || '';
+			if (next === currentValue) return;
+			currentValue = next;
+			handle.value?.setValue(next);
 		}
 	);
-
-	const effects: any[] = [];
-	const getContext = () => ({
-		props,
-		root: editorEl.value,
-		options: currentOptions.value,
-		previewable: props.previewable,
-		poster: props.poster,
-		ImagePreview: options.components?.ImagePreview,
-		onLoading: () => loadingCount.value++,
-		onLoaded: () => (loadingCount.value = Math.max(0, loadingCount.value - 1)),
-		onUnmounted: (fn: any) => {
-			effects.push(fn);
-		}
-	});
-
-	const getFakeEventExtend = () => ({
-		parent: getContext(),
-		editor: editor.value,
-	});
-
-	const getInfo = () => ({ value: currentValue.value, editor: editor.value! });
 
 	const handlePrompt = (mode: PromptMode) => {
 		!props.disabled && prompt.value?.open(mode);
 	};
 
-	const init = () => {
-		const QuillClass = quillInstance.value!;
-		registerExtends(QuillClass, currentOptions.value.toolbar);
-		props.register?.(QuillClass);
-		editor.value = new QuillClass(editorEl.value!, {
-			...currentOptions.value,
-			// @ts-ignore 注入特有变量
-			[EXTENDS_CONTEXT_KEY]: getContext()
-		});
-		editor.value.enable(!props.disabled);
-		if (props.modelValue) {
-			editor.value.setText('');
-			editor.value.clipboard.dangerouslyPasteHTML(props.modelValue);
-			const length = editor.value.getLength();
-			editor.value.setSelection(length + 1); // 光标位置
-			// 初始内容不进入撤销记录，否则撤销会清空内容
-			editor.value.history.clear();
-			// 首次编辑前的 focus / blur 也要带上初始内容
-			currentValue.value = props.modelValue;
-		}
+	// Ctrl / Cmd + K 编辑链接
+	const handleKeydown = (e: KeyboardEvent) => {
+		const isShortcut = /Mac|iPhone|iPad/i.test(navigator.platform) ? e.metaKey : e.ctrlKey;
+		if (!isShortcut || e.shiftKey || e.altKey || e.key?.toLowerCase() !== 'k') return;
+		e.preventDefault();
+		e.stopPropagation();
+		handlePrompt('link');
+	};
 
-		// Ctrl / Cmd + K 编辑链接
-		editor.value.keyboard.addBinding({ key: 'k', shortKey: true }, () => {
-			handlePrompt('link');
-			return false;
-		});
+	// 没有选中内容时用快捷键切换格式（如 Ctrl + B）：内容与选区都没变，不会有通知；冒泡到这里时编辑器已处理完
+	const handleShortcut = (e: KeyboardEvent) => {
+		(e.ctrlKey || e.metaKey) && refreshFormats();
+	};
 
-		// 选区每次移动都会触发，只在聚焦状态切换时发出事件
-		editor.value.on('selection-change', (range) => {
-			const focused = !!range;
-			if (focused === isFocused.value) return;
-			isFocused.value = focused;
-			emit(focused ? 'focus' : 'blur', getInfo());
-			!focused && formItem.blur?.(currentValue.value);
-		});
+	// 只在聚焦状态切换时发出事件：光标在编辑区内移动、窗口失去焦点（activeElement 不变）都不算
+	const handleFocusin = () => {
+		if (isFocused.value || !handle.value) return;
+		isFocused.value = true;
+		emit('focus', getInfo());
+	};
+	const handleFocusout = (e: FocusEvent) => {
+		const container = e.currentTarget as HTMLElement;
+		if (!isFocused.value || container.contains(e.relatedTarget as Node) || container.contains(document.activeElement)) return;
+		isFocused.value = false;
+		emit('blur', getInfo());
+		formItem.blur?.(currentValue);
+	};
 
-		// 监听文本内容变化
-		editor.value.on('text-change', () => {
-			currentValue.value = getEditorHTML(editor.value!);
-
-			emit('update:modelValue', currentValue.value);
-			emit('input', getInfo());
-			emit('change', getInfo());
-			formItem.change?.(currentValue.value);
-		});
+	// scroll 不冒泡，在捕获阶段监听编辑区内的滚动
+	const handleScroll = () => {
+		prompt.value?.handleScroll();
+		mention.value?.handleScroll();
 	};
 
 	const handleUpload = async (type: PickerType) => {
@@ -194,41 +203,24 @@ export const useEditor = (
 		// 与 UploadPicker 的 enhancer 同一签名：每次只选一种类型
 		if (await enhancer?.({ instance: instance!, type, types: [type], mobile })) return;
 		// 默认上传
-		uploadFile(type, getFakeEventExtend());
+		uploadFile(type);
 	};
 
 	const handleAction = (name: 'undo' | 'redo' | 'clean') => {
-		if (props.disabled || !editor.value) return;
-		name === 'clean' ? format('clean') : editor.value.history[name]();
+		if (props.disabled || !handle.value) return;
+		name === 'clean' ? format('clean') : handle.value[name]();
 	};
 
 	const handleFormat = (name: string, value?: FormatValue, toggle?: boolean) => {
 		format(name, value, toggle);
 	};
 
-	onMounted(async () => {
-		const quill = (window as any).quill || await import('quill');
-		// 加载期间已卸载
-		if (instance!.isUnmounted) return;
-
-		hasLoad.value = true;
-		// 兼容webpack 3.0/4.0 写法
-		quillInstance.value = quill.default ? quill.default : quill;
-
-		await nextTick();
-		if (instance!.isUnmounted) return;
-		init();
-		emit('ready', { dependencies: { quill: quillInstance.value } });
-	});
-
-	onUnmounted(() => effects.forEach(fn => fn()));
+	onMounted(create);
+	onUnmounted(destroy);
 	expose({
 		editor,
 		// 跟update-picker 对外暴露的增加方法保持同名（给enhancer）
-		add: (source = []) => {
-			// item = { value: '上传后的地址', target: '原始文件', type?: '文件类型' }
-			source.forEach((item: any) => insertFile(item, getFakeEventExtend()));
-		}
+		add: (source: EditorFile[] = []) => source.forEach(insertFile)
 	});
 
 	const renderToolbar = () => {
@@ -270,15 +262,24 @@ export const useEditor = (
 					{
 						slots.toolbar
 							? slots.toolbar({ formats: formats.value, format: handleFormat, editor: editor.value })
-							: hasLoad.value && renderToolbar()
+							: handle.value && renderToolbar()
 					}
 				</div>
-				<div ref={editorEl} />
+				<div
+					key={version.value}
+					ref={content}
+					class="vc-editor__content"
+					{...{ ...listeners, onKeydownCapture: handleKeydown, onScrollCapture: handleScroll }}
+					onKeydown={handleShortcut}
+					onFocusin={handleFocusin}
+					onFocusout={handleFocusout}
+				/>
 				{
-					editor.value && (
+					handle.value && (
 						<EditorPrompt
 							ref={prompt}
-							editor={editor.value}
+							editor={handle.value}
+							root={root.value}
 							disabled={props.disabled}
 							mobile={mobile}
 							components={options.components}
@@ -294,12 +295,15 @@ export const useEditor = (
 				</div>
 				{
 					// 提及：只在开启时挂载（监听编辑器的变化、键盘与弹层）
-					props.mentionOptions && editor.value && (
+					props.mentionOptions && handle.value?.getLine && (
 						<EditorMention
-							editor={editor.value}
+							key={version.value}
+							ref={mention}
+							editor={handle.value}
 							root={root.value}
 							options={props.mentionOptions}
 							disabled={props.disabled}
+							focused={isFocused.value}
 							mobile={mobile}
 							components={options.components}
 							onSelect={handleMentionSelect}

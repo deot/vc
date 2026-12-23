@@ -9,6 +9,7 @@ import type { ImageFormatter } from '../image/image-props';
 import type { SnapshotDownload } from '../snapshot/snapshot-props';
 import type { SnapshotProvider } from '../snapshot/provider/types';
 import type { ChartProvider } from '../chart/provider/types';
+import type { EditorProvider } from '../editor/provider/types';
 import type { TourConfig } from '../tour/types';
 import type { UploadCallback, UploadEnhancer } from '../upload/types';
 import type { PickerEnhancer } from '../upload-picker/types';
@@ -85,6 +86,8 @@ export type Options = Partial<{
 		enhancer?: PickerEnhancer;
 	};
 	Editor: {
+		// 组件未传 provider 时使用，仍缺省为内置的 quillProvider
+		provider?: EditorProvider;
 		options?: Record<string, any>;
 		enhancer?: PickerEnhancer;
 	};
@@ -124,6 +127,7 @@ export const defaults: ResolvedOptions = {
 		renderValue: nil
 	},
 	Editor: {
+		provider: nil,
 		options: nil,
 		enhancer: nil
 	},

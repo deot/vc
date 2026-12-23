@@ -11,20 +11,14 @@ import { VcInstance } from '../../vc';
 import { ImagePreview } from '../../file-preview';
 import { Upload } from '../../upload';
 import { defaults, toolbarDefaultsMap } from '../default-options';
-import { registerAudioBlot } from '../extends/audio-blot';
-import { EXTENDS_CONTEXT_KEY } from '../extends/constant';
-import {
-	insertFile,
-	registerEventModule,
-	uploadFile
-} from '../extends/event-module';
-import { registerFontSize } from '../extends/font-size';
-import { registerLetterSpacing } from '../extends/letter-spacing';
-import { registerLineHeight } from '../extends/line-height';
-import { registerVideoBlot } from '../extends/video-blot';
-import { getToolbarValues } from '../extends/style-attributor';
-import { registerExtends } from '../extends';
-import { normalizeHTML } from '../utils';
+import { registerAudioBlot } from '../provider/quill/audio-blot';
+import { registerFontSize } from '../provider/quill/font-size';
+import { registerLetterSpacing } from '../provider/quill/letter-spacing';
+import { registerLineHeight } from '../provider/quill/line-height';
+import { registerVideoBlot } from '../provider/quill/video-blot';
+import { getToolbarValues } from '../provider/quill/style-attributor';
+import { registerExtends } from '../provider/quill/register';
+import { normalizeHTML } from '../provider/quill/html';
 import { useEditor, emits as editorEmits } from '../use-editor';
 import { props as mobileEditorProps } from '../mobile/editor-props';
 
@@ -68,26 +62,6 @@ beforeAll(() => {
 		Range.prototype.getClientRects = () => [] as any;
 	}
 });
-
-const makeEditorContext = () => {
-	const editor = {
-		getSelection: vi.fn(() => ({ index: 2 })),
-		getLength: vi.fn(() => 9),
-		insertEmbed: vi.fn(),
-		insertText: vi.fn(),
-		setSelection: vi.fn()
-	};
-
-	return {
-		editor,
-		parent: {
-			poster: vi.fn(({ value, type }: { value: string; type: string }) => `${type}:${value}`),
-			onLoading: vi.fn(),
-			onLoaded: vi.fn(),
-			previewable: true
-		}
-	};
-};
 
 describe('Editor component', () => {
 	beforeEach(() => {
@@ -147,12 +121,12 @@ describe('Editor component', () => {
 		expect(typeof Editor).toBe('object');
 		expect(wrapper.classes()).toContain('vc-editor');
 		expect(register).toHaveBeenCalledWith(Quill);
-		expect(onReady).toHaveBeenCalledWith({ dependencies: { quill: Quill } });
+		expect(onReady).toHaveBeenCalledTimes(1);
+		expect(onReady).toHaveBeenCalledWith({ instance: editor, dependencies: { quill: Quill } });
 		expect(editor.root.innerHTML).toContain('initial');
 		// 工具栏由组件渲染，不使用 Quill 的 toolbar 模块与 snow 主题
 		expect(editor.getModule('toolbar')).toBeUndefined();
 		expect(editor.container.classList.contains('ql-snow')).toBe(false);
-		expect(editor.options[EXTENDS_CONTEXT_KEY].previewable).toBe(true);
 		expect(wrapper.findComponent(EditorToolbar).exists()).toBe(true);
 		// 数值取值的按钮（{ header: 1 }）也会渲染
 		expect(wrapper.findAll('.vc-editor__tool.is-header')).toHaveLength(2);
@@ -223,10 +197,13 @@ describe('Editor component', () => {
 		const editor = getEditor(wrapper);
 		const getSemanticHTML = vi.spyOn(editor, 'getSemanticHTML');
 		// 光标在编辑区内移动不重复触发 focus
-		emitEditorEvent(editor, 'selection-change', { index: 1 });
-		emitEditorEvent(editor, 'selection-change', { index: 2 });
-		emitEditorEvent(editor, 'selection-change', null);
-		emitEditorEvent(editor, 'selection-change', null);
+		editor.root.focus();
+		emitEditorEvent(editor, 'editor-change', 'selection-change', { index: 1 });
+		// 窗口失去焦点：activeElement 不变，不算失焦
+		editor.root.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+		expect(wrapper.emitted('blur')).toBeUndefined();
+		editor.root.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+		editor.root.blur();
 		getSemanticHTML.mockReturnValue('<p>Hello</p>');
 		emitEditorEvent(editor, 'text-change');
 		await flush();
@@ -261,8 +238,10 @@ describe('Editor component', () => {
 		});
 		await flush();
 		const editor = getEditor(wrapper);
-		emitEditorEvent(editor, 'selection-change', { index: 1 });
-		emitEditorEvent(editor, 'selection-change', null);
+		// 有初始内容时不抢占焦点
+		expect(document.activeElement).toBe(document.body);
+		editor.root.focus();
+		editor.root.blur();
 		expect(wrapper.emitted('focus')).toEqual([[{ value: '<p>initial</p>', editor }]]);
 		expect(wrapper.emitted('blur')).toEqual([[{ value: '<p>initial</p>', editor }]]);
 		expect(blur).toHaveBeenCalledWith('<p>initial</p>');
@@ -303,28 +282,52 @@ describe('Editor component', () => {
 	});
 
 	it('reacts to disabled and modelValue changes', async () => {
+		const value = ref('<p>a</p>');
+		const disabled = ref(false);
+		const wrapper = mount(() => (
+			<Editor modelValue={value.value} disabled={disabled.value} onUpdate:modelValue={(v: string) => (value.value = v)} />
+		), { attachTo: document.body });
+		await flush();
+		const editor = getEditor(wrapper.findComponent(Editor));
+
+		disabled.value = true;
+		await nextTick();
+		expect(editor.isEnabled()).toBe(false);
+		disabled.value = false;
+		await nextTick();
+
+		// 外部更新内容：不抢占焦点，之后聚焦时光标在文末
+		value.value = '<p>bcd</p>';
+		await nextTick();
+		expect(editor.getText()).toBe('bcd\n');
+		expect(document.activeElement).toBe(document.body);
+		editor.focus();
+		expect(editor.getSelection()).toEqual({ index: 3, length: 0 });
+
+		// 清空后仍为 ''，不会变成 <p></p>
+		value.value = '';
+		await nextTick();
+		await nextTick();
+		expect(editor.getText()).toBe('\n');
+		expect(value.value).toBe('');
+
+		wrapper.unmount();
+	});
+
+	it('初始内容不进入撤销记录；重新载入的音视频保留地址', async () => {
 		const wrapper = mount(Editor, {
 			attachTo: document.body,
-			props: {
-				modelValue: '<p>a</p>'
-			}
+			props: { modelValue: '<p>a</p><video src="https://site/a.mp4"></video><audio src="https://site/a.mp3"></audio>' }
 		});
 		await flush();
-
 		const editor = getEditor(wrapper);
-		const enable = vi.spyOn(editor, 'enable');
-		const dangerouslyPasteHTML = vi.spyOn(editor.clipboard, 'dangerouslyPasteHTML');
-		const setText = vi.spyOn(editor, 'setText');
+		await wrapper.find('.vc-editor__tool.is-undo').trigger('click');
+		expect(editor.getText()).toContain('a');
 
-		await wrapper.setProps({ disabled: true });
-		expect(enable).toHaveBeenLastCalledWith(false);
-
-		await wrapper.setProps({ modelValue: '<p>b</p>' });
-		expect(dangerouslyPasteHTML).toHaveBeenLastCalledWith('<p>b</p>');
-
-		await wrapper.setProps({ modelValue: '' });
-		expect(setText).toHaveBeenLastCalledWith('');
-
+		editor.insertText(0, 'x');
+		const html = wrapper.emitted('update:modelValue')!.at(-1)![0];
+		expect(html).toContain('<video src="https://site/a.mp4"');
+		expect(html).toContain('<audio src="https://site/a.mp3"');
 		wrapper.unmount();
 	});
 
@@ -378,7 +381,7 @@ describe('Editor component', () => {
 		await wrapper.setProps({ disabled: false });
 
 		(wrapper.vm as any).add([{ value: 'https://site/file.txt', target: { name: 'file.txt' } }]);
-		expect(insertText).toHaveBeenCalledWith(expect.any(Number), 'file.txt', 'link', 'https://site/file.txt');
+		expect(insertText).toHaveBeenCalledWith(expect.any(Number), 'file.txt', 'link', 'https://site/file.txt', 'user');
 
 		// poster 传到视频插入流程
 		(wrapper.vm as any).add([{ value: 'https://site/a.mp4', target: { name: 'a.mp4' } }]);
@@ -808,200 +811,6 @@ describe('Editor extends', () => {
 		vi.restoreAllMocks();
 	});
 
-	it('inserts image, file, audio and video by file type', () => {
-		const context = makeEditorContext();
-
-		insertFile({ value: 'https://site/a.png', target: { name: 'a.png' } }, context);
-		expect(context.editor.insertEmbed).toHaveBeenCalledWith(2, 'image', 'https://site/a.png');
-		expect(context.editor.setSelection).toHaveBeenLastCalledWith(3);
-
-		insertFile({ value: 'https://site/doc.pdf', target: { name: 'doc.pdf' } }, context);
-		expect(context.editor.insertText).toHaveBeenCalledWith(2, 'doc.pdf', 'link', 'https://site/doc.pdf');
-		// 光标在文件名之后
-		expect(context.editor.setSelection).toHaveBeenLastCalledWith(9);
-
-		insertFile({ value: 'https://site/a.mp3', target: { name: 'a.mp3' } }, context);
-		expect(context.editor.insertEmbed).toHaveBeenCalledWith(2, 'vc/audio', {
-			src: 'https://site/a.mp3'
-		});
-
-		insertFile({ value: 'https://site/a.mp4', target: { name: 'a.mp4' } }, context);
-		expect(context.editor.insertEmbed).toHaveBeenCalledWith(2, 'vc/video', {
-			src: 'https://site/a.mp4',
-			poster: 'video:https://site/a.mp4'
-		});
-
-		insertFile({ value: 'https://site/no-name.png' }, context);
-		expect(context.editor.insertEmbed).toHaveBeenCalledWith(2, 'image', 'https://site/no-name.png');
-	});
-
-	it('derives name and type for bare urls through the FilePreview config', () => {
-		const context = makeEditorContext();
-		VcInstance.options.FilePreview!.getFileName = ({ source }) => (source.includes('download') ? '报价单.pdf' : undefined);
-		VcInstance.options.FilePreview!.getFileType = ({ source }) => (/\.jpg!/.test(source) ? 'image' : undefined);
-		try {
-			insertFile({ value: 'https://site/download?id=1' }, context);
-			expect(context.editor.insertText).toHaveBeenCalledWith(2, '报价单.pdf', 'link', 'https://site/download?id=1');
-
-			insertFile({ value: 'https://site/a.jpg!4-4' }, context);
-			expect(context.editor.insertEmbed).toHaveBeenCalledWith(2, 'image', 'https://site/a.jpg!4-4');
-		} finally {
-			VcInstance.options.FilePreview!.getFileName = undefined;
-			VcInstance.options.FilePreview!.getFileType = undefined;
-		}
-	});
-
-	it('uploads files through Upload.open for picker and silent file modes', () => {
-		const uploadFiles = vi.fn();
-		const uploadOpen = vi.spyOn(Upload, 'open').mockImplementation((options: any) => {
-			const result = {
-				total: 1,
-				completed: 1,
-				succeeded: 1,
-				failed: 0,
-				responses: [],
-				queues: []
-			};
-			const file = { target: { name: 'a.png' } };
-			options.onBegin({ rawFiles: [], files: [file] });
-			options.onFileSuccess({
-				response: { url: 'https://site/a.png' },
-				file,
-				result
-			});
-			options.onComplete({ result });
-			return { wrapper: { uploadFiles } } as any;
-		});
-		const context = makeEditorContext();
-
-		uploadFile('image', context);
-		expect(uploadOpen).toHaveBeenCalledWith(expect.objectContaining({
-			silent: false,
-			accept: 'image/*'
-		}));
-		expect(context.parent.onLoading).toHaveBeenCalledTimes(1);
-		expect(context.parent.onLoaded).toHaveBeenCalledTimes(1);
-		expect(context.editor.insertEmbed).toHaveBeenCalledWith(2, 'image', 'https://site/a.png');
-
-		const file = new File(['a'], 'a.png', { type: 'image/png' });
-		uploadFile(file, context);
-		expect(uploadOpen).toHaveBeenLastCalledWith(expect.objectContaining({
-			silent: true,
-			accept: undefined
-		}));
-		expect(uploadFiles).toHaveBeenCalledWith([file]);
-	});
-
-	it('registers and exercises event module handlers', () => {
-		registerEventModule(Quill);
-		registerEventModule(Quill);
-		const EventModule = Quill.import('modules/EventExtend') as any;
-		const ImageBlot = Quill.import('formats/image') as any;
-		const unmounted: Function[] = [];
-		const uploadOpen = vi.spyOn(Upload, 'open').mockReturnValue({} as any);
-		const previewOpen = vi.spyOn(ImagePreview, 'open').mockReturnValue({} as any);
-		const image1 = document.createElement('img');
-		const image2 = document.createElement('img');
-		image1.src = 'https://site/a.png';
-		image2.src = 'https://site/b.png';
-		const target = image2;
-		const current = Object.assign(Object.create(ImageBlot.prototype), { domNode: image2 });
-		vi.spyOn(Quill, 'find').mockReturnValue(current);
-		const root = {
-			addEventListener: vi.fn(),
-			removeEventListener: vi.fn(),
-			contains: vi.fn(() => true),
-			querySelectorAll: vi.fn(() => [image1, image2])
-		};
-		let enabled = true;
-		const editor = {
-			root,
-			isEnabled: () => enabled,
-			clipboard: { addMatcher: vi.fn() },
-			options: {
-				[EXTENDS_CONTEXT_KEY]: {
-					previewable: true,
-					onUnmounted: (fn: Function) => unmounted.push(fn),
-					onLoading: vi.fn(),
-					onLoaded: vi.fn()
-				}
-			}
-		};
-		const module = new EventModule(editor);
-
-		expect(root.addEventListener).toHaveBeenCalledTimes(3);
-		const pasteEvent = {
-			target,
-			preventDefault: vi.fn(),
-			clipboardData: {
-				files: [{ name: 'a.png', type: 'image/png' }],
-				getData: vi.fn(() => '')
-			}
-		};
-		module.handlePaste(pasteEvent);
-		expect(pasteEvent.preventDefault).toHaveBeenCalledTimes(1);
-		expect(uploadOpen).toHaveBeenCalled();
-
-		pasteEvent.clipboardData.getData = vi.fn(() => 'text');
-		module.handlePaste(pasteEvent);
-		expect(pasteEvent.preventDefault).toHaveBeenCalledTimes(1);
-
-		const selection = { setBaseAndExtent: vi.fn() };
-		(document as any).caretRangeFromPoint = vi.fn(() => ({
-			startContainer: document.body,
-			startOffset: 0
-		}));
-		vi.spyOn(document, 'getSelection').mockReturnValue(selection as any);
-		const dropEvent = {
-			target,
-			preventDefault: vi.fn(),
-			stopImmediatePropagation: vi.fn(),
-			clientX: 1,
-			clientY: 2,
-			dataTransfer: {
-				files: [{ name: 'a.png', type: 'image/png' }]
-			}
-		};
-		module.handleDrop(dropEvent);
-		expect(dropEvent.preventDefault).toHaveBeenCalledTimes(1);
-		// 不再交给 Quill 的 uploader，否则会多插入一张 base64 图片
-		expect(dropEvent.stopImmediatePropagation).toHaveBeenCalledTimes(1);
-		expect(selection.setBaseAndExtent).toHaveBeenCalled();
-
-		// 禁用时粘贴、拖入的文件都不上传
-		enabled = false;
-		uploadOpen.mockClear();
-		pasteEvent.clipboardData.getData = vi.fn(() => '');
-		module.handlePaste(pasteEvent);
-		module.handleDrop(dropEvent);
-		expect(uploadOpen).not.toHaveBeenCalled();
-		enabled = true;
-		pasteEvent.clipboardData.getData = vi.fn(() => 'text');
-
-		module.handlePreview({ target });
-		expect(previewOpen).toHaveBeenCalledWith({
-			current: 1,
-			data: [
-				expect.objectContaining({ source: 'https://site/a.png' }),
-				expect.objectContaining({ source: 'https://site/b.png' })
-			]
-		});
-
-		editor.options[EXTENDS_CONTEXT_KEY].previewable = false;
-		module.handlePreview({ target });
-		expect(previewOpen).toHaveBeenCalledTimes(1);
-
-		// 事件不在编辑区内时不处理
-		root.contains.mockReturnValue(false);
-		pasteEvent.clipboardData.getData = vi.fn(() => '');
-		module.handlePaste(pasteEvent);
-		module.handleDrop(dropEvent);
-		expect(uploadOpen).not.toHaveBeenCalled();
-
-		unmounted[0]();
-		expect(root.removeEventListener).toHaveBeenCalledTimes(3);
-	});
-
 	it('registers media blots and style attributors', () => {
 		registerVideoBlot(Quill);
 		registerAudioBlot(Quill);
@@ -1025,6 +834,8 @@ describe('Editor extends', () => {
 		const audioNode = AudioBlot.create({ src: 'audio.mp3' });
 		expect(audioNode.getAttribute('src')).toBe('audio.mp3');
 		expect(AudioBlot.value(audioNode)).toEqual({ src: 'audio.mp3' });
+		// 旧版本保存的 Delta 用 url
+		expect(AudioBlot.create({ url: 'old.mp3' }).getAttribute('src')).toBe('old.mp3');
 
 		expect(getWhitelist(Quill.import('formats/font-size'))).toEqual(toolbarDefaultsMap['font-size']);
 		expect(getWhitelist(Quill.import('formats/line-height'))).toEqual(expect.arrayContaining(toolbarDefaultsMap['line-height']));
@@ -1194,7 +1005,7 @@ describe('MEditor', () => {
 		VcInstance.configure({ Portal: { ...original, element: host } });
 
 		const { wrapper, editor } = await mountMobile();
-		editor.emitter.emit('selection-change', { index: 0, length: 0 });
+		editor.root.focus();
 		await flush();
 		// 停靠时移到弹层挂载点（Portal.element）下
 		expect((document.querySelector('.vc-editor__toolbar') as HTMLElement).parentElement).toBe(host);
@@ -1215,7 +1026,7 @@ describe('MEditor', () => {
 		expect(holder().classes()).not.toContain('is-docked');
 
 		const toolbar = () => document.querySelector('.vc-editor__toolbar') as HTMLElement;
-		editor.emitter.emit('selection-change', { index: 0, length: 0 });
+		editor.root.focus();
 		await flush();
 		expect(holder().classes()).toContain('is-docked');
 		// 停靠时移到 body 下：脱离编辑器根节点的层叠上下文，不会被后面的内容盖住
@@ -1230,7 +1041,7 @@ describe('MEditor', () => {
 		await flush();
 		expect(toolbar().style.bottom).toBe('0px');
 
-		editor.emitter.emit('selection-change', null);
+		editor.root.blur();
 		await flush();
 		expect(holder().classes()).not.toContain('is-docked');
 		// 取消停靠：回到原位
@@ -1239,7 +1050,7 @@ describe('MEditor', () => {
 
 		// top 时不停靠
 		await wrapper.setProps({ toolbarPlacement: 'top' });
-		editor.emitter.emit('selection-change', { index: 0, length: 0 });
+		editor.root.focus();
 		await flush();
 		expect(holder().classes()).not.toContain('is-docked');
 

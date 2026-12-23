@@ -1,75 +1,9 @@
-@use 'sass:list';
 @use '../style/helper' as *;
 
-$color-dark-extralight: varfix(color-dark-extralight, editor);
 $component-name: vc-editor-view;
-
-// 有序列表各级的序号，三级一循环；Quill 最多 9 级
-$ordered-types: decimal, lower-alpha, lower-roman;
 
 @include block($component-name) {
 	.ql-container {
 		border: none;
-	}
-
-	// 编辑区的列表标记由 Quill 的 .ql-ui 绘制，输出的 HTML 里没有它，这里用原生标记；缩进（每级 3em）与各级序号同编辑区
-	.ql-editor {
-		ol,
-		ul {
-			padding: 0 0 0 3em;
-			margin: 0;
-		}
-
-		ul {
-			list-style-type: disc;
-		}
-
-		$selector: 'ol';
-
-		@for $level from 0 to 9 {
-			#{$selector} {
-				list-style-type: list.nth($ordered-types, $level % 3 + 1);
-			}
-
-			$selector: ':is(ol, ul) #{$selector}';
-		}
-
-		li {
-			padding-left: 0;
-			list-style-type: inherit;
-
-			&:where([data-list="bullet"]) {
-				list-style-type: disc;
-			}
-
-			&:where([data-list="checked"]) {
-				list-style-type: '\2611\00a0';
-			}
-
-			&:where([data-list="unchecked"]) {
-				list-style-type: '\2610\00a0';
-			}
-
-			&[data-list="checked"]::marker,
-			&[data-list="unchecked"]::marker {
-				color: $color-dark-extralight;
-			}
-
-			// 从右到左：标记在右侧，放在内容里以免超出容器
-			&.ql-direction-rtl:not(:has(> .ql-ui)) {
-				padding-right: 0;
-				list-style-position: inside;
-			}
-		}
-
-		// 直接保存 Quill 内部 HTML 的旧内容带有 .ql-ui，仍由它绘制；:where 不增加优先级，缩进以 .ql-indent-* 为准
-		ol:where(:has(> li > .ql-ui)) {
-			padding-left: 1.5em;
-
-			> li {
-				padding-left: 1.5em;
-				list-style-type: none;
-			}
-		}
 	}
 }

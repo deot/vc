@@ -40,7 +40,8 @@ $sizes: (
 
 	@include common-border-1px('', $border-color, 8); // 不占边距
 
-	.ql-container {
+	// 编辑区容器：编辑器库在其中创建
+	@include element(content) {
 		flex: 1;
 		overflow: auto;
 		border: none;

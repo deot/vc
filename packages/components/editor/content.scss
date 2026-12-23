@@ -1,3 +1,4 @@
+@use 'sass:list';
 @use '../style/helper' as *;
 
 $color-dark-extralight: varfix(color-dark-extralight, editor);
@@ -6,17 +7,51 @@ $color-primary: varfix(color-primary, editor);
 $background-color: varfix(background-color, editor);
 $foreground-color: varfix(foreground-color, editor);
 
-// 正文排版：Editor 编辑区与 EditorView 一致
+// 有序列表各级的序号，三级一循环；Quill 最多 9 级
+$ordered-types: decimal, lower-alpha, lower-roman;
+
 .vc-editor .ql-editor,
 .vc-editor-view .ql-editor {
 	padding: 0;
 
-	// 正文字号：桌面端同 Quill 默认 13px，MEditor / MEditorView 覆盖为 750 稿的 32
-	font-size: localfix(editor, font-size, 13px);
-
 	&.ql-blank::before {
 		color: $color-dark-extralight;
 	}
+}
+
+// 其它编辑器库的编辑区：补上 .ql-editor 自带的基础排版，与 EditorView 一致；优先级低于下面的正文排版
+.vc-editor__content:where(:not(.ql-container)) {
+	font-family: Helvetica, Arial, sans-serif;
+	line-height: 1.42;
+	overflow-wrap: break-word;
+	white-space: pre-wrap;
+	tab-size: 4;
+
+	// 占满容器：点击空白处也能聚焦
+	[contenteditable="true"] {
+		min-height: 100%;
+		outline: none;
+	}
+
+	p,
+	pre,
+	blockquote,
+	h1,
+	h2,
+	h3,
+	h4,
+	h5,
+	h6 {
+		padding: 0;
+		margin: 0;
+	}
+}
+
+// 正文排版：Editor 编辑区与 EditorView 一致；编辑区写在组件自己的容器上，对任何编辑器库生效
+.vc-editor .vc-editor__content,
+.vc-editor-view .ql-editor {
+	// 正文字号：桌面端同 Quill 默认 13px，MEditor / MEditorView 覆盖为 750 稿的 32
+	font-size: localfix(editor, font-size, 13px);
 
 	h1 {
 		font-size: 2em;
@@ -93,5 +128,68 @@ $foreground-color: varfix(foreground-color, editor);
 	.vc-editor-mention {
 		color: $color-primary;
 		white-space: nowrap;
+	}
+}
+
+// 列表标记：Quill 的编辑区由 .ql-ui 绘制，输出的 HTML 与其它编辑器库的编辑区里没有它，用原生标记；
+// 缩进（每级 3em）与各级序号同 Quill 的编辑区
+.vc-editor .vc-editor__content:not(.ql-container),
+.vc-editor-view .ql-editor {
+	ol,
+	ul {
+		padding: 0 0 0 3em;
+		margin: 0;
+	}
+
+	ul {
+		list-style-type: disc;
+	}
+
+	$selector: 'ol';
+
+	@for $level from 0 to 9 {
+		#{$selector} {
+			list-style-type: list.nth($ordered-types, $level % 3 + 1);
+		}
+
+		$selector: ':is(ol, ul) #{$selector}';
+	}
+
+	li {
+		padding-left: 0;
+		list-style-type: inherit;
+
+		&:where([data-list="bullet"]) {
+			list-style-type: disc;
+		}
+
+		&:where([data-list="checked"]) {
+			list-style-type: '\2611\00a0';
+		}
+
+		&:where([data-list="unchecked"]) {
+			list-style-type: '\2610\00a0';
+		}
+
+		&[data-list="checked"]::marker,
+		&[data-list="unchecked"]::marker {
+			color: $color-dark-extralight;
+		}
+
+		// 从右到左：标记在右侧，放在内容里以免超出容器
+		&.ql-direction-rtl:not(:has(> .ql-ui)) {
+			padding-right: 0;
+			list-style-position: inside;
+		}
+	}
+
+	// 直接保存 Quill 内部 HTML 的旧内容带有 .ql-ui，仍由它绘制；:where 不增加优先级，缩进以 .ql-indent-* 为准
+	ol:where(:has(> li > .ql-ui)) {
+		padding-left: 1.5em;
+
+		> li {
+			padding-left: 1.5em;
+			list-style-type: none;
+		}
 	}
 }

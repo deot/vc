@@ -1,6 +1,7 @@
 import type { ExtractPropTypes, PropType } from 'vue';
 import type { PickerEnhancer } from '../upload-picker/types';
 import type { SuggestConfig } from '../suggest';
+import type { EditorProvider } from './provider/types';
 
 /**
  * 提及的配置：字段同 Mention 的同名属性（不含 split，提及之后固定补一个空格）
@@ -14,20 +15,16 @@ export const props = {
 		type: String,
 		default: ''
 	},
-	// new Quill('', options)
-	// {
-	// 		toolbar: ['bold', 'italic', 'underline', 'strike', 'color'],
-	// 		modules: {
-	// 			EventExtend: {},
-	// 		}
-	// 	}
+	// 编辑器库接入；不传时为 VcInstance.options.Editor.provider，再缺省为内置的 quillProvider
+	provider: Function as PropType<EditorProvider>,
+	// toolbar、placeholder 由组件使用，其余交给 Provider（内置的 quillProvider 作为 new Quill 的配置）
 	options: Object,
 	disabled: {
 		type: Boolean,
 		default: false
 	},
-	// 注册扩展
-	register: Function,
+	// 注册扩展，由 Provider 解释：内置的 quillProvider 在创建编辑器前以 Quill 构造器调用
+	register: Function as PropType<(...args: any[]) => any>,
 	// 插入视频时的封面地址；未提供或返回空值时不设置封面
 	poster: Function as PropType<(data: { value: string; type: 'video' }) => string | undefined>,
 	enhancer: {

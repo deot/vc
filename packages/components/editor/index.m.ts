@@ -1,5 +1,5 @@
 import { MEditor as MEditor$ } from './mobile/editor.tsx';
-import { getMentions } from './extends/mention-blot';
+import { getMentions } from './mentions';
 import { MEditorView } from './mobile/editor-view.tsx';
 import '../select/style.scss';
 import '../suggest/suggest.scss';
