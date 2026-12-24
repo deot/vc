@@ -195,8 +195,6 @@ export const useCollapseItem = (
 				<Expand
 					modelValue={isActive.value}
 					alive={alive.value}
-					// @ts-ignore
-					onChange={(v: boolean) => isActive.value = v}
 				>
 					<div
 						id={`${id}-content`}

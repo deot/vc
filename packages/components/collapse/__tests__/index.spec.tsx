@@ -1007,4 +1007,17 @@ describe('index.ts', () => {
 		expect(document.getElementById(arrow.attributes('aria-labelledby')!)!.textContent).toBe('标题');
 		wrapper.unmount();
 	});
+
+	it('内容里的表单控件触发原生 change，不影响展开状态', async () => {
+		const wrapper = mount(() => (
+			<Collapse modelValue={['1']}>
+				<CollapseItem value="1" title="标题">{{ content: () => (<input type="checkbox" />) }}</CollapseItem>
+			</Collapse>
+		));
+		await flush();
+		await wrapper.find('input').trigger('change');
+		await flush();
+		expect(wrapper.find('.vc-collapse-item__title').attributes('aria-expanded')).toBe('true');
+		wrapper.unmount();
+	});
 });
