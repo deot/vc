@@ -326,10 +326,57 @@ const handleClick = (value) => {
 ```
 :::
 
+### 右键菜单
+
+`Dropdown.open` 在鼠标位置打开菜单，用于 [Menu](../menu/README.md)、[LayoutTabs](../layout/README.md#标签页)、Tree、Table 等组件的右键事件；会阻止浏览器自己的右键菜单，同时只有一个。点击外部、`Esc`、滚动、在别处点右键或窗口失焦时关闭，焦点回到打开前的元素。
+
+:::playground
+<!--
+<config lang="json5">
+{
+	previewInset: 16
+}
+</config>
+-->
+```vue
+<template>
+	<div class="dropdown-open-demo" tabindex="0" @contextmenu="handleContextmenu">
+		在这里点右键：{{ action }}
+	</div>
+</template>
+
+<script setup>
+import { ref } from 'vue';
+import { Dropdown } from '@deot/vc';
+
+const action = ref('-');
+const handleContextmenu = (event) => {
+	Dropdown.open({
+		event,
+		data: [
+			{ value: 'refresh', label: '刷新', icon: 'again' },
+			{ value: 'copy', label: '复制链接', icon: 'link', disabled: true },
+			{ value: 'delete', label: '删除', icon: 'delete', divided: true }
+		],
+		onClick: ({ value }) => (action.value = value)
+	});
+};
+</script>
+
+<style scoped>
+.dropdown-open-demo {
+	padding: 48px;
+	text-align: center;
+	border: 1px dashed var(--vc-color-neutral);
+}
+</style>
+```
+:::
+
 ### 键盘与无障碍
 
 - 触发区内有按钮、链接等控件时由控件接收焦点；只有文字、图标时触发区自身可用 `Tab` 聚焦，`Enter` / 空格打开（`trigger` 为悬停时也可以）。
-- `↓` 打开菜单并聚焦第一项；菜单内 `↑` `↓` 移动（跳过禁用项、首尾循环），`Home` / `End` 到首尾，`Enter` / 空格选中。
+- `↓` 打开菜单并聚焦第一项；菜单内 `↑` `↓` 移动（跳过禁用项、首尾循环），`Home` / `End` 到首尾，`Enter` / 空格选中；菜单项的内容直接是链接（`<a href>`）时，与鼠标点击链接相同。
 - `Esc` 关闭并回到触发区，`Tab` 关闭并移到触发区之后的控件。菜单项的移动要求使用 DropdownMenu + DropdownItem；自定义内容自行处理。
 
 ## 移动端
@@ -513,7 +560,7 @@ const handleToggle = (value) => {
 | scrollable | 内容区是否由内置的 Scroller 滚动；`false` 时由内容自行收缩并滚动，同 [Popover](../popover/README.md) | `boolean` | - | `true` |
 | scrollerOptions | 内置 Scroller 的属性（如 `maxHeight`、`always`），同 Popover | `object` | - | - |
 
-其他属性透传给 Popover，例如 `portal`、`portalStyle`、`to`、`outsideClickable` 和 `tag`；`class`、`style` 应用于触发根节点。`focus` 模式可搭配 `tabindex="0"`。当前不支持 `contextMenu` 触发。
+其他属性透传给 Popover，例如 `portal`、`portalStyle`、`to`、`outsideClickable` 和 `tag`；`class`、`style` 应用于触发根节点。`focus` 模式可搭配 `tabindex="0"`。右键菜单用 [Dropdown.open](#右键菜单)。
 
 ### Dropdown 事件
 
@@ -540,6 +587,18 @@ const handleToggle = (value) => {
 | --- | --- | --- | --- |
 | close | 关闭菜单并触发 `update:modelValue(false)` 与 `visible-change(false)` | - | `void` |
 
+### Dropdown.open(options)
+
+| 参数 | 说明 | 类型 |
+| --- | --- | --- |
+| event | 右键或点击事件；键盘触发、没有坐标时在目标元素下方打开，并聚焦第一项 | `MouseEvent` |
+| data | 菜单项：DropdownItem 的全部属性，另有 `class`、`style`、`attrs`（写到菜单项的元素上）与自定义字段 | `DropdownOption[]` |
+| content | 代替 `data`，渲染全部内容，里面可以用 DropdownMenu、DropdownItem | `() => VNodeChild` |
+| onClick | 点击菜单项，`item` 为传入的原对象（用 `content` 时没有）；`event.preventDefault()` 后不关闭 | `({ item, value, event }) => void` |
+| onClose | 关闭之后 | `() => void` |
+
+其余参数透传给 Dropdown，如 `placement`（默认 `bottom-left`）、`portalClass`、`scrollerOptions`。返回值同 `Popover.open`，用 `destroy()` 主动关闭。
+
 ### DropdownMenu 插槽
 
 | 名称 | 说明 | 参数 |
@@ -551,7 +610,8 @@ const handleToggle = (value) => {
 | 属性 | 说明 | 类型 | 可选值 | 默认值 |
 | --- | --- | --- | --- | --- |
 | value | 菜单项回调值；未设置时使用 `label` | `string \| number` | - | `undefined` |
-| label | 默认显示文本，也是 `value` 缺省时的回调值 | `string \| number` | - | `undefined` |
+| label | 默认显示文本，也是 `value` 缺省时的回调值；也可以是渲染函数，此时不作为回调值 | `string \| number \| (() => VNodeChild)` | - | `undefined` |
+| icon | 文字之前的图标：Icon 的 `type` 或渲染函数；与默认插槽并存 | `string \| (() => VNodeChild)` | - | `undefined` |
 | disabled | 禁止点击，不触发菜单项事件或关闭 | `boolean` | - | `false` |
 | selected | 是否显示选中样式，不自动维护选择状态 | `boolean` | - | `false` |
 | closable | 点击后是否关闭所属 Dropdown | `boolean` | - | `true` |
@@ -561,7 +621,7 @@ const handleToggle = (value) => {
 
 | 事件名 | 说明 | 回调参数 | 参数说明 |
 | --- | --- | --- | --- |
-| click | 未禁用时点击触发，同时通知所属 Dropdown | `(value: string \| number \| undefined, event: MouseEvent)` | 与 Dropdown 的 `click` 参数相同 |
+| click | 未禁用时点击触发，同时通知所属 Dropdown；监听里 `event.preventDefault()` 后不关闭 | `(value: string \| number \| undefined, event: MouseEvent)` | 与 Dropdown 的 `click` 参数相同 |
 
 ### DropdownItem 插槽
 
@@ -572,6 +632,8 @@ const handleToggle = (value) => {
 DropdownItem 应置于 Dropdown 的内容中使用。移动端入口导出 `MDropdown`、`MDropdownMenu`、`MDropdownItem`，见 [移动端](#移动端)。
 
 ### 主题
+
+菜单项的图标大小与间距为局部变量 `--vc-dropdown-item-icon-size`（`14px`）、`--vc-dropdown-item-icon-gap`（`8px`）。
 
 菜单项支持 `--vc-dropdown-color-dark-lighter`（文字）、`--vc-dropdown-color-primary`（悬停与选中）、`--vc-dropdown-background-color-primary-light`（悬停背景）、`--vc-dropdown-color-dark-extralight`（禁用文字）和 `--vc-dropdown-color-neutral-light`（分割线），缺省时使用同名全局 token。
 

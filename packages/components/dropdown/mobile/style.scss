@@ -42,6 +42,8 @@ $background-color-light: varfix(background-color-light, dropdown);
 		item-font-size: remfix(32),
 		item-line-height: remfix(44),
 		item-color: $color-dark-light,
+		item-icon-size: remfix(36),
+		item-icon-gap: remfix(20),
 		divided-gap: 0
 	));
 }

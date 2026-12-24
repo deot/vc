@@ -12,6 +12,7 @@ $background-color-primary-light: varfix(background-color-primary-light, dropdown
 // - icon-*：caret 箭头；transform 为收起时，active-transform 为展开时
 // - disabled-color：禁用时触发区的文字；触发区自带颜色（如 Button）时不受影响
 // - menu-min-width：菜单最小宽度；item-*：菜单项；divided-gap：divided 分割线上方的间距
+// - item-icon-*：菜单项文字之前的图标
 $sizes: (
 	icon-size: unitfix(12),
 	icon-gap: unitfix(4),
@@ -25,6 +26,8 @@ $sizes: (
 	item-font-size: unitfix(12),
 	item-line-height: normal,
 	item-color: $color-dark-lighter,
+	item-icon-size: unitfix(14),
+	item-icon-gap: unitfix(8),
 	divided-gap: unitfix(5)
 );
 
@@ -84,6 +87,12 @@ $sizes: (
 			color: $color-primary;
 			background-color: $background-color-primary-light;
 		}
+	}
+
+	@include element(prefix) {
+		@include item-icon(v(item-icon-size));
+
+		margin-right: v(item-icon-gap);
 	}
 
 	// 键盘移动到该项，同悬停

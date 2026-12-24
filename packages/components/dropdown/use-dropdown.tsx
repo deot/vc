@@ -6,7 +6,7 @@ import { getUid } from '@deot/helper-utils';
 import { useKeyboard } from '@deot/vc-hooks';
 import { isEditableTarget } from '@deot/vc-shared';
 import { Icon } from '../icon';
-import { FOCUSABLE_SELECTOR } from '../vc/focus';
+import { FOCUSABLE_SELECTOR, moveFocus } from '../vc/focus';
 import { defineEvents } from '../vc/events';
 
 export type Slots = SlotsType<{
@@ -96,11 +96,6 @@ export const useDropdown = (
 		sync();
 	};
 
-	expose({
-		close,
-		dropdownId
-	});
-
 	// 根节点即触发区
 	const instance = getCurrentInstance()!;
 	const getRoot = () => instance.vnode.el as HTMLElement;
@@ -136,15 +131,19 @@ export const useDropdown = (
 
 	const getItems = () => [...menus].flatMap(menu => [...menu.querySelectorAll<HTMLElement>('.vc-dropdown-item:not(.is-disabled)')]);
 
-	// 用键盘打开：弹层就绪后调用，聚焦第一项
-	let isPending = false;
+	// 聚焦第一项，弹层就绪后调用
 	const enterMenu = async () => {
-		if (!isPending) return;
-		isPending = false;
 		// 弹层在就绪后的下一次渲染才显示；此时还没有定位，聚焦不能带动页面滚动
 		await nextTick();
 		getItems()[0]?.focus({ preventScroll: true });
 	};
+	// 用键盘打开时，弹层就绪后进入菜单
+	let isPending = false;
+	const handleReady = () => {
+		isPending && void enterMenu();
+		isPending = false;
+	};
+	expose({ close, dropdownId, enterMenu });
 
 	// 焦点在触发区、菜单未打开：下键打开并进入菜单；触发区自己接收焦点时 Enter / 空格也打开
 	const handleKeydown = (e: KeyboardEvent) => {
@@ -166,25 +165,18 @@ export const useDropdown = (
 		if (!MENU_KEYS.has(e.key)) return false;
 		const active = document.activeElement as HTMLElement;
 		const items = getItems();
-		const index = items.indexOf(active);
-		// 到第 i 项，首尾相接
-		const move = (i: number) => {
-			items[(i + items.length) % items.length]?.focus();
-			return true;
-		};
-		if (index === -1) {
+		if (!items.includes(active)) {
 			// 焦点在触发区：上下键进入菜单
 			const isInTrigger = getRoot().contains(active) && !isInMenu(active) && !isEditableTarget(active);
 			if (!isInTrigger || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return false;
-			return move(e.key === 'ArrowDown' ? 0 : -1);
+			items[e.key === 'ArrowDown' ? 0 : items.length - 1]?.focus();
+			return true;
 		}
+		if (moveFocus(items, e.key)) return true;
 		switch (e.key) {
-			case 'ArrowDown': return move(index + 1);
-			case 'ArrowUp': return move(index - 1);
-			case 'Home': return move(0);
-			case 'End': return move(-1);
+			// 内容是链接时点击链接，再冒泡到菜单项，与鼠标点击走同一条路径
 			case 'Enter':
-			case ' ': active.click(); return true;
+			case ' ': (active.querySelector<HTMLElement>(':scope > a[href]') || active).click(); return true;
 			// 先回到触发区，再由浏览器从那里移到下一个
 			case 'Tab':
 				focusControl();
@@ -220,7 +212,7 @@ export const useDropdown = (
 		isActive,
 		classes,
 		renderTrigger,
-		enterMenu,
+		handleReady,
 		handleKeydown,
 		handleChange,
 		close

@@ -26,7 +26,7 @@ export const MDropdown = defineComponent({
 	slots: Object as Slots,
 	setup(props, context) {
 		const { slots, emit } = context;
-		const { isActive, classes, renderTrigger, handleChange, enterMenu, handleKeydown } = useDropdown(props, context, { mobile: true });
+		const { isActive, classes, renderTrigger, handleChange, handleReady, handleKeydown } = useDropdown(props, context, { mobile: true });
 
 		const root = ref<HTMLElement>();
 		const wrapper = ref<HTMLElement>();
@@ -139,7 +139,7 @@ export const MDropdown = defineComponent({
 					// 菜单挂在页面上：登记触发区，外层弹窗的焦点与点击外部据此把菜单视为在其内
 					setTrigger(wrapper.value!, root.value!);
 					isOpen.value = true;
-					void enterMenu();
+					handleReady();
 				});
 				bind();
 				emit('ready');

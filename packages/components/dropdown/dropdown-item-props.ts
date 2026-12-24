@@ -1,4 +1,6 @@
-import type { ExtractPropTypes } from 'vue';
+import type { ExtractPropTypes, PropType } from 'vue';
+import type { CustomerValue } from '../customer/types';
+import type { ItemIcon } from '../vc/item';
 
 export const props = {
 	value: {
@@ -6,7 +8,12 @@ export const props = {
 		default: undefined
 	},
 	label: {
-		type: [String, Number],
+		type: [String, Number, Function, Object] as PropType<CustomerValue>,
+		default: undefined
+	},
+	// 文字之前的图标：字符串为 Icon 的 type，也可以是渲染函数
+	icon: {
+		type: [String, Function, Object] as PropType<ItemIcon>,
 		default: undefined
 	},
 	disabled: {

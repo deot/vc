@@ -2,10 +2,12 @@
 
 import { computed } from 'vue';
 import type { SetupContext } from 'vue';
+import { pick } from 'lodash-es';
 import { getInstance } from '@deot/vc-hooks';
 import type { Props } from './dropdown-item-props';
 import { Icon } from '../icon';
 import { defineEvents } from '../vc/events';
+import { renderItemIcon, renderItemLabel } from '../vc/item';
 import type { DefaultSlots } from '../vc/slots';
 
 interface Events {
@@ -33,12 +35,11 @@ export const useDropdownItem = (
 	const owner = getInstance('dropdown', 'dropdownId')!;
 
 	const currentValue = computed(() => {
-		const v = typeof props.value === 'undefined'
-			? props.label
-			: props.value;
-
-		return v;
+		const { value, label } = props;
+		// 渲染函数不能作为值
+		return value === void 0 && (typeof label === 'string' || typeof label === 'number') ? label : value;
 	});
+	const getProps = () => pick(props, ['value', 'disabled', 'selected']);
 
 	const classes = computed(() => {
 		return {
@@ -51,13 +52,16 @@ export const useDropdownItem = (
 	const handleClick = (e: any) => {
 		if (props.disabled) return;
 
+		// 内容里的链接（如 RouterLink）也会阻止默认行为，只看监听里有没有阻止
+		const { defaultPrevented } = e;
 		emit('click', currentValue.value, e);
 		owner.emit('click', currentValue.value, e);
 
-		props.closable && owner.exposed?.close();
+		props.closable && e.defaultPrevented === defaultPrevented && owner.exposed?.close();
 	};
 
 	return () => {
+		const icon = renderItemIcon(props.icon, getProps);
 		return (
 			<li
 				class={[classes.value, name]}
@@ -67,7 +71,8 @@ export const useDropdownItem = (
 				aria-current={props.selected || undefined}
 				onClick={handleClick}
 			>
-				{ slots.default ? slots.default?.() : props.label }
+				{ icon && (<span key="prefix" class="vc-dropdown-item__prefix">{icon}</span>) }
+				{ slots.default ? slots.default?.() : renderItemLabel(props.label, getProps) }
 				{ options.mobile && props.selected && (<Icon type="correct" class="vc-dropdown-item__icon" />) }
 			</li>
 		);
