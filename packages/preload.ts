@@ -10,11 +10,11 @@ document.body.style.fontFamily = (
 const metaViewport = document.querySelector('meta[name="viewport"]')!;
 metaViewport.setAttribute('content', 'width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no');
 
-// 右上角的调试按钮，自上而下排列
+// 右侧中间的调试按钮，自上而下排列：不挡顶栏右侧、底栏与弹层的按钮
 const createButton = (top: number) => {
 	const button = document.createElement('button');
 	button.style.position = 'fixed';
-	button.style.top = `${top}px`;
+	button.style.top = `calc(50% + ${top}px)`;
 	button.style.right = '0';
 	button.style.cursor = 'pointer';
 	button.style.zIndex = '999';
