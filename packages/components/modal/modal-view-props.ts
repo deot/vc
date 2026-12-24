@@ -16,9 +16,10 @@ export const props = {
 		type: valueType,
 		default: ''
 	},
+	// cover：铺满视口、四周保留边距；full：铺满视口，无边距、圆角与阴影，不可拖动
 	size: {
-		type: String as PropType<'small' | 'medium' | 'large'>,
-		validator: (v: string) => /(small|medium|large)/.test(v),
+		type: String as PropType<'small' | 'medium' | 'large' | 'cover' | 'full'>,
+		validator: (v: string) => /^(small|medium|large|cover|full)$/.test(v),
 		default: 'small'
 	},
 	contentStyle: [Object, String],
@@ -26,7 +27,7 @@ export const props = {
 	width: {
 		type: Number
 	},
-	// 数字为固定高度；'auto' 时高度跟随内容（不使用 size 预设的最小高度）；不传时以 size 预设的高度为最小高度
+	// 数字为固定高度；'auto' 时高度跟随内容（不使用 size 预设的最小高度）；不传时以 size 预设的高度为最小高度（cover、full 为固定高度）
 	height: {
 		type: [Number, String] as PropType<number | 'auto'>
 	},
@@ -72,7 +73,7 @@ export const props = {
 		type: Boolean,
 		default: false
 	},
-	// draggable为true时有效
+	// draggable为true时有效（size="full" 除外）
 	x: Number,
 	y: Number,
 	okText: {

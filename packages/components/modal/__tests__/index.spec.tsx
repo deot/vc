@@ -235,6 +235,9 @@ describe('ModalView 基础渲染', () => {
 	});
 });
 
+// 宽高上限：视口减去四周的边距
+const MAX_SIZE = 'calc(100% - 2 * var(--vc-modal-margin, clamp(16px, 4vmin, 40px)))';
+
 describe('ModalView size 与自定义尺寸', () => {
 	afterEach(() => {
 		document.body.innerHTML = '';
@@ -294,10 +297,10 @@ describe('ModalView size 与自定义尺寸', () => {
 		await flush();
 		const container = wrapper.find('.vc-modal__container').element as HTMLElement;
 		expect(container.style.width).toBe('500px');
-		expect(container.style.maxWidth).toBe('calc(100% - 20px)');
-		expect(container.style.maxHeight).toBe('calc(100% - 20px)');
+		expect(container.style.maxWidth).toBe(MAX_SIZE);
+		expect(container.style.maxHeight).toBe(MAX_SIZE);
 		// 未指定 height 时使用 minHeight
-		expect(container.style.minHeight).toBe('min(296px, 100% - 20px)');
+		expect(container.style.minHeight).toBe(`min(296px, ${MAX_SIZE})`);
 		wrapper.unmount();
 	});
 
@@ -325,6 +328,67 @@ describe('ModalView size 与自定义尺寸', () => {
 		expect(container.style.maxHeight).not.toBe('');
 		expect(container.style.width).toBe('864px');
 		expect(container.classList.contains('is-auto-height')).toBe(true);
+		wrapper.unmount();
+	});
+
+	it('size=cover：宽高取上限，四周保留边距；width / height 可单独覆盖', async () => {
+		const wrapper = mount(ModalView, {
+			attachTo: document.body,
+			props: { modelValue: true, size: 'cover' }
+		});
+		await flush();
+		const container = wrapper.find('.vc-modal__container').element as HTMLElement;
+		expect(container.style.width).toBe(MAX_SIZE);
+		expect(container.style.height).toBe(MAX_SIZE);
+		expect(container.style.minHeight).toBe('');
+		expect(container.classList.contains('is-large')).toBe(false);
+		expect(container.classList.contains('is-full')).toBe(false);
+
+		await wrapper.setProps({ width: 900 });
+		expect(container.style.width).toBe('900px');
+		expect(container.style.height).toBe(MAX_SIZE);
+
+		await wrapper.setProps({ width: undefined, height: 600 });
+		expect(container.style.width).toBe(MAX_SIZE);
+		expect(container.style.height).toBe('600px');
+
+		await wrapper.setProps({ height: 'auto' });
+		expect(container.style.height).toBe('');
+		expect(container.style.maxHeight).toBe(MAX_SIZE);
+		wrapper.unmount();
+	});
+
+	it('size=cover 设置 mode 时同样铺满', async () => {
+		const wrapper = mount(ModalView, {
+			attachTo: document.body,
+			props: { modelValue: true, size: 'cover', mode: 'info' }
+		});
+		await flush();
+		const container = wrapper.find('.vc-modal__container').element as HTMLElement;
+		expect(container.style.width).toBe(MAX_SIZE);
+		expect(container.style.height).toBe(MAX_SIZE);
+		wrapper.unmount();
+	});
+
+	it('size=full：铺满视口，不受边距影响，不可拖动', async () => {
+		const wrapper = mount(ModalView, {
+			attachTo: document.body,
+			props: { modelValue: true, size: 'full', title: 't', draggable: true, x: 50, y: 80 }
+		});
+		await flush();
+		const container = wrapper.find('.vc-modal__container').element as HTMLElement;
+		expect(container.style.width).toBe('100%');
+		expect(container.style.height).toBe('100%');
+		expect(container.style.maxWidth).toBe('100%');
+		expect(container.style.maxHeight).toBe('100%');
+		expect(container.style.left).toBe('');
+		expect(container.style.top).toBe('');
+		expect(container.classList.contains('is-full')).toBe(true);
+		expect(container.classList.contains('is-drag')).toBe(false);
+
+		const header = wrapper.find('.vc-modal__header');
+		await header.trigger('mousedown', { button: 0, clientX: 10, clientY: 10 });
+		expect((header.element as HTMLElement).style.cursor).toBe('');
 		wrapper.unmount();
 	});
 });

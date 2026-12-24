@@ -102,6 +102,12 @@ $box-shadow: varfix(box-shadow, modal);
 				right: unitfix(16);
 			}
 		}
+
+		// 放在 border 之后，覆盖它的圆角
+		@include when(full) {
+			border-radius: 0;
+			box-shadow: none;
+		}
 	}
 
 	@include element(header) {

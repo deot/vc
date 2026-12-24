@@ -51,8 +51,8 @@ const emits = defineEvents<Events>({
 });
 
 const COMPONENT_NAME = 'vc-modal';
-// 宽高上限：视口减去留白（四周各 10px）。wrapper 铺满视口，百分比即相对视口，随窗口变化
-const MAX_SIZE = '100% - 20px';
+// 宽高上限：视口减去四周的边距。wrapper 铺满视口，百分比即相对视口，随窗口变化
+const MAX_SIZE = 'calc(100% - 2 * var(--vc-modal-margin, clamp(16px, 4vmin, 40px)))';
 let zIndexNumber = 1002;
 
 export const ModalView = defineComponent({
@@ -88,6 +88,9 @@ export const ModalView = defineComponent({
 		// height：数字为固定高度；'auto' 跟随内容；不传时以预设高度为最小高度
 		const isFixedHeight = computed(() => typeof props.height === 'number' && props.height > 0);
 		const isAutoHeight = computed(() => props.height === 'auto');
+		const isFull = computed(() => props.size === 'full');
+		// 铺满视口时没有可拖动的余地
+		const isDraggable = computed(() => props.draggable && !isFull.value);
 		const defaultSize = computed(() => {
 			let width = 0;
 			let height = 0;
@@ -115,17 +118,21 @@ export const ModalView = defineComponent({
 
 		const basicStyle = computed(() => {
 			const { width, height } = defaultSize.value;
+			const maxSize = isFull.value ? '100%' : MAX_SIZE;
+			// cover、full 没有预设的数值：未指定的方向取上限
 			const result: any = {
-				width: `${width}px`,
-				maxWidth: `calc(${MAX_SIZE})`,
-				maxHeight: `calc(${MAX_SIZE})`,
+				width: width ? `${width}px` : maxSize,
+				maxWidth: maxSize,
+				maxHeight: maxSize,
 			};
 
 			if (isFixedHeight.value) {
 				result.height = `${height}px`;
 			} else if (!isAutoHeight.value) {
 				// min-height 优先于 max-height，预设高度需与上限取小
-				result.minHeight = `min(${height}px, ${MAX_SIZE})`;
+				height
+					? (result.minHeight = `min(${height}px, ${maxSize})`)
+					: (result.height = maxSize);
 			}
 
 			return result;
@@ -133,7 +140,7 @@ export const ModalView = defineComponent({
 
 		// 未指定且未拖动过的方向不设置，由 wrapper 按容器的实际尺寸居中
 		const draggableStyle = computed(() => {
-			if (!props.draggable) return {};
+			if (!isDraggable.value) return {};
 
 			return {
 				left: typeof x.value === 'undefined' ? undefined : `${x.value}px`,
@@ -217,7 +224,7 @@ export const ModalView = defineComponent({
 		};
 
 		const handleMouseDown = (e: DragPoint) => {
-			if (!props.draggable) {
+			if (!isDraggable.value) {
 				return false;
 			}
 			const $container = container.value!;
@@ -293,7 +300,8 @@ export const ModalView = defineComponent({
 								{...attrs.panel}
 								class={[
 									{
-										'is-drag': props.draggable,
+										'is-drag': isDraggable.value,
+										'is-full': isFull.value,
 										'is-large': props.size === 'large' || props.size === 'medium',
 										'is-auto-height': isAutoHeight.value,
 										'has-footer': props.footer && (cancelText.value || okText.value),

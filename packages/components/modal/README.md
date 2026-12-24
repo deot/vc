@@ -79,7 +79,9 @@ const handleVisibleChange = (visible) => {
 
 ### 尺寸、边框与拖拽
 
-`size` 提供三档预设尺寸；`width`、`height` 可进一步覆盖尺寸。不传 `height` 时预设高度是最小高度，内容更多时增长；内容较少又希望弹窗贴合内容时设置 `height="auto"`，高度超过视口后内容区滚动。开启 `draggable` 后可从页头拖动对话框，`x`、`y` 设置初始位置；`border` 则启用带分隔线的紧凑样式。
+`size` 提供三档预设尺寸，以及 `cover`（铺满视口、四周保留边距）和 `full`（铺满视口，没有边距、圆角和阴影，不可拖动）；`width`、`height` 可进一步覆盖尺寸。不传 `height` 时预设高度是最小高度，内容更多时增长；内容较少又希望弹窗贴合内容时设置 `height="auto"`，高度超过视口后内容区滚动。开启 `draggable` 后可从页头拖动对话框，`x`、`y` 设置初始位置；`border` 则启用带分隔线的紧凑样式。
+
+弹窗与视口四周的边距默认为 `clamp(16px, 4vmin, 40px)`，随视口短边变化；通过 `--vc-modal-margin` 调整，可写在 `:root` 上统一设置，也可用 `wrapperStyle` 单独设置。
 
 :::playground
 <!--
@@ -94,11 +96,15 @@ const handleVisibleChange = (visible) => {
 	<div class="modal-demo">
 		<Button v-for="item in sizes" :key="item.value" @click="handleOpen(item.value)">{{ item.label }}</Button>
 		<Button @click="isCustom = true">自定义宽高与初始位置</Button>
+		<Button @click="isMargin = true">自定义边距</Button>
 		<Modal v-model="isActive" :size="size" title="可拖拽对话框" border draggable>
 			从页头按住并移动鼠标即可拖拽。
 		</Modal>
 		<Modal v-model="isCustom" :width="360" :x="40" :y="40" height="auto" title="宽 360，高度跟随内容" draggable>
 			初始位置在左上角，内容较少时高度贴合内容。
+		</Modal>
+		<Modal v-model="isMargin" size="cover" title="边距 80px" :wrapper-style="{ '--vc-modal-margin': '80px' }">
+			四周的边距由 --vc-modal-margin 指定。
 		</Modal>
 	</div>
 </template>
@@ -110,10 +116,13 @@ import { Button, Modal } from '@deot/vc';
 const sizes = [
 	{ label: '小尺寸', value: 'small' },
 	{ label: '中尺寸', value: 'medium' },
-	{ label: '大尺寸', value: 'large' }
+	{ label: '大尺寸', value: 'large' },
+	{ label: '铺满（保留边距）', value: 'cover' },
+	{ label: '全屏', value: 'full' }
 ];
 const isActive = ref(false);
 const isCustom = ref(false);
+const isMargin = ref(false);
 const size = ref('small');
 
 const handleOpen = (value) => {
@@ -734,7 +743,11 @@ onUnmounted(() => {
 
 ### 局部
 
-当前组件没有额外的局部 CSS 主题参数。
+以 `--vc-modal-<参数>` 设置，仅用于桌面端：
+
+| 参数 | 说明 | 默认值 |
+| --- | --- | --- |
+| margin | 弹窗与视口四周的边距，`size="full"` 时不使用；需带单位，不留边距时写 `0px` | `clamp(16px, 4vmin, 40px)` |
 
 ## API
 
@@ -748,11 +761,11 @@ onUnmounted(() => {
 | mode | 状态图标与确认式布局 | `string` | `info`、`success`、`error`、`warning` | - |
 | title | 标题。字符串按文本渲染，也可传渲染函数或 `{ type, value }`（需要 HTML 时传 `{ type: 'html', value }`），见 [Customer](../customer/README.md) | `string \| number \| Function \| { type: string; value: any }` | - | - |
 | content | 内容，取值与 title 相同；与默认插槽同时显示 | `string \| number \| Function \| { type: string; value: any }` | - | `''` |
-| size | 预设尺寸 | `string` | `small`、`medium`、`large` | `small` |
+| size | 预设尺寸；`cover` 铺满视口、四周保留边距，`full` 铺满视口且没有边距、圆角和阴影 | `string` | `small`、`medium`、`large`、`cover`、`full` | `small` |
 | contentStyle | 内容区域的行内样式 | `object \| string` | - | - |
 | contentClass | 内容区域的 class | `object \| string` | - | - |
 | width | 自定义宽度，单位为 px | `number` | - | 由 `size` 与 `mode` 计算 |
-| height | 数字为固定高度，单位为 px；`'auto'` 时高度跟随内容，不使用 `size` 预设的最小高度；不传时以 `size` 预设的高度为最小高度 | `number \| 'auto'` | - | - |
+| height | 数字为固定高度，单位为 px；`'auto'` 时高度跟随内容，不使用 `size` 预设的最小高度；不传时以 `size` 预设的高度为最小高度，`cover`、`full` 为固定高度 | `number \| 'auto'` | - | - |
 | mask | 是否显示遮罩 | `boolean` | - | `true` |
 | triggerElement | 打开时从它展开，关闭时缩回它（已不在文档里时缩回打开时的位置）；可以是元素或 `VirtualElement`（只有一个盒子的替身）；传 `null` 时原位淡入淡出，如定时器、推送打开的弹窗 | `Element \| VirtualElement \| null` | - | 最近一次点击的位置，请求回来后才打开、被点的元素已移除也算 |
 | closable | 非 `mode` 布局下是否显示关闭图标 | `boolean` | - | `true` |
@@ -761,7 +774,7 @@ onUnmounted(() => {
 | closeWithCancel | 主动关闭时是否先执行 `onCancel` / `cancel` | `boolean` | - | `true` |
 | scrollable | 内容区是否由内置的 Scroller 滚动；`false` 时由内容自行收缩并滚动（内容的根节点需设置 `min-height: 0`） | `boolean` | - | `true` |
 | scrollerOptions | 内置 Scroller 的属性（如 `always`、`native`）；内容区的类名与样式仍用 `contentClass`、`contentStyle` | `object` | - | - |
-| draggable | 是否允许从页头拖动 | `boolean` | - | `false` |
+| draggable | 是否允许从页头拖动，`size="full"` 时不生效 | `boolean` | - | `false` |
 | x | 可拖动布局的初始 left，单位为 px | `number` | - | - |
 | y | 可拖动布局的初始 top，单位为 px | `number` | - | - |
 | okText | 确定按钮文案；传 `false` 或空字符串时隐藏 | `string \| boolean` | - | 当前 locale 的“确定” |
@@ -775,13 +788,15 @@ onUnmounted(() => {
 | onOk | 确定回调；与 `ok` 事件监听器等价 | `Function` | - | - |
 | onCancel | 取消回调；与 `cancel` 事件监听器等价 | `Function` | - | - |
 
-桌面端预设尺寸如下。视口较小时，最终尺寸不会超过视口宽高减去 `20px`。
+桌面端预设尺寸如下。视口较小时，最终尺寸不会超过视口减去四周的边距（`--vc-modal-margin`），`full` 不留边距。
 
 | size | 普通布局 | 设置 mode 后 |
 | --- | --- | --- |
 | small | `480 × 296` | `340 × 154` |
 | medium | `640 × 502` | `640 × 502` |
 | large | `864 × 662` | `390 × 198` |
+| cover | 视口减去四周的边距 | 相同 |
+| full | 视口宽高 | 相同 |
 
 ### Modal 事件
 
