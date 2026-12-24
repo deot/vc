@@ -1,0 +1,27 @@
+@use '../../style/helper' as *;
+
+$header-height: localfix(layout, header-height, unitfix(60));
+$sidebar-background: localfix(layout, sidebar-background, varfix(background-color-lightest, layout));
+
+// 面板、标题区、内容区都沿用 MPopup（vcm-popup__*），这里只覆盖局部变量
+@include block(vcm-layout-sidebar) {
+	// 头部与顶栏同高；左右 40（20）与菜单的图标对齐
+	@include localvars(popup, (
+		title-line-height: $header-height,
+		padding-x: remfix(40),
+		footer-padding: 0
+	));
+
+	// 根节点不参与布局的排列，也不占 --vc-layout-gap
+	position: absolute;
+
+	&.vcm-popup > .vcm-layout-sidebar__panel.vcm-popup__wrapper {
+		padding-top: env(safe-area-inset-top);
+		padding-bottom: env(safe-area-inset-bottom);
+		background: $sidebar-background;
+	}
+
+	.vcm-popup__content {
+		padding: 0;
+	}
+}

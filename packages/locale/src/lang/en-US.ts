@@ -28,6 +28,13 @@ export const enUS: Language = {
 			label: 'Breadcrumb',
 			more: 'More levels'
 		},
+		LayoutSidebar: {
+			expand: 'Expand sidebar',
+			collapse: 'Collapse sidebar'
+		},
+		LayoutTabs: {
+			close: 'Close'
+		},
 		Menu: {
 			more: 'More',
 			expand: 'Expand',

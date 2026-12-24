@@ -62,9 +62,8 @@ export const useTabsScroll = (options: Options) => {
 
 	// 首次定位（挂载时）不需要动画
 	let isPositioned = false;
-	const scrollToActive = (animated = true) => {
+	const scrollToItem = (item: HTMLElement | null | undefined, animated = true) => {
 		const el = getWrapper();
-		const item = getActiveItem();
 		if (!el || !item) return;
 
 		const { position, client, offset, length } = keys.value;
@@ -84,6 +83,7 @@ export const useTabsScroll = (options: Options) => {
 		scrollTo(to, animated && isPositioned);
 		isPositioned = true;
 	};
+	const scrollToActive = (animated = true) => scrollToItem(getActiveItem(), animated);
 
 	return {
 		axis,
@@ -91,6 +91,7 @@ export const useTabsScroll = (options: Options) => {
 		isStart,
 		isEnd,
 		step,
+		scrollToItem,
 		scrollToActive
 	};
 };

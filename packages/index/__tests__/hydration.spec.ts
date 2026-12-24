@@ -37,6 +37,9 @@ const EXTRAS: Array<[string, Case]> = [
 	['Menu horizontal', { name: 'Menu', props: { type: 'horizontal', data: MENUS, modelValue: 'b' } }],
 	['Menu collapsed', { name: 'Menu', props: { collapsed: true, data: MENUS } }],
 	['Menu expanded', { name: 'Menu', props: { data: MENUS, modelValue: 'b' } }],
+	['LayoutSidebar breakpoint', { name: 'LayoutSidebar', props: { breakpoint: 2000, collapsible: true } }],
+	['MLayoutSidebar expanded', { name: 'MLayoutSidebar', props: { collapsed: false } }],
+	['LayoutTabs data', { name: 'LayoutTabs', props: { data: [{ value: 1, label: 'a' }, { value: 2, label: 'b' }], modelValue: 2 } }],
 	['Breadcrumb max', { name: 'Breadcrumb', props: { data: ['a', 'b', 'c', 'd'].map(label => ({ label, to: '/' })), max: 2 } }],
 	['MRecycleList columns', { name: 'MRecycleList', props: { data: [{ id: 1 }, { id: 2 }], disabled: true, columns: 2, gap: 20 } }]
 ];

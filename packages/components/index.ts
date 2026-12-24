@@ -90,6 +90,8 @@ export * from './input';
 export * from './input/index.m';
 export * from './intersection';
 export * from './intersection/index.m';
+export * from './layout';
+export * from './layout/index.m';
 export * from './list';
 export * from './list/index.m';
 export * from './marquee';

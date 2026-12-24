@@ -1,0 +1,161 @@
+@use 'sass:map';
+@use '../style/helper' as *;
+
+// 尺寸与颜色，写成局部变量 --vc-layout-tabs-<键>（默认值为下表）
+// - item-width / item-min-width：放不下时一起从 item-width 缩到 item-min-width，再放不下才滚动
+$sizes: (
+	height: unitfix(32),
+	gap: unitfix(4),
+	radius: varfix(border-radius, layout-tabs),
+	font-size: varfix(font-size-small, layout-tabs),
+	font-weight: 500,
+	item-width: unitfix(150),
+	item-min-width: unitfix(64),
+	item-padding: unitfix(8),
+	icon-size: unitfix(14),
+	color: varfix(color-dark-light, layout-tabs),
+	background: varfix(background-color-light, layout-tabs),
+	hover-background: varfix(color-light-deeper, layout-tabs),
+	active-color: varfix(color-contrast-light, layout-tabs),
+	active-background: varfix(color-primary, layout-tabs),
+	disabled-color: varfix(color-dark-extralight, layout-tabs)
+);
+$color-primary: varfix(color-primary, layout-tabs);
+
+@function v($key) {
+	@return localfix(layout-tabs, $key, map.get($sizes, $key));
+}
+
+@include block(vc-layout-tabs) {
+	display: flex;
+	min-width: 0;
+	font-size: v(font-size);
+	font-weight: v(font-weight);
+	color: v(color);
+	box-sizing: border-box;
+	align-items: center;
+	gap: v(gap);
+
+	@include element(scroll) {
+		min-width: 0;
+		flex: 1;
+	}
+
+	@include element(list) {
+		display: flex;
+		gap: v(gap);
+	}
+
+	@include element(item) {
+		display: flex;
+		height: v(height);
+		min-width: v(item-min-width);
+		background: v(background);
+		border-radius: v(radius);
+		box-sizing: border-box;
+		transition: background .2s, color .2s;
+		flex: 0 1 v(item-width);
+		align-items: center;
+
+		@media (hover: hover) {
+			&:not(.is-active, .is-disabled):hover {
+				background: v(hover-background);
+			}
+		}
+
+		@include when(active) {
+			color: v(active-color);
+			background: v(active-background);
+
+			.vc-layout-tabs__trigger:focus-visible {
+				outline-color: currentcolor;
+			}
+		}
+
+		@include when(disabled) {
+			color: v(disabled-color);
+		}
+	}
+
+	@include element(trigger) {
+		display: flex;
+		height: 100%;
+		min-width: 0;
+		padding: 0 v(item-padding);
+		cursor: pointer;
+		border-radius: inherit;
+		box-sizing: border-box;
+		flex: 1;
+		align-items: center;
+		gap: v(gap);
+		-webkit-tap-highlight-color: transparent;
+
+		&:focus-visible {
+			outline: 2px solid $color-primary;
+			outline-offset: -2px;
+		}
+
+		&[aria-disabled] {
+			cursor: not-allowed;
+		}
+	}
+
+	.is-closable > .vc-layout-tabs__trigger {
+		padding-right: v(gap);
+	}
+
+	@include element(icon) {
+		display: flex;
+		font-size: v(icon-size);
+		flex: none;
+
+		> img {
+			width: v(icon-size);
+			height: v(icon-size);
+		}
+	}
+
+	@include element(label) {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		flex: 1;
+	}
+
+	@include element(close) {
+		@include button-reset;
+
+		display: flex;
+		width: unitfix(14);
+		height: unitfix(14);
+		margin-right: v(item-padding);
+		font-size: unitfix(6);
+		line-height: 0;
+		cursor: pointer;
+		background: color-mix(in srgb, currentcolor 10%, transparent);
+		border-radius: 50%;
+		transition: background .2s;
+		flex: none;
+		align-items: center;
+		justify-content: center;
+
+		.is-active > & {
+			background: color-mix(in srgb, currentcolor 30%, transparent);
+		}
+
+		@media (hover: hover) {
+			&:hover {
+				background: color-mix(in srgb, currentcolor 20%, transparent);
+			}
+
+			.is-active > &:hover {
+				background: color-mix(in srgb, currentcolor 45%, transparent);
+			}
+		}
+	}
+
+	@include element(extra) {
+		flex: none;
+	}
+}

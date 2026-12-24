@@ -1,0 +1,280 @@
+@use '../style/helper' as *;
+
+// 局部变量 --vc-layout-<键>（默认值见下），*-background 用于 background，可以写渐变
+// - gap / radius：分区的间距、圆角，默认贴边直角
+// - header-height / footer-height：顶栏、底栏的最小高度；侧栏的 #header 与顶栏同高，分割线才能对齐
+// - *-padding：内边距；侧栏头部默认让 24px 的标志与收起后的图标居中对齐
+// - trigger-*：内置的收起按钮，骑在侧栏内侧的边线上；trigger-top 默认让它的中心落在顶栏的下边缘
+// - divider-color：侧栏内侧、顶栏下方、底栏上方的 1px 分割线，不需要时写 transparent
+$gap: localfix(layout, gap, 0px);
+$radius: localfix(layout, radius, 0px);
+
+// 页面底色在表面之下：亮色为浅灰，暗色比侧栏、卡片更深，分区不只靠线区分
+$background: localfix(layout, background, color-mix(in srgb, varfix(color-light-deeper, layout), varfix(color-light, layout)));
+$header-height: localfix(layout, header-height, unitfix(56));
+$header-padding: localfix(layout, header-padding, 0 unitfix(16));
+$footer-height: localfix(layout, footer-height, unitfix(40));
+$footer-padding: localfix(layout, footer-padding, 0 unitfix(16));
+$sidebar-header-padding: localfix(layout, sidebar-header-padding, 0 unitfix(12));
+$divider-color: localfix(layout, divider-color, varfix(color-neutral-light, layout));
+$header-background: localfix(layout, header-background, varfix(background-color-lightest, layout));
+$footer-background: localfix(layout, footer-background, varfix(background-color-lightest, layout));
+$sidebar-background: localfix(layout, sidebar-background, varfix(background-color-lightest, layout));
+$trigger-size: localfix(layout, trigger-size, unitfix(20));
+$trigger-top: localfix(layout, trigger-top, calc(#{$header-height} - #{$trigger-size} / 2));
+$trigger-color: localfix(layout, trigger-color, varfix(color-neutral-deep, layout));
+$trigger-hover-color: localfix(layout, trigger-hover-color, varfix(color-primary, layout));
+$trigger-background: localfix(layout, trigger-background, varfix(background-color-lightest, layout));
+$color-primary: varfix(color-primary, layout);
+$ease: .2s cubic-bezier(.34, .69, .1, 1);
+
+// 分割线画在边缘上、不占宽高：收起后的宽度仍是完整的 48，图标不偏
+@mixin divider($side) {
+	&::after {
+		position: absolute;
+		z-index: 1;
+		pointer-events: none;
+		background: $divider-color;
+		content: '';
+
+		@if $side == left or $side == right {
+			top: 0;
+			bottom: 0;
+			#{$side}: 0;
+			width: 1px;
+		} @else {
+			right: 0;
+			left: 0;
+			#{$side}: 0;
+			height: 1px;
+		}
+	}
+}
+
+// 顶栏、底栏：一行内垂直居中，内容更高时跟着撑开
+@mixin bar($height, $padding, $background) {
+	position: relative;
+	display: flex;
+	min-height: $height;
+	padding: $padding;
+	background: $background;
+	border-radius: $radius;
+	box-sizing: border-box;
+	flex: none;
+	align-items: center;
+	gap: unitfix(16);
+}
+
+// 最外层的高度由使用方给，或用 fullscreen 铺满视口；内层占满剩余空间
+@include block(vc-layout) {
+	display: flex;
+	min-width: 0;
+	min-height: 0;
+	background: $background;
+	box-sizing: border-box;
+	flex: 1;
+	flex-direction: column;
+	gap: $gap;
+
+	&:has(> .vc-layout-sidebar) {
+		flex-direction: row;
+	}
+
+	@include when(fullscreen) {
+		position: fixed;
+		inset: 0;
+	}
+
+	// 底色只画一次：写成渐变时内层不重复
+	.vc-layout {
+		background: none;
+	}
+}
+
+@include block(vc-layout-header) {
+	// 横向菜单与顶栏同高，选中线贴着顶栏的下边缘
+	--vc-menu-horizontal-height: #{$header-height};
+
+	@include bar($header-height, $header-padding, $header-background);
+	@include divider(bottom);
+
+	> .vc-menu.is-horizontal,
+	> .vc-layout-tabs {
+		min-width: 0;
+		flex: 1;
+	}
+}
+
+@include block(vc-layout-footer) {
+	@include bar($footer-height, $footer-padding, $footer-background);
+	@include divider(top);
+}
+
+@include block(vc-layout-content) {
+	min-width: 0;
+	min-height: 0;
+	border-radius: $radius;
+	box-sizing: border-box;
+	flex: 1;
+
+	> .vc-scroller {
+		height: 100%;
+	}
+
+	// 内容比可视区矮时，子元素写 flex: 1 即可铺满
+	@include element(view) {
+		display: flex;
+		min-height: 100%;
+		box-sizing: border-box;
+		flex-direction: column;
+	}
+}
+
+@include block(vc-layout-sidebar) {
+	position: relative;
+	display: flex;
+	background: $sidebar-background;
+	border-radius: $radius;
+	box-sizing: border-box;
+	flex: none;
+	flex-direction: column;
+
+	@include when(animated) {
+		transition: width $ease;
+	}
+
+	@include when(left) {
+		@include divider(right);
+	}
+
+	@include when(right) {
+		@include divider(left);
+	}
+
+	@include element(inner) {
+		display: flex;
+		width: 100%;
+		min-height: 0;
+		overflow: hidden;
+		border-radius: inherit;
+		flex: 1;
+		flex-direction: column;
+	}
+
+	@include element((header, footer)) {
+		flex: none;
+	}
+
+	@include element(header) {
+		display: flex;
+		min-height: $header-height;
+		padding: $sidebar-header-padding;
+		overflow: hidden;
+		white-space: nowrap;
+		box-sizing: border-box;
+		align-items: center;
+	}
+
+	@include element(content) {
+		min-height: 0;
+		flex: 1;
+	}
+
+	// 完全隐藏：内容保持原宽，由外层裁切
+	@include when(zero) {
+		.vc-layout-sidebar__header,
+		.vc-layout-sidebar__footer,
+		.vc-layout-sidebar__content {
+			width: var(--vc-layout-sidebar-width);
+		}
+	}
+
+	@include element(trigger) {
+		flex: none;
+	}
+
+	// 内置按钮骑在内侧的边线上，不占内容的空间；箭头指向收起的方向，收起后反向
+	button#{&}__trigger {
+		@include button-reset;
+
+		position: absolute;
+		top: $trigger-top;
+		z-index: 2;
+		display: flex;
+		width: $trigger-size;
+		height: $trigger-size;
+		color: $trigger-color;
+		cursor: pointer;
+		background: $trigger-background;
+		border: 1px solid varfix(color-neutral-light, layout);
+		border-radius: 50%;
+		box-shadow: 0 1px 3px rgb(0 0 0 / 6%);
+		box-sizing: border-box;
+		transition: color .2s;
+		align-items: center;
+		justify-content: center;
+
+		> .vc-icon {
+			font-size: unitfix(10);
+			transition: transform $ease;
+		}
+
+		&:focus-visible {
+			outline: 2px solid $color-primary;
+		}
+
+		@media (hover: hover) {
+			&:hover {
+				color: $trigger-hover-color;
+			}
+		}
+	}
+
+	&.is-left > button#{&}__trigger {
+		right: calc(#{$trigger-size} / -2);
+	}
+
+	&.is-right > button#{&}__trigger {
+		left: calc(#{$trigger-size} / -2);
+	}
+
+	&:is(.is-left.is-collapsed, .is-right:not(.is-collapsed)) > button#{&}__trigger > .vc-icon {
+		transform: rotate(180deg);
+	}
+
+	// 完全隐藏后，按钮留在外侧：内置按钮高度不变，成为贴边的半圆
+	&.is-zero.is-collapsed {
+		&::after {
+			display: none;
+		}
+
+		> div.vc-layout-sidebar__trigger {
+			position: absolute;
+			bottom: unitfix(16);
+			z-index: 1;
+		}
+
+		> button.vc-layout-sidebar__trigger {
+			width: unitfix(16);
+		}
+
+		&.is-left > .vc-layout-sidebar__trigger {
+			right: auto;
+			left: 100%;
+			border-radius: 0 $trigger-size $trigger-size 0;
+		}
+
+		&.is-right > .vc-layout-sidebar__trigger {
+			right: 100%;
+			left: auto;
+			border-radius: $trigger-size 0 0 $trigger-size;
+		}
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.vc-layout-sidebar,
+	.vc-layout-sidebar__trigger > .vc-icon {
+		transition: none;
+	}
+}

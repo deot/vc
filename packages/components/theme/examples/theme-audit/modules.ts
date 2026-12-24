@@ -43,6 +43,7 @@ import ImageCrop from './modules/image-crop.vue';
 import ImageProcessor from './modules/image-processor.vue';
 import IndexBar from './modules/index-bar.vue';
 import Input from './modules/input.vue';
+import Layout from './modules/layout.vue';
 import List from './modules/list.vue';
 import Marquee from './modules/marquee.vue';
 import Mention from './modules/mention.vue';
@@ -135,6 +136,7 @@ export const MODULES = {
 	ImageProcessor,
 	IndexBar,
 	Input,
+	Layout,
 	List,
 	Marquee,
 	Mention,

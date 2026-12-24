@@ -7,7 +7,7 @@ export const GROUPS = [
 	{
 		id: 'layout',
 		label: '布局',
-		names: ['Affix', 'Divider', 'Grid', 'Splitter']
+		names: ['Affix', 'Divider', 'Grid', 'Layout', 'Splitter']
 	},
 	{
 		id: 'navigation',
@@ -56,7 +56,7 @@ export const MOBILE_COMPONENTS = new Set<AuditComponentName>([
 export const MOBILE_ONLY = new Set<AuditComponentName>(['Picker', 'List', 'ActionSheet', 'Toast', 'SwipeAction', 'NavBar', 'TabBar']);
 
 // 内容较宽的卡片占两列
-export const WIDE_COMPONENTS = new Set<AuditComponentName>(['Button', 'Tabs', 'Table', 'Calendar', 'Editor']);
+export const WIDE_COMPONENTS = new Set<AuditComponentName>(['Button', 'Tabs', 'Table', 'Calendar', 'Editor', 'Layout']);
 
 // 两列宽的卡片里桌面端与移动端左右并排；Calendar 的桌面端需要整个宽度，仍上下排列
 export const SPLIT_COMPONENTS = new Set<AuditComponentName>(['Tabs']);

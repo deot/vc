@@ -2435,7 +2435,7 @@ describe('Popover 渲染在组件树内（Teleport）', () => {
 	});
 
 	it('表单、组与布局类上下文在浮层边界隔离：取各自消费方的默认值', async () => {
-		const keys = ['vc-form', 'vc-form-item', 'vc-checkbox-group', 'vc-radio-group', 'vc-button-group', 'vc-tree-node-map', 'vc-affix'];
+		const keys = ['vc-form', 'vc-form-item', 'vc-checkbox-group', 'vc-radio-group', 'vc-button-group', 'vc-tree-node-map', 'vc-affix', 'vc-layout-sidebar'];
 		let values: any[] = [];
 		const Probe = defineComponent({
 			setup() {
@@ -2456,7 +2456,7 @@ describe('Popover 渲染在组件树内（Teleport）', () => {
 		onTestFinished(() => wrapper.unmount());
 		await flush();
 
-		expect(values).toEqual([undefined, {}, {}, {}, { size: '', vertical: false, circle: false }, null, null]);
+		expect(values).toEqual([undefined, {}, {}, {}, { size: '', vertical: false, circle: false }, null, null, null]);
 	});
 
 	it('CheckboxGroup / ButtonGroup 内的浮层：里面的复选框、按钮不受外层的组影响', async () => {
