@@ -3,6 +3,7 @@
 import { computed, defineComponent } from 'vue';
 import type { PropType } from 'vue';
 import { value2Array } from '../../helper/utils';
+import { Scroller } from '../../../scroller';
 import { defineEvents } from '../../../vc/events';
 
 interface Events {
@@ -48,21 +49,23 @@ export const ShortcutsSelect = defineComponent({
 		return () => {
 			return (
 				<div class="vc-date-shortcuts">
-					<ul class="vc-date-shortcuts__ul">
-						{
-							props.config.map((item: any, index: number) => {
-								return (
-									<li
-										key={index}
-										class={['vc-date-shortcuts__li', { 'is-disabled': disabled.value[index] }]}
-										onClick={() => handleSelect(item, index)}
-									>
-										{ item.text }
-									</li>
-								);
-							})
-						}
-					</ul>
+					<Scroller class="vc-date-shortcuts__list">
+						<ul class="vc-date-shortcuts__ul">
+							{
+								props.config.map((item: any, index: number) => {
+									return (
+										<li
+											key={index}
+											class={['vc-date-shortcuts__li', { 'is-disabled': disabled.value[index] }]}
+											onClick={() => handleSelect(item, index)}
+										>
+											{ item.text }
+										</li>
+									);
+								})
+							}
+						</ul>
+					</Scroller>
 				</div>
 			);
 		};

@@ -1,10 +1,10 @@
 @use '../../../../style/helper' as *;
+@use '../../../../style/shared/option' as *;
 
 $color-contrast-light: varfix(color-contrast-light, date-picker);
 $color-dark-extralight: varfix(color-dark-extralight, date-picker);
 $color-primary: varfix(color-primary, date-picker);
 $background-color-light: varfix(background-color-light, date-picker);
-$background-color-primary-light: varfix(background-color-primary-light, date-picker);
 $block: vc-year-table;
 
 @include block($block) {
@@ -36,7 +36,7 @@ $block: vc-year-table;
 			}
 
 			&:hover {
-				background: $background-color-primary-light;
+				background: option-hover-color(date-picker);
 			}
 		}
 

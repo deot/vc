@@ -1,41 +1,49 @@
 @use '../../../../style/helper' as *;
+@use '../../../../style/shared/option' as *;
 
 $color-neutral-light: varfix(color-neutral-light, date-picker);
 $background-color: varfix(background-color, date-picker);
-$background-color-primary-light: varfix(background-color-primary-light, date-picker);
 $color-dark-extralight: varfix(color-dark-extralight, date-picker);
 $width: localfix(date-picker, shortcuts-width, 100px); // 快捷栏宽度，局部变量 --vc-date-picker-shortcuts-width
 $block: vc-date-shortcuts;
 
 @include block($block) {
+	// 高度随面板拉伸，底色与分割线贯通到底；左侧两角贴合面板的圆角
+	position: relative;
 	flex-shrink: 0;
 	width: $width;
-	height: 100%;
 	background: $background-color;
 	border-right: 1px solid $color-neutral-light;
+	border-bottom-left-radius: inherit;
+	border-top-left-radius: inherit;
 	box-sizing: border-box;
 
+	// 铺满该栏但不参与面板的高度：快捷项多时在栏内滚动，不把面板撑高
+	> .vc-date-shortcuts__list {
+		position: absolute;
+		inset: 0;
+	}
+
 	@include element(ul) {
-		padding: 0;
+		padding: $option-list-padding;
 		margin: 0;
 		list-style: none;
 
 		@include element(li) {
-			padding: 6px 16px;
-			cursor: pointer;
-			transition: .2s;
+			@include option-inset(date-shortcuts);
 
-			&:hover {
-				background: $background-color-primary-light;
+			padding: $option-padding;
+			line-height: 16px;
+			cursor: pointer;
+			transition: background-color .2s;
+
+			&:not(.is-disabled):hover {
+				background-color: option-hover-background(date-shortcuts, date-picker);
 			}
 
 			@include when(disabled) {
 				color: $color-dark-extralight;
 				cursor: not-allowed;
-
-				&:hover {
-					background: none;
-				}
 			}
 		}
 	}

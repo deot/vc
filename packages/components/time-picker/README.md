@@ -430,12 +430,15 @@ TimePicker 共用 DatePicker 时间面板，使用 date-picker 命名空间；In
 | color-neutral-light | 时间列、范围及确认区分隔线 | 亮色：`#EDEFF1`；暗色：`#3B4354` |
 | color-primary | 选中时间文字 | 亮色：`#456CF6`；暗色：`#6D8CFF` |
 | color-primary-lighter | 时间选项键盘焦点背景（非悬停） | `rgba(45, 140, 240, 0.2)` |
-| background-color-light | 时间选项选中（非悬停）及禁用选项悬停背景 | 亮色：`#F7F8FA`；暗色：`#2D3444` |
-| background-color-primary-light | 可用时间选项悬停背景（含选中及焦点选项） | 亮色：`#E6F7FF`；暗色：`#273E5E` |
+| color-neutral-deep | 时间选项悬停（10%）及选中（16%）的底色 | `#86909C` |
 
 ### 局部
 
-当前组件没有额外的局部 CSS 主题参数。
+| 参数 | 说明 | 默认值 |
+| --- | --- | --- |
+| `--vc-time-select-hover-background` / `-active-background` | 悬停 / 选中的底色 | `color-neutral-deep` 的 10% / 16% |
+| `--vc-time-select-inset` / `-gap` / `-radius` | 底色左右 / 上下的留白 / 圆角；为 0 时要带单位 | `4px` / `1px` / `4px` |
+| `--vc-time-select-height` | 时间列的最大高度 | `173px` |
 
 ## API
 

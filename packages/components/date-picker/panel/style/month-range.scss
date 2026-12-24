@@ -4,6 +4,7 @@ $block: vc-monthrange-panel;
 
 @include block($block) {
 	display: flex;
+	border-radius: inherit; // 供快捷栏贴合面板的圆角
 
 	@include element(body) {
 	}

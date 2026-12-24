@@ -1,12 +1,15 @@
 @use '../../../../style/helper' as *;
+@use '../../../../style/shared/option' as *;
 
 $color-dark-extralight: varfix(color-dark-extralight, date-picker);
 $color-neutral-light: varfix(color-neutral-light, date-picker);
 $color-primary: varfix(color-primary, date-picker);
 $color-primary-lighter: varfix(color-primary-lighter, date-picker);
-$background-color-light: varfix(background-color-light, date-picker);
-$background-color-primary-light: varfix(background-color-primary-light, date-picker);
 $block: vc-time-select;
+
+// 每行 28（含上下各 1 的留白）；列高为上留白 5 加 6 行，日期时间面板里更高（见 ../../style/date.scss）
+$row-height: 28px;
+$height: localfix(time-select, height, 173px);
 
 @include block($block) {
 	display: flex;
@@ -17,63 +20,55 @@ $block: vc-time-select;
 	@include element(list) {
 		position: relative;
 		width: 56px; // time-picker
-		max-height: 144px;
+		max-height: $height;
 		border-left: 1px solid $color-neutral-light;
 
+		// 第一列的左侧是面板边缘：不画线，否则会露出面板的圆角
+		&:first-child {
+			border-left-color: transparent;
+		}
+
+		// 列尾留白：最后一项也能滚到最上面
 		ul {
 			width: 100%;
-			padding: 0 0 120px;
+			padding: $option-list-gap 0 calc(#{$height} - #{$option-list-gap} - #{$row-height});
 			margin: 0;
 			list-style: none;
 
 			li {
+				@include option-inset(time-select, $inset: 4px, $radius: 4px);
+
 				width: 100%;
-				height: 24px;
-				padding: 0 0 0 16px;
+				height: $row-height;
+				padding: 0;
 				margin: 0;
-				line-height: 24px;
-				text-align: left;
+				line-height: $row-height - 2px;
+				text-align: center;
 				list-style: none;
 				cursor: pointer;
-
-				// 左内边距计入宽度：不超出列宽，列只纵向滚动
-				box-sizing: border-box;
-				transition: background .2s ease-in-out;
+				transition: background-color .2s ease-in-out;
 				user-select: none;
 			}
 		}
 	}
 
 	@include element(li) {
-		&:hover {
-			background: $background-color-primary-light;
-		}
-
-		@include when(selected) {
-			color: $color-primary;
-			background: $background-color-light;
-
-			&:hover {
-				color: $color-primary;
-				background: $background-color-primary-light;
-			}
+		&:not(.is-selected, .is-disabled):hover {
+			background-color: option-hover-background(time-select, date-picker);
 		}
 
 		@include when(focused) {
 			background-color: $color-primary-lighter;
+		}
 
-			&:hover {
-				background: $background-color-primary-light;
-			}
+		@include when(selected) {
+			color: $color-primary;
+			background-color: option-active-background(time-select, date-picker);
 		}
 
 		@include when(disabled) {
 			color: $color-dark-extralight;
 			cursor: not-allowed;
-
-			&:hover {
-				background: $background-color-light;
-			}
 		}
 	}
 }

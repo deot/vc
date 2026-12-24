@@ -1,4 +1,5 @@
 @use '../../../../style/helper' as *;
+@use '../../../../style/shared/option' as *;
 
 $color-contrast-light: varfix(color-contrast-light, date-picker);
 $color-dark-extralight: varfix(color-dark-extralight, date-picker);
@@ -37,7 +38,7 @@ $block: vc-month-table;
 			}
 
 			&:hover {
-				background: $background-color-primary-light;
+				background: option-hover-color(date-picker);
 			}
 		}
 

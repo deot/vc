@@ -3,7 +3,6 @@
 import { defineComponent, ref, watch, computed, reactive, onMounted, onBeforeUnmount } from 'vue';
 import { preZero } from '@deot/helper-utils';
 import { Resize } from '@deot/helper-resize';
-import { startCase } from 'lodash-es';
 import { getDateOfTime } from '../../helper/utils';
 import { Scroller } from '../../../scroller';
 import { defineEvents } from '../../../vc/events';
@@ -125,17 +124,6 @@ export const TimeSelect = defineComponent({
 			return classes.join(' ');
 		};
 
-		const getScrollIndex = (type: string, index: number) => {
-			const Type = startCase(type);
-			const disabled = props[`disabled${Type}`];
-			if (disabled.length && props.filterable) {
-				let _count = 0;
-				disabled.forEach((item: any) => (item <= index ? _count++ : ''));
-				index -= _count;
-			}
-			return index;
-		};
-
 		const hoursList = computed(() => {
 			const hours: any[] = [];
 			const step = spinerSteps.value[0];
@@ -222,11 +210,15 @@ export const TimeSelect = defineComponent({
 		// 各列是否可见（有尺寸）：弹层关闭、被 v-show 隐藏（如日期时间面板的日期视图）时为 false
 		const visible = { hours: false, minutes: false, seconds: false };
 
-		// 滚到选中项，每行 24px
+		// 滚到选中项：它之前可见的行数 × 实际行高（各行等高，隐藏的行不占位）
 		const scroll = (type: string, animated: boolean) => {
-			const index = lists[type].value.findIndex((obj: any) => obj.text == props[type]);
-			if (!refs[type] || index === -1) return;
-			refs[type].scrollTo({ y: 24 * getScrollIndex(type, index), duration: animated ? 200 : 0 });
+			const list = lists[type].value;
+			const index = list.findIndex((obj: any) => obj.text == props[type]);
+			const rows = [...(getList(type)?.querySelectorAll<HTMLElement>('.vc-time-select__li') || [])];
+			const height = rows.find(row => row.offsetHeight)?.offsetHeight;
+			if (index === -1 || !height) return;
+			const count = list.slice(0, index).filter((obj: any) => !obj.hide).length;
+			refs[type].scrollTo({ y: height * count, duration: animated ? 200 : 0 });
 		};
 
 		// 列变为可见时（打开弹层、切到时间视图）直接定位到选中项；可见期间选中项变化（点选、键入）带动画滚过去

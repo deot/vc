@@ -106,26 +106,37 @@ describe('TimePicker 手动输入（editable）', () => {
 		const height = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(function (this: HTMLElement) {
 			return this.classList.contains('vc-time-select__list') ? 224 : 0;
 		});
+		// 行高取自实际渲染的行
+		const rowHeight = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) {
+			return this.classList.contains('vc-time-select__li') && this.style.display !== 'none' ? 28 : 0;
+		});
 		onTestFinished(() => {
 			vi.unstubAllGlobals();
 			height.mockRestore();
+			rowHeight.mockRestore();
 		});
 		const resize = () => observers.forEach(({ callback, els }) => els.size && callback([...els].map(target => ({ target }))));
 
 		const value = ref<any>('21:45:30');
+		const disabledHours = ref<number[]>([]);
 		const { type } = await mountTyping(() => (
-			<TimePicker v-model={value.value} open />
+			<TimePicker v-model={value.value} open disabledHours={disabledHours.value} filterable />
 		));
 		await sleep(20);
-		// 各列的 Scroller 根节点即滚动容器，每行 24px
+		// 各列的 Scroller 根节点即滚动容器
 		const getScrollTops = () => Array.from(document.querySelectorAll<HTMLElement>('.vc-time-select__list')).map(el => el.scrollTop);
 		expect(getScrollTops()).toEqual([0, 0, 0]);
 		resize();
-		expect(getScrollTops()).toEqual([21 * 24, 45 * 24, 30 * 24]);
+		expect(getScrollTops()).toEqual([21 * 28, 45 * 28, 30 * 28]);
 
 		await type('08:05:00');
 		await sleep(600);
-		expect(getScrollTops()).toEqual([8 * 24, 5 * 24, 0]);
+		expect(getScrollTops()).toEqual([8 * 28, 5 * 28, 0]);
+
+		// 隐藏的行（filterable）不占位
+		disabledHours.value = [0, 1, 2];
+		await type('10:05:00');
+		await vi.waitFor(() => expect(getScrollTops()[0]).toBe(7 * 28));
 	});
 
 	it('editable 为 false 时只读', async () => {

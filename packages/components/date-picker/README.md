@@ -310,6 +310,7 @@ const range = ref([]);
 
 - 不带确认栏时，点快捷项直接提交并关闭；带确认栏（`confirm`、日期时间类型）时只填入面板，点确定才提交。
 - 快捷项给出的日期有一个被 `disabledDate` 命中时，该项显示为禁用，点击无效。
+- 快捷栏与面板等高，不会把面板撑高；快捷项超出时在栏内滚动。
 - 快捷栏宽度为局部变量 `--vc-date-picker-shortcuts-width`，默认 `100px`；面板默认挂在 body 上，单个组件经 `portal-style` 设置，全部组件设在 `:root` 上。
 
 :::playground
@@ -972,17 +973,23 @@ const timeOptions = { disabledHours: [0, 1, 2, 3, 4, 5, 6, 7, 8, 19, 20, 21, 22,
 | background-color-lighter | 移动端范围起止栏背景 | 亮色：`#FAFAFA`；暗色：`#292F3E` |
 | color-dark-extralight | 导航箭头、表头、禁用及相邻日期文字 | 亮色：`#909399`；暗色：`#B9B9B9` |
 | color-neutral-light | 日期头、时间列、确认区及范围面板分隔线 | 亮色：`#EDEFF1`；暗色：`#3B4354` |
-| color-primary | 选中日期、今天标记及导航激活状态 | 亮色：`#456CF6`；暗色：`#6D8CFF` |
+| color-primary | 选中日期、选中时间的文字、今天标记及导航激活状态 | 亮色：`#456CF6`；暗色：`#6D8CFF` |
 | color-primary-lighter | 时间选项键盘焦点背景（非悬停） | `rgba(45, 140, 240, 0.2)` |
 | background-color | 快捷选项背景 | 亮色：`#F5F6FA`；暗色：`#252B3A` |
-| background-color-light | 日期、月份、季度、年份禁用背景，时间选项选中（非悬停）及禁用选项悬停背景 | 亮色：`#F7F8FA`；暗色：`#2D3444` |
-| background-color-primary-light | 日期、日期时间、月份及季度区间内部的连续底色；日、月、季度、年表、可用时间及快捷选项悬停背景 | 亮色：`#E6F7FF`；暗色：`#273E5E` |
+| background-color-light | 日期、月份、季度、年份禁用背景 | 亮色：`#F7F8FA`；暗色：`#2D3444` |
+| background-color-primary-light | 日期、日期时间、月份及季度区间内部的连续底色 | 亮色：`#E6F7FF`；暗色：`#273E5E` |
+| color-neutral-deep | 日、月、季度、年表、可用时间及快捷选项悬停的底色（10%）；选中时间的底色（16%） | `#86909C` |
 
 ### 局部
 
 | 参数 | 说明 | 默认值 |
 | --- | --- | --- |
 | `--vc-date-picker-shortcuts-width` | 快捷栏宽度；面板挂在 body 上，单个组件经 `portal-style` 设置 | `100px` |
+| `--vc-date-shortcuts-hover-background` | 快捷项悬停的底色 | `color-neutral-deep` 的 10% |
+| `--vc-date-shortcuts-inset` / `-gap` / `-radius` | 快捷项底色左右 / 上下的留白 / 圆角；为 0 时要带单位 | `6px` / `1px` / `6px` |
+| `--vc-time-select-hover-background` / `-active-background` | 时间列悬停 / 选中的底色 | `color-neutral-deep` 的 10% / 16% |
+| `--vc-time-select-inset` / `-gap` / `-radius` | 时间列底色左右 / 上下的留白 / 圆角；为 0 时要带单位 | `4px` / `1px` / `4px` |
+| `--vc-time-select-height` | 时间列的最大高度 | `173px`；日期时间面板为 `224px` |
 
 ## API
 
