@@ -1,5 +1,6 @@
 @use 'sass:map';
 @use '../style/helper' as *;
+@use '../style/shared/option' as *;
 
 // 尺寸与颜色，写成局部变量 --vc-breadcrumb-<键>（默认值为下表）
 // - item-padding / radius：每项的左右内边距与圆角，悬停的底色画在其中；第一项向外偏移，文字仍从边缘开始
@@ -16,7 +17,7 @@ $sizes: (
 	separator-color: varfix(color-neutral, breadcrumb),
 	color: varfix(color-neutral-deep, breadcrumb),
 	hover-color: varfix(color-dark-light, breadcrumb),
-	hover-background: color-mix(in srgb, #{varfix(color-neutral-deep, breadcrumb)} 10%, transparent),
+	hover-background: option-hover-color(breadcrumb),
 	active-color: varfix(color-dark-light, breadcrumb),
 	active-font-weight: 500,
 	disabled-color: varfix(color-dark-extralight, breadcrumb)
@@ -147,14 +148,14 @@ $color-primary: varfix(color-primary, breadcrumb);
 		}
 	}
 
-	// 下拉菜单里的链接铺满整项
+	// 下拉菜单里的链接铺满整项，包括选项四周的留白（透明边框）
 	@include element(link) {
 		color: inherit;
 		text-decoration: none;
 
 		&::after {
 			position: absolute;
-			inset: 0;
+			inset: calc(#{localfix(dropdown-item, gap, $option-gap)} * -1) calc(#{localfix(dropdown-item, inset, $option-inset)} * -1);
 			content: '';
 		}
 	}

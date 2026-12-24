@@ -1,6 +1,5 @@
 @use '../../style/helper' as *;
-
-$color-neutral-deep: varfix(color-neutral-deep, menu);
+@use '../../style/shared/option' as *;
 
 // 移动端尺寸（750 稿，随 --vc-rem 缩放；括号内为 375 宽）：第一级行高 96（48），下级 88（44），字号 30（15），图标 36（18）、占位 36（18）
 // 结构与颜色沿用 ../style.scss，这里只覆盖局部变量（与两端样式的加载顺序无关）
@@ -25,6 +24,6 @@ $color-neutral-deep: varfix(color-neutral-deep, menu);
 
 	// 按下反馈，替换系统的点击高亮
 	.vc-menu__item:not(.is-group, .is-disabled, .is-selected) > .vc-menu__row:active {
-		background: localfix(menu, item-hover-background, color-mix(in srgb, #{$color-neutral-deep} 7%, transparent));
+		background: localfix(menu, item-hover-background, option-hover-color(menu));
 	}
 }

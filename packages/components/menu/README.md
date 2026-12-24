@@ -387,7 +387,7 @@ const data = [
 | --- | --- | --- |
 | color-dark-light | 选中项的上级展开后的文字 | 亮色：`#080F20`；暗色：`#E8E8E8` |
 | color-dark-lightest | 文字：与 `color-dark-light` 按 75% 混合 | 亮色：`#64758B`；暗色：`#C9C9C9` |
-| color-neutral-deep | 图标、箭头、分组标题；悬停（7%）与选中（12%）的底色 | `#86909C` |
+| color-neutral-deep | 图标、箭头、分组标题；悬停（10%）与选中（16%）的底色 | `#86909C` |
 | color-primary | 选中项的文字、上级的图标、选中线、聚焦描边 | 亮色：`#456CF6`；暗色：`#6D8CFF` |
 | color-dark-extralight | 禁用 | 亮色：`#909399`；暗色：`#B9B9B9` |
 | color-neutral-light | 下级的引导线、收起后分组之间的分隔线 | 亮色：`#EDEFF1`；暗色：`#3B4354` |
@@ -408,7 +408,7 @@ const data = [
 | title-height / title-font-size / title-color | 分组标题 | `32px` / `12px` / 见上 |
 | title-gap | 分组与上一组的间距 | `12px` |
 | guide-color | `showLine` 时下级左侧的引导线，对着上级的图标 | 见上 |
-| popover-min-width / popover-padding / popover-radius / popover-item-height | 弹出面板 | `160px` / `8px` / `8px` / `36px` |
+| popover-min-width / popover-padding / popover-gap / popover-radius / popover-item-height | 弹出面板的最小宽度 / 四周留白 / 行间距 / 圆角 / 行高 | `160px` / `6px` / `2px` / `8px` / `36px` |
 | horizontal-height / horizontal-item-height / horizontal-item-padding / horizontal-icon-gap | 横向的高（放在 LayoutHeader 里时与顶栏同高） / 可点区域的高 / 左右边距 / 图标与文字的间距 | `48px` / `32px` / `12px` / `8px` |
 | line-size | 选中线的粗细：在菜单左边缘，`showLine` 时下级的在引导线上；`flush` 时占整行高，横向 `flush` 时在底部；不需要时写 `0px` | `3px` |
 

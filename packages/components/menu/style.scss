@@ -1,5 +1,6 @@
 @use 'sass:map';
 @use '../style/helper' as *;
+@use '../style/shared/option' as *;
 
 $color-dark-light: varfix(color-dark-light, menu);
 $color-dark-lightest: varfix(color-dark-lightest, menu);
@@ -22,7 +23,7 @@ $color-primary: varfix(color-primary, menu);
 // - rail-font-size：没有图标的项收起后，显示的首字的字号
 // - title-gap：分组与上一组的间距
 // - guide-color：showLine 时下级左侧的引导线，对着上级的图标
-// - popover-*：弹出面板的圆角、最小宽度、内边距与行高
+// - popover-*：弹出面板的圆角、最小宽度、内边距、行间距与行高
 // - horizontal-*：横向时的高、每项可点区域的高与左右边距、图标与文字的间距
 // - line-size：选中线的粗细（横向 flush 时在底部；其余在左侧，贴着菜单边缘，showLine 时下级的在引导线上）
 $sizes: (
@@ -30,7 +31,7 @@ $sizes: (
 	gap: unitfix(4),
 	font-size: varfix(font-size, menu),
 	line-height: varfix(line-height-large, menu),
-	radius: unitfix(6),
+	radius: $option-radius,
 	item-height: unitfix(36),
 	sub-item-height: unitfix(36),
 	item-padding: unitfix(8),
@@ -42,9 +43,9 @@ $sizes: (
 	item-color: color-mix(in srgb, #{$color-dark-lightest} 75%, #{$color-dark-light}),
 	icon-color: $color-neutral-deep,
 	arrow-color: color-mix(in srgb, #{$color-neutral-deep} 60%, #{$color-neutral}),
-	item-hover-background: color-mix(in srgb, #{$color-neutral-deep} 7%, transparent),
+	item-hover-background: option-hover-color(menu),
 	item-active-color: $color-primary,
-	item-active-background: color-mix(in srgb, #{$color-neutral-deep} 12%, transparent),
+	item-active-background: option-active-color(menu),
 	parent-active-color: $color-dark-light,
 	active-font-weight: 500,
 	rail-font-size: varfix(font-size-large, menu),
@@ -55,7 +56,8 @@ $sizes: (
 	guide-color: $color-neutral-light,
 	popover-radius: varfix(border-radius, menu),
 	popover-min-width: unitfix(160),
-	popover-padding: unitfix(8),
+	popover-padding: $option-inset,
+	popover-gap: unitfix(2),
 	popover-item-height: unitfix(36),
 	horizontal-height: unitfix(48),
 	horizontal-item-height: unitfix(32),
@@ -448,7 +450,7 @@ $ease: .2s cubic-bezier(.34, .69, .1, 1);
 }
 
 .vc-menu.is-popup {
-	@include localvars(menu, (sub-item-height: v(popover-item-height)));
+	@include localvars(menu, (sub-item-height: v(popover-item-height), gap: v(popover-gap)));
 
 	min-width: v(popover-min-width);
 	padding: v(popover-padding);
