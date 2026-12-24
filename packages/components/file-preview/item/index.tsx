@@ -89,7 +89,7 @@ const renderSign = (row: FileItemView, block: string) => {
 	const extension = row.type === 'file' && getItemExtension(row);
 	return extension
 		? <span class={`${block}__ext`}>{extension}</span>
-		: <Icon type={row.type === 'audio' ? 'toplay' : 'file'} class={`${block}__icon`} />;
+		: <Icon type={row.type === 'audio' ? 'play-fill' : 'file'} class={`${block}__icon`} />;
 };
 
 // 整行：缩略图或标记、文件名

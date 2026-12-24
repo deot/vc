@@ -202,7 +202,7 @@ export const useCalendar = (
 				onClick={type === 'previous' ? previous : next}
 				onKeydown={(e: KeyboardEvent) => e.key === 'Enter' && (type === 'previous' ? previous() : next())}
 			>
-				<Icon type={type === 'previous' ? 'arrow-left' : 'arrow-right'} />
+				<Icon type={type === 'previous' ? 'left' : 'right'} />
 			</span>
 		);
 	};

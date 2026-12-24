@@ -110,7 +110,7 @@ $sizes: (
 
 	@include element(suffix) {
 		display: flex;
-		font-size: unitfix(12);
+		font-size: unitfix(14);
 		color: $color-dark-extralight;
 
 		@include when(clear) {

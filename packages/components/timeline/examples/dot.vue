@@ -12,7 +12,7 @@
 				<TimelineItem label="2020-06-22">
 					The third milestone
 					<template #dot>
-						<Icon type="warning" style="font-size: 12px; color: #F53F3F;" />
+						<Icon type="warning-fill" style="font-size: 12px; color: #F53F3F;" />
 					</template>
 				</TimelineItem>
 				<TimelineItem label="2020-06-22" dot-color="var(--vc-color-light-deepest)">
@@ -93,7 +93,7 @@ import { h } from 'vue';
 import { Icon } from '../../icon';
 import { Timeline, TimelineItem } from '..';
 
-const renderDot = () => h(Icon, { type: 'success', style: 'color: #00B42A; font-size: 12px;' });
+const renderDot = () => h(Icon, { type: 'success-fill', style: 'color: #00B42A; font-size: 12px;' });
 const renderLabel = () => h('span', { style: 'font-weight: bold;' }, '2020-04-12');
 </script>
 <style scoped>

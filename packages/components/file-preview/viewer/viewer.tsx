@@ -150,7 +150,7 @@ export const FileViewer = defineComponent({
 								disabled={!activeImage.value?.canZoomOut}
 								onClick={() => activeImage.value?.zoomOut()}
 							>
-								<span class="vc-file-viewer__lens" />
+								<Icon type="zoom-out" />
 							</button>
 							<button
 								type="button"
@@ -159,7 +159,7 @@ export const FileViewer = defineComponent({
 								disabled={!activeImage.value?.canZoomIn}
 								onClick={() => activeImage.value?.zoomIn()}
 							>
-								<span class="vc-file-viewer__lens is-plus" />
+								<Icon type="zoom-in" />
 							</button>
 						</div>
 					)

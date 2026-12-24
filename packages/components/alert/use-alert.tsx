@@ -50,7 +50,7 @@ export const useAlert = (
 
 	const showIcon = computed(() => props.icon !== false);
 	const iconType = computed(() => {
-		return typeof props.icon === 'string' && props.icon ? props.icon : props.type;
+		return typeof props.icon === 'string' && props.icon ? props.icon : `${props.type}-fill`;
 	});
 
 	const handleClose = () => {

@@ -18,7 +18,7 @@
 
 		<MList header="图标" footer="icon 为 MIcon 的类型；icon 插槽可放头像等任意内容">
 			<MListItem icon="search" label="标题" extra="内容" />
-			<MListItem icon="success" label="标题" description="描述文字" />
+			<MListItem icon="success-fill" label="标题" description="描述文字" />
 			<MListItem label="标题" extra="内容">
 				<template #icon>
 					<span class="m-list-demo__avatar" />

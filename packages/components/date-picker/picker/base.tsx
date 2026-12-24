@@ -46,7 +46,7 @@ export const createPicker = (name: string, pickerProps: object, usePicker: Funct
 			return (
 				<div class={[{ 'is-clear': showClear.value }, 'vc-date-picker__append']}>
 					<Icon
-						type={showClear.value ? 'clear' : icon.value}
+						type={showClear.value ? 'close-circle-fill' : icon.value}
 						onClick={handleIconClick}
 					/>
 				</div>

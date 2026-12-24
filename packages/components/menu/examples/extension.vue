@@ -21,7 +21,7 @@
 						:aria-label="`收藏${item.label}`"
 						@click="toggleStar(item.value)"
 					>
-						<Icon type="star" />
+						<Icon type="star-fill" />
 					</button>
 				</template>
 			</Menu>

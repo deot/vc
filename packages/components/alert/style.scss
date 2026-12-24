@@ -64,7 +64,7 @@ $component-name: vc-alert;
 	}
 
 	@include element(icon) {
-		font-size: v(icon-size, unitfix(12));
+		font-size: v(icon-size, unitfix(14));
 	}
 
 	@include element((icon, prefix)) {
@@ -93,10 +93,13 @@ $component-name: vc-alert;
 
 	@include element(close) {
 		margin-left: v(close-gap, unitfix(12));
-		font-size: v(close-size, unitfix(12));
 		color: v(close-color, $color-dark-lightest);
 		cursor: pointer;
 		transition: color 0.2s;
+
+		> .vc-icon {
+			font-size: v(close-size, unitfix(16));
+		}
 
 		&:hover {
 			color: v(close-hover-color, $color-dark-light);
@@ -123,7 +126,7 @@ $component-name: vc-alert;
 		padding: v(desc-padding, unitfix(9) unitfix(11));
 
 		@include element(icon) {
-			font-size: v(desc-icon-size, unitfix(14));
+			font-size: v(desc-icon-size, unitfix(16));
 		}
 
 		@include element(title) {

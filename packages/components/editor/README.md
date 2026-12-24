@@ -645,7 +645,7 @@ const handleClear = () => {
 | toolbar-padding / toolbar-font-size | `8 16` / 28 |
 | group-gap / divider-height / tool-gap | 24 / 32 / 4 |
 | tool-size / tool-padding / tool-radius | 72 / `0 16` / 8 |
-| icon-size / color-bar-height | 40 / 4 |
+| icon-size / color-bar-height | 44 / 4 |
 | color-size / color-gap（颜色弹出层） | 64 / 24 |
 
 ## 主题与局部覆盖
@@ -682,7 +682,7 @@ const handleClear = () => {
 | tool-size | 工具按钮的边长（方形），也是选择项的高度 | `28px` |
 | tool-padding | 选择项的左右内边距 | `0 6px` |
 | tool-radius | 按钮与选择项悬停、激活底色的圆角 | `4px` |
-| icon-size | 工具图标大小，也是颜色条的宽度 | `16px` |
+| icon-size | 工具图标大小，也是颜色条的宽度 | `18px` |
 | color-bar-height | 颜色按钮下方色条的高度 | `2px` |
 | color-size / color-gap | 色块大小与间距 | `16px` / `4px` |
 | prompt-padding / prompt-gap | 链接浮层的内边距与间距 | `8px 12px` / `8px` |

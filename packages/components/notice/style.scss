@@ -81,18 +81,22 @@ $box-shadow: varfix(box-shadow, notice);
 			color: v(content-color, $color-dark-lighter);
 		}
 
-		// 与状态图标同尺寸、同位置
+		// 与状态图标占位相同，切换为结果时文字不移动；Spin 的圆占画布 15/16，图标占 5/6，乘 8/9 后圆一样大
 		@include element(loading) {
 			display: flex;
+			width: v(icon-size, unitfix(24));
 			height: v(icon-line-height, unitfix(24));
 			margin-right: v(icon-gap, unitfix(8));
+			font-size: calc(#{v(icon-size, unitfix(24))} * 8 / 9);
+			flex-shrink: 0;
 			align-self: flex-start;
 			align-items: center;
+			justify-content: center;
 		}
 
 		@include element(icon) {
 			padding-right: v(icon-gap, unitfix(8));
-			font-size: v(icon-size, unitfix(22));
+			font-size: v(icon-size, unitfix(24));
 			line-height: v(icon-line-height, unitfix(24));
 			align-self: flex-start;
 
@@ -124,7 +128,7 @@ $box-shadow: varfix(box-shadow, notice);
 		right: v(close-right, unitfix(22));
 		display: inline-flex;
 		height: v(close-height, unitfix(24));
-		font-size: v(close-size, unitfix(12));
+		font-size: v(close-size, unitfix(16));
 		color: v(close-color, $color-dark-lightest);
 		cursor: pointer;
 		align-items: center;

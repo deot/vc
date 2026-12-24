@@ -161,7 +161,7 @@ export const useUploadPicker = (props: Props, context: SetupContext<typeof emits
 				extra: renderState(row, state, kind),
 				action: (!props.disabled || isError) && (
 					<Icon
-						type={options.mobile ? 'close' : 'close-small'}
+						type="close"
 						class="vc-upload-picker__delete"
 						onClick={(e: MouseEvent) => {
 							e.stopPropagation();
@@ -208,7 +208,7 @@ export const useUploadPicker = (props: Props, context: SetupContext<typeof emits
 			: kind === 'tile'
 				? (
 						<div key="entry" class={[props.boxClass, 'vc-upload-picker__box']} onClick={onClick}>
-							<Icon type="mini-plus" class="vc-upload-picker__plus-icon" />
+							<Icon type="plus" class="vc-upload-picker__plus-icon" />
 							<span class="vc-upload-picker__box-text">{t('vc.UploadPicker.upload')}</span>
 						</div>
 					)

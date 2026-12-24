@@ -251,7 +251,7 @@ const handleRefresh = () => {
 | `--vc-float-button-size` | 按钮高度、最小宽度 | `48px` | 750 稿 `96` |
 | `--vc-float-button-padding` | 内容较宽时的左右留白 | `12px` | 750 稿 `16` |
 | `--vc-float-button-radius` | `square` 的圆角 | `8px` | 750 稿 `16` |
-| `--vc-float-button-icon-size` | 图标大小 | `22px` | 750 稿 `56` |
+| `--vc-float-button-icon-size` | 图标大小 | `24px` | 750 稿 `64` |
 | `--vc-float-button-font-size` | 文字大小 | `14px` | 750 稿 `28` |
 | `--vc-float-button-color` | 图标、文字色 | 主题 `color-contrast-light` | 同左 |
 | `--vc-float-button-background` / `--vc-float-button-hover-background` | 底色 / 悬停底色（只在可悬停的设备上） | 主题 `color-primary` / `color-primary-light` | 同左 |

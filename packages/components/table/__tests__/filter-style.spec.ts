@@ -25,8 +25,8 @@ describe('TableFilter styles', () => {
 	});
 
 	it('draws the header icons with the same size, and hover never overrides the active color', () => {
-		expect(declarationsFor('.vc-table-filter')).toMatchObject({ 'font-size': 'var(--vc-table-filter-font-size, 12px)' });
-		expect(declarationsFor('.vc-table')).toMatchObject({ '--vc-table-tooltip-font-size': '12px', '--vc-table-th-icon-gap': '4px' });
+		expect(declarationsFor('.vc-table-filter')).toMatchObject({ 'font-size': 'var(--vc-table-filter-font-size, 14px)' });
+		expect(declarationsFor('.vc-table')).toMatchObject({ '--vc-table-tooltip-font-size': '14px', '--vc-table-th-icon-gap': '4px' });
 		expect(declarationsFor('.vc-table-filter__icon')).toMatchObject({
 			color: 'var(--vc-table-filter-color-dark-extralight, var(--vc-color-dark-extralight))'
 		});

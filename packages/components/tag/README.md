@@ -288,13 +288,13 @@ const handleClose = (event, value) => {
 | 字号 | 24（12） |
 | 左右内边距 | 8（4） |
 | 圆角 | 6（3） |
-| 关闭图标 | 字号 24（12），图形缩放为 0.7 倍，与文字间距 8（4） |
+| 关闭图标 | 24（12），与文字间距 8（4） |
 | 圆点（`dot`） | 16（8），与文字间距 8（4） |
 | 右外边距 | 16（8） |
 
 边框保持 1px（高分屏 0.5px），不随 `--vc-rem` 缩放。
 
-两端的尺寸都写成局部变量 `--vc-tag-<键>`，桌面端的默认值为 px，移动端在 `.vcm-tag` 上覆盖，与样式的加载顺序无关。键为 `height`、`line-height`、`margin`、`font-size`、`radius`、`wrapper-padding`、`close-size`、`close-gap`、`close-transform`、`dot-size`、`dot-gap`，以及 `type` 下的 `border-height`、`border-line-height`、`border-close-gap`、`dot-height`、`dot-line-height`、`dot-padding`、`dot-close-gap`。
+两端的尺寸都写成局部变量 `--vc-tag-<键>`，桌面端的默认值为 px，移动端在 `.vcm-tag` 上覆盖，与样式的加载顺序无关。键为 `height`、`line-height`、`margin`、`font-size`、`radius`、`wrapper-padding`、`close-size`、`close-gap`、`dot-size`、`dot-gap`，以及 `type` 下的 `border-height`、`border-line-height`、`border-close-gap`、`dot-height`、`dot-line-height`、`dot-padding`、`dot-close-gap`。
 
 ## 主题与局部覆盖
 
@@ -331,9 +331,8 @@ const handleClose = (event, value) => {
 | font-size | 字号（12px） |
 | radius | 圆角（3px） |
 | wrapper-padding | 内容左右内边距（0 8px） |
-| close-size | 关闭图标框尺寸（12px） |
+| close-size | 关闭图标尺寸（12px） |
 | close-gap | 关闭图标与文字的间距（0；`MTag` 为 8，即 4px） |
-| close-transform | 关闭图标缩放（scale(0.7)） |
 | dot-size | 圆点尺寸（10px） |
 | dot-gap | 圆点与文字的间距（6px） |
 | border-height / border-line-height | `type="border"` 的高度与行高（24px） |

@@ -122,10 +122,6 @@ $width: varfix(width, cascader-column, unitfix(160));
 		}
 	}
 
-	@include element(icon) {
-		transform: scale(0.7);
-	}
-
 	@include element(loading) {
 		margin-right: unitfix(5);
 	}

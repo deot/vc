@@ -112,7 +112,7 @@ import { Alert } from '@deot/vc';
 <template>
 	<div class="alert-demo">
 		<Alert type="success" title="默认按类型显示图标" />
-		<Alert type="success" icon="warning" title="使用 warning 图标" />
+		<Alert type="success" icon="warning-fill" title="使用 warning 图标" />
 		<Alert type="success" :icon="false" title="不显示图标" />
 	</div>
 </template>
@@ -193,7 +193,7 @@ const text = '这是一条较长的公告内容，长度超过容器宽度，超
 			@visible-change="handleVisibleChange"
 		>
 			<template #prefix>
-				<Icon type="o-warning" />
+				<Icon type="warning" />
 			</template>
 			<template #close>
 				<span>不再提示</span>
@@ -281,7 +281,7 @@ const handleShow = () => {
 		<MAlert type="success" :icon="false" marquee title="内容较短也滚动" :marquee-options="{ always: true }" />
 		<MAlert v-model="isVisible" type="error" :title="text" closable>
 			<template #prefix>
-				<MIcon type="o-warning" />
+				<MIcon type="warning" />
 			</template>
 			<template #close>
 				<span>不再提示</span>
@@ -335,8 +335,8 @@ const handleShow = () => {
 | 内边距 | 16（8） 32（16） |
 | 字号、行高 | 28（14） / 40（20），单行高 72（36） |
 | 带说明 | 标题 28（14） / 500，说明 26（13），间距 4（2）；图标、suffix 与关闭入口只占标题行，说明文字从标题左缘铺满到右边 |
-| 图标 | 32（16），与文字间距 16（8） |
-| 关闭入口 | 24（12），与文字间距 16（8） |
+| 图标 | 36（18），与文字间距 16（8） |
+| 关闭入口 | 32（16），与文字间距 16（8） |
 | 跑马灯渐隐宽度 | 16（8） |
 
 两端的尺寸都写成局部变量 `--vc-alert-<键>`，桌面端的默认值为 px，移动端在 `.vcm-alert` 上覆盖，与样式的加载顺序无关。键为 `padding`、`desc-padding`、`border-width`、`radius`、`color`、`icon-size`、`desc-icon-size`、`icon-gap`、`suffix-gap`、`close-size`、`close-gap`、`close-color`、`close-hover-color`、`title-gap`、`desc-font-size`、`fade-width`；字号与行高沿用主题参数的组件级入口 `--vc-alert-font-size-small`、`--vc-alert-font-size`、`--vc-alert-line-height-large`。
@@ -375,10 +375,10 @@ const handleShow = () => {
 | alert-border-width | 边框宽度 | 桌面端 `1px`；移动端 `0` |
 | alert-radius | 圆角 | 桌面端 `4px`；移动端 `0` |
 | alert-color | 标题文字 | 桌面端 color-dark-light；移动端为对应状态色 |
-| alert-icon-size / alert-desc-icon-size | 状态图标（单行 / 带说明） | 桌面端 `12px` / `14px`；移动端 32 |
+| alert-icon-size / alert-desc-icon-size | 状态图标（单行 / 带说明） | 桌面端 `14px` / `16px`；移动端 36 |
 | alert-icon-gap | 图标、prefix 与文字间距 | 桌面端 `8px`；移动端 16 |
 | alert-suffix-gap | suffix 与文字间距 | 桌面端 `12px`；移动端 16 |
-| alert-close-size / alert-close-gap | 关闭图标尺寸 / 与文字间距 | 桌面端 `12px` / `12px`；移动端 24 / 16 |
+| alert-close-size / alert-close-gap | 关闭图标尺寸 / 与文字间距 | 桌面端 `16px` / `12px`；移动端 32 / 16 |
 | alert-close-color / alert-close-hover-color | 关闭入口 / 悬停 | 桌面端 color-dark-lightest / color-dark-light；移动端为对应状态色 |
 | alert-title-gap | 带说明时标题与说明的间距 | 桌面端 `2px`；移动端 4 |
 | alert-desc-font-size | 说明文字字号 | 桌面端 font-size-small；移动端 26 |

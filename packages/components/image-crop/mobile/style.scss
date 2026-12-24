@@ -74,8 +74,7 @@ $color-primary: varfix(color-primary, image-crop);
 		}
 	}
 
-	// 与按钮文字同高
 	@include element(icon) {
-		font-size: remfix(32);
+		font-size: remfix(40);
 	}
 }

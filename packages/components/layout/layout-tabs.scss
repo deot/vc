@@ -12,7 +12,7 @@ $sizes: (
 	item-width: unitfix(150),
 	item-min-width: unitfix(64),
 	item-padding: unitfix(8),
-	icon-size: unitfix(14),
+	icon-size: unitfix(16),
 	color: varfix(color-dark-light, layout-tabs),
 	background: varfix(background-color-light, layout-tabs),
 	hover-background: varfix(color-light-deeper, layout-tabs),
@@ -130,7 +130,7 @@ $color-primary: varfix(color-primary, layout-tabs);
 		width: unitfix(14);
 		height: unitfix(14);
 		margin-right: v(item-padding);
-		font-size: unitfix(6);
+		font-size: unitfix(8);
 		line-height: 0;
 		cursor: pointer;
 		background: color-mix(in srgb, currentcolor 10%, transparent);

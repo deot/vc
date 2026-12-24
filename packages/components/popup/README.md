@@ -819,7 +819,7 @@ const handleModalOpen = playground.run(560, { visible: isPreviewVisible }, () =>
 | gap | 有标题栏或 content 时，面板与对边的最小距离 | `calc(var(--vc-rem) * 80)`（40） |
 | padding-x | 标题栏与内容区的左右内边距 | `calc(var(--vc-rem) * 32)`（16） |
 | title-font-size / title-line-height | 标题 | `calc(var(--vc-rem) * 34)` / `calc(var(--vc-rem) * 88)`（17 / 44） |
-| close-size / close-area | 关闭图标与点击区域 | `calc(var(--vc-rem) * 32)` / `calc(var(--vc-rem) * 88)`（16 / 44） |
+| close-size / close-area | 关闭图标与点击区域 | `calc(var(--vc-rem) * 44)` / `calc(var(--vc-rem) * 88)`（22 / 44） |
 | content-font-size / content-line-height | 内容 | `calc(var(--vc-rem) * 32)` / `1.5`（16） |
 | content-padding-y | 内容区上下内边距 | `calc(var(--vc-rem) * 40)`（20） |
 | footer-padding | 底部内边距 | `0 calc(var(--vc-rem) * 32) calc(var(--vc-rem) * 32)`（0 16 16） |

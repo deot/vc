@@ -116,7 +116,7 @@ import { Button } from '@deot/vc';
 
 ### 图标与形状
 
-`icon` 添加内置图标，图标尺寸随 `size` 调整：mini、small 为 `12px`，medium 为 `14px`，large 为 `16px`；图标与文字同时存在时，间距为 `6px`。`icon` 插槽自定义前置图标，参数 `hover` 表示是否悬停，继承相同字号，显式设置尺寸的内容由调用方控制。`circle` 使用胶囊形圆角。无默认插槽时配合 `round` 可创建圆形图标按钮。只有图标的按钮（含圆形）与同尺寸的文字按钮等高，放在同一行时上下对齐。
+`icon` 添加内置图标，图标尺寸随 `size` 调整：mini、small 为 `14px`，medium 为 `16px`，large 为 `18px`；图标与文字同时存在时，间距为 `6px`。`icon` 插槽自定义前置图标，参数 `hover` 表示是否悬停，继承相同字号，显式设置尺寸的内容由调用方控制。`circle` 使用胶囊形圆角。无默认插槽时配合 `round` 可创建圆形图标按钮。只有图标的按钮（含圆形）与同尺寸的文字按钮等高，放在同一行时上下对齐。
 
 :::playground
 <!--
@@ -130,7 +130,7 @@ import { Button } from '@deot/vc';
 <template>
 	<div class="button-demo">
 		<Button type="primary" icon="search">搜索</Button>
-		<Button type="success" icon="success" round aria-label="完成" />
+		<Button type="success" icon="success-fill" round aria-label="完成" />
 		<Button type="warning" circle>胶囊按钮</Button>
 		<Button type="primary" solid>
 			<template #icon="{ hover }">
@@ -440,14 +440,14 @@ const handleAsync = () => new Promise((resolve) => {
 
 高度固定，左右内边距与字号如下（括号内为 375 宽下的 px）：
 
-| size | 高度 | 左右内边距 | 字号（图标、加载图标同） | 圆角 |
-| --- | --- | --- | --- | --- |
-| mini | 56（28） | 16（8） | 28（14） | 6（3） |
-| small | 64（32） | 32（16） | 28（14） | 6（3） |
-| medium | 72（36） | 32（16） | 30（15） | 16（8） |
-| large | 88（44） | 32（16） | 32（16） | 16（8） |
+| size | 高度 | 左右内边距 | 字号 | 图标 | 圆角 |
+| --- | --- | --- | --- | --- | --- |
+| mini | 56（28） | 16（8） | 28（14） | 32（16） | 6（3） |
+| small | 64（32） | 32（16） | 28（14） | 32（16） | 6（3） |
+| medium | 72（36） | 32（16） | 30（15） | 36（18） | 16（8） |
+| large | 88（44） | 32（16） | 32（16） | 40（20） | 16（8） |
 
-图标与文字的间距为 8（4px）；`circle` 与只有图标的 `round` 按钮为半高圆角。
+加载图标各尺寸均为 28（14）。图标与文字的间距为 8（4px）；`circle` 与只有图标的 `round` 按钮为半高圆角。
 
 按下反馈：悬停颜色只在能悬停的设备（鼠标）上生效，触屏点按后不会残留；按下时（`:active`）两端都使用同一套悬停色，松开即恢复原色，并跟随按钮的圆角。`MButton` 去掉了系统的点按高亮，并在 iOS 上保证 `:active` 生效。
 
@@ -501,7 +501,7 @@ const handleAsync = () => new Promise((resolve) => {
 | font-size | 字号 | `13px` | `14px` | `12px` | `12px` |
 | line-height | 行高 | `20px` | - | - | `18px` |
 | radius | 圆角 | `8px` | `8px` | `3px` | `3px` |
-| icon-size | 图标、加载图标尺寸 | `14px` | `16px` | `12px` | `12px` |
+| icon-size | 图标尺寸（加载图标固定为 `12px`） | `16px` | `18px` | `14px` | `14px` |
 | gap | 图标与文字的间距 | `6px` | - | - | - |
 | circle-radius | `circle` 的圆角 | `30px` | `36px` | `24px` | `22px` |
 | alone-size | 只有图标的 `round` 按钮宽高 | `32px` | `38px` | `26px` | `22px` |

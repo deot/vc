@@ -14,7 +14,7 @@
 					<div class="cell">面板 C</div>
 				</SplitterPanel>
 				<template #handle="{ dragging }">
-					<span class="thick-splitter__handle is-rotated" :class="{ 'is-dragging': dragging }">
+					<span class="thick-splitter__handle" :class="{ 'is-dragging': dragging }">
 						<Icon type="drag" />
 					</span>
 				</template>
@@ -32,7 +32,7 @@
 				</SplitterPanel>
 				<template #handle="{ dragging }">
 					<span class="thick-splitter__handle" :class="{ 'is-dragging': dragging }">
-						<Icon type="drag" />
+						<Icon type="drag-horizontal" />
 					</span>
 				</template>
 			</Splitter>
@@ -63,15 +63,10 @@ import { Splitter, SplitterPanel } from '..';
 
 .thick-splitter__handle {
 	display: flex;
-	font-size: 12px;
+	font-size: 16px;
 	color: var(--vc-color-dark-lightest);
 	align-items: center;
 	flex-direction: column;
-}
-
-/* 横向排列时分隔条是竖线，图标转成竖向 */
-.thick-splitter__handle.is-rotated {
-	transform: rotate(90deg);
 }
 
 .thick-splitter__handle.is-dragging {

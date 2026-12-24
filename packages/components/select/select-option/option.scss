@@ -33,7 +33,11 @@ $background-color-primary-light: varfix(background-color-primary-light, select-o
 			color: inherit;
 		}
 	}
-	
+
+	@include element(icon) {
+		font-size: 1.2em;
+	}
+
 	&[disabled="disabled"] {
 		color: $color-dark-extralight;
 		pointer-events: none;

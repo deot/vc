@@ -4,7 +4,7 @@ $color-neutral: varfix(color-neutral, collapse);
 $background-color-primary-light: varfix(background-color-primary-light, collapse);
 
 // 移动端尺寸（750 稿，随 --vc-rem 缩放），375 宽下：标题栏高 54px（字号 16px、行高 22px、上下内边距 16px）、左右内边距 16px
-// 内容区字号 14px、上下内边距 12px；箭头 12px、与标题间距 8px；附加内容字号 14px
+// 内容区字号 14px、上下内边距 12px；箭头 14px、与标题间距 8px；附加内容字号 14px
 // 内容区与标题栏同为白底（移动端页面底色多为浅灰，灰底内容区会与页面混在一起）
 // 结构与颜色沿用 ../style.scss，这里覆盖局部变量（与两端样式的加载顺序无关），另加移动端专有的规则
 // 子元素沿用桌面端类名（vc-collapse-item__*），不用 element()
@@ -16,7 +16,7 @@ $background-color-primary-light: varfix(background-color-primary-light, collapse
 		header-padding: remfix(32),
 		extra-gap: remfix(16),
 		extra-font-size: remfix(28),
-		arrow-size: remfix(24),
+		arrow-size: remfix(28),
 		arrow-gap: remfix(16),
 		content-padding: remfix(24) remfix(32),
 		content-font-size: remfix(28),

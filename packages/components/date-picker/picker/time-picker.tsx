@@ -15,7 +15,7 @@ const getPanel = (type: string) => {
 
 export const TimePicker = createPicker(COMPONENT_NAME, timePickerProps, () => {
 	const props = getCurrentInstance()!.props as Props;
-	const icon = ref('icon');
+	const icon = ref('time');
 	const panel = shallowRef({});
 	const panelOptions = computed(() => {
 		return {

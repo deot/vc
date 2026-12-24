@@ -13,7 +13,7 @@ $spin-track-color-fallback: color.change($color-contrast-light-frozen, $alpha: .
 $spin-track-color: color-mix(in srgb, #{$color-contrast-light} 30%, transparent);
 
 // 尺寸（750 稿，随 --vc-rem 缩放），写成局部变量 --vc-toast-<键>（默认值为下表），可在 .vcm-toast 或其祖先上覆盖
-// 375 宽下：字号 16px、行高 24px、圆角 4px；纯文字内边距 8px 16px；带图标时 16px、图标 24px、间距 8px；左右至少留 16px
+// 375 宽下：字号 16px、行高 24px、圆角 4px；纯文字内边距 8px 16px；带图标时 16px、图标 28px、间距 8px；左右至少留 16px
 $sizes: (
 	font-size: remfix(32),
 	line-height: remfix(48),
@@ -21,7 +21,7 @@ $sizes: (
 	padding: remfix(16) remfix(32),
 	vertical-padding: remfix(32),
 	vertical-min-width: remfix(200),
-	icon-size: remfix(48),
+	icon-size: remfix(56),
 	icon-gap: remfix(16),
 	safe-gap: remfix(32),
 	offset: 30%
@@ -104,8 +104,14 @@ $sizes: (
 		line-height: 1;
 	}
 
+	// 与状态图标占位相同；Spin 的圆占画布 15/16，图标占 5/6，乘 8/9 后圆一样大
 	@include element(loading) {
 		display: flex;
+		width: v(icon-size);
+		height: v(icon-size);
+		font-size: calc(#{v(icon-size)} * 8 / 9);
+		align-items: center;
+		justify-content: center;
 	}
 
 	@include element(content) {

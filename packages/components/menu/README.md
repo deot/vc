@@ -58,7 +58,7 @@ const data = [
 			{ value: 'service', label: '售后', children: [{ value: 'service-list', label: '售后单', badge: 8 }] }
 		]
 	},
-	{ value: 'message', label: '消息', icon: 'inform', badge: 12 },
+	{ value: 'message', label: '消息', icon: 'bell', badge: 12 },
 	{ value: 'setting', label: '设置', icon: 'setting', disabled: true }
 ];
 </script>
@@ -128,7 +128,7 @@ const data = [
 			{ label: '库存管理', children: [{ value: 'stock', label: '库存列表' }, { value: 'record', label: '变动记录' }] }
 		]
 	},
-	{ value: 'message', label: '消息', icon: 'inform', badge: 12 }
+	{ value: 'message', label: '消息', icon: 'bell', badge: 12 }
 ];
 </script>
 
@@ -171,8 +171,8 @@ import { Menu } from '@deot/vc';
 
 const value = ref('trade');
 const data = [
-	{ label: '经营', children: [{ value: 'trade', label: '交易', icon: 'cart' }, { value: 'cash', label: '资金', icon: 'cash' }] },
-	{ label: '管理', children: [{ value: 'staff', label: '员工', icon: 'account' }, { value: 'place', label: '门店', icon: 'location' }] }
+	{ label: '经营', children: [{ value: 'trade', label: '交易', icon: 'cart' }, { value: 'cash', label: '资金', icon: 'wallet' }] },
+	{ label: '管理', children: [{ value: 'staff', label: '员工', icon: 'user' }, { value: 'place', label: '门店', icon: 'location' }] }
 ];
 </script>
 
@@ -212,7 +212,7 @@ const value = ref('list');
 const data = [
 	{ value: 'home', label: '概览', icon: 'grid' },
 	{ value: 'order', label: '订单', icon: 'list', children: [{ value: 'list', label: '全部订单' }, { value: 'export', label: '导出记录' }] },
-	{ value: 'message', label: '消息', icon: 'inform', badge: 12 }
+	{ value: 'message', label: '消息', icon: 'bell', badge: 12 }
 ];
 </script>
 
@@ -287,7 +287,7 @@ const message = ref('点击后 1 秒才切换；在菜单上点右键');
 const data = [
 	{ value: 'a', label: '页面一', icon: 'grid' },
 	{ value: 'b', label: '页面二', icon: 'list' },
-	{ value: 'c', label: '页面三', icon: 'date' }
+	{ value: 'c', label: '页面三', icon: 'calendar' }
 ];
 
 // 状态受控：不更新 value，选中就不变
@@ -359,7 +359,7 @@ const value = ref('list');
 const data = [
 	{ value: 'home', label: '概览', icon: 'grid' },
 	{ value: 'order', label: '订单', icon: 'list', children: [{ value: 'list', label: '全部订单' }, { value: 'export', label: '导出记录' }] },
-	{ value: 'message', label: '消息', icon: 'inform', badge: 12 }
+	{ value: 'message', label: '消息', icon: 'bell', badge: 12 }
 ];
 </script>
 ```
@@ -401,7 +401,7 @@ const data = [
 | item-padding | 行内左右边距 | `8px` |
 | radius | 行的圆角 | `6px` |
 | font-size / active-font-weight | 字号 / 选中项的字重（展开的上级不加粗） | `14px` / `500` |
-| icon-size / icon-width / icon-gap | 图标大小 / 占位的宽高 / 与文字的间距 | `12px` / `16px` / `12px` |
+| icon-size / icon-width / icon-gap | 图标大小 / 占位的宽高 / 与文字的间距 | `16px` / `16px` / `12px` |
 | item-color / icon-color / arrow-color | 文字 / 图标 / 箭头颜色，箭头比图标浅 | 见上 |
 | item-hover-background / item-active-background | 悬停 / 选中底色，可以写渐变 | 见上 |
 | item-active-color / parent-active-color | 选中项 / 它的上级展开后的文字颜色 | 见上 |

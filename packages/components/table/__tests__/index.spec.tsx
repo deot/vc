@@ -2459,14 +2459,14 @@ describe('Additional source-path coverage', () => {
 		const wrapper = mount(() => (
 			<Table data={[{ id: 1, name: 'a' }]} primaryKey="id">
 				<TableColumn label="名称" prop="name" filterOptions={{ data: [] }} />
-				<TableColumn label="类型" prop="type" filterOptions={{ data: [], icon: 'filter-solid' }} />
+				<TableColumn label="类型" prop="type" filterOptions={{ data: [], icon: 'filter-fill' }} />
 			</Table>
 		), { attachTo: document.body });
 		await flush();
 		const types = wrapper.findAllComponents({ name: 'vc-icon' })
 			.filter(i => i.classes().includes('vc-table-filter__icon'))
 			.map(i => i.props('type'));
-		expect(types).toEqual(['filter', 'filter-solid']);
+		expect(types).toEqual(['filter', 'filter-fill']);
 		wrapper.unmount();
 	});
 

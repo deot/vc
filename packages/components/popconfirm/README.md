@@ -122,7 +122,7 @@ const handleCancel = () => {
 			</template>
 			<template #content>归档后仍可在历史记录中查看。</template>
 			<template #icon>
-				<Icon type="info" />
+				<Icon type="info-fill" />
 			</template>
 		</Popconfirm>
 	</div>

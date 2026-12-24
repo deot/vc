@@ -177,7 +177,7 @@ export const useDescriptions = (
 			hasLabel && <Customer tag="span" render={render || row.label} row={row} index={context.index} data={context.data} />,
 			row.tooltip && (
 				<Icon
-					type="o-info"
+					type="info"
 					class="vc-descriptions__tooltip"
 					// 落在Icon的根节点上；移动端没有悬停，点按打开
 					onMouseenter={mobile ? undefined : (e: MouseEvent) => handleTooltip(e, context)}

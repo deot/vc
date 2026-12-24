@@ -105,7 +105,7 @@ export const MInput = defineComponent({
 									<MIcon
 										v-show={hasValue.value}
 										class="vcm-input__icon-clear"
-										type="clear"
+										type="close-circle-fill"
 										// 阻止默认行为：输入框不失焦、键盘不收起，触屏上也不再派发 mousedown；mousedown 供桌面浏览器使用
 										onTouchstart={withModifiers(handleClear, ['prevent'])}
 										onMousedown={withModifiers(handleClear, ['prevent'])}

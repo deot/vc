@@ -175,7 +175,7 @@ export const SelectTrigger = defineComponent({
 					{
 						props.clearable && !props.disabled && !props.loading && (
 							<Icon
-								type="clear"
+								type="close-circle-fill"
 								class={[`${props.name}__icon`, 'vc-select-trigger__clear']}
 								onClick={handleClear}
 							/>
@@ -187,7 +187,7 @@ export const SelectTrigger = defineComponent({
 							: (
 									<Icon
 										type={icon.value}
-										class={[{ 'is-arrow': icon.value !== 'search' }, `${props.name}__icon`, 'vc-select-trigger__icon']}
+										class={[`${props.name}__icon`, 'vc-select-trigger__icon']}
 									/>
 								)
 					}

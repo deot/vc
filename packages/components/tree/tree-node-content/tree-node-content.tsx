@@ -295,7 +295,7 @@ export const TreeNodeContent = defineComponent({
 						{
 							// 移动端单选且没有复选框：选中的节点行尾打勾（同 MSelect 的已选项）
 							tree.mobile && store.single && !showCheckbox && checked && (
-								<Icon type="correct" class="vc-tree-node__checked-icon" />
+								<Icon type="check" class="vc-tree-node__checked-icon" />
 							)
 						}
 					</div>

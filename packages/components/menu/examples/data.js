@@ -27,11 +27,11 @@ export const createData = () => [
 			{ value: 'goods-stock', label: '库存管理（名称较长时省略）', to: '/goods/stock' }
 		]
 	},
-	{ value: 'message', label: '消息', icon: 'inform', badge: 12, to: '/message' },
+	{ value: 'message', label: '消息', icon: 'bell', badge: 12, to: '/message' },
 	{
 		value: 'data',
 		label: '数据',
-		icon: 'preview',
+		icon: 'chart-line',
 		to: '/data',
 		children: [
 			{ value: 'data-trade', label: '交易分析', to: '/data/trade' },
@@ -47,13 +47,13 @@ export const createGroups = () => [
 		label: '经营',
 		children: [
 			{ value: 'trade', label: '交易', icon: 'cart' },
-			{ value: 'cash', label: '资金', icon: 'cash' }
+			{ value: 'cash', label: '资金', icon: 'wallet' }
 		]
 	},
 	{
 		label: '管理',
 		children: [
-			{ value: 'staff', label: '员工', icon: 'account' },
+			{ value: 'staff', label: '员工', icon: 'user' },
 			{ value: 'place', label: '门店', icon: 'location' }
 		]
 	}

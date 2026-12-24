@@ -6,7 +6,7 @@ $color-primary: varfix(color-primary, tab-bar);
 $color-neutral-light: varfix(color-neutral-light, tab-bar);
 $background-color-lightest: varfix(background-color-lightest, tab-bar);
 
-// 尺寸按 750 稿（括号内为 375 宽）：栏高 100（50）；图标 40（20），上下间距 14 / 8；文字 20 / 28（10 / 14），下间距 10；只有文字时 32 / 44
+// 尺寸按 750 稿（括号内为 375 宽）：栏高 100（50）；图标 48（24），上下间距 10 / 4；文字 20 / 28（10 / 14），下间距 10；只有文字时 32 / 44
 // 颜色可用局部变量覆盖：--vc-tab-bar-color / --vc-tab-bar-active-color / --vc-tab-bar-background
 $height: remfix(100);
 $safe-area: env(safe-area-inset-bottom);
@@ -87,8 +87,8 @@ $safe-area: env(safe-area-inset-bottom);
 
 	@include element(icon) {
 		display: flex;
-		margin: remfix(14) 0 remfix(8);
-		font-size: remfix(40);
+		margin: remfix(10) 0 remfix(4);
+		font-size: remfix(48);
 		line-height: 1;
 
 		// 函数返回的图片与图标同大

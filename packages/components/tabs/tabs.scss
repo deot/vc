@@ -183,7 +183,7 @@ $gaps: (line: 12, button: 4, capsule: 3, text: 10, round: 8);
 	@include element(stepper) {
 		display: flex;
 		width: unitfix(24);
-		font-size: unitfix(14);
+		font-size: unitfix(18);
 		cursor: pointer;
 		flex-shrink: 0;
 		align-items: center;
@@ -227,14 +227,14 @@ $gaps: (line: 12, button: 4, capsule: 3, text: 10, round: 8);
 		}
 	}
 
-	// 关闭按钮：6px图标居中于14px圆形底（四周留白，不顶满圆底），颜色跟随文字；底色取文字色的浅色，适配各类型的背景与选中态，悬停加深
+	// 关闭按钮：8px图标居中于14px圆形底（四周留白，不顶满圆底），颜色跟随文字；底色取文字色的浅色，适配各类型的背景与选中态，悬停加深
 	@include element(close) {
 		display: inline-flex;
 		width: unitfix(14);
 		height: unitfix(14);
 		margin-right: unitfix(-2); // 圆形底两侧的留白计入项的右内边距
 		margin-left: unitfix(6);
-		font-size: unitfix(6);
+		font-size: unitfix(8);
 		line-height: 0;
 		cursor: pointer;
 		background-color: color-mix(in srgb, currentcolor 10%, transparent);

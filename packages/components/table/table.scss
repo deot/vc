@@ -46,19 +46,19 @@ $sizes: (
 
 	// 展开图标（展开列、树形列）：宽度、图标字号、与文字的间距
 	--vc-table-expand-icon-size: 20px;
-	--vc-table-expand-icon-font-size: 12px;
+	--vc-table-expand-icon-font-size: 14px;
 	--vc-table-expand-icon-gap: 3px;
 
 	// 表头图标（提示 / 排序 / 筛选）：与文字、彼此之间的可见间隔，提示图标的字号
 	--vc-table-th-icon-gap: 4px;
-	--vc-table-tooltip-font-size: 12px;
+	--vc-table-tooltip-font-size: 14px;
 
 	// 展开行内容的内边距
 	--vc-table-expanded-padding: 20px 50px;
 
-	// 拖拽把手：边长、图标字号
+	// 拖拽把手：宽度（高度同行高）、图标字号
 	--vc-table-drag-handle-size: 20px;
-	--vc-table-drag-handle-font-size: 14px;
+	--vc-table-drag-handle-font-size: 16px;
 
 	// 数据为空：占位高度、文案的上方留白
 	--vc-table-empty-height: 60px;
@@ -281,6 +281,12 @@ $sizes: (
 		&.is-grid-last {
 			padding-right: 0;
 		}
+
+		// 居中时单元格也不留内边距：列宽较小（如 40）放不下把手时，把手会被推向一侧
+		&.is-center > .vc-table__cell {
+			padding-right: 0;
+			padding-left: 0;
+		}
 	}
 
 	// 把手（浅色，悬停加深）
@@ -289,9 +295,10 @@ $sizes: (
 		justify-content: center;
 		align-items: center;
 		width: var(--vc-table-drag-handle-size);
-		height: var(--vc-table-drag-handle-size);
+		height: $line-height; // 与行等高，各尺寸的行高不同时都与文字对齐
 		font-size: var(--vc-table-drag-handle-font-size);
 		color: $color-light-deepest;
+		vertical-align: top; // 同展开图标
 		cursor: move;
 		touch-action: none;
 		transition: color 0.2s;
@@ -414,6 +421,7 @@ $sizes: (
 		font-size: var(--vc-table-expand-icon-font-size);
 		line-height: $line-height;
 		color: $color-light-deepest;
+		vertical-align: top; // 与行等高，贴行框顶部：按基线对齐时，盒内字号与单元格不同会把行撑高 1px
 		cursor: pointer;
 
 		.vc-icon {

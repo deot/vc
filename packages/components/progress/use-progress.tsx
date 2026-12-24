@@ -47,7 +47,7 @@ export const useProgress = (props: Props, { slots }: SetupContext<{}, Slots>, op
 		const strokeWidth = props.strokeWidth ?? (props.textInside ? (mobile ? 36 : 16) : (mobile ? 8 : 6));
 		const hasIcon = !props.textInside && !slots.default && props.showText && status !== 'default';
 		const text = hasIcon
-			? <Icon type={status} class="vc-progress-line__icon" />
+			? <Icon type={`${status}-fill`} class="vc-progress-line__icon" />
 			: renderText(percent, status);
 		return (
 			<div class={['vc-progress-line', { 'is-inside': props.textInside }]}>

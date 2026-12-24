@@ -73,7 +73,7 @@ export const useDropdownItem = (
 			>
 				{ icon && (<span key="prefix" class="vc-dropdown-item__prefix">{icon}</span>) }
 				{ slots.default ? slots.default?.() : renderItemLabel(props.label, getProps) }
-				{ options.mobile && props.selected && (<Icon type="correct" class="vc-dropdown-item__icon" />) }
+				{ options.mobile && props.selected && (<Icon type="check" class="vc-dropdown-item__icon" />) }
 			</li>
 		);
 	};

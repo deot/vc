@@ -208,7 +208,7 @@ export const TableHeader = defineComponent({
 						columnStates.tooltip
 							? (
 									<Icon
-										type="o-info"
+										type="info"
 										class="vc-table__tooltip vc-drag-ignore"
 										{...{ [mobile ? 'onClick' : 'onMouseenter']: (e: MouseEvent) => handleTooltip(e, columnStates) }}
 									/>

@@ -70,7 +70,7 @@ export const DateHeader = defineComponent({
 											props.showPrev && (
 												<Icon
 													class="vc-date-header__arrow is-prev is-prev-year"
-													type="d-arrow-left"
+													type="double-left"
 													onClick={handleShift('prev', 'year')}
 												/>
 											)
@@ -79,7 +79,7 @@ export const DateHeader = defineComponent({
 											props.showPrev && isDate.value && (
 												<Icon
 													class="vc-date-header__arrow is-prev"
-													type="arrow-left"
+													type="left"
 													onClick={handleShift('prev', 'month')}
 												/>
 											)
@@ -94,7 +94,7 @@ export const DateHeader = defineComponent({
 											props.showNext && (
 												<Icon
 													class="vc-date-header__arrow is-next is-next-year"
-													type="d-arrow-right"
+													type="double-right"
 													onClick={handleShift('next', 'year')}
 												/>
 											)
@@ -103,7 +103,7 @@ export const DateHeader = defineComponent({
 											props.showNext && isDate.value && (
 												<Icon
 													class="vc-date-header__arrow is-next"
-													type="arrow-right"
+													type="right"
 													onClick={handleShift('next', 'month')}
 												/>
 											)

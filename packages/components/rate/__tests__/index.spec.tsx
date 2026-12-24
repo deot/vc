@@ -138,7 +138,7 @@ describe('index.ts', () => {
 	});
 
 	it('默认使用 Icon 图标', () => {
-		const wrapper = mount(() => (<Rate count={2} icon="star" />));
+		const wrapper = mount(() => (<Rate count={2} icon="star-fill" />));
 
 		expect(wrapper.find('.vc-rate__icon .vc-icon').exists()).toBe(true);
 	});

@@ -49,6 +49,7 @@ $box-shadow: varfix(box-shadow, message);
 
 		@include element(icon) {
 			padding-right: unitfix(5);
+			font-size: unitfix(16);
 
 			@include when(success) {
 				color: $color-success;
@@ -74,7 +75,7 @@ $box-shadow: varfix(box-shadow, message);
 
 	@include element(close) {
 		padding-left: unitfix(6);
-		font-size: unitfix(12);
+		font-size: unitfix(16);
 		cursor: pointer;
 	}
 }

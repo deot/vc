@@ -8,7 +8,7 @@ $color-neutral-light: varfix(color-neutral-light, collapse);
 $foreground-color-inactive: varfix(foreground-color-inactive, collapse);
 $background-color-lightest: varfix(background-color-lightest, collapse);
 
-// 桌面端尺寸：标题栏与内容区内边距 12px 16px，箭头 12px、与标题间距 8px；border 为 4px 圆角的外边框
+// 桌面端尺寸：标题栏与内容区内边距 12px 16px，箭头 14px、与标题间距 8px；border 为 4px 圆角的外边框
 // 写成局部变量 --vc-collapse-<键>（默认值为下表），
 // MCollapse / MCollapseItem 在 .vcm-collapse / .vcm-collapse-item 上覆盖（mobile/style.scss）
 // - line-height：标题栏一行高，附加内容与箭头按此高度居中
@@ -20,7 +20,7 @@ $sizes: (
 	header-padding: unitfix(12) unitfix(16),
 	extra-gap: unitfix(8),
 	extra-font-size: varfix(font-size-small, collapse),
-	arrow-size: unitfix(12),
+	arrow-size: unitfix(14),
 	arrow-gap: unitfix(8),
 	arrow-color: $color-dark-lightest,
 	icon-transform: rotate(90deg),

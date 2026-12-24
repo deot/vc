@@ -18,9 +18,9 @@ const current = ref('');
 const handleData = event => Dropdown.open({
 	event,
 	data: [
-		{ value: 'refresh', label: '刷新', icon: 'again' },
+		{ value: 'refresh', label: '刷新', icon: 'refresh' },
 		{ value: 'copy', label: '复制链接', icon: 'link' },
-		{ value: 'keep', label: '点击后不关闭', icon: 'select-checked', closable: false },
+		{ value: 'keep', label: '点击后不关闭', icon: 'success-fill', closable: false },
 		{ value: 'none', label: '禁用', icon: 'invisible', disabled: true },
 		{ value: 'del', label: '删除', icon: 'delete', divided: true }
 	],

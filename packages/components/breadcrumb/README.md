@@ -104,8 +104,8 @@ const handleClick = ({ item, event }) => {
 | --- | --- | --- |
 | font-size / line-height | 字号 / 行高 | `14px` / `24px` |
 | item-padding / radius | 每项的左右内边距 / 圆角，悬停的底色画在其中 | `6px` / `4px` |
-| icon-size / icon-gap | 图标大小 / 与文字的间距 | `12px` / `6px` |
-| separator-size / separator-gap / separator-color | 分隔符的大小 / 两侧间距 / 颜色 | `10px` / `2px` / 见上 |
+| icon-size / icon-gap | 图标大小 / 与文字的间距 | `14px` / `6px` |
+| separator-size / separator-gap / separator-color | 分隔符的大小 / 两侧间距 / 颜色 | `12px` / `2px` / 见上 |
 | color / hover-color / active-color / disabled-color | 各状态的文字颜色 | 见上 |
 | hover-background | 悬停的底色 | 见上 |
 | active-font-weight | 当前项的字重 | `500` |

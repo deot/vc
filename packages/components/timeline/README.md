@@ -268,7 +268,7 @@ const isInverted = ref(false);
 					<strong>dot、label 插槽</strong>
 				</template>
 				<template #dot>
-					<Icon type="warning" class="timeline-demo__warning" />
+					<Icon type="warning-fill" class="timeline-demo__warning" />
 				</template>
 			</TimelineItem>
 		</Timeline>
@@ -335,7 +335,7 @@ const renderDot = () => h('span', { class: 'timeline-demo__check' }, '✓');
 			<MTimelineItem label="09-03">
 				自定义节点
 				<template #dot>
-					<MIcon type="warning" class="m-timeline-demo__warning" />
+					<MIcon type="warning-fill" class="m-timeline-demo__warning" />
 				</template>
 			</MTimelineItem>
 			<MTimelineItem label="09-04" dot-color="var(--vc-color-light-deepest)">未开始</MTimelineItem>

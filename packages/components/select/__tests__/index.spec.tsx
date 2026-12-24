@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { Select, VcInstance, Popover } from '@deot/vc-components';
+import { Icon, Select, VcInstance, Popover } from '@deot/vc-components';
 import { enUS, zhCN } from '@deot/vc-locale';
 import { Option, OptionGroup } from '../select-option';
 import { SelectAll, SelectPaths } from '../select-search';
@@ -646,8 +646,8 @@ describe('Select interaction', () => {
 		), { attachTo: document.body });
 		await nextTick();
 
-		const icon = wrapper.find('.vc-select-trigger__icon');
-		expect(icon.classes()).toContain('is-arrow');
+		const icon = wrapper.findComponent<typeof Icon>('.vc-select-trigger__icon');
+		expect(icon.props('type')).toBe('down');
 		await icon.trigger('click');
 		await flush();
 
@@ -2223,7 +2223,7 @@ describe('Select 内联搜索', () => {
 		// 未打开时按正常文字显示；is-active 只在弹层打开时出现（光标只在此时显示）
 		expect(trigger.classes()).toContain('is-value');
 		expect(trigger.classes()).not.toContain('is-active');
-		expect(wrapper.find('.vc-select-trigger__icon').classes()).toContain('is-arrow');
+		expect(wrapper.findComponent<typeof Icon>('.vc-select-trigger__icon').props('type')).toBe('down');
 
 		await input.trigger('click');
 		await flush();
@@ -2233,7 +2233,7 @@ describe('Select 内联搜索', () => {
 		expect(trigger.classes()).toContain('is-focus');
 		expect(input.attributes('placeholder')).toBe('New York');
 		expect(document.activeElement).toBe(input.element);
-		expect(wrapper.find('.vc-select-trigger__icon').classes()).not.toContain('is-arrow');
+		expect(wrapper.findComponent<typeof Icon>('.vc-select-trigger__icon').props('type')).toBe('search');
 
 		wrapper.unmount();
 	});

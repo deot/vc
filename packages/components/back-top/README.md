@@ -195,7 +195,7 @@ const handleRefresh = () => {
 | `--vc-back-top-right` / `--vc-back-top-bottom` | 位置，`right` / `bottom` 属性写入 | `40px` / `40px` | 750 稿 `32` / `80` |
 | `--vc-back-top-size` | 按钮宽高 | `40px` | 750 稿 `80` |
 | `--vc-back-top-radius` | 圆角 | `50%` | 同左 |
-| `--vc-back-top-icon-size` | 图标大小 | `16px` | 750 稿 `36` |
+| `--vc-back-top-icon-size` | 图标大小 | `20px` | 750 稿 `44` |
 | `--vc-back-top-color` / `--vc-back-top-hover-color` | 图标色 / 悬停色（只在可悬停的设备上） | 主题 `color-dark-light` / `color-primary` | 同左 |
 | `--vc-back-top-background` | 底色 | 主题 `background-color-lightest` | 同左 |
 | `--vc-back-top-border-color` | 边框色（1px，暗色主题下与页面区分） | 主题 `color-neutral-light` | 同左 |

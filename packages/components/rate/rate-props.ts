@@ -14,7 +14,7 @@ export const props = {
 	color: String,
 	icon: {
 		type: String,
-		default: 'star'
+		default: 'star-fill'
 	},
 	// 自定义的字符串
 	character: String,

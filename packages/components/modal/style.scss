@@ -187,14 +187,15 @@ $box-shadow: varfix(box-shadow, modal);
 		position: absolute;
 		top: unitfix(24);
 		right: unitfix(28);
-		font-size: unitfix(13);
+		font-size: unitfix(18);
 		color: $color-dark-lightest;
 		cursor: pointer;
 	}
 
 	@include element(icon) {
-		margin-right: unitfix(8);
-		font-size: unitfix(20);
+		height: unitfix(20); // 与标题首行同高并居中，图标比行高大时不撑高
+		margin-right: unitfix(4);
+		font-size: unitfix(24);
 
 		@include when(success) {
 			color: $color-success;

@@ -2535,14 +2535,14 @@ const handleSize = (value) => {
 | 参数 | `MTable` 的值（750 稿） |
 | --- | --- |
 | cell-padding-x / edge-padding-x | `16` / `16`（文字离表格边缘 16px @375，与 MList 一致） |
-| expand-icon-size / expand-icon-font-size / expand-icon-gap | `40` / `24` / `8` |
+| expand-icon-size / expand-icon-font-size / expand-icon-gap | `40` / `28` / `8` |
 | expanded-padding | `24 32` |
-| drag-handle-size / drag-handle-font-size | `40` / `32` |
+| drag-handle-size / drag-handle-font-size | `40` / `36` |
 | empty-height / empty-padding | `160` / `40` |
 | footer-min-height | medium：`88`；其他尺寸：`auto` |
-| th-icon-gap / tooltip-font-size | `8` / `26` |
+| th-icon-gap / tooltip-font-size | `8` / `30` |
 
-排序三角随行高缩放，筛选图标与行等高、字号为 `26`，展开图标、拖拽把手、筛选图标的可点区域向外扩到整格。
+排序三角随行高缩放，筛选图标与行等高、字号为 `32`，展开图标、拖拽把手、筛选图标的可点区域向外扩到整格。
 
 ## 主题与局部覆盖
 
@@ -2574,11 +2574,11 @@ const handleSize = (value) => {
 | 参数 | 使用位置 | 值 |
 | --- | --- | --- |
 | cell-padding-x | 相邻两列文字之间的留白（每格左右各一半） | `12px` |
-| drag-handle-size / drag-handle-font-size | 拖拽把手的尺寸、图标字号 | `20px` / `14px` |
+| drag-handle-size / drag-handle-font-size | 拖拽把手的宽度（高度同行高）、图标字号 | `20px` / `16px` |
 | dragging-opacity | 被拖动的行、列透明度 | `0.4` |
 | edge-padding-x | 首末列外侧额外的留白 | `12px` |
 | empty-height / empty-padding | 空状态的最小高度、顶部留白 | `60px` / `20px` |
-| expand-icon-size / expand-icon-font-size / expand-icon-gap | 展开图标（展开列、树形列）的尺寸、图标字号、与文字的间距 | `20px` / `12px` / `3px` |
+| expand-icon-size / expand-icon-font-size / expand-icon-gap | 展开图标（展开列、树形列）的尺寸、图标字号、与文字的间距 | `20px` / `14px` / `3px` |
 | expanded-padding | 展开区内边距 | `20px 50px` |
 | font-size | 表头、单元格字号 | medium：`13px`；large：`14px`；small / mini：`12px` |
 | footer-min-height | 合计单元格最小高度 | medium：`44px`；其他尺寸：`auto` |
@@ -2588,11 +2588,11 @@ const handleSize = (value) => {
 | td-padding-y | 单元格上下内边距 | medium：`8px`；large：`12px`；small：`6px`；mini：`4px` |
 | th-icon-gap | 表头图标（提示、排序、筛选）与文字、彼此之间的间隔；排序、筛选图标自带约 `2px` 的留白，不随它变化 | `4px` |
 | th-padding-y | 表头上下内边距 | medium：`10px`；large：`12px`；small：`8px`；mini：`6px` |
-| tooltip-font-size | 表头提示图标的字号 | `12px` |
+| tooltip-font-size | 表头提示图标的字号 | `14px` |
 
 多选筛选的选项采用 `12px` 字号、`26px` 行高；重置和确认复用 Button 的 `small` 尺寸，按钮颜色通过 `--vc-button-<参数>` 覆盖。
 
-排序三角的大小由 `--vc-table-sort-unit`（`1px`，三角按它的倍数绘制）控制；筛选图标的高度、字号由 `--vc-table-filter-size`（`20px`）、`--vc-table-filter-font-size`（`12px`）控制。移动端的取值见[移动端](#移动端)。
+排序三角的大小由 `--vc-table-sort-unit`（`1px`，三角按它的倍数绘制）控制；筛选图标的高度、字号由 `--vc-table-filter-size`（`20px`）、`--vc-table-filter-font-size`（`14px`）控制。移动端的取值见[移动端](#移动端)。
 
 ## API
 

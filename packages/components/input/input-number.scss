@@ -22,7 +22,7 @@ $border-color: varfix(border-color, input);
 		display: none;
 		width: unitfix(20);
 		height: unitfix(32);
-		font-size: unitfix(12);
+		font-size: unitfix(10);
 		color: $color-dark-extralight;
 		flex-direction: column;
 		justify-content: space-between;
@@ -49,10 +49,6 @@ $border-color: varfix(border-color, input);
 
 		@include when(disabled) {
 			display: none;	
-		}
-
-		> i {
-			transform: scale(0.6);
 		}
 
 	}

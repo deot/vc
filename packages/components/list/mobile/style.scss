@@ -111,7 +111,7 @@ $background-color-lightest: varfix(background-color-lightest, list);
 		flex-shrink: 0;
 		align-items: center;
 		margin-right: remfix(24);
-		font-size: remfix(40);
+		font-size: remfix(48);
 		line-height: 0;
 		color: $color-dark-light;
 	}
@@ -144,7 +144,7 @@ $background-color-lightest: varfix(background-color-lightest, list);
 	@include element(arrow) {
 		flex-shrink: 0;
 		margin-left: remfix(16);
-		font-size: remfix(24);
+		font-size: remfix(32);
 		color: $color-neutral;
 	}
 

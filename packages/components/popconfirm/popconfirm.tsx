@@ -126,7 +126,7 @@ export const Popconfirm = defineComponent({
 									{
 										slots.icon
 											? slots.icon()
-											: (<Icon type={props.type} class={[`is-${props.type}`, 'vc-popconfirm__icon']} />)
+											: (<Icon type={`${props.type}-fill`} class={[`is-${props.type}`, 'vc-popconfirm__icon']} />)
 									}
 									<div>
 										<Customer render={slots.title || props.title} />

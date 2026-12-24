@@ -448,7 +448,7 @@ onBeforeUnmount(() => urls.forEach(url => URL.revokeObjectURL(url)));
 | font | 根节点字号 | `12px` |
 | trigger-padding-y / trigger-padding-x | 上传按钮的上下、左右内边距 | `4px` / `16px` |
 | trigger-font / trigger-line | 上传按钮字号、行高 | `13px` / `20px` |
-| trigger-radius / trigger-gap / trigger-icon | 上传按钮圆角、图标与文字间距、图标大小 | `8px` / `4px` / `14px` |
+| trigger-radius / trigger-gap / trigger-icon | 上传按钮圆角、图标与文字间距、图标大小 | `8px` / `4px` / `16px` |
 | bar / meter | 整行底部进度条、方格进度轨道的粗细 | `2px` / `3px` |
 | failed-gap | 整行里「上传失败」与「重试」的间距 | `8px` |
 | overlay-padding / overlay-gap | 方格覆盖层（上传中、失败）的左右内边距、行间距 | `4px` / `2px` |

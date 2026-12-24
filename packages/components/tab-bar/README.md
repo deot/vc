@@ -28,7 +28,7 @@
 		<MTabBar v-model="index">
 			<MTabBarItem label="首页" icon="grid" />
 			<MTabBarItem label="发现" icon="search" :badge="3" />
-			<MTabBarItem label="我的" icon="account" />
+			<MTabBarItem label="我的" icon="user" />
 		</MTabBar>
 		<p class="m-tab-bar-demo__result">data：{{ value }}；子组件：{{ index }}；{{ result }}</p>
 	</div>
@@ -43,8 +43,8 @@ const index = ref(0);
 const result = ref('尚未切换');
 const data = [
 	{ value: 'home', label: '首页', icon: 'grid' },
-	{ value: 'message', label: '消息', icon: 'notice', badge: 8 },
-	{ value: 'mine', label: '我的', icon: 'account', badge: true }
+	{ value: 'message', label: '消息', icon: 'message', badge: 8 },
+	{ value: 'mine', label: '我的', icon: 'user', badge: true }
 ];
 
 const handleChange = (v) => {
@@ -116,15 +116,15 @@ const data = [
 		icon: () => h('img', { src: svg('#C4C9D2'), alt: '' }),
 		activeIcon: () => h('img', { src: svg('#456CF6'), alt: '' })
 	},
-	{ label: ({ active }) => (active ? '已选中' : '函数文字'), icon: 'notice', activeIcon: 'success' },
+	{ label: ({ active }) => (active ? '已选中' : '函数文字'), icon: 'message', activeIcon: 'success-fill' },
 	{ label: '仅文字', badge: true }
 ];
 
 const badges = [
-	{ label: '数字', icon: 'notice', badge: 128 },
+	{ label: '数字', icon: 'message', badge: 128 },
 	{ label: '文字', icon: 'service', badge: '新' },
 	{ label: '圆点', icon: 'grid', badge: true },
-	{ label: '对象', icon: 'account', badge: { dot: true, color: '#1DB88C' } }
+	{ label: '对象', icon: 'user', badge: { dot: true, color: '#1DB88C' } }
 ];
 </script>
 
@@ -175,8 +175,8 @@ import { MTabBar } from '@deot/vc';
 const value = ref('home');
 const data = [
 	{ value: 'home', label: '首页', icon: 'grid' },
-	{ value: 'message', label: '消息', icon: 'notice' },
-	{ value: 'mine', label: '我的', icon: 'account' }
+	{ value: 'message', label: '消息', icon: 'message' },
+	{ value: 'mine', label: '我的', icon: 'user' }
 ];
 </script>
 
@@ -249,8 +249,8 @@ const handleGo = (target) => {
 
 const data = [
 	{ value: '/home', label: '首页', icon: 'grid', to: () => handleGo('/home') },
-	{ value: '/message', label: '消息', icon: 'notice', badge: 5, to: () => handleGo('/message') },
-	{ value: '/mine', label: '我的', icon: 'account', to: () => handleGo('/mine') },
+	{ value: '/message', label: '消息', icon: 'message', badge: 5, to: () => handleGo('/message') },
+	{ value: '/mine', label: '我的', icon: 'user', to: () => handleGo('/mine') },
 	{ value: '/disabled', label: '禁用', icon: 'close', disabled: true }
 ];
 </script>
@@ -304,7 +304,7 @@ const data = [
 		</MTabBar>
 		<MTabBar v-model="index">
 			<template #icon="{ active }">
-				<MIcon :type="active ? 'success' : 'grid'" />
+				<MIcon :type="active ? 'success-fill' : 'grid'" />
 			</template>
 			<template #label="{ index: i }">第 {{ i + 1 }} 项</template>
 			<MTabBarItem />
@@ -336,8 +336,8 @@ const data = [
 	{ value: 'home', label: '首页', icon: 'grid' },
 	{ value: 'search', label: '发现', icon: 'search' },
 	{ value: 'publish' },
-	{ value: 'notice', label: '消息', icon: 'notice', disabled: true },
-	{ value: 'mine', label: '我的', icon: 'account' }
+	{ value: 'message', label: '消息', icon: 'message', disabled: true },
+	{ value: 'mine', label: '我的', icon: 'user' }
 ];
 
 const handleItemClick = (e) => {
@@ -395,7 +395,7 @@ const handleItemClick = (e) => {
 | 部位 | 值 |
 | --- | --- |
 | 栏高 | 100（50），各项等分宽度 |
-| 图标 / 上下间距 | 40（20）/ 14（7）、8（4） |
+| 图标 / 上下间距 | 48（24）/ 10（5）、4（2） |
 | 文字字号 / 行高 / 下间距 | 20（10）/ 28（14）/ 10（5） |
 | 只有文字时 | 32（16）/ 44（22） |
 

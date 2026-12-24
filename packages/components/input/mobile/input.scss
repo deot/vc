@@ -8,7 +8,7 @@ $background-color-lightest: varfix(background-color-lightest, input);
 $foreground-color: varfix(foreground-color, input);
 
 // 尺寸为 750 稿、随 --vc-rem 缩放，375 宽下：单独使用时为一整行，高 54、左右内边距 16；文字 16 / 行高 22，上下内边距 12
-// 前置 / 后置图标 16，前置与文字间距 12；清除按钮、后置内容与文字间距 16
+// 前置 / 后置图标 18，前置与文字间距 12；清除按钮、后置内容与文字间距 16
 // 表单（MForm）、MInputNumber、MInputSearch 内各自覆盖行高与内边距
 @include block($component-name) {
 	position: relative;
@@ -74,7 +74,7 @@ $foreground-color: varfix(foreground-color, input);
 	@include element(icon-clear) {
 		display: none;
 		padding-left: remfix(32);
-		font-size: remfix(32);
+		font-size: remfix(36);
 		line-height: inherit;
 		color: $color-dark-extralight;
 	}
@@ -93,7 +93,7 @@ $foreground-color: varfix(foreground-color, input);
 
 		@include when(icon) {
 			display: flex;
-			font-size: remfix(32);
+			font-size: remfix(36);
 			color: $foreground-color;
 		}
 	}

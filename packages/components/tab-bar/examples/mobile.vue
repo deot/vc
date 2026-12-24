@@ -12,7 +12,7 @@
 			<MTabBarItem label="首页" icon="grid" />
 			<MTabBarItem label="分类" icon="list" />
 			<MTabBarItem label="购物车" icon="cart" :badge="3" />
-			<MTabBarItem label="我的" icon="account" />
+			<MTabBarItem label="我的" icon="user" />
 		</MTabBar>
 
 		<div class="m-tab-bar-demo__title">
@@ -85,16 +85,16 @@ const custom = ref('home');
 
 const tabs = [
 	{ value: 'home', label: '首页', icon: 'grid' },
-	{ value: 'message', label: '消息', icon: 'notice' },
+	{ value: 'message', label: '消息', icon: 'message' },
 	{ value: 'service', label: '服务', icon: 'service' },
-	{ value: 'mine', label: '我的', icon: 'account' }
+	{ value: 'mine', label: '我的', icon: 'user' }
 ];
 
 const badges = [
 	{ value: 'home', label: '首页', icon: 'grid', badge: true },
-	{ value: 'message', label: '消息', icon: 'notice', badge: 128 },
+	{ value: 'message', label: '消息', icon: 'message', badge: 128 },
 	{ value: 'service', label: '服务', icon: 'service', badge: '新' },
-	{ value: 'mine', label: '我的', icon: 'account', badge: { dot: true, color: '#1DB88C' } }
+	{ value: 'mine', label: '我的', icon: 'user', badge: { dot: true, color: '#1DB88C' } }
 ];
 
 const customTabs = [
@@ -102,7 +102,7 @@ const customTabs = [
 	{ value: 'search', label: '发现', icon: 'search' },
 	{ value: 'publish' },
 	{ value: 'cart', label: '购物车', icon: 'cart', disabled: true },
-	{ value: 'mine', label: '我的', icon: 'account' }
+	{ value: 'mine', label: '我的', icon: 'user' }
 ];
 
 const svg = color => `data:image/svg+xml,${encodeURIComponent(
@@ -126,8 +126,8 @@ const go = (target) => {
 };
 const routes = [
 	{ value: '/home', label: '首页', icon: 'grid', to: () => go('/home') },
-	{ value: '/message', label: '消息', icon: 'notice', badge: 5, to: () => go('/message') },
-	{ value: '/mine', label: '我的', icon: 'account', to: () => go('/mine') }
+	{ value: '/message', label: '消息', icon: 'message', badge: 5, to: () => go('/message') },
+	{ value: '/mine', label: '我的', icon: 'user', to: () => go('/mine') }
 ];
 </script>
 

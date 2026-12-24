@@ -27,16 +27,10 @@ $color-dark-light: varfix(color-dark-light, select-trigger);
 	@include element(append) {
 		position: relative;
 		padding: 0 unitfix(10) 0 unitfix(2);
-		font-size: unitfix(12);
+		font-size: unitfix(14);
 		line-height: unitfix(32);
 		text-align: center;
 		white-space: nowrap;
-	}
-
-	@include element(icon) {
-		@include when(arrow) {
-			transform: scale(0.8);
-		}
 	}
 
 	// 清空图标：悬停时替换后缀图标

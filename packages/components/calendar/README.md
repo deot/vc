@@ -240,9 +240,9 @@ const handleNext = () => {
 		<Calendar v-model="value" v-model:panel-date="panelDate" v-model:mode="mode" :year-range="[2020, 2030]">
 			<template #header="{ title, previous, next, today, setMode }">
 				<div class="calendar-demo__row">
-					<Button size="small" icon="arrow-left" aria-label="上一页" @click="previous" />
+					<Button size="small" icon="left" aria-label="上一页" @click="previous" />
 					<strong>{{ title }}</strong>
-					<Button size="small" icon="arrow-right" aria-label="下一页" @click="next" />
+					<Button size="small" icon="right" aria-label="下一页" @click="next" />
 					<Button size="small" @click="today">今天</Button>
 					<Button size="small" @click="setMode(mode === 'month' ? 'year' : 'month')">切换视图</Button>
 				</div>

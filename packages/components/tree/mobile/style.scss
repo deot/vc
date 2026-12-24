@@ -3,16 +3,16 @@
 
 $background-color-primary-light: varfix(background-color-primary-light, tree);
 
-// 移动端尺寸（750 稿，随 --vc-rem 缩放）。375 宽下：行高 44px、字号 14px；展开图标 12px，
-// 左侧留白 16px（与页面边距一致）、右侧 8px，整块高 44px 可点；多选框与文字间距 8px；行右侧留白 16px
+// 移动端尺寸（750 稿，随 --vc-rem 缩放）。375 宽下：行高 44px、字号 14px；展开图标 14px，
+// 左侧留白 15px（图标自带 1px，与页面边距对齐）、右侧 7px，整块高 44px 可点；多选框与文字间距 8px；行右侧留白 16px
 // 结构与颜色沿用 ../tree.scss，这里覆盖局部变量（与两端样式的加载顺序无关），另加移动端专有的规则
 // 子元素沿用桌面端类名（vc-tree-node__*），不用 element()
 @include block(vcm-tree) {
 	@include localvars(tree, (
 		font-size: remfix(28),
 		row-height: remfix(88),
-		icon-size: remfix(24),
-		icon-padding: 0 remfix(16) 0 remfix(32),
+		icon-size: remfix(28),
+		icon-padding: 0 remfix(14) 0 remfix(30),
 		checkbox-gap: remfix(16),
 		loading-gap: remfix(16),
 		empty-height: remfix(240)
@@ -58,7 +58,7 @@ $background-color-primary-light: varfix(background-color-primary-light, tree);
 	.vc-tree-node__checked-icon {
 		padding-left: remfix(16);
 		margin-left: auto;
-		font-size: remfix(28);
+		font-size: remfix(36);
 		flex-shrink: 0;
 	}
 

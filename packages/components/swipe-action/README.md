@@ -55,7 +55,7 @@ const baseActions = [
 ];
 
 const leftActions = [
-	{ content: '标记', type: 'primary', icon: 'success', onClick: () => handleAction('标记') },
+	{ content: '标记', type: 'primary', icon: 'success-fill', onClick: () => handleAction('标记') },
 	{ content: '完成', type: 'success', onClick: () => handleAction('完成') }
 ];
 
@@ -245,7 +245,7 @@ const handleChange = () => {
 | --- | --- |
 | 按钮左右内边距 | 32（16），按钮宽度随内容 |
 | 文字字号 / 行高 | 32（16）/ 44（22） |
-| 图标 / 与文字的间距 | 40（20）/ 8（4） |
+| 图标 / 与文字的间距 | 48（24）/ 8（4） |
 
 ## 手势
 
@@ -275,7 +275,7 @@ const handleChange = () => {
 | padding | 按钮左右内边距 | `remfix(32)` |
 | font-size / line-height | 按钮文字 | `remfix(32)` / `remfix(44)` |
 | color | 按钮文字与图标颜色 | `#fff` |
-| icon-size / icon-gap | 图标大小 / 与文字的间距 | `remfix(40)` / `remfix(8)` |
+| icon-size / icon-gap | 图标大小 / 与文字的间距 | `remfix(48)` / `remfix(8)` |
 
 ## API
 

@@ -16,7 +16,7 @@ const COMPONENT_NAME = 'vc-step';
 
 // 成功/失败时节点显示的图标
 const STATUS_ICONS: Partial<Record<StepStatus, string>> = {
-	success: 'correct',
+	success: 'check',
 	error: 'close'
 };
 

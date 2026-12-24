@@ -2751,7 +2751,7 @@ describe('TreeSelect searchable', () => {
 		wrapper.unmount();
 	});
 
-	it('clear icon renders only with a value, arrow class applies to the suffix icon', async () => {
+	it('clear icon renders only with a value', async () => {
 		const value = ref<any[]>(['1']);
 		const wrapper = mount(() => (
 			<TreeSelect v-model={value.value} data={data} clearable />
@@ -2760,7 +2760,7 @@ describe('TreeSelect searchable', () => {
 
 		// 清空图标始终在节点中，由样式在悬停时显示
 		expect(wrapper.find('.vc-select-trigger__clear').exists()).toBe(true);
-		expect(wrapper.find('.vc-select-trigger__icon').classes()).toContain('is-arrow');
+		expect(wrapper.find('.vc-select-trigger__icon').exists()).toBe(true);
 
 		value.value = [];
 		await flush();

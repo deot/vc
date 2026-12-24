@@ -251,7 +251,7 @@ const handleContextmenu = ({ value: current, event }) => {
 | --- | --- | --- |
 | height / gap / radius | 高 / 间距 / 圆角 | `32px` / `4px` / `8px` |
 | item-width / item-min-width / item-padding | 宽 / 最窄 / 左右内边距 | `150px` / `64px` / `8px` |
-| font-size / font-weight / icon-size | 字号 / 字重 / 图标 | `13px` / `500` / `14px` |
+| font-size / font-weight / icon-size | 字号 / 字重 / 图标 | `13px` / `500` / `16px` |
 | color / background / hover-background | 默认、悬停 | 见上 |
 | active-color / active-background / disabled-color | 选中、禁用 | 见上 |
 

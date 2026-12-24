@@ -11,7 +11,7 @@ $color-primary: varfix(color-primary, steps);
 		font-size: remfix(28),
 		icon-size: remfix(36), // 18
 		icon-font-size: remfix(24), // 12
-		status-icon-size: remfix(20), // 10
+		status-icon-size: remfix(24), // 12
 		gap: remfix(24), // 12：节点与标题、项与项
 		line-gap: remfix(18), // 9：连线与节点
 		label-gap: remfix(10), // 5：文字在节点下/上方时与节点

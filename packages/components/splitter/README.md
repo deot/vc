@@ -372,9 +372,8 @@ import { Splitter, SplitterPanel, Icon } from '@deot/vc';
 
 .splitter-demo__handle {
 	display: flex;
-	font-size: 12px;
+	font-size: 16px;
 	color: var(--vc-color-dark-lightest);
-	transform: rotate(90deg);
 }
 
 .splitter-demo__handle.is-dragging {

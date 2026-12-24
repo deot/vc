@@ -42,7 +42,6 @@ export const useNoticeView = (
 	const { mobile = false } = options;
 	const name = mobile ? 'vc-notice vcm-notice' : 'vc-notice';
 	const toLength = mobile ? toRem : (v: number) => `${v}px`;
-	const spinSize = mobile ? toRem(28) : 22;
 
 	const instance = getCurrentInstance()!;
 	const isActive = ref(false);
@@ -201,10 +200,10 @@ export const useNoticeView = (
 						>
 							{
 								mode === 'loading'
-									? (<Spin size={spinSize} class="vc-notice__loading" />)
+									? (<Spin size="1em" class="vc-notice__loading" />)
 									: mode && (
 										<Icon
-											type={`o-${mode}`}
+											type={mode}
 											class={[`is-${mode}`, 'vc-notice__icon']}
 										/>
 									)

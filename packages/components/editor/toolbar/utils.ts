@@ -134,7 +134,7 @@ const ICONS: Record<string, string | Record<string, string>> = {
 	'indent': { '+1': 'indent', '-1': 'outdent' },
 	'direction': { rtl: 'right-to-left' },
 	'align': { false: 'align-left', center: 'align-center', right: 'align-right', justify: 'align-justify' },
-	'clean': 'clean',
+	'clean': 'clear-format',
 	'link': 'link',
 	'video': 'video',
 	'formula': 'formula',

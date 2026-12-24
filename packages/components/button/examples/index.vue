@@ -94,7 +94,7 @@
 			</Button>
 		</div>
 		<div class="box-wrapper">
-			<Button size="large" icon="success">
+			<Button size="large" icon="success-fill">
 				large
 			</Button>
 			<Button type="success" size="large" icon="search" round />

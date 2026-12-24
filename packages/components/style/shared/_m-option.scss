@@ -4,7 +4,7 @@
  * 移动端选项列表：MCascaderView 与 MSelectView 共用一套外观（750 稿单位）
  *
  * 列表固定高度、原生滚动（局部变量 --vc-<component>-height，默认 768）；选项字号 28、行高 40、内边距 20 32，
- * 按下时浅灰底，选中为主色加粗，禁用为 foreground-color-inactive；打勾与文字同高；无结果时居中提示
+ * 按下时浅灰底，选中为主色加粗，禁用为 foreground-color-inactive；打勾 36；无结果时居中提示
  * 在块内调用（@include block(...) { @include m-option-list(...) }）
  * 参数
  * 	- $component：主题与局部变量的命名空间，如 cascader-view、select-view
@@ -62,7 +62,7 @@
 
 	@include element(icon) {
 		margin-left: remfix(16);
-		font-size: remfix(28);
+		font-size: remfix(36);
 		flex-shrink: 0;
 	}
 

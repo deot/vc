@@ -12,7 +12,7 @@ $color-primary: varfix(color-primary, menu);
 // 桌面端尺寸与颜色，写成局部变量 --vc-menu-<键>（默认值为下表），MMenu 在 .vcm-menu 上覆盖（mobile/style.scss）
 // 四周 8 + 行内左右 8 + 图标占位 16 = 48，即 LayoutSidebar 的收起宽度：收起时图标不移动
 // - item-height / sub-item-height：第一级、下级的行高；gap：行间距
-// - icon-size / icon-width：图标的大小 / 占位的宽高。内置图标几乎画满画布，占位比图标大一圈，相当于四周的留白
+// - icon-size / icon-width：图标的大小 / 占位的宽高
 // - arrow-width：分支带跳转时，独立的箭头按钮的宽度
 // - item-*-background：用于 background，可以写渐变；行的悬停、选中底色。默认为半透明的中性灰，放在任何底色上都成立，
 //   选中靠文字的主色区分，不再叠主色底
@@ -34,10 +34,10 @@ $sizes: (
 	item-height: unitfix(36),
 	sub-item-height: unitfix(36),
 	item-padding: unitfix(8),
-	icon-size: unitfix(12),
+	icon-size: unitfix(16),
 	icon-width: unitfix(16),
 	icon-gap: unitfix(12),
-	arrow-size: unitfix(10),
+	arrow-size: unitfix(12),
 	arrow-width: unitfix(26),
 	item-color: color-mix(in srgb, #{$color-dark-lightest} 75%, #{$color-dark-light}),
 	icon-color: $color-neutral-deep,

@@ -36,7 +36,7 @@ $component-name: vc-date-picker;
 	@include element(append) {
 		position: relative;
 		padding: 0 10px 0 2px;
-		font-size: 16px;
+		font-size: 14px;
 		font-weight: 400;
 		line-height: 32px;
 		color: $color-dark-extralight;
@@ -45,7 +45,6 @@ $component-name: vc-date-picker;
 		cursor: default;
 
 		@include when(clear) {
-			font-size: 14px;
 			cursor: pointer;
 		}
 	}

@@ -24,8 +24,8 @@
 <template>
 	<div class="icon-demo">
 		<div class="icon-demo__preview" :style="{ color: iconColor, fontSize: `${iconSize}px` }">
-			<Icon type="success" aria-label="成功" role="img" @click="handleClick" />
-			<Icon type="error" aria-label="失败" role="img" @click="handleClick" />
+			<Icon type="success-fill" aria-label="成功" role="img" @click="handleClick" />
+			<Icon type="error-fill" aria-label="失败" role="img" @click="handleClick" />
 		</div>
 		<p class="icon-demo__result">点击图标 {{ count }} 次</p>
 		<div class="icon-demo__control">
@@ -118,7 +118,7 @@ const handleClick = () => {
 			<div v-for="item in items" :key="item.label" class="icon-demo__item">
 				<code>{{ item.label }}</code>
 				<span>{{ item.desc }}</span>
-				<Icon type="success" :size="item.size" :color="iconColor" aria-hidden="true" />
+				<Icon type="success-fill" :size="item.size" :color="iconColor" aria-hidden="true" />
 			</div>
 		</div>
 	</div>
@@ -180,6 +180,14 @@ const items = [
 ```
 :::
 
+### 图标规范
+
+内置图标按同一套规则绘制，任意两个图标可以互换，不需要单独调整字号：
+
+- 在 24 格的画布上四周留 2 格，线宽 2 格，图形居中。字号即画布大小，图形约占字号的 83%：需要 16px 高的图形时，字号约为 20px。
+- 名称为完整的英文单词，用 `-` 连接。没有后缀的是线框，`-fill` 后缀的是实心，如 `success` 与 `success-fill`。
+- 同组图标的大小与位置一致，如 `left`、`right`、`up`、`down`，`align-left`、`align-center`、`align-right`。
+
 ### 图标集合与预设色
 
 组件会异步加载默认图标资源。下面等待同一资源加载完成，再读取已加载的图标名称。打开 `inherit` 后，路径使用资源中的预设 `fill`；没有预设色的路径仍继承文字颜色。点击图标可复制名称。
@@ -233,7 +241,7 @@ const handleCopy = (value) => {
 
 onMounted(async () => {
 	try {
-		await IconManager.load('//at.alicdn.com/t/font_1119857_u0f4525o6sd.js');
+		await IconManager.load('//at.alicdn.com/t/c/font_5263618_5g59pt2h0un.js');
 		items.value = Object.keys(IconManager.icons).sort();
 		status.value = `已加载 ${items.value.length} 个图标`;
 	} catch {
@@ -325,18 +333,18 @@ onMounted(async () => {
 <template>
 	<div class="m-icon-demo">
 		<p class="m-icon-demo__text">
-			<MIcon type="success" /> 不传 size 时跟随外层字号
+			<MIcon type="success-fill" /> 不传 size 时跟随外层字号
 		</p>
 		<div class="m-icon-demo__row">
 			<div v-for="item in items" :key="item.label" class="m-icon-demo__item">
-				<MIcon type="success" :size="item.size" color="var(--vc-color-primary)" />
+				<MIcon type="success-fill" :size="item.size" color="var(--vc-color-primary)" />
 				<span>{{ item.label }}</span>
 			</div>
 		</div>
 		<div class="m-icon-demo__row">
-			<MIcon type="success" :size="48" color="var(--vc-color-success)" />
-			<MIcon type="warning" :size="48" color="var(--vc-color-warning)" />
-			<MIcon type="error" :size="48" color="var(--vc-color-error)" />
+			<MIcon type="success-fill" :size="48" color="var(--vc-color-success)" />
+			<MIcon type="warning-fill" :size="48" color="var(--vc-color-warning)" />
+			<MIcon type="error-fill" :size="48" color="var(--vc-color-error)" />
 		</div>
 	</div>
 </template>

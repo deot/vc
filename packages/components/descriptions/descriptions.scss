@@ -101,6 +101,7 @@ $sizes: (
 
 	@include element(tooltip) {
 		margin-left: v(tooltip-gap, 2);
+		font-size: 1.2em;
 		cursor: help;
 	}
 
@@ -169,7 +170,7 @@ $sizes: (
 		display: inline-flex;
 		flex: none;
 		margin-left: v(copy-icon-gap, 4);
-		font-size: v(copy-icon-size, 12);
+		font-size: v(copy-icon-size, 14);
 		color: $color-primary;
 		cursor: pointer;
 	}

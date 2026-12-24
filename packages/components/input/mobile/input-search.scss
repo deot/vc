@@ -6,7 +6,7 @@ $color-primary: varfix(color-primary, input);
 $background-color: varfix(background-color, input);
 $background-color-lightest: varfix(background-color-lightest, input);
 
-// 尺寸为 750 稿、随 --vc-rem 缩放，375 宽下：栏高 68（上下左右内边距 16）；输入框高 36、左右内边距 14；字号 14、行高 20；搜索图标 16，与文字间距 9
+// 尺寸为 750 稿、随 --vc-rem 缩放，375 宽下：栏高 68（上下左右内边距 16）；输入框高 36、左右内边距 14；字号 14、行高 20；搜索图标 18，与文字间距 9
 // theme=fill（默认）白底、输入框浅灰底；theme=inverted 浅灰底、输入框白底。shape=circle（默认）胶囊；shape=square 方角（375 宽下圆角 2）
 // 清空图标在有值时显示（不要求聚焦），与文字间距 16；取消按钮字号 15、主色，与输入框间距 16
 @include block($component-name) {
@@ -57,7 +57,7 @@ $background-color-lightest: varfix(background-color-lightest, input);
 	}
 
 	@include element(icon) {
-		font-size: remfix(32);
+		font-size: remfix(36);
 		color: $color-dark-extralight;
 	}
 

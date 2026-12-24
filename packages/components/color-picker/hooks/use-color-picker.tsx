@@ -164,7 +164,7 @@ export const useColorPicker = (props: Props, { emit, slots, attrs }: SetupContex
 				</span>
 				<span class={['vc-color-picker__suffix', { 'is-clear': showClear.value }]}>
 					<Icon
-						type={showClear.value ? 'clear' : (isActive.value ? 'up' : 'down')}
+						type={showClear.value ? 'close-circle-fill' : (isActive.value ? 'up' : 'down')}
 						onClick={handleClear}
 					/>
 				</span>

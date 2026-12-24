@@ -59,9 +59,9 @@ $gap: v(gap, 12px); // 节点与标题、项与项之间的间距
 		align-items: center;
 		justify-content: center;
 
-		// 成功/失败图标的字形接近满格，按10px与序号的视觉大小一致
+		// 成功/失败图标，与序号的视觉大小一致
 		> .vc-icon {
-			font-size: v(status-icon-size, 10px);
+			font-size: v(status-icon-size, 14px);
 		}
 	}
 

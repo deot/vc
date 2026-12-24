@@ -108,6 +108,7 @@ $title-line-height: v(title-line-height);
 
 	@include element(icon) {
 		margin-right: v(icon-gap);
+		font-size: 1.2em;
 	}
 
 	// 附加内容固定为标题一行高并居中，较高的内容（如按钮）占用内边距，不撑高标题栏

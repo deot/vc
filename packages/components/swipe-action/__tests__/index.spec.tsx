@@ -68,7 +68,7 @@ describe('swipe-action', () => {
 	it('renders actions by side and type', async () => {
 		const wrapper = mount(() => (
 			<MSwipeAction
-				leftActions={[{ content: '已读', type: 'primary', icon: 'success' }]}
+				leftActions={[{ content: '已读', type: 'primary', icon: 'success-fill' }]}
 				rightActions={[...actions(), { content: '禁用', disabled: true, class: 'custom' }]}
 			>
 				<p class="content">内容</p>

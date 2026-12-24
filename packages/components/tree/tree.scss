@@ -12,14 +12,14 @@ $background-color-primary-light: varfix(background-color-primary-light, tree);
 $box-shadow-floating: varfix(box-shadow-floating, tree);
 $component-name: vc-tree;
 
-// 桌面端尺寸：行高 26px、字号 12px，展开图标 12px、四周内边距 6px；复选框、加载图标与文字间距 8px
+// 桌面端尺寸：行高 26px、字号 12px，展开图标 14px、四周内边距 5px；复选框、加载图标与文字间距 8px
 // 写成局部变量 --vc-tree-<键>（默认值为下表），MTree 在 .vcm-tree 上覆盖（mobile/style.scss）
 // - focus-background：键盘移动到该行时的底色（同悬停；鼠标点按后不显示，见 :focus-visible）
 $sizes: (
 	font-size: unitfix(12),
 	row-height: unitfix(26),
-	icon-size: unitfix(12),
-	icon-padding: unitfix(6),
+	icon-size: unitfix(14),
+	icon-padding: unitfix(5),
 	checkbox-gap: unitfix(8),
 	loading-gap: unitfix(8),
 	empty-height: unitfix(60),

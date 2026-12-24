@@ -2,22 +2,22 @@
 	<div class="m-icon-demo">
 		<h3>跟随外层字号</h3>
 		<p class="m-icon-demo__text">
-			<MIcon type="success" /> 文字与图标同一行
+			<MIcon type="success-fill" /> 文字与图标同一行
 		</p>
 
 		<h3>size（750 稿）</h3>
 		<div class="m-icon-demo__row">
 			<div v-for="item in items" :key="item.label" class="m-icon-demo__item">
-				<MIcon type="success" :size="item.size" color="var(--vc-color-primary)" />
+				<MIcon type="success-fill" :size="item.size" color="var(--vc-color-primary)" />
 				<span>{{ item.label }}</span>
 			</div>
 		</div>
 
 		<h3>color</h3>
 		<div class="m-icon-demo__row">
-			<MIcon type="success" :size="48" color="var(--vc-color-success)" />
-			<MIcon type="warning" :size="48" color="var(--vc-color-warning)" />
-			<MIcon type="error" :size="48" color="var(--vc-color-error)" />
+			<MIcon type="success-fill" :size="48" color="var(--vc-color-success)" />
+			<MIcon type="warning-fill" :size="48" color="var(--vc-color-warning)" />
+			<MIcon type="error-fill" :size="48" color="var(--vc-color-error)" />
 		</div>
 	</div>
 </template>

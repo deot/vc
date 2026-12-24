@@ -128,7 +128,7 @@ export const Input = defineComponent({
 									<Icon
 										v-show={hasValue.value}
 										class="vc-input__icon-clear"
-										type="clear"
+										type="close-circle-fill"
 										// prevent 用于触发focus时，光标聚焦
 										onMousedown={withModifiers(handleClear, ['prevent'])}
 									/>

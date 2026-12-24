@@ -114,6 +114,7 @@ $bg-dimmed: calc(var(--vc-file-viewer-dim, 1) * #{$bg-opacity});
 		width: unitfix(44);
 		height: unitfix(44);
 		padding: 0;
+		font-size: unitfix(18);
 		cursor: pointer;
 		background: rgb(0 0 0 / 35%);
 		border: 0;
@@ -143,22 +144,12 @@ $bg-dimmed: calc(var(--vc-file-viewer-dim, 1) * #{$bg-opacity});
 			position: static;
 			width: unitfix(28);
 			height: unitfix(24);
-			font-size: unitfix(13);
+			font-size: unitfix(16);
 			background: transparent;
 			border-radius: unitfix(999);
 
 			&:hover:not(:disabled) {
 				background: rgb(255 255 255 / 12%);
-			}
-		}
-
-		@include element(lens, false) {
-			width: unitfix(12);
-			height: unitfix(12);
-			background-size: #{unitfix(12)} #{unitfix(2)};
-
-			@include when(plus) {
-				background-size: #{unitfix(12)} #{unitfix(2)}, #{unitfix(2)} #{unitfix(12)};
 			}
 		}
 	}
@@ -176,21 +167,7 @@ $bg-dimmed: calc(var(--vc-file-viewer-dim, 1) * #{$bg-opacity});
 		right: unitfix(12);
 		width: unitfix(28);
 		height: unitfix(28);
-		font-size: unitfix(12);
-	}
-
-	// 暂时没有放大、缩小图标：缩小是一横，放大是一横一竖
-	@include element(lens) {
-		display: block;
-		width: unitfix(14);
-		height: unitfix(14);
-		background: linear-gradient(currentcolor, currentcolor) center / #{unitfix(14)} #{unitfix(2)} no-repeat;
-
-		@include when(plus) {
-			background:
-				linear-gradient(currentcolor, currentcolor) center / #{unitfix(14)} #{unitfix(2)} no-repeat,
-				linear-gradient(currentcolor, currentcolor) center / #{unitfix(2)} #{unitfix(14)} no-repeat;
-		}
+		font-size: unitfix(16);
 	}
 
 	@include element(prev) {

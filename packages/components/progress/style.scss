@@ -94,8 +94,12 @@ $transition: .5s cubic-bezier(.075, .82, .165, 1);
 	}
 
 	@include element(icon) {
-		font-size: 1em;
+		height: 1em; // 与文字同高并居中，图形比文字大时不撑高
 		color: $bar-color;
+
+		> svg {
+			font-size: 1.2em;
+		}
 	}
 
 	// 文字在进度条内：白字靠进度末端

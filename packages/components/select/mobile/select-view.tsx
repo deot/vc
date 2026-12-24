@@ -249,7 +249,7 @@ export const MSelectView = defineComponent({
 							)
 						}
 					</div>
-					{ isSelected && (<MIcon class="vcm-select-view__icon" type="correct" />) }
+					{ isSelected && (<MIcon class="vcm-select-view__icon" type="check" />) }
 				</div>
 			);
 		};

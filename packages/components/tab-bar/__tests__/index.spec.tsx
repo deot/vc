@@ -12,8 +12,8 @@ const flush = async () => {
 
 const data = [
 	{ value: 'home', label: '首页', icon: 'grid' },
-	{ value: 'message', label: '消息', icon: 'notice' },
-	{ value: 'mine', label: '我的', icon: 'account' }
+	{ value: 'message', label: '消息', icon: 'message' },
+	{ value: 'mine', label: '我的', icon: 'user' }
 ];
 
 const items = (wrapper: any) => wrapper.findAll('.vcm-tab-bar__item');

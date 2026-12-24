@@ -232,7 +232,7 @@ describe('ToastView 遮罩 / 位置 / 状态图标', () => {
 		info.unmount();
 	});
 
-	it('loading：上下排列，加载图标尺寸跟随 --vc-toast-icon-size', async () => {
+	it('loading：上下排列，加载图标跟随样式中的字号', async () => {
 		const wrapper = mount(MToastView, {
 			attachTo: document.body,
 			props: { mode: 'loading', duration: 0 }
@@ -241,7 +241,7 @@ describe('ToastView 遮罩 / 位置 / 状态图标', () => {
 
 		expect(wrapper.find('.vcm-toast__wrapper').classes()).toContain('is-vertical');
 		const svg = wrapper.find('.vcm-toast__loading svg').element as SVGElement;
-		expect(svg.style.width).toContain('--vc-toast-icon-size');
+		expect(svg.style.width).toBe('1em');
 
 		wrapper.unmount();
 	});

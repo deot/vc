@@ -72,7 +72,7 @@ const handleContextmenu = ({ item, event }) => {
 	Dropdown.open({
 		event,
 		data: [
-			{ value: 'refresh', label: '刷新', icon: 'again' },
+			{ value: 'refresh', label: '刷新', icon: 'refresh' },
 			{ value: 'closeOthers', label: '关闭其他', icon: 'close', divided: true },
 			{ value: 'closeRight', label: '关闭右侧', icon: 'right', disabled: tabs.value.at(-1).value === item.value }
 		],

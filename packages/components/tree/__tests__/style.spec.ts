@@ -27,9 +27,9 @@ describe('Tree styles', () => {
 	it('尺寸为局部变量，默认值为桌面端的 px', () => {
 		expect(decls('.vc-tree', 'font-size')).toEqual([local('font-size', '12px')]);
 		expect(decls('.vc-tree-node__content', 'height')).toEqual([local('row-height', '26px')]);
-		expect(decls('.vc-tree-node__content > .vc-tree-node__expand-icon', 'padding')).toEqual([local('icon-padding', '6px')]);
+		expect(decls('.vc-tree-node__content > .vc-tree-node__expand-icon', 'padding')).toEqual([local('icon-padding', '5px')]);
 		expect(decls('.vc-tree-node__content > .vc-checkbox', 'padding')).toEqual([`0 ${local('checkbox-gap', '8px')} 0 0`]);
-		expect(decls('.vc-tree-node__expand-icon', 'font-size')).toEqual([local('icon-size', '12px')]);
+		expect(decls('.vc-tree-node__expand-icon', 'font-size')).toEqual([local('icon-size', '14px')]);
 		expect(decls('.vc-tree-node__loading-icon', 'margin-right')).toEqual([local('loading-gap', '8px')]);
 		expect(decls('.vc-tree__empty-block', 'min-height')).toEqual([local('empty-height', '60px')]);
 		expect(decls('.vc-tree-node:focus-visible > .vc-tree-node__content', 'background-color')[0]).toContain('--vc-tree-focus-background');
@@ -62,8 +62,8 @@ describe('MTree styles', () => {
 	it('在 .vcm-tree 上覆盖尺寸的局部变量（750 稿）', () => {
 		expect(vars('--vc-tree-font-size')).toEqual([rem(28)]);
 		expect(vars('--vc-tree-row-height')).toEqual([rem(88)]);
-		expect(vars('--vc-tree-icon-size')).toEqual([rem(24)]);
-		expect(vars('--vc-tree-icon-padding')).toEqual([`0 ${rem(16)} 0 ${rem(32)}`]);
+		expect(vars('--vc-tree-icon-size')).toEqual([rem(28)]);
+		expect(vars('--vc-tree-icon-padding')).toEqual([`0 ${rem(14)} 0 ${rem(30)}`]);
 		expect(vars('--vc-tree-checkbox-gap')).toEqual([rem(16)]);
 		expect(vars('--vc-tree-loading-gap')).toEqual([rem(16)]);
 		expect(vars('--vc-tree-empty-height')).toEqual([rem(240)]);

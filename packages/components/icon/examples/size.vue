@@ -65,7 +65,7 @@ import { Select } from '../../select';
 // 对照项：每项一个 Select
 const toData = (values, labels = {}) => values.map(value => ({ value, label: labels[value] || value }));
 const CONTROLS = [
-	{ key: 'type', label: 'type', data: toData(['search', 'success', 'close', 'o-info']) },
+	{ key: 'type', label: 'type', data: toData(['search', 'success-fill', 'close', 'info']) },
 	{ key: 'color', label: 'color', data: toData(['none', '#456CF6', '#F5222D'], { none: '不传（继承文字颜色）' }) },
 	{ key: 'fontSize', label: '外层 font-size', data: toData(['14', '24', '40'], { 14: '14px', 24: '24px', 40: '40px' }) }
 ];

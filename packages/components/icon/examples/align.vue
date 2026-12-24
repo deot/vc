@@ -101,7 +101,7 @@ import { Textarea } from '../../textarea';
 const toData = (values, labels = {}) => values.map(value => ({ value, label: labels[value] || value }));
 const CONTROLS = [
 	{ key: 'fontSize', label: '文字 font-size', data: toData(['12', '14', '16', '20'], { 12: '12px', 14: '14px', 16: '16px', 20: '20px' }) },
-	{ key: 'type', label: 'type', data: toData(['search', 'success', 'o-info', 'down']) }
+	{ key: 'type', label: 'type', data: toData(['search', 'success-fill', 'info', 'down']) }
 ];
 const controls = reactive({ fontSize: '14', type: 'search' });
 

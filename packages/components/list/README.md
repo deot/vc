@@ -69,7 +69,7 @@ const handleToggle = () => {
 	<div class="m-list-demo">
 		<MList header="分组标题" footer="分组说明">
 			<MListItem icon="search" label="标题" extra="内容" />
-			<MListItem icon="success" label="标题" description="描述文字" extra="内容" />
+			<MListItem icon="success-fill" label="标题" description="描述文字" extra="内容" />
 			<MListItem label="标题" description="描述文字" :arrow="false">
 				<template #icon>
 					<span class="m-list-demo__avatar" />
@@ -251,8 +251,8 @@ const bothOptions = {
 | 左缩进（`indent` 默认）/ 右内边距 | 32（16） |
 | label / extra / description 字号 | 32（16）/ 28（14）/ 28（14） |
 | label 与 extra 的最小间距 | 48（24） |
-| icon / 与 label 的间距 | 40（20）/ 24（12） |
-| 箭头 / 与 extra 的间距 | 24（12）/ 16（8） |
+| icon / 与 label 的间距 | 48（24）/ 24（12） |
+| 箭头 / 与 extra 的间距 | 32（16）/ 16（8） |
 | header、footer | 字号 28（14），内边距 24 32（12 16） |
 
 单行模式下 extra 右对齐，最多显示两行，超出省略；`multiple` 模式不限制行数。

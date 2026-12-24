@@ -1,7 +1,6 @@
 /** @jsxImportSource vue */
 
 import { defineComponent, ref, onMounted, onUnmounted, withModifiers, watch } from 'vue';
-import { toRem } from '@deot/vc-shared';
 import { props as toastProps } from './toast-view-props';
 import type { Props as ToastProps } from './toast-view-props';
 
@@ -22,8 +21,6 @@ const COMPONENT_NAME = 'vcm-toast';
 
 // 带状态图标的模式（info 不显示图标）
 const ICON_MODES = ['success', 'warning', 'error'];
-// 加载图标与状态图标同尺寸，跟随局部变量 --vc-toast-icon-size（750 稿 48）
-const SPIN_SIZE = `var(--vc-toast-icon-size, ${toRem(48)})`;
 
 export const MToastView = defineComponent({
 	name: COMPONENT_NAME,
@@ -104,8 +101,8 @@ export const MToastView = defineComponent({
 							role={isAlert ? 'alert' : 'status'}
 							aria-live={isAlert ? 'assertive' : 'polite'}
 						>
-							{ isLoading && (<MSpin class="vcm-toast__loading" size={SPIN_SIZE} />) }
-							{ hasIcon && (<MIcon class="vcm-toast__icon" type={props.mode} />) }
+							{ isLoading && (<MSpin class="vcm-toast__loading" size="1em" />) }
+							{ hasIcon && (<MIcon class="vcm-toast__icon" type={`${props.mode}-fill`} />) }
 							<MCustomer class="vcm-toast__content" render={currentContent.value} />
 						</div>
 					</MTransitionFade>

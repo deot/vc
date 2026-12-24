@@ -16,11 +16,11 @@ $unit: localfix(table-sort, unit, 1px);
 	flex-direction: column;
 	flex-shrink: 0;
 
-	// 上下各占一半，整块可点；三角（可见约 7.2 × 4.8）贴近中线，间隔约 2
+	// 上下各占一半，整块可点；三角（可见约 7.3 × 4.8）贴近中线，间隔约 2
 	@include element(icon) {
 		display: flex;
 		height: 50%;
-		font-size: calc(#{$unit} * 9);
+		font-size: calc(#{$unit} * 11);
 		color: $foreground-color-inactive;
 		transition: color 0.2s;
 		justify-content: center;
@@ -32,12 +32,12 @@ $unit: localfix(table-sort, unit, 1px);
 			}
 		}
 
-		// 图标的字符框上下各留白约 2，向中线移 1
+		// 图标的字符框上下各留白约 3，向中线移 2
 		@include modifier(ascending) {
 			align-items: flex-end;
 
 			> .vc-icon {
-				margin-bottom: calc(#{$unit} * -1);
+				margin-bottom: calc(#{$unit} * -2);
 			}
 		}
 
@@ -45,7 +45,7 @@ $unit: localfix(table-sort, unit, 1px);
 			align-items: flex-start;
 
 			> .vc-icon {
-				margin-top: calc(#{$unit} * -1);
+				margin-top: calc(#{$unit} * -2);
 			}
 		}
 

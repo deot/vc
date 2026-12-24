@@ -70,7 +70,7 @@ export const Option = defineComponent({
 							? (<Customer render={renderLabel} {...getCustomOptions()} />)
 							: renderText()
 					}
-					{ checked && (<Icon type="correct" />) }
+					{ checked && (<Icon type="check" class="vc-select-option__icon" />) }
 				</div>
 			);
 		};

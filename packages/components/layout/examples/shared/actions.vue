@@ -3,7 +3,7 @@
 	<div class="layout-actions">
 		<label class="layout-actions__switch">flush <Switch v-model="flush" size="small" /></label>
 		<Badge dot>
-			<Icon type="inform" />
+			<Icon type="bell" />
 		</Badge>
 		<User v-if="user" />
 	</div>

@@ -312,7 +312,7 @@ export const ModalView = defineComponent({
 									{
 										props.mode && (
 											<Icon
-												type={props.mode}
+												type={`${props.mode}-fill`}
 												class={[`is-${props.mode}`, 'vc-modal__icon']}
 											/>
 										)

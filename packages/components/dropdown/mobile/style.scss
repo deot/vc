@@ -6,11 +6,11 @@ $color-primary: varfix(color-primary, dropdown);
 $background-color-light: varfix(background-color-light, dropdown);
 
 // MDropdown：与 Dropdown 相同的结构，只覆盖局部变量 --vc-dropdown-*（750 稿，随 --vc-rem 缩放；括号内为 375 宽）
-// - 触发区：caret 为实心三角 24（12），与文字间距 8（4），收起时 color-neutral，展开时与文字一起变为主色
-// - 菜单项：整行，字号 32（16），行高 44（22），上下左右内边距 32（16），即行高 108（54），与 MList 一致；选中时右侧对勾 32（16）
+// - 触发区：caret 为实心三角，字号 28（14），与文字间距 8（4），收起时 color-neutral，展开时与文字一起变为主色
+// - 菜单项：整行，字号 32（16），行高 44（22），上下左右内边距 32（16），即行高 108（54），与 MList 一致；选中时右侧对勾 40（20）
 @include block(vcm-dropdown) {
 	@include localvars(dropdown, (
-		icon-size: remfix(24),
+		icon-size: remfix(28),
 		icon-gap: remfix(8),
 		icon-color: $color-neutral,
 		icon-transform: rotate(180deg),
@@ -42,7 +42,7 @@ $background-color-light: varfix(background-color-light, dropdown);
 		item-font-size: remfix(32),
 		item-line-height: remfix(44),
 		item-color: $color-dark-light,
-		item-icon-size: remfix(36),
+		item-icon-size: remfix(40),
 		item-icon-gap: remfix(20),
 		divided-gap: 0
 	));
@@ -66,7 +66,7 @@ $background-color-light: varfix(background-color-light, dropdown);
 		position: absolute;
 		top: 50%;
 		right: remfix(32);
-		font-size: remfix(32);
+		font-size: localfix(dropdown, item-icon-size, remfix(40));
 		transform: translateY(-50%);
 	}
 }

@@ -138,7 +138,7 @@ $foreground-color: varfix(foreground-color, input);
 
 		@include when(icon) {
 			width: unitfix(16);
-			font-size: unitfix(12);
+			font-size: unitfix(14);
 			color: $foreground-color;
 			background-color: $background-color-lightest;
 		}

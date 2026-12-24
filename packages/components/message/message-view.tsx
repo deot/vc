@@ -168,7 +168,7 @@ export const MessageView = defineComponent({
 											)
 										: (
 												<Icon
-													type={currentMode.value}
+													type={`${currentMode.value}-fill`}
 													class={[`is-${currentMode.value}`, 'vc-message__icon']}
 												/>
 											)

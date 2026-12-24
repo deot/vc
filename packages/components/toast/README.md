@@ -455,7 +455,7 @@ const handleClosed = () => {
 | padding | 纯文字的内边距 | `16 32` |
 | vertical-padding | 带图标或加载时的内边距 | `32` |
 | vertical-min-width | 带图标或加载时的最小宽度 | `200` |
-| icon-size | 状态图标、加载图标的尺寸 | `48` |
+| icon-size | 状态图标、加载图标的尺寸 | `56` |
 | icon-gap | 图标与文字的间距 | `16` |
 | safe-gap | 与屏幕左右边缘的最小距离 | `32` |
 | offset | `top` / `bottom` 时与屏幕边缘的距离 | `30%` |

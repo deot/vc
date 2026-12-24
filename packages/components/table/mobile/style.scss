@@ -29,7 +29,7 @@ $sizes: (
 	));
 	@include localvars(table-filter, (
 		size: var(--vc-table-line-height),
-		font-size: remfix(26)
+		font-size: remfix(32)
 	));
 
 	-webkit-tap-highlight-color: transparent;
@@ -40,13 +40,13 @@ $sizes: (
 		--vc-table-cell-padding-x: #{remfix(16)};
 		--vc-table-edge-padding-x: #{remfix(16)};
 		--vc-table-expand-icon-size: #{remfix(40)};
-		--vc-table-expand-icon-font-size: #{remfix(24)};
+		--vc-table-expand-icon-font-size: #{remfix(28)};
 		--vc-table-expand-icon-gap: #{remfix(8)};
 		--vc-table-th-icon-gap: #{remfix(8)};
-		--vc-table-tooltip-font-size: #{remfix(26)};
+		--vc-table-tooltip-font-size: #{remfix(30)};
 		--vc-table-expanded-padding: #{remfix(24)} #{remfix(32)};
 		--vc-table-drag-handle-size: #{remfix(40)};
-		--vc-table-drag-handle-font-size: #{remfix(32)};
+		--vc-table-drag-handle-font-size: #{remfix(36)};
 		--vc-table-empty-height: #{remfix(160)};
 		--vc-table-empty-padding: #{remfix(40)};
 	}
@@ -72,12 +72,6 @@ $sizes: (
 	.vc-table__selection-column .vcm-checkbox {
 		height: var(--vc-table-line-height);
 		line-height: 0;
-	}
-
-	// 与行等高的行内盒子（多选框、展开图标、把手）贴行框顶部：按基线对齐时，盒内字号与单元格不同会把行撑高 1px
-	.vc-table__selection-column .vcm-checkbox,
-	.vc-table__expand-icon,
-	.vc-table__drag-handle {
 		vertical-align: top;
 	}
 

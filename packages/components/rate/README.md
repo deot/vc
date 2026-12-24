@@ -106,7 +106,7 @@ import { Rate } from '@deot/vc';
 ```vue
 <template>
 	<div class="rate-demo">
-		<Rate v-model="value" icon="success" half />
+		<Rate v-model="value" icon="success-fill" half />
 		<Rate v-model="value" character="A" color="#F53F3F" half />
 		<Rate v-model="level" :count="3">
 			<template #character="{ index }">
@@ -239,7 +239,7 @@ const tooltip = ['一星', '二星', '三星', '四星', '五星'];
 | modelValue | 当前评分，支持 `v-model`；字符串应为数字形式 | `number \| string` | - | `0` |
 | count | 星级总数，传入非负整数 | `number` | - | `5` |
 | color | 选中及半选的颜色，支持 CSS 颜色值；不传时取 `--vc-rate-color` | `string` | - | - |
-| icon | Icon 图标名称 | `string` | - | `'star'` |
+| icon | Icon 图标名称 | `string` | - | `'star-fill'` |
 | character | 自定义字符，优先于图标 | `string` | - | - |
 | half | 允许选择半星；非整数分值的小数部分统一显示为半星 | `boolean` | - | `false` |
 | clearable | 点按当前分值时清零（滑动不清零） | `boolean` | - | `false` |

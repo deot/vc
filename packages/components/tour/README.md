@@ -304,7 +304,7 @@ const handleTargetClick = () => {
 		>
 			<template #header="{ step }">
 				<div class="tour-demo__header">
-					<Icon type="success" />
+					<Icon type="success-fill" />
 					<span>{{ step.title }}</span>
 				</div>
 			</template>

@@ -40,11 +40,11 @@ export const menus = [
 			}
 		]
 	},
-	{ value: 'message', label: '消息', icon: 'inform', badge: 12 },
+	{ value: 'message', label: '消息', icon: 'bell', badge: 12 },
 	{
 		value: 'data',
 		label: '数据',
-		icon: 'preview',
+		icon: 'chart-line',
 		children: [
 			{ value: 'data-trade', label: '交易分析' },
 			{ value: 'data-flow', label: '流量分析' }

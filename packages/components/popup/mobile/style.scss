@@ -20,7 +20,7 @@ $dark-background-color: color-mix(in srgb, #{$color-contrast-dark} 30%, transpar
 // - radius：面板靠屏幕内侧的圆角 24（12）；多档高度铺满视口时（is-full）为 0
 // - gap：有标题栏或 content 时，面板与对边的最小距离 80（40），内容过长时内容区滚动
 // - title-*：标题字号 34（17）加粗（600），行高 88（44）；padding-x：标题栏与内容区左右内边距 32（16）
-// - close-size / close-area：关闭图标 32（16），点击区域 88（44）
+// - close-size / close-area：关闭图标 44（22），点击区域 88（44）
 // - content-*：内容字号 32（16），行高 1.5，上下内边距 40（20）
 // - handle-*：指示器 72 × 8（36 × 4，两段各一半），上下留白 16（8）；拖动时两段各倾斜 handle-angle，成 ^ / V
 $sizes: (
@@ -29,7 +29,7 @@ $sizes: (
 	padding-x: remfix(32),
 	title-font-size: remfix(34),
 	title-line-height: remfix(88),
-	close-size: remfix(32),
+	close-size: remfix(44),
 	close-area: remfix(88),
 	content-font-size: remfix(32),
 	content-line-height: 1.5,

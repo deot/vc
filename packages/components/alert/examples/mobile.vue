@@ -33,7 +33,7 @@
 		</MAlert>
 		<MAlert type="error" :icon="false" :title="text">
 			<template #prefix>
-				<MIcon type="o-warning" />
+				<MIcon type="warning" />
 			</template>
 			<template #suffix>
 				<span class="m-alert-demo__action">开启</span>

@@ -10,7 +10,7 @@ $color-error: varfix(color-error, swipe-action);
 // 轨道与露出区域共用：拖动中为 0，松手后由 useSwipeAction 写入时长与曲线
 $transition: var(--vc-swipe-action-duration, 300ms) var(--vc-swipe-action-timing, ease);
 
-// 尺寸按 750 稿（括号内为 375 宽）：按钮左右内边距 32（16），文字 32 / 44（16 / 22），图标 40（20）与文字间距 8（4）
+// 尺寸按 750 稿（括号内为 375 宽）：按钮左右内边距 32（16），文字 32 / 44（16 / 22），图标 48（24）与文字间距 8（4）
 @include block($component-name) {
 	position: relative;
 	overflow: hidden;
@@ -110,7 +110,7 @@ $transition: var(--vc-swipe-action-duration, 300ms) var(--vc-swipe-action-timing
 
 	@include element(icon) {
 		flex-shrink: 0;
-		font-size: localfix(swipe-action, icon-size, remfix(40));
+		font-size: localfix(swipe-action, icon-size, remfix(48));
 		line-height: 0;
 
 		& + .#{$component-name}__content {

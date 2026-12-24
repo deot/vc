@@ -1412,9 +1412,9 @@ describe('FilePreview', () => {
 		const media = activeMedia();
 		const scaleOf = () => Number(media.style.transform.match(/scale\(([^)]+)\)/)?.[1]);
 
-		expect(button('zoom-in').querySelector('.is-plus')).not.toBeNull();
-		expect(button('zoom-out').querySelector('.vc-icon')).toBeNull();
-		expect(button('rotate-left').querySelector('.vc-icon')).not.toBeNull();
+		['zoom-in', 'zoom-out', 'rotate-left', 'rotate-right'].forEach((name) => {
+			expect(button(name).querySelector('.vc-icon')).not.toBeNull();
+		});
 		expect(scaleOf()).toBe(1);
 
 		button('rotate-right').click();

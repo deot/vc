@@ -42,7 +42,7 @@
 				This is a pending dot
 			</template>
 			<template v-if="isCustomDot" #pending-dot>
-				<Icon type="warning" style="font-size: 14px; color: #e70a0a;" />
+				<Icon type="warning-fill" style="font-size: 14px; color: #e70a0a;" />
 			</template>
 		</Timeline>
 	</div>

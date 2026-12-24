@@ -31,7 +31,7 @@
 				<MTimelineItem label="09-03">
 					自定义节点
 					<template #dot>
-						<MIcon type="warning" style="font-size: calc(var(--vc-rem) * 24); color: var(--vc-color-error);" />
+						<MIcon type="warning-fill" style="font-size: calc(var(--vc-rem) * 24); color: var(--vc-color-error);" />
 					</template>
 				</MTimelineItem>
 				<MTimelineItem label="09-04" dot-color="var(--vc-color-light-deepest)">

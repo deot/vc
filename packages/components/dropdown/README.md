@@ -354,7 +354,7 @@ const handleContextmenu = (event) => {
 	Dropdown.open({
 		event,
 		data: [
-			{ value: 'refresh', label: '刷新', icon: 'again' },
+			{ value: 'refresh', label: '刷新', icon: 'refresh' },
 			{ value: 'copy', label: '复制链接', icon: 'link', disabled: true },
 			{ value: 'delete', label: '删除', icon: 'delete', divided: true }
 		],
@@ -497,8 +497,8 @@ const handleToggle = (value) => {
 | 项 | 值 |
 | --- | --- |
 | 菜单项 | 字号 32（16），行高 44（22），内边距 32（16），单行时高 108（54），与 `MList` 一致；占满面板宽度，超出省略 |
-| 选中项 | 文字为主色，右侧对勾 32（16）（`correct` 图标，同 Select 选项） |
-| `caret` | 实心三角 24（12），与文字间距 8（4），收起时 `color-neutral`；展开时与触发区文字一起变为主色 |
+| 选中项 | 文字为主色，右侧对勾 40（20）（`check` 图标，同 Select 选项） |
+| `caret` | 实心三角，字号 28（14），与文字间距 8（4），收起时 `color-neutral`；展开时与触发区文字一起变为主色 |
 | `divided` | 上方一条细线，没有间距；其余项之间不画线 |
 
 按下菜单项时显示 `background-color-light` 底色（同 `MListItem`），不使用悬停样式。
@@ -533,9 +533,9 @@ const handleToggle = (value) => {
 | icon-size | `caret` 箭头大小 | `12px` |
 | icon-gap | `caret` 箭头与触发内容的间距 | `4px` |
 | icon-color | `caret` 箭头颜色（收起） | `currentcolor` |
-| icon-transform | `caret` 箭头变换（收起） | `scale(0.8)` |
+| icon-transform | `caret` 箭头变换（收起） | `none` |
 | icon-active-color | `caret` 箭头颜色（展开） | `currentcolor` |
-| icon-active-transform | `caret` 箭头变换（展开） | `scale(0.8) rotate(180deg)` |
+| icon-active-transform | `caret` 箭头变换（展开） | `rotate(180deg)` |
 | disabled-color | 禁用时触发区的文字（移动端沿用原色，整体半透明） | 全局 `color-dark-extralight` |
 | menu-min-width | 菜单最小宽度 | `100px` |
 | item-padding | 菜单项内边距 | `7px 16px` |
@@ -633,7 +633,7 @@ DropdownItem 应置于 Dropdown 的内容中使用。移动端入口导出 `MDro
 
 ### 主题
 
-菜单项的图标大小与间距为局部变量 `--vc-dropdown-item-icon-size`（`14px`）、`--vc-dropdown-item-icon-gap`（`8px`）。
+菜单项的图标大小与间距为局部变量 `--vc-dropdown-item-icon-size`（`16px`）、`--vc-dropdown-item-icon-gap`（`8px`）。
 
 菜单项支持 `--vc-dropdown-color-dark-lighter`（文字）、`--vc-dropdown-color-primary`（悬停与选中）、`--vc-dropdown-background-color-primary-light`（悬停背景）、`--vc-dropdown-color-dark-extralight`（禁用文字）和 `--vc-dropdown-color-neutral-light`（分割线），缺省时使用同名全局 token。
 

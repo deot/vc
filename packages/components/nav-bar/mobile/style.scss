@@ -6,11 +6,12 @@ $color-dark-lightest: varfix(color-dark-lightest, nav-bar);
 $color-neutral-light: varfix(color-neutral-light, nav-bar);
 $background-color-lightest: varfix(background-color-lightest, nav-bar);
 
-// 尺寸按 750 稿（括号内为 375 宽）：栏高 88（44）；两侧内边距 32（16）、字号 32（16）；返回箭头 40（20），与文字间距 8（4）
+// 尺寸按 750 稿（括号内为 375 宽）：栏高 88（44）；两侧内边距 32（16）、字号 32（16）；返回箭头 48（24），与文字间距 8（4）
 // 标题 34（17）/ 600；副标题 24（12）
 // 可用局部变量覆盖：--vc-nav-bar-height / --vc-nav-bar-background / --vc-nav-bar-color / --vc-nav-bar-title-font-size
 // 背景、分割线与（滚动渐变时）标题的不透明度跟随 --vc-nav-bar-progress（0–1），由组件在滚动时写入
 $height: localfix(nav-bar, height, remfix(88));
+$icon-size: remfix(48);
 $safe-area: env(safe-area-inset-top);
 $progress: var(--vc-nav-bar-progress, 1);
 
@@ -120,15 +121,9 @@ $progress: var(--vc-nav-bar-progress, 1);
 	}
 
 	// 直接放在两侧的图标与返回箭头同大
-	@include element(left) {
+	@include element((left, right)) {
 		> .vc-icon {
-			font-size: remfix(40);
-		}
-	}
-
-	@include element(right) {
-		> .vc-icon {
-			font-size: remfix(40);
+			font-size: $icon-size;
 		}
 	}
 
@@ -154,7 +149,7 @@ $progress: var(--vc-nav-bar-progress, 1);
 	}
 
 	@include element(back-icon) {
-		font-size: remfix(40);
+		font-size: $icon-size;
 	}
 
 	@include element(back-text) {

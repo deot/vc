@@ -25,7 +25,7 @@ const getPanel = (type: string) => {
 export const DatePicker = createPicker(COMPONENT_NAME, datePickerProps, () => {
 	const instance = getCurrentInstance()!;
 	const props = instance.props as Props;
-	const icon = ref('date');
+	const icon = ref('calendar');
 	const panel = shallowRef({});
 	// 组件传了 shortcuts（含 []）就用组件的，不与全局合并；未传时读取全局配置
 	const shortcuts = computed(() => {

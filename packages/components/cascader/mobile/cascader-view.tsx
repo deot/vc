@@ -246,7 +246,7 @@ export const MCascaderView = defineComponent({
 			isComplete: () => isComplete.value
 		});
 
-		const renderCheck = () => (<MIcon class="vcm-cascader-view__icon" type="correct" />);
+		const renderCheck = () => (<MIcon class="vcm-cascader-view__icon" type="check" />);
 
 		// 选项与搜索结果共用的行：点击由所在列表按 data-index 处理
 		const renderOption = (key: any, index: number, selected: boolean, disabled: boolean, content: any, suffix: any) => {

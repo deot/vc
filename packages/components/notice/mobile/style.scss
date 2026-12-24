@@ -48,7 +48,7 @@ $padding-y: remfix(16);
 }
 
 // 移动端（750 稿，随 --vc-rem 缩放）：顶部全宽通栏，fixed 浮层，只用 transform 滑入滑出，不推动页面
-// 最小高 72（375 宽下 36px）、内边距 16 32、字号 28 / 行高 40；带正文时标题 500、正文 26；图标 28，间距 12；关闭图标 24，点击区 64
+// 最小高 72（375 宽下 36px）、内边距 16 32、字号 28 / 行高 40；带正文时标题 500、正文 26；图标 32，间距 12；关闭图标 32，点击区 64
 // 状态通知为实底白字（success / warning / error），info / loading 为主色浅底主色字，无状态（open）为白底深字加阴影
 // 结构沿用 ../style.scss，这里覆盖局部变量；桌面端未声明的属性直接写在标记类下（与两端样式的加载顺序无关）
 @include block((vcm-notice-portals, vcm-notice)) {
@@ -64,13 +64,13 @@ $padding-y: remfix(16);
 		title-color: $color-dark,
 		title-gap: 0,
 		content-line-height: remfix(40),
-		icon-size: remfix(28),
+		icon-size: remfix(32),
 		icon-line-height: remfix(40),
 		icon-gap: remfix(12),
 		close-top: 0,
 		close-right: 0,
 		close-height: 100%,
-		close-size: remfix(24),
+		close-size: remfix(32),
 		close-color: $color-dark,
 		close-hover-color: $color-dark
 	));

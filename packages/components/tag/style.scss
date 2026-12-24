@@ -23,7 +23,6 @@ $sizes: (
 	wrapper-padding: 0 8px,
 	close-size: 12px,
 	close-gap: 0,
-	close-transform: scale(0.7),
 	dot-size: 10px,
 	dot-gap: 6px,
 	border-height: 24px,
@@ -74,7 +73,6 @@ $sizes: (
 		margin-left: v(close-gap);
 		font-size: v(close-size);
 		line-height: inherit;
-		transform: v(close-transform);
 	}
 
 	@include element(dot) {

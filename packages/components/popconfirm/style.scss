@@ -6,6 +6,7 @@ $color-error: varfix(color-error, popconfirm);
 $color-primary: varfix(color-primary, popconfirm);
 $color-success: varfix(color-success, popconfirm);
 $color-warning: varfix(color-warning, popconfirm);
+$line-height: varfix(line-height-large, popover-wrapper); // 弹层的行高，见 popover/wrapper.scss
 $padding: unitfix(16);
 
 @include block($component-name) {
@@ -21,9 +22,10 @@ $padding: unitfix(16);
 
 	@include element(icon) {
 		position: absolute;
-		top: calc(#{$padding} + #{unitfix(4)});
+		top: $padding;
 		left: $padding;
-		font-size: unitfix(15);
+		height: $line-height; // 与标题首行同高并居中
+		font-size: unitfix(18);
 
 		@include when(warning) {
 			color: $color-warning;

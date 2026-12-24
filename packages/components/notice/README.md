@@ -349,8 +349,8 @@ onUnmounted(() => MNotice.destroy());
 | 最小高度 | 72（36） |
 | 内边距 | 16（8） 32（16）；可关闭时左右 80（40），内容保持居中；标题与正文同时存在时左对齐，可关闭时只在右侧留 80（40） |
 | 字号、行高 | 28（14） / 40（20）；带正文时标题 500，正文 26（13）、透明度 0.9 |
-| 状态图标、加载图标 | 28（14），与文字间距 12（6） |
-| 关闭图标 | 24（12），点击区 64（32），距右边 16（8） |
+| 状态图标、加载图标 | 32（16），与文字间距 12（6） |
+| 关闭图标 | 32（16），点击区 64（32），距右边 16（8） |
 
 ## 主题与局部覆盖
 
@@ -384,8 +384,8 @@ onUnmounted(() => MNotice.destroy());
 | notice-background | 面板背景 | background-color-lightest |
 | notice-content-font-size / notice-content-line-height / notice-content-color | 正文 | `14px` / `1.5` / color-dark-lighter |
 | notice-title-font-size / notice-title-color / notice-title-gap | 标题 | `16px` / color-dark-light / `8px` |
-| notice-icon-size / notice-icon-line-height / notice-icon-gap / notice-icon-color | 状态图标与加载图标 | `22px` / `24px` / `8px` / 对应状态色 |
-| notice-close-top / notice-close-right / notice-close-height / notice-close-size | 关闭图标位置与尺寸 | `16px` / `22px` / `24px` / `12px` |
+| notice-icon-size / notice-icon-line-height / notice-icon-gap / notice-icon-color | 状态图标与加载图标 | `24px` / `24px` / `8px` / 对应状态色 |
+| notice-close-top / notice-close-right / notice-close-height / notice-close-size | 关闭图标位置与尺寸 | `16px` / `22px` / `24px` / `16px` |
 | notice-close-color / notice-close-hover-color | 关闭图标 / 悬停 | color-dark-lightest / color-dark-light |
 | notice-close-space | 可关闭时正文为关闭图标让出的宽度 | `24px` |
 

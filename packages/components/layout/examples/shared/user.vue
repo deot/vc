@@ -8,7 +8,7 @@
 		</button>
 		<template #content>
 			<DropdownMenu>
-				<DropdownItem value="account" icon="account">
+				<DropdownItem value="account" icon="user">
 					个人信息
 				</DropdownItem>
 				<DropdownItem value="setting" icon="setting">
