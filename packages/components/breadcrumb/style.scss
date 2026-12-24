@@ -136,9 +136,11 @@ $color-primary: varfix(color-primary, breadcrumb);
 	}
 
 	@include element(separator) {
+		display: flex;
 		padding: 0 v(separator-gap);
 		color: v(separator-color);
 		flex: none;
+		align-items: center;
 
 		> .vc-icon {
 			font-size: v(separator-size);

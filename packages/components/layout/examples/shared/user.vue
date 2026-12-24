@@ -63,7 +63,7 @@ defineProps({ card: Boolean, collapsed: Boolean });
 /* 左侧 12 + 头像 24 + 12 = 48：收起后头像居中，不移动 */
 .is-card .layout-user__trigger {
 	width: 100%;
-	padding: 12px;
+	padding: 12px 16px 12px 12px;
 	font-weight: 500;
 	color: var(--vc-color-dark-light);
 	border-top: 1px solid var(--vc-color-neutral-light);
@@ -74,7 +74,7 @@ defineProps({ card: Boolean, collapsed: Boolean });
 }
 
 .layout-user__trigger .vc-icon {
-	font-size: 10px;
+	font-size: 12px;
 	color: var(--vc-color-neutral-deep);
 }
 

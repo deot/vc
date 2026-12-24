@@ -9,7 +9,10 @@
 		<div class="audit-sample" data-state="前后缀 · 搜索 · 数字">
 			<div class="audit-sample__label">前后缀 · 搜索 · 数字</div>
 			<div class="audit-stack">
-				<component :is="mobile ? MInput : Input" v-model="prefix" prepend="https://" append=".com" />
+				<component :is="mobile ? MInput : Input" v-model="prefix">
+					<template #prepend><span class="audit-input__addon">https://</span></template>
+					<template #append><span class="audit-input__addon">.com</span></template>
+				</component>
 				<component :is="mobile ? MInputSearch : InputSearch" v-model="search" placeholder="搜索" />
 				<div class="audit-row">
 					<component :is="mobile ? MInputNumber : InputNumber" v-model="number" />
@@ -33,3 +36,8 @@ const search = ref('');
 const number = ref(4);
 const disabledNumber = ref(4);
 </script>
+<style scoped>
+.audit-input__addon {
+	padding: 0 8px;
+}
+</style>

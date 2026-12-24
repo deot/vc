@@ -332,7 +332,7 @@ const handleClose = (event, value) => {
 | radius | 圆角（3px） |
 | wrapper-padding | 内容左右内边距（0 8px） |
 | close-size | 关闭图标尺寸（12px） |
-| close-gap | 关闭图标与文字的间距（0；`MTag` 为 8，即 4px） |
+| close-gap | 关闭图标与文字的间距（4px） |
 | dot-size | 圆点尺寸（10px） |
 | dot-gap | 圆点与文字的间距（6px） |
 | border-height / border-line-height | `type="border"` 的高度与行高（24px） |

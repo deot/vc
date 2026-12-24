@@ -13,7 +13,7 @@ $color-primary: varfix(color-primary, menu);
 // 四周 8 + 行内左右 8 + 图标占位 16 = 48，即 LayoutSidebar 的收起宽度：收起时图标不移动
 // - item-height / sub-item-height：第一级、下级的行高；gap：行间距
 // - icon-size / icon-width：图标的大小 / 占位的宽高
-// - arrow-width：分支带跳转时，独立的箭头按钮的宽度
+// - arrow-width：分支带跳转时，独立的箭头按钮的宽度：箭头加两侧的 item-padding，与其它行的箭头对齐
 // - item-*-background：用于 background，可以写渐变；行的悬停、选中底色。默认为半透明的中性灰，放在任何底色上都成立，
 //   选中靠文字的主色区分，不再叠主色底
 // - parent-active-color：选中项的上级展开后的文字颜色；没有展开时与选中项相同
@@ -38,7 +38,7 @@ $sizes: (
 	icon-width: unitfix(16),
 	icon-gap: unitfix(12),
 	arrow-size: unitfix(12),
-	arrow-width: unitfix(26),
+	arrow-width: unitfix(28),
 	item-color: color-mix(in srgb, #{$color-dark-lightest} 75%, #{$color-dark-light}),
 	icon-color: $color-neutral-deep,
 	arrow-color: color-mix(in srgb, #{$color-neutral-deep} 60%, #{$color-neutral}),
@@ -487,24 +487,54 @@ $ease: .2s cubic-bezier(.34, .69, .1, 1);
 				order: 2;
 			}
 
+			// 行占满横向的高度，底色比它矮，画在伪元素上：标题与独立的箭头按钮共用一块
 			> .vc-menu__row {
 				background: none;
+				isolation: isolate;
+
+				&::before {
+					position: absolute;
+					top: calc((100% - #{v(horizontal-item-height)}) / 2);
+					right: 0;
+					left: 0;
+					z-index: -1;
+					height: v(horizontal-item-height);
+					border-radius: v(radius);
+					content: '';
+					transition: background $ease;
+				}
 
 				> .vc-menu__trigger,
 				> .vc-menu__arrow {
 					height: v(horizontal-item-height);
 					border-radius: v(radius);
 				}
+
+				// 独立的箭头按钮：与文字的间距、右侧边距同标题内的箭头
+				> .vc-menu__arrow:last-child {
+					width: auto;
+					padding: 0 calc(#{v(item-padding)} + #{$edge}) 0 calc(#{v(icon-gap)} - #{v(gap)});
+				}
 			}
 
 			// 选中不加粗：宽度不变，不引起位移与重新测量
-			&.is-active > .vc-menu__row > .vc-menu__trigger {
-				font-weight: inherit;
-				background: v(item-active-background);
+			&.is-active > .vc-menu__row {
+				&::before {
+					background: v(item-active-background);
+				}
+
+				> .vc-menu__trigger {
+					font-weight: inherit;
+				}
+			}
+
+			// 面板打开期间保持悬停的底色
+			&.is-expanded:not(.is-active) > .vc-menu__row::before {
+				background: v(item-hover-background);
 			}
 
 			@media (hover: hover) {
-				&:not(.is-disabled, .is-active) > .vc-menu__row > .vc-menu__trigger:hover {
+				&:not(.is-disabled, .is-active) > .vc-menu__row:hover::before {
 					background: v(item-hover-background);
 				}
 			}
@@ -550,8 +580,14 @@ $ease: .2s cubic-bezier(.34, .69, .1, 1);
 			content: '';
 		}
 
+		.vc-menu__item.is-expanded > .vc-menu__row > .vc-menu__trigger,
+		.vc-menu__item.is-expanded > .vc-menu__row > .vc-menu__trigger > .vc-menu__icon {
+			color: v(item-active-color);
+		}
+
 		@media (hover: hover) {
-			.vc-menu__item:not(.is-disabled) > .vc-menu__row > .vc-menu__trigger:hover {
+			.vc-menu__item:not(.is-disabled) > .vc-menu__row:hover > .vc-menu__trigger,
+			.vc-menu__item:not(.is-disabled) > .vc-menu__row:hover > .vc-menu__trigger > .vc-menu__icon {
 				color: v(item-active-color);
 			}
 		}
