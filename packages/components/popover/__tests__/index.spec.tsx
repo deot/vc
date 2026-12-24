@@ -1911,6 +1911,24 @@ describe('Popover 位置自适应 (use-pos)', () => {
 		await flush();
 	});
 
+	it('滚动容器不裁剪时（如未达到上限的外层弹层）不影响翻转与隐藏', async () => {
+		const { scrollTo, leaf, wrapperEl, box } = await openInScroller(200, 100);
+		expect(wrapperEl.classList.contains('is-top')).toBe(true);
+
+		box.style.overflow = 'visible';
+		await scrollTo(200);
+		expect(wrapperEl.classList.contains('is-bottom')).toBe(true);
+		await scrollTo(40);
+		expect(wrapperEl.style.visibility).toBe('');
+
+		box.style.overflow = 'auto';
+		await scrollTo(40);
+		expect(wrapperEl.style.visibility).toBe('hidden');
+
+		leaf.destroy();
+		await flush();
+	});
+
 	it('useHoverPopover：弹层被销毁后不再视为打开，调用方的 onDestroyed 照常执行', async () => {
 		let hover!: ReturnType<typeof useHoverPopover>;
 		const wrapper = mount(defineComponent({

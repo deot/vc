@@ -138,8 +138,11 @@ const getPaddingBox = (el: HTMLElement): Boundary => {
 	return { top, right: left + el.clientWidth, bottom: top + el.clientHeight, left };
 };
 
+// 是否裁剪内容：弹层的内容区未达到上限时 overflow 为 visible（见 fitMaxSize），此时内嵌的弹层可以伸到它外面
+const isClipping = (el: HTMLElement) => getComputedStyle(el).overflow !== 'visible';
+
 /**
- * 触发节点所在滚动容器的裁剪
+ * 触发节点所在滚动容器的裁剪；overflow 随内容多少变化，每次计算时判断，不裁剪的不算
  * @param scrollers 触发节点所在的滚动容器（由内到外）
  * @param triggerRect 触发节点的矩形（视口坐标）
  * @returns
@@ -149,9 +152,10 @@ const getPaddingBox = (el: HTMLElement): Boundary => {
  */
 export const getClip = (scrollers: HTMLElement[], triggerRect: DOMRect) => {
 	const viewport = getViewport(VIEWPORT_GAP + EXTRA_DISTANCE);
-	if (!scrollers.length) return { hidden: false, viewport, boundary: viewport };
+	const clippers = scrollers.filter(isClipping);
+	if (!clippers.length) return { hidden: false, viewport, boundary: viewport };
 
-	const clip = scrollers.map(getPaddingBox).reduce(intersect);
+	const clip = clippers.map(getPaddingBox).reduce(intersect);
 	const hidden = triggerRect.bottom <= clip.top
 		|| triggerRect.top >= clip.bottom
 		|| triggerRect.right <= clip.left
