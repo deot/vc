@@ -22,6 +22,14 @@ export interface TreeData {
 	hasChildren?: boolean;
 }
 
+// 移动端选项 label 插槽的参数（MSelect、MCascader）
+export interface OptionLabelSlotProps {
+	label: any;
+	row: TreeData;
+	index: number;
+	selected: boolean;
+}
+
 export interface FlattenDataOptions {
 	/**
 	 * 扁平化后是否含自己本身

@@ -7,6 +7,7 @@ import { Icon } from '../icon/index';
 import { Input } from './input';
 import { useInputNumber, emits } from './use-input-number';
 import { getPlaintextChildren } from './utils';
+import type { Slots } from './use-input-number';
 
 const COMPONENT_NAME = 'vc-input-number';
 
@@ -14,7 +15,8 @@ export const InputNumber = defineComponent({
 	name: COMPONENT_NAME,
 	props: inputNumberProps,
 	inheritAttrs: false,
-	emits: [...emits],
+	emits,
+	slots: Object as Slots,
 	setup(props, context) {
 		const { slots, attrs } = context;
 		const { input, displayValue, listeners, plusDisabled, minusDisabled, handleStepper } = useInputNumber(props, context);
@@ -50,7 +52,6 @@ export const InputNumber = defineComponent({
 											<div class="vc-input-number__icon">
 												<div
 													class="vc-input-number__up"
-													// @ts-ignore
 													disabled={plusDisabled.value ? 'disabled' : void 0}
 													onClick={e => handleStepper(e, 1)}
 												>
@@ -58,7 +59,6 @@ export const InputNumber = defineComponent({
 												</div>
 												<div
 													class="vc-input-number__down"
-													// @ts-ignore
 													disabled={minusDisabled.value ? 'disabled' : void 0}
 													onClick={e => handleStepper(e, -1)}
 												>

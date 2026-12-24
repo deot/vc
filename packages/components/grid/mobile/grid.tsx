@@ -3,6 +3,7 @@
 import { defineComponent } from 'vue';
 import { props as gridProps } from '../grid-props';
 import { useGrid } from '../use-grid';
+import type { DefaultSlots } from '../../vc/slots';
 
 const COMPONENT_NAME = 'vcm-grid';
 
@@ -10,6 +11,7 @@ const COMPONENT_NAME = 'vcm-grid';
 export const MGrid = defineComponent({
 	name: COMPONENT_NAME,
 	props: gridProps,
+	slots: Object as DefaultSlots,
 	setup(props, context) {
 		return useGrid(props, context, { mobile: true });
 	}

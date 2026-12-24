@@ -1,6 +1,7 @@
 /** @jsxImportSource vue */
 
 import { computed, defineComponent, nextTick, ref, watch } from 'vue';
+import type { SlotsType } from 'vue';
 import { isEqualWith } from 'lodash-es';
 import { MListItem } from '../../list/index.m';
 import { toCurrentValue, toModelValue } from '../../select/utils';
@@ -9,23 +10,30 @@ import { useLocale } from '../../locale';
 import { props as pickerProps } from './picker-props';
 import { PickerPortal } from './picker-core';
 import { getSelectedData } from './utils';
-import { usePickerTrigger, getTriggerExtra } from './use-picker-portal';
-import type { PickerModelValue, PickerValue } from '../types';
+import { usePickerTrigger, getTriggerExtra, definePickerEvents } from './use-picker-portal';
+import type { PickerModelValue, PickerValue, PickerData, PickerSource } from '../types';
+import { defineEvents } from '../../vc/events';
+
+export type Slots = SlotsType<{
+	default?: (e: { label: string; value: PickerValue[]; data: PickerSource }) => any;
+}>;
+
+interface Events {
+	'picker-change': [value: PickerValue, index: number, row: PickerData];
+}
+
+const emits = {
+	...definePickerEvents<[value: PickerModelValue, labels: any[], items: PickerData[]]>(),
+	...defineEvents<Events>({ 'picker-change': null })
+};
 
 const COMPONENT_NAME = 'vcm-picker';
 
 export const Picker = defineComponent({
 	name: COMPONENT_NAME,
 	props: pickerProps,
-	emits: [
-		'update:modelValue',
-		'visible-change',
-		'picker-change',
-		'ok',
-		'cancel',
-		'change',
-		'close'
-	],
+	emits,
+	slots: Object as Slots,
 	setup(props, context) {
 		const { slots } = context;
 		const { t } = useLocale();

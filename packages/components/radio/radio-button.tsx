@@ -1,6 +1,7 @@
 import { defineComponent } from 'vue';
 import { props as radioProps } from './radio-props';
-import { useRadio } from './use-radio';
+import { useRadio, emits } from './use-radio';
+import type { DefaultSlots } from '../vc/slots';
 
 const COMPONENT_NAME = 'vc-radio-button';
 
@@ -8,7 +9,8 @@ const COMPONENT_NAME = 'vc-radio-button';
 export const RadioButton = defineComponent({
 	name: COMPONENT_NAME,
 	props: radioProps,
-	emits: ['update:modelValue', 'change'],
+	emits,
+	slots: Object as DefaultSlots,
 	setup(props, context) {
 		return useRadio(props, context, { name: 'vc-radio', variant: 'button' });
 	}

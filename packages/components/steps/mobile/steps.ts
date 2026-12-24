@@ -1,6 +1,7 @@
 import { defineComponent } from 'vue';
 import { props as stepsProps } from './steps-props';
-import { useSteps } from '../use-steps';
+import { useSteps, emits } from '../use-steps';
+import type { Slots } from '../use-steps';
 
 const COMPONENT_NAME = 'vcm-steps';
 
@@ -10,7 +11,8 @@ const COMPONENT_NAME = 'vcm-steps';
 export const MSteps = defineComponent({
 	name: COMPONENT_NAME,
 	props: stepsProps,
-	emits: ['update:modelValue', 'change'],
+	emits,
+	slots: Object as Slots,
 	setup(props, context) {
 		return useSteps(props, context, { mobile: true });
 	}

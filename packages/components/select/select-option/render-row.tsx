@@ -6,6 +6,22 @@ import type { SelectRow, TreeData } from '../utils';
 import { Option } from './option';
 import { OptionGroup } from './option-group';
 
+/**
+ * 选项的插槽参数（option、label）
+ */
+export interface OptionSlotProps {
+	row: TreeData;
+	store: { checked: boolean; last: boolean; click: (e: any) => void };
+}
+
+/**
+ * 分组标题的插槽参数（optionGroup；label 渲染标题时相同）
+ */
+export interface OptionGroupSlotProps {
+	row: TreeData;
+	store: { group: true };
+}
+
 interface RowRendererOptions {
 	slots: Slots;
 	// 搜索词的正则：命中的部分高亮

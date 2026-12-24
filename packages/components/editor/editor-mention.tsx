@@ -14,6 +14,13 @@ import { listen, useAnchor } from './utils';
 import type { EditorComponents } from './types';
 import type { EditorMentionOptions } from './editor-props';
 import type { EditorHandle, EditorLine } from './provider/types';
+import { defineEvents } from '../vc/events';
+
+interface Events {
+	select: [payload: { value: string; item: TreeData; prefix: string; editor: any }];
+}
+
+const emits = defineEvents<Events>({ select: null });
 
 const COMPONENT_NAME = 'vc-editor-mention';
 
@@ -46,7 +53,7 @@ export const EditorMention = defineComponent({
 		mobile: Boolean,
 		components: Object as PropType<EditorComponents>
 	},
-	emits: ['select'],
+	emits,
 	setup(props, { emit, expose }) {
 		const match = shallowRef<MentionMatch | null>(null);
 		// 提及所在的段落：match 的位置相对它的文字

@@ -3,11 +3,12 @@
 import { defineComponent, ref, watch, nextTick, onMounted, onBeforeUnmount, Teleport } from 'vue';
 import { Resize } from '@deot/helper-resize';
 import { props as dropdownProps } from './dropdown-props';
-import { useDropdown } from '../use-dropdown';
+import { useDropdown, emits } from '../use-dropdown';
 import { MPopup } from '../../popup/index.m';
 import { ScrollerManager } from '../../scroller/core/manager';
 import { getPortalElement } from '../../portal/utils';
 import { setTrigger } from '../../popover/utils';
+import type { Slots } from '../use-dropdown';
 
 const COMPONENT_NAME = 'vcm-dropdown';
 
@@ -21,7 +22,8 @@ let current: { hide: () => void } | null = null;
 export const MDropdown = defineComponent({
 	name: COMPONENT_NAME,
 	props: dropdownProps,
-	emits: ['update:modelValue', 'ready', 'close', 'visible-change', 'click'],
+	emits,
+	slots: Object as Slots,
 	setup(props, context) {
 		const { slots, emit } = context;
 		const { isActive, classes, renderTrigger, handleChange, enterMenu, handleKeydown } = useDropdown(props, context, { mobile: true });
@@ -177,7 +179,6 @@ export const MDropdown = defineComponent({
 			return (
 				<div
 					ref={wrapper}
-					// @ts-ignore
 					vShow={isShown.value}
 					class={[
 						'vcm-dropdown-wrapper',
@@ -197,7 +198,6 @@ export const MDropdown = defineComponent({
 						swipeClosable={false}
 						// 内容放在 content：面板分为 header / 内容区 / footer，内容区过长时滚动
 						content={content}
-						// @ts-ignore
 						onClose={handleRemove}
 					>
 						{{

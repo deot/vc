@@ -18,13 +18,20 @@ import type { ImageSlideExposed } from './image-slide';
 import { Reveal } from './reveal';
 import type { RevealExposed } from './reveal';
 import { VideoSlide } from './video-slide';
+import { defineEvents } from '../../vc/events';
+
+interface Events {
+	'portal-fulfilled': [];
+}
+
+const emits = defineEvents<Events>({ 'portal-fulfilled': null });
 
 const COMPONENT_NAME = 'vc-file-viewer';
 
 export const FileViewer = defineComponent({
 	name: COMPONENT_NAME,
 	props: viewerProps,
-	emits: ['portal-fulfilled'],
+	emits,
 	setup(props, { emit }) {
 		const { t } = useLocale();
 		const viewer = useViewer(props, () => emit('portal-fulfilled'));

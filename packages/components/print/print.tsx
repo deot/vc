@@ -3,12 +3,14 @@
 import { defineComponent, getCurrentInstance } from 'vue';
 import { props as printProps } from './print-props';
 import { Customer } from '../customer';
+import type { DefaultSlots } from '../vc/slots';
 
 const COMPONENT_NAME = 'vc-print';
 
 export const Print = defineComponent({
 	name: COMPONENT_NAME,
 	props: printProps,
+	slots: Object as DefaultSlots,
 	setup(props, { expose, slots }) {
 		const instance = getCurrentInstance()!;
 		// 执行

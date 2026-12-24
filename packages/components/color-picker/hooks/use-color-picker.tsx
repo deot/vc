@@ -1,7 +1,7 @@
 /** @jsxImportSource vue */
 
 import { computed, inject, ref, watch } from 'vue';
-import type { SetupContext } from 'vue';
+import type { SetupContext, SlotsType } from 'vue';
 import { useAttrs } from '@deot/vc-hooks';
 import type { Props } from '../color-picker-props';
 import { Color } from '../color';
@@ -12,8 +12,31 @@ import { Input } from '../../input';
 import { Button } from '../../button';
 import { useLocale } from '../../locale';
 import { useColorInput } from './use-color-input';
+import { defineEvents } from '../../vc/events';
 
-type Emits = ['update:modelValue', 'change', 'clear', 'color-change', 'visible-change', 'ready', 'close'];
+export type Slots = SlotsType<{
+	default?: (e: { value: string | null; color: string }) => any;
+}>;
+
+interface Events {
+	'update:modelValue': [value: string | null];
+	'change': [value: string | null];
+	'color-change': [value: string];
+	'visible-change': [visible: boolean];
+	'clear': [];
+	'ready': [];
+	'close': [];
+}
+
+export const emits = defineEvents<Events>({
+	'update:modelValue': null,
+	'change': null,
+	'color-change': null,
+	'visible-change': null,
+	'clear': null,
+	'ready': null,
+	'close': null
+});
 
 // 打开浮层的按键
 const OPEN_KEYS = ['Enter', ' ', 'ArrowDown'];
@@ -29,7 +52,7 @@ const toDraft = (value: unknown) => (typeof value === 'string' ? value : '');
  * @param context.attrs ~
  * @returns render
  */
-export const useColorPicker = (props: Props, { emit, slots, attrs }: SetupContext<Emits>) => {
+export const useColorPicker = (props: Props, { emit, slots, attrs }: SetupContext<typeof emits, Slots>) => {
 	const { t } = useLocale();
 	const its = useAttrs({ merge: false });
 	const formItem = inject<any>('vc-form-item', {});
@@ -142,7 +165,6 @@ export const useColorPicker = (props: Props, { emit, slots, attrs }: SetupContex
 				<span class={['vc-color-picker__suffix', { 'is-clear': showClear.value }]}>
 					<Icon
 						type={showClear.value ? 'clear' : (isActive.value ? 'up' : 'down')}
-						// @ts-ignore
 						onClick={handleClear}
 					/>
 				</span>
@@ -208,7 +230,6 @@ export const useColorPicker = (props: Props, { emit, slots, attrs }: SetupContex
 				animation="y"
 				onReady={() => emit('ready')}
 				onClose={handleClose}
-				// @ts-ignore
 				onVisibleChange={handleVisibleChange}
 				onUpdate:modelValue={(value: boolean) => (isActive.value = value)}
 			>

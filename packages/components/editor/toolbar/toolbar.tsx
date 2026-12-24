@@ -8,7 +8,18 @@ import { EditorColor } from './color';
 import { EditorSelect } from './select';
 import type { EditorComponents } from '../types';
 import { getIcon, isFormatActive, UPLOAD_ICONS } from './utils';
-import type { Formats, FormatValue, ToolbarItem } from './utils';
+import type { Formats, FormatValue, PromptMode, ToolbarItem } from './utils';
+import { defineEvents } from '../../vc/events';
+import type { FilePreviewFileType } from '../../file-preview/types';
+
+interface Events {
+	format: [name: string, value?: FormatValue, toggle?: boolean];
+	upload: [type: FilePreviewFileType];
+	action: [name: 'undo' | 'redo'];
+	prompt: [mode: PromptMode];
+}
+
+const emits = defineEvents<Events>({ format: null, upload: null, action: null, prompt: null });
 
 const COMPONENT_NAME = 'vc-editor-toolbar';
 
@@ -35,7 +46,7 @@ export const EditorToolbar = defineComponent({
 		// 末尾的扩展内容。用属性而不是插槽：插槽会让工具栏随编辑器的每次渲染（每次输入）一起更新
 		extend: Function as PropType<() => any>
 	},
-	emits: ['format', 'upload', 'action', 'prompt'],
+	emits,
 	setup(props, { emit }) {
 		const renderButton = (key: string, icon: string | undefined, active: boolean, onClick: () => void, text?: string) => (
 			<button

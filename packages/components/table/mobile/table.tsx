@@ -10,6 +10,7 @@ import { MRecycleList } from '../../recycle-list/index.m';
 import { MScroller } from '../../scroller/index.m';
 import { MSpin } from '../../spin/index.m';
 import { MTableFilter } from './table-filter';
+import type { Slots } from '../hooks/use-table';
 
 const COMPONENT_NAME = 'vcm-table';
 
@@ -33,7 +34,8 @@ const components = {
 export const MTable = defineComponent({
 	name: COMPONENT_NAME,
 	props: tableProps,
-	emits: [...tableEmits],
+	emits: tableEmits,
+	slots: Object as Slots,
 	setup(props, context) {
 		return useTable(props, context, { mobile: true, components });
 	}

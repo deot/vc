@@ -1,8 +1,21 @@
-import type { SetupContext } from 'vue';
 import { provide, h, cloneVNode, computed, ref, watch } from 'vue';
+import type { SetupContext, SlotsType } from 'vue';
 import { getChildren } from '../fragment/utils';
-import type { Props, StepStatus } from './steps-props';
+import type { Props, StepStatus, StepsRenderDot } from './steps-props';
 import { Step } from './step';
+import { defineEvents } from '../vc/events';
+
+export type Slots = SlotsType<{
+	default?: () => any;
+	dot?: (e: Parameters<StepsRenderDot>[0]) => any;
+}>;
+
+interface Events {
+	'update:modelValue': [current: number];
+	'change': [current: number];
+}
+
+export const emits = defineEvents<Events>({ 'update:modelValue': null, 'change': null });
 
 /**
  * Steps 与 MSteps 共用；Step 通过注入键 vc-steps 读取
@@ -16,7 +29,7 @@ import { Step } from './step';
  */
 export const useSteps = (
 	props: Props,
-	{ slots, emit }: SetupContext<['update:modelValue', 'change']>,
+	{ slots, emit }: SetupContext<typeof emits, Slots>,
 	options: { mobile?: boolean } = {}
 ) => {
 	const name = options.mobile ? 'vc-steps vcm-steps' : 'vc-steps';

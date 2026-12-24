@@ -6,6 +6,13 @@ import { Resize } from '@deot/helper-resize';
 import { startCase } from 'lodash-es';
 import { getDateOfTime } from '../../helper/utils';
 import { Scroller } from '../../../scroller';
+import { defineEvents } from '../../../vc/events';
+
+interface Events {
+	pick: [data: Record<string, any>];
+}
+
+const emits = defineEvents<Events>({ pick: null });
 
 const COMPONENT_NAME = 'vc-time-select';
 
@@ -59,9 +66,7 @@ export const TimeSelect = defineComponent({
 			default: false
 		}
 	},
-	emits: [
-		'pick'
-	],
+	emits,
 	setup(props, { emit }) {
 		const spinerSteps = ref([1, 1, 1].map((one, i) => Math.abs(props.steps[i] as number) || one));
 		const focusedColumn = ref(-1);
@@ -254,7 +259,6 @@ export const TimeSelect = defineComponent({
 								hoursList.value.map((item: any, index: number) => {
 									return (
 										<li
-											// @ts-ignore
 											vShow={!item.hide}
 											key={index}
 											class={[getCellClasses(item), 'vc-time-select__li']}
@@ -273,7 +277,6 @@ export const TimeSelect = defineComponent({
 								minutesList.value.map((item: any, index: number) => {
 									return (
 										<li
-											// @ts-ignore
 											vShow={!item.hide}
 											key={index}
 											class={[getCellClasses(item), 'vc-time-select__li']}
@@ -287,7 +290,6 @@ export const TimeSelect = defineComponent({
 						</ul>
 					</Scroller>
 					<Scroller
-						// @ts-ignore
 						vShow={props.showSeconds}
 						ref={setRef('seconds')}
 						class="vc-time-select__list"
@@ -297,7 +299,6 @@ export const TimeSelect = defineComponent({
 								secondsList.value.map((item: any, index: number) => {
 									return (
 										<li
-											// @ts-ignore
 											vShow={!item.hide}
 											key={index}
 											class={[getCellClasses(item), 'vc-time-select__li']}

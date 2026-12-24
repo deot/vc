@@ -1,7 +1,7 @@
 /** @jsxImportSource vue */
 
 import { nextTick, ref, shallowRef, inject, computed, watch, onUnmounted, getCurrentInstance, Teleport } from 'vue';
-import type { SetupContext } from 'vue';
+import type { SetupContext, SlotsType } from 'vue';
 import { isEqual } from 'lodash-es';
 import { defaults } from './default-options';
 import { VcInstance } from '../vc/index';
@@ -20,8 +20,34 @@ import { useKeyboardDock } from './toolbar/use-keyboard-dock';
 import { EditorMention } from './editor-mention';
 import type { PromptMode, ToolbarItem } from './toolbar';
 import { getPortalElement } from '../portal/utils';
+import { defineEvents } from '../vc/events';
+import type { TreeData } from '../select/utils';
+import type { Formats, FormatValue } from './toolbar/utils';
 
-export const emits = ['ready', 'blur', 'focus', 'input', 'update:modelValue', 'change', 'mention-select'] as const;
+export type Slots = SlotsType<{
+	toolbar?: (e: { formats: Formats; format: (name: string, value?: FormatValue, toggle?: boolean) => void; editor: any }) => any;
+	extend?: () => any;
+}>;
+
+interface Events {
+	'update:modelValue': [value: string];
+	'input': [payload: { value: string; editor: any }];
+	'change': [payload: { value: string; editor: any }];
+	'focus': [payload: { value: string; editor: any }];
+	'blur': [payload: { value: string; editor: any }];
+	'ready': [payload: { instance: any; dependencies: Record<string, any> }];
+	'mention-select': [payload: { value: string; item: TreeData; prefix: string; editor: any }];
+}
+
+export const emits = defineEvents<Events>({
+	'update:modelValue': null,
+	'input': null,
+	'change': null,
+	'focus': null,
+	'blur': null,
+	'ready': null,
+	'mention-select': null
+});
 
 /**
  * Editor 与 MEditor 共用的状态与渲染
@@ -37,7 +63,7 @@ export const emits = ['ready', 'blur', 'focus', 'input', 'update:modelValue', 'c
  */
 export const useEditor = (
 	props: Props,
-	{ slots, emit, expose }: SetupContext<typeof emits[number][]>,
+	{ slots, emit, expose }: SetupContext<typeof emits, Slots>,
 	options: { mobile?: boolean; components?: EditorComponents } = {}
 ) => {
 	const mobile = !!options.mobile;
@@ -82,7 +108,7 @@ export const useEditor = (
 	const toolbar = ref<{ $el: HTMLElement }>();
 	const dock = useKeyboardDock({ active: isDocked, holder, editor: handle, getToolbar: () => toolbar.value?.$el });
 
-	const handleMentionSelect = (payload: Record<string, any>) => emit('mention-select', payload);
+	const handleMentionSelect = (...args: Events['mention-select']) => emit('mention-select', ...args);
 
 	const getProvider = () => props.provider || VcInstance.options.Editor?.provider || quillProvider;
 	const getInfo = () => ({ value: currentValue, editor: editor.value });
@@ -225,7 +251,6 @@ export const useEditor = (
 				mobile={mobile}
 				components={options.components}
 				style={dock.style.value}
-				// @ts-ignore
 				onFormat={format}
 				onUpload={handleUpload}
 				onAction={handleAction}
@@ -276,7 +301,6 @@ export const useEditor = (
 					)
 				}
 				<div
-					// @ts-ignore
 					vShow={loadingCount.value > 0}
 					class="vc-editor__spin"
 				>

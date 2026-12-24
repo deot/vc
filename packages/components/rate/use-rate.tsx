@@ -1,11 +1,24 @@
 /** @jsxImportSource vue */
 
-import type { SetupContext } from 'vue';
 import { ref, computed, watch, inject } from 'vue';
+import type { SetupContext, SlotsType } from 'vue';
 import { useDrag } from '@deot/vc-hooks';
 import type { DragPoint } from '@deot/vc-hooks';
 import type { Props } from './rate-props';
 import { Icon } from '../icon';
+import { defineEvents } from '../vc/events';
+
+export type Slots = SlotsType<{
+	character?: (e: { index: number }) => any;
+	tip?: (e: { value: number }) => any;
+}>;
+
+interface Events {
+	'update:modelValue': [value: number | string];
+	'change': [value: number | string];
+}
+
+export const emits = defineEvents<Events>({ 'update:modelValue': null, 'change': null });
 
 // 按下后移动超过该距离（px）算滑动，否则算点按
 const TAP_THRESHOLD = 3;
@@ -25,7 +38,7 @@ const TAP_THRESHOLD = 3;
  */
 export const useRate = (
 	props: Props,
-	{ slots, emit }: SetupContext<['update:modelValue', 'change']>,
+	{ slots, emit }: SetupContext<typeof emits, Slots>,
 	options: { mobile?: boolean } = {}
 ) => {
 	const name = options.mobile ? 'vc-rate vcm-rate' : 'vc-rate';

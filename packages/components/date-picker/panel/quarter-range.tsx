@@ -6,6 +6,7 @@ import { props as dateProps } from './base-date-props';
 import { useRangeValue } from './use-range-value';
 import { value2Array } from '../helper/utils';
 import { Confirm, ShortcutsSelect, QuarterTable, DateHeader } from './base';
+import { emits } from './panel-emits';
 
 const COMPONENT_NAME = 'vc-quarterrange-panel';
 
@@ -22,11 +23,7 @@ export const QuarterRangePanel = defineComponent({
 			default: true
 		}
 	},
-	emits: [
-		'pick',
-		'clear',
-		'ok'
-	],
+	emits,
 	setup(props, { emit }) {
 		const { dates, leftPanelDate, rightPanelDate, rangeState, setValue } = useRangeValue(props, { unit: 'year' });
 		const currentView = ref('quarterrange');
@@ -148,7 +145,6 @@ export const QuarterRangePanel = defineComponent({
 									disabledDate={props.disabledDate}
 									rangeState={rangeState.value}
 									onPick={value => handlePick(value)}
-									// @ts-ignore
 									onRangeChange={handleRangeChange}
 								/>
 							</div>
@@ -165,7 +161,6 @@ export const QuarterRangePanel = defineComponent({
 									disabledDate={props.disabledDate}
 									rangeState={rangeState.value}
 									onPick={value => handlePick(value)}
-									// @ts-ignore
 									onRangeChange={handleRangeChange}
 								/>
 							</div>
@@ -175,7 +170,6 @@ export const QuarterRangePanel = defineComponent({
 								<Confirm
 									showTime={false}
 									currentView={currentView.value}
-									// @ts-ignore
 									onClear={handleClear}
 									onOk={handleOK}
 								/>

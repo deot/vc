@@ -1,11 +1,24 @@
 /** @jsxImportSource vue */
 
 import { inject, ref, watch, computed } from 'vue';
-import type { SetupContext } from 'vue';
+import type { SetupContext, SlotsType } from 'vue';
 import type { Props, CheckboxShape } from './checkbox-props';
 import type { CustomerValue } from '../customer/types';
 import { Customer } from '../customer';
 import { hasCustomerValue } from '../customer/utils';
+import { defineEvents } from '../vc/events';
+
+export type Slots = SlotsType<{
+	default?: () => any;
+	icon?: (e: { checked: boolean; indeterminate: boolean; disabled: boolean }) => any;
+}>;
+
+interface Events {
+	'update:modelValue': [value: any, e: Event, reset: (checked: boolean) => void];
+	'change': [value: any, e: Event, reset: (checked: boolean) => void];
+}
+
+export const emits = defineEvents<Events>({ 'update:modelValue': null, 'change': null });
 
 type Options = {
 	name: string;
@@ -13,7 +26,7 @@ type Options = {
 	shape: CheckboxShape;
 };
 
-export const useCheckbox = (props: Props, context: SetupContext<['update:modelValue', 'change']>, options: Options) => {
+export const useCheckbox = (props: Props, context: SetupContext<typeof emits, Slots>, options: Options) => {
 	const { emit, slots } = context;
 	const { name } = options;
 	const group = inject<any>('vc-checkbox-group', {});

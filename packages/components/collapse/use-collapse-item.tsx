@@ -1,13 +1,20 @@
 /** @jsxImportSource vue */
 
-import type { SetupContext } from 'vue';
 import { ref, inject, computed, getCurrentInstance, onBeforeMount, onBeforeUnmount } from 'vue';
+import type { SetupContext, SlotsType } from 'vue';
 import type { Props } from './collapse-item-props';
 import { Icon } from '../icon';
 import { Expand } from '../expand';
 import { Customer } from '../customer';
 import { hasCustomerValue } from '../customer/utils';
 import { useUid } from '../vc/hydration';
+
+export type Slots = SlotsType<{
+	default?: (e: { visible: boolean }) => any;
+	extra?: (e: { visible: boolean }) => any;
+	arrow?: (e: { visible: boolean }) => any;
+	content?: (e: { visible: boolean }) => any;
+}>;
 
 /**
  * CollapseItem 与 MCollapseItem 共用
@@ -21,13 +28,13 @@ import { useUid } from '../vc/hydration';
  */
 export const useCollapseItem = (
 	props: Props,
-	{ slots, expose }: SetupContext,
+	{ slots, expose }: SetupContext<{}, Slots>,
 	options: { mobile?: boolean } = {}
 ) => {
 	const name = options.mobile ? 'vc-collapse-item vcm-collapse-item' : 'vc-collapse-item';
 	// 内置箭头的图标：左侧为三角；右侧桌面端为三角，移动端与 MListItem 一致
 	const arrowIcon = { left: 'triangle-up', right: options.mobile ? 'right' : 'triangle-up' };
-	const Content = props.tag;
+	const Content = props.tag as 'div';
 	// 向 Collapse 注册实例：Collapse 通过 exposed.toggle 设置展开状态
 	const instance = getCurrentInstance();
 	const isActive = ref(false);
@@ -131,7 +138,6 @@ export const useCollapseItem = (
 			<div
 				class={[{ 'vc-collapse-item__arrow': !styleless.value }]}
 				{...(isTriggerArrow.value ? { ...getTriggerAttrs(), 'aria-labelledby': `${id}-title` } : {})}
-				// @ts-ignore
 				onClick={isTriggerArrow.value ? handleToggle : undefined}
 				onMousedown={isTriggerArrow.value ? handleMouseDown : undefined}
 			>
@@ -149,7 +155,6 @@ export const useCollapseItem = (
 		const arrowNode = renderArrow();
 		return (
 			<Content
-				// @ts-ignore
 				class={[{
 					[name]: !styleless.value,
 					'is-active': !styleless.value && isActive.value,
@@ -183,7 +188,6 @@ export const useCollapseItem = (
 							<div
 								ref={extraRef}
 								class={[{ 'vc-collapse-item__extra': !styleless.value }]}
-								// @ts-ignore
 								onClick={(e: Event) => e.stopPropagation()}
 							>
 								<Customer tag="span" render={extra} visible={isActive.value} />

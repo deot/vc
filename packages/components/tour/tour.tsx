@@ -9,17 +9,19 @@ import {
 	onMounted,
 	onUpdated,
 	onBeforeUnmount,
-	getCurrentInstance,
-	camelize,
-	toHandlerKey
+	getCurrentInstance
 } from 'vue';
+import type { SlotsType } from 'vue';
 import { omit } from 'lodash-es';
 import type { PortalLeaf } from '../portal/portal-leaf';
 import { props as tourProps, emits as tourEmits } from './tour-props';
 import { TourPortal } from './tour-view';
 import type { useTour } from './use-tour';
-import type { TourProvide, TourStepDeclaration } from './types';
+import type { TourProvide, TourStepDeclaration, TourStepSlots } from './types';
 import { getPortalElement } from '../portal/utils';
+import { forwardEvents } from '../vc/events';
+
+export type Slots = SlotsType<TourStepSlots & { default?: () => any }>;
 
 const COMPONENT_NAME = 'vc-tour';
 
@@ -30,7 +32,8 @@ export const Tour = defineComponent({
 	name: COMPONENT_NAME,
 	inheritAttrs: false,
 	props: tourProps,
-	emits: [...tourEmits],
+	emits: tourEmits,
+	slots: Object as Slots,
 	setup(props, { slots, emit, expose, attrs }) {
 		const instance = getCurrentInstance()!;
 		const declarations = shallowRef<TourStepDeclaration[]>([]);
@@ -57,7 +60,7 @@ export const Tour = defineComponent({
 
 		// 转发弹层事件；visible-change 同时记录弹层是否实际显示
 		const listeners = {
-			...Object.fromEntries(tourEmits.map(name => [toHandlerKey(camelize(name)), (...args: any[]) => emit(name, ...args)])),
+			...forwardEvents(Object.keys(tourEmits), emit),
 			onVisibleChange: (value: boolean) => {
 				isActive.value = value;
 				emit('visible-change', value);

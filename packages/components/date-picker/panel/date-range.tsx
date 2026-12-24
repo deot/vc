@@ -8,6 +8,7 @@ import { getDateOfTime, changeYearMonthAndClampDate, value2Array } from '../help
 import { props as dateProps } from './base-date-props';
 import { useRangeValue } from './use-range-value';
 import { YearTable, MonthTable, DateTable, DateHeader, Confirm, TimeSelect, ShortcutsSelect } from './base';
+import { emits } from './panel-emits';
 
 const isOverRightPanel = (panelDate: Date, rightPanelDate: Date) => {
 	const panelYear = panelDate.getFullYear();
@@ -60,11 +61,7 @@ export const DateRangePanel = defineComponent({
 			default: false
 		},
 	},
-	emits: [
-		'pick',
-		'clear',
-		'ok'
-	],
+	emits,
 	setup(props, { emit }) {
 		const { t } = useLocale();
 		const { dates, leftPanelDate, rightPanelDate, rangeState, setValue } = useRangeValue(props, { unit: 'month' });
@@ -313,7 +310,6 @@ export const DateRangePanel = defineComponent({
 									showNext={props.splitPanels}
 									title={t('vc.DatePicker.startTime')}
 									onChange={(panelDate, type) => handlePanelChange(panelDate, type, 'left')}
-									// @ts-ignore
 									onChangeCurrentView={handleChangeLeftCurrentView}
 								/>
 								{
@@ -326,7 +322,6 @@ export const DateRangePanel = defineComponent({
 											focusedDate={props.focusedDate as Date}
 											rangeState={rangeState.value}
 											onPick={(value, cell) => handlePick(value, cell, 'left')}
-											// @ts-ignore
 											onRangeChange={handleRangeChange}
 										/>
 									)
@@ -351,7 +346,6 @@ export const DateRangePanel = defineComponent({
 								}
 
 								<TimeSelect
-									// @ts-ignore
 									vShow={leftCurrentView.value === 'timerange'}
 									hours={timeSlots.value.left.hours}
 									minutes={timeSlots.value.left.minutes}
@@ -371,7 +365,6 @@ export const DateRangePanel = defineComponent({
 									showNext={props.splitPanels}
 									title={t('vc.DatePicker.endTime')}
 									onChange={(panelDate, type) => handlePanelChange(panelDate, type, 'right')}
-									// @ts-ignore
 									onChangeCurrentView={handleChangeRightCurrentView}
 								/>
 								{
@@ -384,7 +377,6 @@ export const DateRangePanel = defineComponent({
 											focusedDate={props.focusedDate as Date}
 											rangeState={rangeState.value}
 											onPick={(value, cell) => handlePick(value, cell, 'right')}
-											// @ts-ignore
 											onRangeChange={handleRangeChange}
 										/>
 									)
@@ -408,7 +400,6 @@ export const DateRangePanel = defineComponent({
 									)
 								}
 								<TimeSelect
-									// @ts-ignore
 									vShow={rightCurrentView.value === 'timerange'}
 									hours={timeSlots.value.right.hours}
 									minutes={timeSlots.value.right.minutes}
@@ -427,7 +418,6 @@ export const DateRangePanel = defineComponent({
 								<Confirm
 									showTime={canSelectTime.value}
 									currentView={[leftCurrentView.value, rightCurrentView.value]}
-									// @ts-ignore
 									onClear={handleClear}
 									onOk={handleOK}
 									onToggleTime={handleToggleTime}

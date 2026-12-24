@@ -1,6 +1,7 @@
 import { defineComponent } from 'vue';
 import { props as filePreviewProps } from '../file-preview-props';
 import { useFilePreview } from '../use-file-preview';
+import type { Slots } from '../use-file-preview';
 
 const COMPONENT_NAME = 'vcm-file-preview';
 
@@ -10,6 +11,7 @@ const COMPONENT_NAME = 'vcm-file-preview';
 export const MFilePreview = defineComponent({
 	name: COMPONENT_NAME,
 	props: filePreviewProps,
+	slots: Object as Slots,
 	setup(props, context) {
 		return useFilePreview(props, context, { mobile: true });
 	}

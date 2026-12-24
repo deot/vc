@@ -25,7 +25,7 @@ import {
 	toCropData,
 	zoomAt
 } from './geometry';
-import type { Direction, Point, Rect, Size, Transform } from './geometry';
+import type { Direction, Point, Rect, Size, Transform, CropData } from './geometry';
 import type {
 	ImageCropCanvasOptions,
 	ImageCropData,
@@ -33,10 +33,17 @@ import type {
 	ImageCropImageResult,
 	Props
 } from './image-crop-props';
+import { defineEvents } from '../vc/events';
 
-type Emits = ['load', 'error', 'change', 'update:zoom', 'update:rotate'];
+interface Events {
+	'load': [image: HTMLImageElement];
+	'error': [error: Error];
+	'change': [data: CropData];
+	'update:zoom': [zoom: number];
+	'update:rotate': [rotate: number];
+}
 
-export const emits: Emits = ['load', 'error', 'change', 'update:zoom', 'update:rotate'];
+export const emits = defineEvents<Events>({ 'load': null, 'error': null, 'change': null, 'update:zoom': null, 'update:rotate': null });
 
 const DIRECTIONS: Direction[] = ['n', 'e', 's', 'w', 'nw', 'ne', 'sw', 'se'];
 // 裁剪框最小边长（舞台 px）
@@ -66,7 +73,7 @@ const round = (value: number) => Math.round(value * 1e4) / 1e4;
  */
 export const useImageCrop = (
 	props: Props,
-	context: SetupContext<Emits>,
+	context: SetupContext<typeof emits>,
 	options: { mobile?: boolean } = {}
 ) => {
 	const { emit, expose } = context;

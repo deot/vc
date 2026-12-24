@@ -12,7 +12,7 @@ import {
 	getCurrentInstance,
 	shallowRef
 } from 'vue';
-import type { SetupContext, VNode } from 'vue';
+import type { SetupContext, VNode, SlotsType } from 'vue';
 import { throttle } from '@deot/helper-utils';
 import { Resize } from '@deot/helper-resize';
 import { Interrupter } from '@deot/helper-scheduler';
@@ -35,6 +35,27 @@ import { Viewport } from '../viewport';
 import { Measuring } from '../../measuring';
 import { getPortalElement } from '../../portal/utils';
 import { useHydrating } from '../../vc/hydration';
+import { defineEvents } from '../../vc/events';
+import type { ScrollerScrollEvent } from '../../scroller/types';
+import type { RecycleListLoadState } from '../store/base-watcher';
+
+export type Slots = SlotsType<{
+	default?: (e: { row: any; index: number }) => any;
+	placeholder?: (e: { mobile: boolean }) => any;
+	loading?: (e: { mobile: boolean }) => any;
+	complete?: (e: { mobile: boolean }) => any;
+	empty?: (e: { mobile: boolean }) => any;
+	header?: () => any;
+	footer?: () => any;
+}>;
+
+interface Events {
+	'scroll': [e: ScrollerScrollEvent];
+	'row-resize': [rows: { size: number; index: number }[]];
+	'load-change': [state: RecycleListLoadState];
+}
+
+export const emits = defineEvents<Events>({ 'scroll': null, 'row-resize': null, 'load-change': null });
 
 const isTouch = typeof document !== 'undefined' && 'ontouchend' in document;
 // scrollToIndex 定位后重排时重新定位目标项的时长（ms）：覆盖随后几帧内的渲染测量与预估值调整
@@ -67,7 +88,7 @@ export type RecycleListOptions = {
  */
 export const useRecycleList = (
 	props: Props,
-	context: SetupContext<['scroll', 'row-resize', 'load-change']>,
+	context: SetupContext<typeof emits, Slots>,
 	{ mobile = false, Scroller = DesktopScroller }: RecycleListOptions = {}
 ) => {
 	const { slots, expose, emit } = context;

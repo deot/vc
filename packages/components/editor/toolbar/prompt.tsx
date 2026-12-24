@@ -164,7 +164,7 @@ export const EditorPrompt = defineComponent({
 						class="vc-editor-prompt__input"
 						allowDispatch={false}
 						// placeholder 透传给输入框
-						{...{ placeholder: mode.value === 'video' ? t('vc.Editor.videoPlaceholder') : mode.value === 'link' ? 'https://' : '' }}
+						placeholder={mode.value === 'video' ? t('vc.Editor.videoPlaceholder') : mode.value === 'link' ? 'https://' : ''}
 						onInput={(next: string) => (value.value = next)}
 						onEnter={handleSave}
 					/>

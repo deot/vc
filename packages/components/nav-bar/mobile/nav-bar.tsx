@@ -1,6 +1,7 @@
 /** @jsxImportSource vue */
 
 import { defineComponent, getCurrentInstance, ref, shallowRef, watch, onMounted, onBeforeUnmount } from 'vue';
+import type { SlotsType } from 'vue';
 import { useRem } from '@deot/vc-hooks';
 import { props as navBarProps } from './nav-bar-props';
 import type { NavBarScroller } from './nav-bar-props';
@@ -11,6 +12,22 @@ import { useLocale } from '../../locale';
 import { getScroller, getScrollingElement, isWindow } from '../../scroller/utils';
 import { VcInstance } from '../../vc';
 import { getPortalElement } from '../../portal/utils';
+import { defineEvents } from '../../vc/events';
+
+export type Slots = SlotsType<{
+	default?: (e: { readonly progress: number }) => any;
+	back?: (e: { readonly progress: number }) => any;
+	left?: (e: { readonly progress: number }) => any;
+	title?: () => any;
+	subtitle?: () => any;
+	right?: () => any;
+}>;
+
+interface Events {
+	back: [e: Event];
+}
+
+const emits = defineEvents<Events>({ back: null });
 
 const COMPONENT_NAME = 'vcm-nav-bar';
 const PROGRESS_VAR = '--vc-nav-bar-progress';
@@ -18,7 +35,8 @@ const PROGRESS_VAR = '--vc-nav-bar-progress';
 export const MNavBar = defineComponent({
 	name: COMPONENT_NAME,
 	props: navBarProps,
-	emits: ['back'],
+	emits,
+	slots: Object as Slots,
 	setup(props, { slots, emit }) {
 		const instance = getCurrentInstance()!;
 		const { t } = useLocale();
@@ -97,7 +115,7 @@ export const MNavBar = defineComponent({
 		// 函数（含插槽）才收到 { progress }：读取 progress 会让滚动渐变时随之重新渲染，字符串内容不读
 		const args = (value: unknown) => (typeof value === 'function' ? { progress: progress.value } : void 0);
 
-		const renderBack = (ctx: Record<string, any>) => {
+		const renderBack = (ctx: { readonly progress: number }) => {
 			const { back, backIcon } = props;
 			if (back === false || back === null) return null;
 			const text = back === true ? void 0 : back;

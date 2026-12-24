@@ -1,6 +1,7 @@
 /** @jsxImportSource vue */
 
 import { defineComponent, h, Fragment as Fragment_ } from 'vue';
+import type { DefaultSlots } from '../vc/slots';
 
 const COMPONENT_NAME = 'vc-fragment';
 
@@ -10,6 +11,7 @@ const COMPONENT_NAME = 'vc-fragment';
  */
 export const Fragment = defineComponent({
 	name: COMPONENT_NAME,
+	slots: Object as DefaultSlots,
 	setup(_, { slots }) {
 		return () => h(Fragment_, slots.default?.());
 	}

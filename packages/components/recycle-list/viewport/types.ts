@@ -1,4 +1,5 @@
 import type { DirectionKeys } from '../hooks/use-direction-keys';
+import type { ScrollerScrollEvent } from '../../scroller/types';
 
 // 主轴相关的 DOM 属性名映射，见 scroller/core/carrier 的 getAxisKeys
 export type { AxisKeys } from '../../scroller/core/carrier';
@@ -93,14 +94,6 @@ export type ViewportOptions = {
 };
 
 /**
- * 与内部 Scroller 触发的事件结构一致的假事件；target 为聚合后的滚动几何
- */
-export type ScrollEventLike = {
-	target: Record<string, any>;
-	currentTarget: Record<string, any>;
-};
-
-/**
  * 虚拟化主轴的滚动源
  *
  * 由 InnerViewport / ExternalViewport 实现，按 fill 二选一，经 Viewport 对外；
@@ -169,7 +162,7 @@ export interface ScrollSource {
 	 * 组装滚动事件；内部滚动源返回 undefined，直接沿用内部 Scroller 的事件
 	 * @returns 假事件
 	 */
-	createScrollEvent(): ScrollEventLike | undefined;
+	createScrollEvent(): ScrollerScrollEvent | undefined;
 	/**
 	 * 绑定承载者的 scroll / resize 监听
 	 */

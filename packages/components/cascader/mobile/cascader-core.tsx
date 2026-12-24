@@ -11,6 +11,14 @@ import { MCascaderView } from './cascader-view';
 import { props as cascaderViewProps } from './cascader-view-props';
 import { props as coreProps } from './cascader-core-props';
 import type { MCascaderSelectPayload } from './cascader-view';
+import { defineEvents } from '../../vc/events';
+
+interface Events {
+	select: [payload: MCascaderSelectPayload];
+	clear: [];
+}
+
+const emits = { ...pickerCoreEmits, ...defineEvents<Events>({ select: null, clear: null }) };
 
 const COMPONENT_NAME = 'vcm-cascader-core';
 
@@ -20,7 +28,7 @@ const viewKeys = Object.keys(cascaderViewProps).filter(key => key !== 'modelValu
 export const MCascaderCore = defineComponent({
 	name: COMPONENT_NAME,
 	props: coreProps,
-	emits: [...pickerCoreEmits, 'select', 'clear'],
+	emits,
 	setup(props, context) {
 		const { emit } = context;
 		const core = usePickerCore(props, context, { fields: ['labels'] });
@@ -81,7 +89,6 @@ export const MCascaderCore = defineComponent({
 					{...viewProps.value}
 					modelValue={currentValue.value}
 					allowDispatch={false}
-					// @ts-ignore
 					onUpdate:modelValue={handleChange}
 					onSelect={handleSelect}
 					onClear={handleClear}

@@ -1,8 +1,12 @@
 /** @jsxImportSource vue */
 
 import { defineComponent, computed, inject, ref } from 'vue';
-import type { Ref } from 'vue';
+import type { Ref, SlotsType } from 'vue';
 import { props as gridItemProps } from './grid-item-props';
+
+export type Slots = SlotsType<{
+	default?: (e: { overflow: boolean }) => any;
+}>;
 
 const COMPONENT_NAME = 'vc-grid-item';
 
@@ -10,6 +14,7 @@ const COMPONENT_NAME = 'vc-grid-item';
 export const GridItem = defineComponent({
 	name: COMPONENT_NAME,
 	props: gridItemProps,
+	slots: Object as Slots,
 	setup(props, { slots }) {
 		const grid = inject<{ overflow: Ref<boolean> }>('vc-grid', { overflow: ref(false) });
 

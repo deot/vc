@@ -3,12 +3,14 @@
 import { defineComponent, h } from 'vue';
 import { props as watermarkProps } from './watermark-props';
 import { WatermarkLayer } from './watermark-layer';
+import type { DefaultSlots } from '../vc/slots';
 
 const COMPONENT_NAME = 'vc-watermark';
 
 export const Watermark = defineComponent({
 	name: COMPONENT_NAME,
 	inheritAttrs: false,
+	slots: Object as DefaultSlots,
 	props: watermarkProps,
 	setup(props, { slots, attrs }) {
 		// 水印层是独立的组件：它重绘、重建时不会重新执行插槽；

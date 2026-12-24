@@ -3,6 +3,7 @@
 import { defineComponent, h, watch, ref } from 'vue';
 import { debounce } from 'lodash-es';
 import { props as debounceProps } from './debounce-props';
+import type { DefaultSlots } from '../vc/slots';
 
 const COMPONENT_NAME = 'vc-debounce';
 
@@ -16,6 +17,7 @@ export const Debounce = defineComponent({
 	 * 当inheritAttrs为false时: 透传的onClick不会被重载，这样我们就可以重写onClick
 	 */
 	inheritAttrs: false,
+	slots: Object as DefaultSlots,
 	setup(props, { slots, attrs }) {
 		const listener = ref({});
 		// 这里使用watch, 不使用computed。（computed的话，`@vue/test-utils` 多次click时重置了）

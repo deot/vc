@@ -1,9 +1,103 @@
 import type { ExtractPropTypes, PropType } from 'vue';
-import type { TableColumnLayoutInput } from './store/modules/column';
-import type { TableAllowDragPayload, TableAllowDropPayload, TableColumnOption, TableGetSpan, TableGetSummary, TableRange } from './types';
+import type { TableColumnLayoutInput, TableColumnLayout } from './store/modules/column';
+import type {
+	TableAllowDragPayload,
+	TableAllowDropPayload,
+	TableBlockDragEndPayload,
+	TableBlockDragPayload,
+	TableBlockDropPayload,
+	TableCellEventPayload,
+	TableColumnDragEndPayload,
+	TableColumnDragPayload,
+	TableColumnDropPayload,
+	TableColumnOption,
+	TableColumnResizePayload,
+	TableCurrentChangePayload,
+	TableExpandChangePayload,
+	TableGetSpan,
+	TableGetSummary,
+	TableHeaderEventPayload,
+	TableRange,
+	TableRangeChangePayload,
+	TableRangeCopyPayload,
+	TableRowResizePayload,
+	TableSelectAllPayload,
+	TableSelectPayload,
+	TableSelectionChangePayload
+} from './types';
 import type { TableRowHeight, TableVirtualized } from './utils';
 import type { Props as RecycleListProps } from '../recycle-list/recycle-list-props';
 import { valueType } from '../customer/customer-props';
+import { defineEvents } from '../vc/events';
+import type { RecycleListLoadState } from '../recycle-list/store/base-watcher';
+
+interface Events {
+	'select': [payload: TableSelectPayload];
+	'select-all': [payload: TableSelectAllPayload];
+	'selection-change': [payload: TableSelectionChangePayload];
+	'cell-mouseenter': [payload: TableCellEventPayload];
+	'cell-mouseleave': [payload: TableCellEventPayload];
+	'cell-click': [payload: TableCellEventPayload];
+	'cell-dblclick': [payload: TableCellEventPayload];
+	'cell-contextmenu': [payload: TableCellEventPayload];
+	'row-click': [payload: TableCellEventPayload];
+	'row-contextmenu': [payload: TableCellEventPayload];
+	'row-dblclick': [payload: TableCellEventPayload];
+	'header-click': [payload: TableHeaderEventPayload];
+	'header-contextmenu': [payload: TableHeaderEventPayload];
+	'current-change': [payload: TableCurrentChangePayload];
+	'column-resize': [payload: TableColumnResizePayload];
+	'row-resize': [payload: TableRowResizePayload];
+	'expand-change': [payload: TableExpandChangePayload];
+	'sort-change': [sort: { prop?: string; order?: string }];
+	'update:sort': [sort: { prop?: string; order?: string }];
+	'update:columnLayout': [layout: TableColumnLayout[]];
+	'load-change': [state: RecycleListLoadState];
+	'update:data': [data: any[]];
+	'block-dragstart': [payload: TableBlockDragPayload];
+	'block-drop': [payload: TableBlockDropPayload];
+	'block-dragend': [payload: TableBlockDragEndPayload];
+	'column-dragstart': [payload: TableColumnDragPayload];
+	'column-drop': [payload: TableColumnDropPayload];
+	'column-dragend': [payload: TableColumnDragEndPayload];
+	'update:ranges': [ranges: TableRange[]];
+	'range-change': [payload: TableRangeChangePayload];
+	'range-copy': [payload: TableRangeCopyPayload];
+}
+
+export const emits = defineEvents<Events>({
+	'select': null,
+	'select-all': null,
+	'selection-change': null,
+	'cell-mouseenter': null,
+	'cell-mouseleave': null,
+	'cell-click': null,
+	'cell-dblclick': null,
+	'cell-contextmenu': null,
+	'row-click': null,
+	'row-contextmenu': null,
+	'row-dblclick': null,
+	'header-click': null,
+	'header-contextmenu': null,
+	'current-change': null,
+	'column-resize': null,
+	'row-resize': null,
+	'expand-change': null,
+	'sort-change': null,
+	'update:sort': null,
+	'update:columnLayout': null,
+	'load-change': null,
+	'update:data': null,
+	'block-dragstart': null,
+	'block-drop': null,
+	'block-dragend': null,
+	'column-dragstart': null,
+	'column-drop': null,
+	'column-dragend': null,
+	'update:ranges': null,
+	'range-change': null,
+	'range-copy': null
+});
 
 // Table 自己要用到的 RecycleList 属性（以及 style、class 和事件）：recycleListOptions 里的同名项被忽略
 export const RECYCLE_LIST_RESERVED_KEYS = [
@@ -196,38 +290,4 @@ export const props = {
 };
 export type Props = ExtractPropTypes<typeof props>;
 
-export const emits = [
-	'select',
-	'select-all',
-	'selection-change',
-	'cell-mouseenter',
-	'cell-mouseleave',
-	'cell-click',
-	'cell-dblclick',
-	'cell-contextmenu',
-	'row-click',
-	'row-contextmenu',
-	'row-dblclick',
-	'header-click',
-	'header-contextmenu',
-	'current-change',
-	'column-resize',
-	'row-resize',
-	'expand-change',
-	'sort-change',
-	'update:sort',
-	'update:columnLayout',
-	'load-change',
-	'update:data',
-	'block-dragstart',
-	'block-drop',
-	'block-dragend',
-	'column-dragstart',
-	'column-drop',
-	'column-dragend',
-	'update:ranges',
-	'range-change',
-	'range-copy'
-] as const;
-export type TableEmits = (typeof emits)[number][];
 export type TableProps = Props;

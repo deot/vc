@@ -9,6 +9,14 @@ import { MCustomer } from '../../customer/index.m';
 import { MIcon } from '../../icon/index.m';
 import { MSpin } from '../../spin/index.m';
 import { MTransitionFade } from '../../transition/index.m';
+import { defineEvents } from '../../vc/events';
+
+interface Events {
+	'close': [];
+	'portal-fulfilled': [];
+}
+
+const emits = defineEvents<Events>({ 'close': null, 'portal-fulfilled': null });
 
 const COMPONENT_NAME = 'vcm-toast';
 
@@ -19,7 +27,7 @@ const SPIN_SIZE = `var(--vc-toast-icon-size, ${toRem(48)})`;
 
 export const MToastView = defineComponent({
 	name: COMPONENT_NAME,
-	emits: ['close', 'portal-fulfilled'],
+	emits,
 	props: toastProps,
 	setup(props, { emit, expose }) {
 		const isActive = ref(false);
@@ -88,7 +96,6 @@ export const MToastView = defineComponent({
 					}
 					<MTransitionFade
 						duration={{ enter: 300, leave: 150 }}
-						// @ts-ignore
 						onAfterLeave={handleRemove}
 					>
 						<div

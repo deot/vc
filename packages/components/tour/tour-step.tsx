@@ -1,13 +1,24 @@
 import { defineComponent, inject, getCurrentInstance, onMounted, onBeforeUnmount } from 'vue';
+import type { SlotsType } from 'vue';
 import { props as tourStepProps } from './tour-step-props';
-import type { TourProvide, TourStepDeclaration } from './types';
+import type { TourProvide, TourStepDeclaration, TourEndContext, TourSlotProps, TourStepSlots } from './types';
+import { defineEvents } from '../vc/events';
+
+export type Slots = SlotsType<TourStepSlots & { default?: (e: TourSlotProps) => any }>;
+
+interface Events {
+	close: [context: TourEndContext];
+}
+
+const emits = defineEvents<Events>({ close: null });
 
 const COMPONENT_NAME = 'vc-tour-step';
 
 export const TourStep = defineComponent({
 	name: COMPONENT_NAME,
 	props: tourStepProps,
-	emits: ['close'],
+	emits,
+	slots: Object as Slots,
 	setup(props, { slots, emit }) {
 		const tour = inject<TourProvide | null>('vc-tour', null);
 		const instance = getCurrentInstance()!;

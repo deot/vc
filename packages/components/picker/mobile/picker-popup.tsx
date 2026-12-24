@@ -1,12 +1,40 @@
 /** @jsxImportSource vue */
 
 import { computed, defineComponent, ref, watch, withModifiers } from 'vue';
+import type { SlotsType } from 'vue';
 import { useAttrs } from '@deot/vc-hooks';
 import { MCustomer } from '../../customer/index.m';
 import { MPopup } from '../../popup/index.m';
 import { MButton } from '../../button/index.m';
 import { useLocale } from '../../locale';
 import { props as pickerPopupProps, getConfirmMode } from './picker-popup-props';
+import { defineEvents } from '../../vc/events';
+import type { EventEmit } from '../../vc/events';
+import type { PopupSlotProps } from '../../popup/mobile/popup-props';
+
+export type Slots = SlotsType<{
+	'default'?: () => any;
+	'footer-extra'?: () => any;
+	'footer'?: (e: PopupSlotProps) => any;
+}>;
+
+interface Events {
+	'update:modelValue': [visible: boolean];
+	'update:visible': [visible: boolean];
+	'visible-change': [visible: boolean];
+	'close': [];
+	'cancel': [];
+	'ok': [];
+}
+
+const emits = defineEvents<Events>({
+	'update:modelValue': null,
+	'update:visible': null,
+	'visible-change': null,
+	'close': null,
+	'cancel': null,
+	'ok': null
+});
 
 const COMPONENT_NAME = 'vcm-picker-popup';
 
@@ -14,7 +42,8 @@ export const PickerPopup = defineComponent({
 	name: COMPONENT_NAME,
 	inheritAttrs: false,
 	props: pickerPopupProps,
-	emits: ['update:modelValue', 'update:visible', 'visible-change', 'close', 'cancel', 'ok'],
+	emits,
+	slots: Object as Slots,
 	setup(props, { emit, slots }) {
 		const { t } = useLocale();
 		const its = useAttrs({ merge: false });
@@ -47,7 +76,7 @@ export const PickerPopup = defineComponent({
 		const handleAction = (event: 'cancel' | 'ok') => {
 			if (event === 'cancel' ? props.cancelDisabled : props.okDisabled) return;
 			isActive.value = false;
-			emit(event);
+			(emit as EventEmit<Events>)(event);
 		};
 
 		const renderAction = (event: 'cancel' | 'ok') => {

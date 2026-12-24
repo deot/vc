@@ -1,7 +1,7 @@
 /** @jsxImportSource vue */
 
 import { defineComponent, watch, ref, computed, getCurrentInstance } from 'vue';
-import type { Slot, VNode } from 'vue';
+import type { Slot, VNode, SlotsType } from 'vue';
 import { useScrollbar } from '@deot/vc-hooks';
 import { MTransitionFade, MTransitionSlide } from '../../transition/index.m';
 import { MCustomer } from '../../customer/index.m';
@@ -15,7 +15,37 @@ import { useDialog } from '../../vc/focus';
 import { useLocale } from '../../locale';
 
 import { props as popupProps } from './popup-props';
-import type { PopupSlotProps } from './popup-props';
+import type { PopupSlotProps, PopupDragEndEvent, PopupDragEvent, PopupDragStartEvent } from './popup-props';
+import { defineEvents } from '../../vc/events';
+
+export type Slots = SlotsType<{
+	default?: () => any;
+	header?: (e: PopupSlotProps) => any;
+	footer?: (e: PopupSlotProps) => any;
+	handle?: (e: PopupSlotProps) => any;
+}>;
+
+interface Events {
+	'update:modelValue': [visible: false];
+	'visible-change': [visible: boolean];
+	'close': [];
+	'portal-fulfilled': [];
+	'update:snap': [snap: number];
+	'dragstart': [e: PopupDragStartEvent];
+	'drag': [e: PopupDragEvent];
+	'dragend': [e: PopupDragEndEvent];
+}
+
+const emits = defineEvents<Events>({
+	'update:modelValue': null,
+	'visible-change': null,
+	'close': null,
+	'portal-fulfilled': null,
+	'update:snap': null,
+	'dragstart': null,
+	'drag': null,
+	'dragend': null
+});
 
 const COMPONENT_NAME = 'vc-popup';
 
@@ -33,16 +63,8 @@ const LISTENERS = {
 export const MPopup = defineComponent({
 	name: COMPONENT_NAME,
 	props: popupProps,
-	emits: [
-		'update:modelValue',
-		'close',
-		'portal-fulfilled',
-		'visible-change',
-		'update:snap',
-		'dragstart',
-		'drag',
-		'dragend'
-	],
+	emits,
+	slots: Object as Slots,
 	setup(props, { emit, slots, expose }) {
 		const instance = getCurrentInstance()!;
 		const isActive = ref(false);
@@ -101,7 +123,7 @@ export const MPopup = defineComponent({
 		const notify = (name: keyof typeof LISTENERS, build: () => unknown) => {
 			const vnodeProps = instance.vnode.props;
 			const [key, once] = LISTENERS[name];
-			vnodeProps && (vnodeProps[key] || vnodeProps[once]) && emit(name, build());
+			vnodeProps && (vnodeProps[key] || vnodeProps[once]) && (emit as (event: string, e: unknown) => void)(name, build());
 		};
 
 		const touch = usePopupTouch(props, {
@@ -247,7 +269,6 @@ export const MPopup = defineComponent({
 					<MTransitionFade duration={duration.value} style={TRANSITION_STYLE}>
 						<div
 							ref={mask}
-							// @ts-ignore
 							vShow={props.mask && isActive.value}
 							class="vcm-popup__mask"
 							style={props.maskStyle as any}
@@ -259,13 +280,11 @@ export const MPopup = defineComponent({
 						mode={props.placement}
 						duration={duration.value}
 						style={TRANSITION_STYLE}
-						// @ts-ignore
 						onAfterLeave={handleRemove}
 					>
 						<div
 							ref={wrapper}
 							{...panel.attrs}
-							// @ts-ignore
 							vShow={isActive.value}
 							style={[{ position: props.fixed ? 'fixed' : 'absolute' }, props.wrapperStyle as any]}
 							class={[

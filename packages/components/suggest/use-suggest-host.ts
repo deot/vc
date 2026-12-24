@@ -1,7 +1,8 @@
-import { camelize, computed, ref, toHandlerKey, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import type { Ref } from 'vue';
 import { pick } from 'lodash-es';
 import { useNativeEmitter } from '../input/use-native-emitter';
+import { forwardEvents } from '../vc/events';
 
 interface HostOptions {
 	props: Record<string, any>;
@@ -39,11 +40,7 @@ export const useSuggestHost = (options: HostOptions) => {
 
 	const binds = computed(() => pick(props, keys));
 
-	const listeners = Object.fromEntries(
-		hostEmits
-			.filter(name => !skipped.has(name))
-			.map(name => [toHandlerKey(camelize(name)), (...args: any[]) => emit(name, ...args)])
-	);
+	const listeners = forwardEvents(hostEmits.filter(name => !skipped.has(name)), emit);
 
 	// 输入：带原生事件
 	const update = (next: string, e?: Event) => {

@@ -1,11 +1,23 @@
 import { h, ref, shallowRef, computed, watch, onMounted, onBeforeUnmount, readonly } from 'vue';
-import type { SetupContext } from 'vue';
+import type { SetupContext, SlotsType } from 'vue';
 import { useRem } from '@deot/vc-hooks';
 import { getScroller } from '../scroller/utils';
 import { IntersectionManager } from './core/manager';
 import type { IntersectionChange } from './core/manager';
 import type { Props, IntersectionOffset } from './intersection-props';
 import { getPortalElement } from '../portal/utils';
+import { defineEvents } from '../vc/events';
+
+export type Slots = SlotsType<{
+	default?: (e: { visible: boolean }) => any;
+}>;
+
+interface Events {
+	'update:modelValue': [visible: boolean];
+	'change': [e: IntersectionChangeEvent];
+}
+
+export const emits = defineEvents<Events>({ 'update:modelValue': null, 'change': null });
 
 export type IntersectionChangeEvent = Omit<IntersectionChange, 'entry'> & {
 	// 不支持 IntersectionObserver 时为 null
@@ -40,7 +52,7 @@ const toRootMargin = (offset: IntersectionOffset, unit: number) => {
  */
 export const useIntersection = (
 	props: Props,
-	context: SetupContext<['update:modelValue', 'change']>,
+	context: SetupContext<typeof emits, Slots>,
 	options: { mobile?: boolean } = {}
 ) => {
 	const { slots, emit, expose } = context;

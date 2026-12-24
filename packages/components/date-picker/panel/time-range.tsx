@@ -6,6 +6,7 @@ import { dayjs } from '../helper/dayjs';
 import { getDateOfTime } from '../helper/utils';
 import { props as timeProps } from './base-time-props';
 import { Confirm, TimeSelect, DateHeader } from './base';
+import { emits } from './panel-emits';
 
 const getComparedDate = (leftDate: Date, rightDate: Date) => {
 	const lhours = leftDate.getHours();
@@ -25,11 +26,7 @@ const COMPONENT_NAME = 'vc-timerange-panel';
 export const TimeRangePanel = defineComponent({
 	name: COMPONENT_NAME,
 	props: timeProps,
-	emits: [
-		'pick',
-		'clear',
-		'ok'
-	],
+	emits,
 	setup(props, { emit }) {
 		const { t } = useLocale();
 		const showSeconds = computed(() => {
@@ -126,7 +123,6 @@ export const TimeRangePanel = defineComponent({
 							<Confirm
 								showTime={false}
 								currentView="timerange"
-								// @ts-ignore
 								onClear={handleClear}
 								onOk={handleOK}
 							/>

@@ -1,7 +1,7 @@
 /** @jsxImportSource vue */
 
 import { ref, shallowRef, computed, watch, onBeforeUnmount } from 'vue';
-import type { SetupContext } from 'vue';
+import type { SetupContext, SlotsType } from 'vue';
 import { scrollIntoView } from '@deot/helper-dom';
 import { toPx, toRem } from '@deot/vc-shared';
 import { useRem } from '@deot/vc-hooks';
@@ -11,6 +11,18 @@ import { useCarrierArea, getCarrierArea } from '../scroller/core/carrier-area';
 import type { ExternalCarrier } from '../scroller/core/carrier';
 import type { Props } from './back-top-props';
 import { getPortalElement } from '../portal/utils';
+import { defineEvents } from '../vc/events';
+
+export type Slots = SlotsType<{
+	default?: (e: { visible: boolean }) => any;
+}>;
+
+interface Events {
+	'update:modelValue': [visible: boolean];
+	'click': [e: MouseEvent];
+}
+
+export const emits = defineEvents<Events>({ 'update:modelValue': null, 'click': null });
 
 // 用户自己开始滚动时停止回到顶部的动画
 const INTERRUPTS = ['wheel', 'touchstart', 'keydown', 'mousedown'] as const;
@@ -34,7 +46,7 @@ const prefersReducedMotion = () => !!window.matchMedia?.('(prefers-reduced-motio
  */
 export const useBackTop = (
 	props: Props,
-	context: SetupContext<['update:modelValue', 'click']>,
+	context: SetupContext<typeof emits, Slots>,
 	options: { mobile?: boolean } = {}
 ) => {
 	const { slots, emit, expose, attrs } = context;

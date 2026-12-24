@@ -623,7 +623,7 @@ describe('InputNumber plaintext', () => {
 
 describe('InputNumber emits', () => {
 	it.each([InputNumber, MInputNumber])('声明 Input 的事件与 tip，未接管的事件照常转发：$name', async (component) => {
-		expect(component.emits).toEqual(expect.arrayContaining(['clear', 'keydown', 'tip']));
+		expect(component.emits).toMatchObject({ clear: null, keydown: null, tip: null });
 		const onKeydown = vi.fn();
 		const wrapper = mount(component, { props: { modelValue: 1, onKeydown } });
 

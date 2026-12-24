@@ -1,29 +1,43 @@
 import { nextTick, inject, ref, computed, watch, onMounted, onBeforeUnmount, getCurrentInstance } from 'vue';
-import type { SetupContext } from 'vue';
+import type { SetupContext, TextareaHTMLAttributes } from 'vue';
 import { Resize } from '@deot/helper-resize';
 import { getComputedHeight } from './utils';
 import { getFitMaxLength, getFitValue, getBytesLength } from '../input/utils';
 import { useNativeEmitter } from '../input/use-native-emitter';
 import type { Props } from './textarea-props';
+import { defineEvents } from '../vc/events';
+
+interface Events {
+	// 由代码改值时（插入提及）没有原生事件
+	'update:modelValue': [value: string, e?: Event];
+	'input': [value: string, e?: Event];
+	'change': [value: string, e?: Event];
+	'focus': [e: FocusEvent];
+	'blur': [e: FocusEvent];
+	'paste': [e: ClipboardEvent, text: string];
+	'keydown': [e: KeyboardEvent];
+	'keypress': [e: KeyboardEvent];
+	'keyup': [e: KeyboardEvent];
+	'enter': [e: KeyboardEvent];
+	'resize': [];
+}
 
 // Textarea / MTextarea 声明的 emits（Mention 按它转发）
-export const emits = [
-	'update:modelValue',
-	'input',
-	'change',
-	'focus',
-	'blur',
-	'paste',
-	'keydown',
-	'keypress',
-	'keyup',
-	'enter',
-	'resize'
-] as const;
+export const emits = defineEvents<Events>({
+	'update:modelValue': null,
+	'input': null,
+	'change': null,
+	'focus': null,
+	'blur': null,
+	'paste': null,
+	'keydown': null,
+	'keypress': null,
+	'keyup': null,
+	'enter': null,
+	'resize': null
+});
 
-type Emits = typeof emits[number][];
-
-export const useTextarea = (props: Props, context: SetupContext<Emits>) => {
+export const useTextarea = (props: Props, context: SetupContext<typeof emits>) => {
 	const { emit, attrs, expose } = context;
 	// 聚焦时强制刷新输入框的值（$forceUpdate）
 	const instance = getCurrentInstance()!;
@@ -159,12 +173,12 @@ export const useTextarea = (props: Props, context: SetupContext<Emits>) => {
 		}
 	};
 
-	const handleResize = (e: any) => {
+	const handleResize = () => {
 		contentStyle.value = {
 			height: `${textarea.value ? textarea.value.offsetHeight : 0}px`
 		};
 
-		emit('resize', e);
+		emit('resize');
 	};
 
 	const handlePaste = (e: ClipboardEvent) => {
@@ -196,14 +210,15 @@ export const useTextarea = (props: Props, context: SetupContext<Emits>) => {
 		};
 	});
 	const binds = computed(() => {
+		const { autocomplete, spellcheck, placeholder, readonly, name, autofocus } = attrs as TextareaHTMLAttributes;
 		return {
 			id: props.id,
-			autocomplete: attrs.autocomplete,
-			spellcheck: attrs.spellcheck,
-			placeholder: attrs.placeholder,
-			readonly: attrs.readonly,
-			name: attrs.name,
-			autofocus: attrs.autofocus,
+			autocomplete,
+			spellcheck,
+			placeholder,
+			readonly,
+			name,
+			autofocus,
 			disabled: props.disabled,
 			maxlength: props.maxlength,
 			rows: props.rows,

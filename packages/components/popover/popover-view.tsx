@@ -13,9 +13,9 @@ import {
 	Fragment,
 	isVNode
 } from 'vue';
+import type { ComponentInternalInstance } from 'vue';
 import { Resize } from '@deot/helper-resize';
 import { isEqual } from 'lodash-es';
-import type { ComponentInternalInstance } from 'vue';
 import type { PopoverViewStyle } from './types';
 import { props as popoverViewProps } from './popover-view-props';
 import usePos, { getClip, fitMaxSize, getMount } from './use-pos';
@@ -25,6 +25,14 @@ import { Customer } from '../customer';
 import { Portal } from '../portal';
 import { Scroller } from '../scroller';
 import { ScrollerManager } from '../scroller/core/manager';
+import { defineEvents } from '../vc/events';
+
+interface Events {
+	'portal-fulfilled': [];
+	'close': [];
+}
+
+const emits = defineEvents<Events>({ 'portal-fulfilled': null, 'close': null });
 
 // 同时是 CSS 块名、主题变量前缀（--vc-popover-wrapper-*）与 Popover.open 的默认 Portal 名
 const COMPONENT_NAME = 'vc-popover-wrapper';
@@ -40,7 +48,7 @@ export const PopoverView = defineComponent({
 	name: COMPONENT_NAME,
 	inheritAttrs: false,
 	props: popoverViewProps,
-	emits: ['portal-fulfilled', 'close'],
+	emits,
 	setup(props, { emit, slots, expose, attrs }) {
 		const {
 			getPopupStyle,
@@ -386,52 +394,48 @@ export const PopoverView = defineComponent({
 				<TransitionScale
 					mode={props.animation || 'part'}
 					duration={{ enter: 300, leave: 150 }}
-					// @ts-ignore
 					onAfterLeave={handleRemove}
 				>
-					{
-						<div
-							{...attrs}
-							// @ts-ignore
-							vShow={isActive.value}
-							style={[wrapperStyle.value, wrapperW.value, props.portalStyle]}
-							class={[wrapperClasses.value, props.portalClass, 'vc-popover-wrapper']}
-							onMousedown={handleMouseDown}
-							onMouseenter={handleMouseEnter}
-							onMouseleave={handleMouseLeave}
-						>
-							<div ref={containerRef} class={[themeClasses.value, 'vc-popover-wrapper__container']}>
-								{renderFixed('header')}
-								{
-									props.scrollable
-										? (
-												<Scroller
-													{...props.scrollerOptions}
-													ref={scrollerRef}
-													wrapperClass={[
-														'vc-popover-wrapper__content',
-														{ 'is-limited': isLimited.value },
-														props.scrollerOptions?.wrapperClass
-													] as any}
-													showBar={(isReached.value || isLimited.value) && props.scrollerOptions?.showBar !== false}
-												>
-													{content}
-												</Scroller>
-											)
-										: <div class="vc-popover-wrapper__content is-unscrollable">{content}</div>
-								}
-								{renderFixed('footer')}
-							</div>
+					<div
+						{...attrs}
+						vShow={isActive.value}
+						style={[wrapperStyle.value, wrapperW.value, props.portalStyle]}
+						class={[wrapperClasses.value, props.portalClass, 'vc-popover-wrapper']}
+						onMousedown={handleMouseDown}
+						onMouseenter={handleMouseEnter}
+						onMouseleave={handleMouseLeave}
+					>
+						<div ref={containerRef} class={[themeClasses.value, 'vc-popover-wrapper__container']}>
+							{renderFixed('header')}
 							{
-								props.arrow && (
-									<div
-										style={arrowStyle.value}
-										class={[themeClasses.value, posClasses.value, 'vc-popover-wrapper__arrow']}
-									/>
-								)
+								props.scrollable
+									? (
+											<Scroller
+												{...props.scrollerOptions}
+												ref={scrollerRef}
+												wrapperClass={[
+													'vc-popover-wrapper__content',
+													{ 'is-limited': isLimited.value },
+													props.scrollerOptions?.wrapperClass
+												] as any}
+												showBar={(isReached.value || isLimited.value) && props.scrollerOptions?.showBar !== false}
+											>
+												{content}
+											</Scroller>
+										)
+									: <div class="vc-popover-wrapper__content is-unscrollable">{content}</div>
 							}
+							{renderFixed('footer')}
 						</div>
-					}
+						{
+							props.arrow && (
+								<div
+									style={arrowStyle.value}
+									class={[themeClasses.value, posClasses.value, 'vc-popover-wrapper__arrow']}
+								/>
+							)
+						}
+					</div>
 				</TransitionScale>
 
 			);

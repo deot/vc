@@ -10,13 +10,23 @@ import { useRowHover, resolveCellEl } from '../hooks/use-row-hover';
 import { useTextLineTooltip } from '../hooks/use-text-line-tooltip';
 import { TableBodyBlock } from './table-body-block';
 import type { TableCellEventPayload, TableComponents } from '../types';
+import { defineEvents } from '../../vc/events';
+import type { ScrollerScrollEvent } from '../../scroller/types';
+import type { RecycleListLoadState } from '../../recycle-list/store/base-watcher';
+
+interface Events {
+	'scroll': [e: ScrollerScrollEvent];
+	'load-change': [state: RecycleListLoadState];
+}
+
+const emits = defineEvents<Events>({ 'scroll': null, 'load-change': null });
 
 export const TableBody = defineComponent({
 	name: 'vc-table-body',
 	props: {
 		heightStyle: [Object, Array, String]
 	},
-	emits: ['scroll', 'load-change'],
+	emits,
 	setup(props, { emit, expose, slots }) {
 		const instance = getCurrentInstance()!;
 		const table: any = inject('vc-table');

@@ -1,11 +1,16 @@
 /** @jsxImportSource vue */
 
 import { defineComponent, computed, inject, ref } from 'vue';
-import type { Slots } from 'vue';
+import type { Slots, SlotsType } from 'vue';
 import { props as stepProps } from './step-props';
 import type { Props as StepsProps, StepStatus } from './steps-props';
 import { Customer } from '../customer';
 import { Icon } from '../icon';
+
+export type StepSlots = SlotsType<{
+	title?: () => any;
+	description?: () => any;
+}>;
 
 const COMPONENT_NAME = 'vc-step';
 
@@ -18,6 +23,7 @@ const STATUS_ICONS: Partial<Record<StepStatus, string>> = {
 export const Step = defineComponent({
 	name: COMPONENT_NAME,
 	props: stepProps,
+	slots: Object as StepSlots,
 	setup(props, { slots }) {
 		const steps = inject('vc-steps', {
 			props: {} as Partial<StepsProps>,

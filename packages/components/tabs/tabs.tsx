@@ -1,13 +1,20 @@
 /** @jsxImportSource vue */
 
 import { defineComponent, ref, computed, onMounted, onBeforeUnmount } from 'vue';
+import type { SlotsType } from 'vue';
 import { Resize } from '@deot/helper-resize';
 import { props as tabsProps } from './tabs-props';
 import { Icon } from '../icon';
 import { CustomerProp } from '../customer/customer-prop';
 import { Scroller } from '../scroller';
-import { useTabs } from './use-tabs';
+import { useTabs, emits } from './use-tabs';
 import { useTabsScroll } from './use-tabs-scroll';
+
+export type Slots = SlotsType<{
+	default?: () => any;
+	extra?: () => any;
+	label?: (e: { row: any; index: number }) => any;
+}>;
 
 const COMPONENT_NAME = 'vc-tabs';
 const SHARED = { shared: true };
@@ -21,7 +28,8 @@ const STEPPERS = {
 export const Tabs = defineComponent({
 	name: COMPONENT_NAME,
 	props: tabsProps,
-	emits: ['update:modelValue', 'change', 'click', 'tab-remove'],
+	emits,
+	slots: Object as Slots,
 	setup(props, context) {
 		const { slots } = context;
 		const content = ref<any>(null);

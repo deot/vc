@@ -11,6 +11,13 @@ import type {
 } from './types';
 import { isTaskListSettled, isTaskSettled } from './utils';
 import './style.scss';
+import { defineEvents } from '../../vc/events';
+
+interface Events {
+	close: [];
+}
+
+const emits = defineEvents<Events>({ close: null });
 
 const COMPONENT_NAME = 'vc-upload-task';
 
@@ -27,7 +34,7 @@ const formatSize = (size: number) => `${(size / 1024 / 1024).toFixed(2)} MB`;
 
 export const UploadTaskView = defineComponent({
 	name: COMPONENT_NAME,
-	emits: ['close'],
+	emits,
 	setup(_, { emit, expose }) {
 		const { t } = useLocale();
 		const getStatusText = (task: UploadTaskItem) => {

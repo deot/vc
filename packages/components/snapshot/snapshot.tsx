@@ -1,6 +1,7 @@
 /** @jsxImportSource vue */
 
 import { nextTick, defineComponent, shallowRef, onMounted, watch, getCurrentInstance } from 'vue';
+import type { ComponentInternalInstance } from 'vue';
 import { props as snapshotProps } from './snapshot-props';
 import { VcInstance, VcError } from '../vc/index';
 import { Message } from '../message/index';
@@ -8,13 +9,22 @@ import { useLocale } from '../locale';
 import { snapdomProvider } from './provider/snapdom';
 import { createResult } from './result';
 import type { SnapshotHandle, SnapshotResult } from './provider/types';
+import { defineEvents } from '../vc/events';
+import type { DefaultSlots } from '../vc/slots';
+
+interface Events {
+	ready: [payload: { instance: ComponentInternalInstance; dependencies: Record<string, any> }];
+}
+
+const emits = defineEvents<Events>({ ready: null });
 
 const COMPONENT_NAME = 'vc-snapshot';
 
 export const Snapshot = defineComponent({
 	name: COMPONENT_NAME,
 	props: snapshotProps,
-	emits: ['ready'],
+	emits,
+	slots: Object as DefaultSlots,
 	setup(props, { emit, slots, expose }) {
 		const { t } = useLocale();
 		const instance = getCurrentInstance()!;

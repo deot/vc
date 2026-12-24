@@ -1,6 +1,7 @@
 /** @jsxImportSource vue */
 
 import { computed, onBeforeUnmount, onMounted, ref, provide, reactive, nextTick, watch } from 'vue';
+import type { SetupContext } from 'vue';
 import { Resize } from '@deot/helper-resize';
 import { scrollIntoView } from '@deot/helper-dom';
 import { toPx, toRem } from '@deot/vc-shared';
@@ -9,10 +10,17 @@ import { ScrollerManager } from '../core/manager';
 import { useHydrating } from '../../vc/hydration';
 import { Bar } from '../scroller-bar/bar';
 import { useWheel } from './use-wheel';
-import type { SetupContext } from 'vue';
 import type { BarExposed } from '../scroller-bar/bar';
 import type { Props } from '../scroller-props';
-import type { ScrollerScrollToOptions } from '../types';
+import type { ScrollerScrollToOptions, ScrollerScrollEvent } from '../types';
+import { defineEvents } from '../../vc/events';
+import type { DefaultSlots } from '../../vc/slots';
+
+interface Events {
+	scroll: [e: ScrollerScrollEvent];
+}
+
+export const emits = defineEvents<Events>({ scroll: null });
 
 export type ScrollerOptions = {
 	// 移动端（MScroller）：根节点加标记类 vcm-scroller，数字 height / maxHeight 为 750 稿长度，未设置 always 时始终使用原生滚动条
@@ -27,7 +35,7 @@ export type ScrollerOptions = {
  * @param options.mobile 见 ScrollerOptions
  * @returns 状态与方法，供渲染与 useWheel 使用
  */
-export const useScrollerState = (props: Props, context: SetupContext<['scroll']>, { mobile }: ScrollerOptions = {}) => {
+export const useScrollerState = (props: Props, context: SetupContext<typeof emits, DefaultSlots>, { mobile }: ScrollerOptions = {}) => {
 	const { emit, expose } = context;
 	const toLength = mobile ? toRem : toPx;
 
@@ -274,10 +282,10 @@ const COMPONENT_NAME = 'vc-scroller';
  * @param options ~
  * @returns render
  */
-export const useScroller = (props: Props, context: SetupContext<['scroll']>, options: ScrollerOptions = {}) => {
+export const useScroller = (props: Props, context: SetupContext<typeof emits, DefaultSlots>, options: ScrollerOptions = {}) => {
 	const { slots } = context;
 	const name = options.mobile ? `${COMPONENT_NAME} vcm-scroller` : COMPONENT_NAME;
-	const Content = props.tag;
+	const Content = props.tag as 'div';
 	const scroller = useScrollerState(props, context, options);
 	const {
 		bar,
@@ -307,7 +315,6 @@ export const useScroller = (props: Props, context: SetupContext<['scroll']>, opt
 			>
 				<Content
 					ref={content}
-					// @ts-ignore
 					style={props.contentStyle}
 					class={[props.contentClass, 'vc-scroller__content']}
 				>

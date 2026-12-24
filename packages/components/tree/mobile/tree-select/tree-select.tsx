@@ -1,10 +1,11 @@
 /** @jsxImportSource vue */
 
 import { computed, defineComponent, ref, watch } from 'vue';
+import type { SlotsType } from 'vue';
 import { omit, pick } from 'lodash-es';
 import { MListItem } from '../../../list/index.m';
 import { useLocale } from '../../../locale';
-import { usePickerTrigger, getTriggerExtra } from '../../../picker/mobile/use-picker-portal';
+import { usePickerTrigger, getTriggerExtra, definePickerEvents } from '../../../picker/mobile/use-picker-portal';
 import { toCurrentValue } from '../../../select/utils';
 import type { TreeValue } from '../../../select/utils';
 import { useTreeSelectValue } from '../../tree-select/use-tree-select-value';
@@ -12,6 +13,20 @@ import type { TreeSelectSelectedNode } from '../../tree-select/use-tree-select-v
 import { props as treeSelectProps, coreOmitKeys } from './tree-select-props';
 import { props as coreProps } from './tree-select-core-props';
 import { MTreeSelectPortal } from './tree-select-core';
+import { defineEvents } from '../../../vc/events';
+
+export type Slots = SlotsType<{
+	default?: (e: { label: string[]; value: any }) => any;
+}>;
+
+interface Events {
+	clear: [];
+}
+
+const emits = {
+	...definePickerEvents<[value: any, labels: string[]]>(),
+	...defineEvents<Events>({ clear: null })
+};
 
 const COMPONENT_NAME = 'vcm-tree-select';
 
@@ -26,15 +41,8 @@ const coreKeys = Object.keys(omit(coreProps, coreOmitKeys));
 export const MTreeSelect = defineComponent({
 	name: COMPONENT_NAME,
 	props: treeSelectProps,
-	emits: [
-		'update:modelValue',
-		'visible-change',
-		'clear',
-		'ok',
-		'cancel',
-		'change',
-		'close'
-	],
+	emits,
+	slots: Object as Slots,
 	setup(props, context) {
 		const { slots } = context;
 		const { t } = useLocale();

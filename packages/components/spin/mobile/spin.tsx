@@ -1,6 +1,7 @@
 import { defineComponent } from 'vue';
 import { props as spinProps } from './spin-props';
 import { useSpin } from '../use-spin';
+import type { Slots } from '../use-spin';
 
 const COMPONENT_NAME = 'vcm-spin';
 
@@ -10,6 +11,7 @@ const COMPONENT_NAME = 'vcm-spin';
 export const MSpin = defineComponent({
 	name: COMPONENT_NAME,
 	props: spinProps,
+	slots: Object as Slots,
 	setup(props, context) {
 		return useSpin(props, context, { mobile: true });
 	}

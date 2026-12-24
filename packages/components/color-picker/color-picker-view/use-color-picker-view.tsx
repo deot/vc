@@ -12,10 +12,24 @@ import type { MSlider } from '../../slider/mobile/slider';
 import type { MInput } from '../../input/mobile/input';
 import { useLocale } from '../../locale';
 import { useColorInput } from '../hooks/use-color-input';
+import { defineEvents } from '../../vc/events';
+import type { SliderValue } from '../../slider/slider-props';
 
+interface Events {
+	'update:modelValue': [value: string, color: Color];
+	'change': [value: string, color: Color];
+}
+
+// 清空时值为 nullValue，没有第二个参数
+interface MobileEvents {
+	'update:modelValue': [value: string | null, color?: Color];
+	'change': [value: string | null, color?: Color];
+	'clear': [];
+}
+
+export const emits = defineEvents<Events>({ 'update:modelValue': null, 'change': null });
 // 移动端多一个 clear（取值行的「清空」）
-type Emits = ['change', 'update:modelValue'];
-type MobileEmits = [...Emits, 'clear'];
+export const mobileEmits = defineEvents<MobileEvents>({ 'update:modelValue': null, 'change': null, 'clear': null });
 
 // 移动端多出的属性（取值行）：可输入色值、可清空、清空后的值
 interface MobileProps {
@@ -47,12 +61,12 @@ const SLIDER_SLOTS = {
  */
 export const useColorPickerView = (
 	props: Props & MobileProps,
-	context: SetupContext<Emits> | SetupContext<MobileEmits>,
+	context: SetupContext<typeof emits> | SetupContext<typeof mobileEmits>,
 	options: Options = {}
 ) => {
 	const { mobile, Slider = DesktopSlider, Input } = options;
 	// clear 只在移动端发出
-	const emit = context.emit as SetupContext<MobileEmits>['emit'];
+	const emit = context.emit as SetupContext<typeof mobileEmits>['emit'];
 	const { t } = useLocale();
 	const color = new Color({
 		alpha: props.alpha,
@@ -138,8 +152,8 @@ export const useColorPickerView = (
 		color.states.output === external && emitChange(external);
 	};
 
-	const handleHue = (v: number) => color.set('hue', v);
-	const handleOpacity = (v: number) => color.set('opacity', v);
+	const handleHue = (v: SliderValue) => color.set('hue', v as number);
+	const handleOpacity = (v: SliderValue) => color.set('opacity', v as number);
 
 	// 移动端顶部的取值行：色块（未选择时为斜线）、色值（可输入）、清空
 	const renderValue = () => {
@@ -158,7 +172,7 @@ export const useColorPickerView = (
 									modelValue={input.getText()}
 									allowDispatch={false}
 									// placeholder 由 MInput 透传给输入框
-									{...{ placeholder: t('vc.ColorPicker.placeholder') }}
+									placeholder={t('vc.ColorPicker.placeholder')}
 									onInput={input.handleInput}
 									onBlur={input.handleCommit}
 									onEnter={input.handleCommit}

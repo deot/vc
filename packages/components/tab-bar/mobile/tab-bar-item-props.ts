@@ -28,6 +28,13 @@ export interface TabBarOption {
 	[key: string]: any;
 }
 
+// 插槽与渲染函数的参数
+export interface TabBarSlotProps {
+	item: any;
+	index: number;
+	active: boolean;
+}
+
 export const props = {
 	value: {
 		type: [String, Number] as PropType<TabBarValue>

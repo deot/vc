@@ -1,9 +1,13 @@
 /** @jsxImportSource vue */
 
-import type { SetupContext } from 'vue';
+import type { SetupContext, SlotsType } from 'vue';
 import { toPx, toRem } from '@deot/vc-shared';
 import { Icon } from '../icon';
 import type { Props } from './progress-props';
+
+export type Slots = SlotsType<{
+	default?: (e: { percent: number; status: string }) => any;
+}>;
 
 /**
  * Progress 与 MProgress 共用的渲染
@@ -16,7 +20,7 @@ import type { Props } from './progress-props';
  * @param options.mobile 移动端（MProgress）：根节点加标记类 vcm-progress，数字 strokeWidth（线形）、size 为 750 稿长度
  * @returns render
  */
-export const useProgress = (props: Props, { slots }: SetupContext, options: { mobile?: boolean } = {}) => {
+export const useProgress = (props: Props, { slots }: SetupContext<{}, Slots>, options: { mobile?: boolean } = {}) => {
 	const { mobile } = options;
 	const name = mobile ? 'vc-progress vcm-progress' : 'vc-progress';
 	const toLength = mobile ? toRem : toPx;

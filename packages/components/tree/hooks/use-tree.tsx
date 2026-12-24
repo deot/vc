@@ -1,7 +1,7 @@
 /** @jsxImportSource vue */
 
 import { provide, ref, computed, watch, getCurrentInstance, shallowReactive, inject, nextTick, onMounted } from 'vue';
-import type { ComponentInternalInstance, SetupContext } from 'vue';
+import type { ComponentInternalInstance, SetupContext, SlotsType } from 'vue';
 import { isEqualWith } from 'lodash-es';
 import type { TreeNode } from '../store/tree-node';
 import type {
@@ -27,7 +27,11 @@ import { TreeNodeContent, collectVisibleNodes } from '../tree-node-content';
 import { useDragNode } from './use-drag-node';
 import { useKeydown, isNodeEnabled, resolveShift } from './use-keydown';
 
-import type { Props, TreeEmits } from '../tree-props';
+import type { Props, emits } from '../tree-props';
+
+export type Slots = SlotsType<{
+	empty?: () => any;
+}>;
 
 const COMPONENT_NAME = 'vc-tree';
 
@@ -53,7 +57,7 @@ export type TreeOptions = {
  */
 export const useTree = (
 	props: Props,
-	context: SetupContext<TreeEmits>,
+	context: SetupContext<typeof emits, Slots>,
 	options: TreeOptions = {}
 ) => {
 	const { expose, emit, slots } = context;
@@ -470,7 +474,7 @@ export const useTree = (
 				onMousemove={navigate ? handleMousemove : void 0}
 				onMousedown={drag.handleMousedown}
 				// 拖拽的触摸按下为 passive，不影响滚动
-				{...{ onTouchstartPassive: drag.handleTouchstart }}
+				onTouchstartPassive={drag.handleTouchstart}
 			>
 				<SelectList
 					ref={list}

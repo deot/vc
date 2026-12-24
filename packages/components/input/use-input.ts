@@ -1,27 +1,48 @@
 import { ref, inject, watch, computed, getCurrentInstance, nextTick } from 'vue';
-import type { SetupContext } from 'vue';
+import type { SetupContext, SlotsType } from 'vue';
 import type { Props } from './input-props';
 import { getFitValue, getFitMaxLength } from './utils';
 import { useNativeEmitter } from './use-native-emitter';
+import { defineEvents } from '../vc/events';
 
-// Input / MInput 声明的 emits（AutoComplete 按它转发）
-export const emits = [
-	'update:modelValue',
-	'input',
-	'change',
-	'focus',
-	'blur',
-	'clear',
-	'paste',
-	'keydown',
-	'keypress',
-	'keyup',
-	'enter'
-] as const;
+export type Slots = SlotsType<{
+	prepend?: () => any;
+	append?: () => any;
+	content?: () => any;
+}>;
 
-type Emits = typeof emits[number][];
+export interface InputEvents {
+	// 由代码改值时（选中联想项、取消搜索）没有原生事件
+	'update:modelValue': [value: string, e?: Event];
+	'input': [value: string, e?: Event];
+	'change': [value: string, e?: Event];
+	'focus': [e: FocusEvent, value?: any];
+	'blur': [e: FocusEvent, value?: any, focusValue?: any];
+	// 合成对象，不是原生事件
+	'clear': [e: { target: { value: string } }];
+	'paste': [e: ClipboardEvent, text: string];
+	'keydown': [e: KeyboardEvent];
+	'keypress': [e: KeyboardEvent];
+	'keyup': [e: KeyboardEvent];
+	'enter': [e: KeyboardEvent];
+}
 
-export const useInput = (props: Props, context: SetupContext<Emits>) => {
+// Input / MInput 声明的 emits（AutoComplete、InputNumber、InputSearch 按它转发）
+export const emits = defineEvents<InputEvents>({
+	'update:modelValue': null,
+	'input': null,
+	'change': null,
+	'focus': null,
+	'blur': null,
+	'clear': null,
+	'paste': null,
+	'keydown': null,
+	'keypress': null,
+	'keyup': null,
+	'enter': null
+});
+
+export const useInput = (props: Props, context: SetupContext<typeof emits, Slots>) => {
 	const { emit, expose } = context;
 	// 聚焦时强制刷新输入框的值（$forceUpdate）
 	const instance = getCurrentInstance()!;
@@ -128,8 +149,10 @@ export const useInput = (props: Props, context: SetupContext<Emits>) => {
 		props.allowDispatch && formItem.blur?.(currentValue.value);
 	};
 
-	const handleInput = (e: InputEvent) => {
+	const handleInput = (e: InputEvent | CompositionEvent) => {
 		if (isOnComposition.value) return;
+		// 组合输入结束时没有 inputType
+		const { inputType } = e as InputEvent;
 		let value = input.value!.value;
 
 		/**
@@ -142,7 +165,7 @@ export const useInput = (props: Props, context: SetupContext<Emits>) => {
 		if (
 			typeof props.maxlength !== 'undefined'
 			&& props.bytes
-			&& e.inputType !== 'deleteContentBackward'
+			&& inputType !== 'deleteContentBackward'
 		) {
 			const fitValue = getFitValue(value, props.maxlength) as string;
 			if (value !== fitValue) {
@@ -150,11 +173,11 @@ export const useInput = (props: Props, context: SetupContext<Emits>) => {
 			}
 		}
 
-		sync(value, e, e.inputType === 'insertFromPaste'); // 粘帖事件，允许触发事件
+		sync(value, e, inputType === 'insertFromPaste'); // 粘帖事件，允许触发事件
 		forceUpdate();
 	};
 
-	const handleComposition = (e: InputEvent) => {
+	const handleComposition = (e: CompositionEvent) => {
 		if (e.type === 'compositionstart') {
 			isOnComposition.value = true;
 		}

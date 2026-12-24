@@ -1,6 +1,7 @@
 import { defineComponent } from 'vue';
 import { props as scrollerProps } from './scroller-props';
-import { useScroller } from './hooks/use-scroller';
+import { useScroller, emits } from './hooks/use-scroller';
+import type { DefaultSlots } from '../vc/slots';
 
 const COMPONENT_NAME = 'vc-scroller';
 
@@ -30,7 +31,8 @@ const COMPONENT_NAME = 'vc-scroller';
 export const Scroller = defineComponent({
 	name: COMPONENT_NAME,
 	props: scrollerProps,
-	emits: ['scroll'],
+	emits,
+	slots: Object as DefaultSlots,
 	setup(props, context) {
 		return useScroller(props, context);
 	}

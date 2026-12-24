@@ -8,6 +8,13 @@ import { useDrag } from '@deot/vc-hooks';
 import type { DragPoint } from '@deot/vc-hooks';
 import { TransitionFade } from '../../transition';
 import { props as trackProps } from './track-props';
+import { defineEvents } from '../../vc/events';
+
+interface Events {
+	change: [distance: number];
+}
+
+const emits = defineEvents<Events>({ change: null });
 
 const COMPONENT_NAME = 'vc-scroller-track';
 
@@ -39,7 +46,7 @@ export type TrackExposed = {
 export const Track = defineComponent({
 	name: COMPONENT_NAME,
 	props: trackProps,
-	emits: ['change'],
+	emits,
 	inheritAttrs: false,
 	setup(props, { emit, expose, attrs }) {
 		const instance = getCurrentInstance()!;
@@ -246,7 +253,6 @@ export const Track = defineComponent({
 						v-show={thumbSize.value && (props.always || isVisible.value)}
 						ref={track}
 						class={[attrs.class, 'is-' + barOptions.value.key, 'vc-scroller-track']}
-						// @ts-ignore
 						style={attrs.style}
 						onMousedown={handleClickTrack}
 					>

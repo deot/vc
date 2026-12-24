@@ -2,10 +2,11 @@
 
 import { defineComponent, withModifiers } from 'vue';
 import { useDrag } from '@deot/vc-hooks';
-import { useCarousel, DRAG_THRESHOLD } from '../use-carousel';
+import { useCarousel, DRAG_THRESHOLD, emits } from '../use-carousel';
 import { CustomerProp } from '../../customer/customer-prop';
 import { props as carouselProps } from '../carousel-props';
 import { toRem } from '@deot/vc-shared';
+import type { DefaultSlots } from '../../vc/slots';
 
 const COMPONENT_NAME = 'vcm-carousel';
 
@@ -22,7 +23,8 @@ export const MCarousel = defineComponent({
 			default: true,
 		}
 	},
-	emits: ['change'],
+	emits,
+	slots: Object as DefaultSlots,
 	setup(props, context) {
 		const { slots } = context;
 		const carousel = useCarousel(props, context);

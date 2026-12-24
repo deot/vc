@@ -10,6 +10,7 @@ import { MImagePreview } from '../../file-preview/index.m';
 import { MRecycleList } from '../../recycle-list/index.m';
 import { MSpin } from '../../spin/index.m';
 import type { EditorComponents } from '../types';
+import type { Slots } from '../use-editor';
 
 const COMPONENT_NAME = 'vcm-editor';
 
@@ -34,7 +35,8 @@ export const MEditor = defineComponent({
 	name: COMPONENT_NAME,
 	props: editorProps,
 	defaults,
-	emits: [...emits],
+	emits,
+	slots: Object as Slots,
 	setup(props, context) {
 		return useEditor(props, context, { mobile: true, components });
 	}

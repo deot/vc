@@ -272,7 +272,6 @@ export const TreeNodeContent = defineComponent({
 									indeterminate={indeterminate}
 									disabled={uncheckable}
 									onChange={handleCheckChange}
-									// @ts-ignore
 									onClick={stopClick}
 									onVnodeMounted={handleCheckboxMounted}
 								/>

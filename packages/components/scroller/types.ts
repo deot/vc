@@ -7,6 +7,22 @@ export type ScrollerScrollToOptions = {
 	duration?: number;
 };
 
+// scroll 事件的参数：代理对象，target 与 currentTarget 指向同一份滚动数据
+export interface ScrollerScrollEvent {
+	target: ScrollerScrollTarget;
+	currentTarget: ScrollerScrollTarget;
+}
+
+export interface ScrollerScrollTarget {
+	scrollLeft: number;
+	scrollTop: number;
+	clientWidth: number;
+	clientHeight: number;
+	scrollWidth: number;
+	scrollHeight: number;
+	getBoundingClientRect: () => DOMRect | undefined;
+}
+
 // 组件 ref 上可用的成员（数值在 ref 上已解包）
 export type ScrollerExposed = {
 	wrapper: HTMLElement | undefined;

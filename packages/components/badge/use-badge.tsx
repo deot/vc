@@ -1,12 +1,18 @@
 /** @jsxImportSource vue */
 
 import { computed, ref, watch, Transition } from 'vue';
-import type { SetupContext } from 'vue';
+import type { SetupContext, SlotsType } from 'vue';
 import { toPx, toRem } from '@deot/vc-shared';
 import type { Props } from './badge-props';
 import { Customer } from '../customer';
 import { hasCustomerValue } from '../customer/utils';
 import type { CustomerValue } from '../customer/types';
+
+export type Slots = SlotsType<{
+	default?: () => any;
+	dot?: () => any;
+	label?: () => any;
+}>;
 
 // 元素类名与进出场名称（两端相同）
 const names = {
@@ -30,7 +36,7 @@ const names = {
  */
 export const useBadge = (
 	props: Props,
-	context: SetupContext,
+	context: SetupContext<{}, Slots>,
 	options: { mobile?: boolean } = {}
 ) => {
 	const { slots } = context;

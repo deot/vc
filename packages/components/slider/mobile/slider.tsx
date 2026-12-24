@@ -1,7 +1,8 @@
 import { defineComponent } from 'vue';
 import { props as sliderProps } from '../slider-props';
-import { useSlider } from '../use-slider';
+import { useSlider, emits } from '../use-slider';
 import { MInputNumber } from '../../input/index.m';
+import type { Slots } from '../use-slider';
 
 const COMPONENT_NAME = 'vcm-slider';
 
@@ -11,7 +12,8 @@ const COMPONENT_NAME = 'vcm-slider';
 export const MSlider = defineComponent({
 	name: COMPONENT_NAME,
 	props: sliderProps,
-	emits: ['update:modelValue', 'change', 'after-change'],
+	emits,
+	slots: Object as Slots,
 	setup(props, context) {
 		return useSlider(props, context, { mobile: true, InputNumber: MInputNumber });
 	}

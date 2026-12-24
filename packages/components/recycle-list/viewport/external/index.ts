@@ -3,13 +3,13 @@ import { Resize } from '@deot/helper-resize';
 import type { DirectionKeys } from '../../hooks/use-direction-keys';
 import type {
 	Bounds,
-	ScrollEventLike,
 	ScrollSource,
 	ViewportAnchors,
 	ViewportHandlers,
 	ViewportOptions,
 	ViewportState
 } from '../types';
+import type { ScrollerScrollEvent } from '../../../scroller/types';
 import { ExternalCarrier, resolveExternalCarrier } from '../../../scroller/core/carrier';
 import { registerViewport, invalidateViewport } from './registry';
 
@@ -185,7 +185,7 @@ export class ExternalViewport implements ScrollSource {
 	 * 组装与内部 Scroller 事件同构的假事件：主轴取承载者，交叉轴取内部 wrapper
 	 * @returns 假事件；内部 wrapper 未就绪时为 undefined
 	 */
-	createScrollEvent(): ScrollEventLike | undefined {
+	createScrollEvent(): ScrollerScrollEvent | undefined {
 		const el = this.anchors.wrapper();
 		if (!el) return;
 		const offset = this.offset;

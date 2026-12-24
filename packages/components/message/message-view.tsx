@@ -11,12 +11,21 @@ import { Customer } from '../customer/index';
 import * as Stack from './stack';
 import type { StackItem } from './stack';
 import { Utils } from '@deot/vc-shared';
+import { defineEvents } from '../vc/events';
+
+interface Events {
+	'before-close': [];
+	'close': [];
+	'portal-fulfilled': [];
+}
+
+const emits = defineEvents<Events>({ 'before-close': null, 'close': null, 'portal-fulfilled': null });
 
 const COMPONENT_NAME = 'vc-message';
 
 export const MessageView = defineComponent({
 	name: COMPONENT_NAME,
-	emits: ['before-close', 'close', 'portal-fulfilled'],
+	emits,
 	props: messageProps,
 	setup(props, { emit, expose }) {
 		const instance = getCurrentInstance()!;
@@ -134,7 +143,6 @@ export const MessageView = defineComponent({
 					}
 					<TransitionSlide
 						mode="bottom"
-						// @ts-ignore
 						onAfterLeave={handleRemove}
 					>
 						<div
@@ -173,7 +181,6 @@ export const MessageView = defineComponent({
 										<Icon
 											type="close"
 											class="vc-message__close"
-											// @ts-ignore
 											onClick={(e: any) => handleClose(e, true)}
 										/>
 									)

@@ -12,6 +12,14 @@ import { Color } from '../color';
 import { MColorPickerView } from './color-picker-view';
 import { props as viewProps } from './color-picker-view-props';
 import { props as coreProps } from './color-picker-core-props';
+import { defineEvents } from '../../vc/events';
+
+interface Events {
+	'clear': [];
+	'color-change': [value: string];
+}
+
+const emits = { ...pickerCoreEmits, ...defineEvents<Events>({ 'clear': null, 'color-change': null }) };
 
 const COMPONENT_NAME = 'vcm-color-picker-core';
 
@@ -23,7 +31,7 @@ const toValue = (value: unknown) => (typeof value === 'string' ? value : '');
 export const MColorPickerCore = defineComponent({
 	name: COMPONENT_NAME,
 	props: coreProps,
-	emits: [...pickerCoreEmits, 'clear', 'color-change'],
+	emits,
 	setup(props, context) {
 		const { emit } = context;
 		const { t } = useLocale();
@@ -104,7 +112,6 @@ export const MColorPickerCore = defineComponent({
 					modelValue={currentValue.value}
 					onChange={handleChange}
 					onClear={handleClear}
-					// @ts-ignore
 					onClickCapture={handleClickCapture}
 				/>
 			);

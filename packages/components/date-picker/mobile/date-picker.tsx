@@ -1,27 +1,36 @@
 /** @jsxImportSource vue */
 
 import { computed, defineComponent, ref, watch } from 'vue';
+import type { SlotsType } from 'vue';
 import { MListItem } from '../../list/index.m';
 import { useLocale } from '../../locale';
 import { props as datePickerProps } from './date-picker-props';
 import { MDatePickerPortal } from './date-picker-core';
-import { usePickerTrigger, getTriggerExtra } from '../../picker/mobile/use-picker-portal';
+import { usePickerTrigger, getTriggerExtra, definePickerEvents } from '../../picker/mobile/use-picker-portal';
 import { createContext, formatPoints, formatPointsText, parsePoints } from './utils';
+import { defineEvents } from '../../vc/events';
+import type { PickerData, PickerValue } from '../../picker/types';
+
+export type Slots = SlotsType<{
+	default?: (e: { label: string; value: any }) => any;
+}>;
+
+interface Events {
+	'picker-change': [value: PickerValue, index: number, row: PickerData];
+}
+
+const emits = {
+	...definePickerEvents<[value: any]>(),
+	...defineEvents<Events>({ 'picker-change': null })
+};
 
 const COMPONENT_NAME = 'vcm-date-picker';
 
 export const MDatePicker = defineComponent({
 	name: COMPONENT_NAME,
 	props: datePickerProps,
-	emits: [
-		'update:modelValue',
-		'visible-change',
-		'picker-change',
-		'ok',
-		'cancel',
-		'change',
-		'close'
-	],
+	emits,
+	slots: Object as Slots,
 	setup(props, setupContext) {
 		const { slots } = setupContext;
 		const { t } = useLocale();

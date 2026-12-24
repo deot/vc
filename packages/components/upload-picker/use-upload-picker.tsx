@@ -1,18 +1,22 @@
 /** @jsxImportSource vue */
 
 import { getCurrentInstance, toRaw } from 'vue';
-import type { SetupContext } from 'vue';
+import type { SetupContext, SlotsType } from 'vue';
 import { useLocale } from '../locale';
 import { VcInstance } from '../vc';
 import { Icon } from '../icon/index';
 import { renderFileItem, renderFileItems } from '../file-preview/item';
 import type { FileItemKind } from '../file-preview/item';
 import type { UploadEventMap } from '../upload/types';
-import type { Props } from './upload-picker-props';
+import type { Props, emits } from './upload-picker-props';
 import { usePicker } from './use-picker';
-import type { Emits } from './use-picker';
 import { PICKER_ITEM_KEY, getRowState, resolveEnhancer } from './utils';
 import type { PickerItem, PickerType } from './types';
+
+export type Slots = SlotsType<{
+	default?: (e: { row: PickerItem; type: PickerType; index: number; position?: number }) => any;
+	upload?: (e: { types: PickerType[] }) => any;
+}>;
 
 export interface UploadPickerOptions {
 	// 移动端（MUploadPicker）：根节点加标记类 vcm-upload-picker、vcm-file-items，尺寸按 750 稿覆盖；预览打开移动端查看器
@@ -37,7 +41,7 @@ type RowState = ReturnType<typeof getRowState>;
  * @param options ~
  * @returns render
  */
-export const useUploadPicker = (props: Props, context: SetupContext<Emits>, options: UploadPickerOptions) => {
+export const useUploadPicker = (props: Props, context: SetupContext<typeof emits, Slots>, options: UploadPickerOptions) => {
 	const { slots, emit } = context;
 	const { t } = useLocale();
 	const instance = getCurrentInstance()!;
@@ -159,7 +163,6 @@ export const useUploadPicker = (props: Props, context: SetupContext<Emits>, opti
 					<Icon
 						type={options.mobile ? 'close' : 'close-small'}
 						class="vc-upload-picker__delete"
-						// @ts-ignore
 						onClick={(e: MouseEvent) => {
 							e.stopPropagation();
 							base.handleRemove(row);

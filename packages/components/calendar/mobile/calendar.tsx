@@ -4,7 +4,8 @@ import { defineComponent } from 'vue';
 import { props as calendarProps } from '../calendar-props';
 import { MButton } from '../../button/index.m';
 import { MScroller } from '../../scroller/index.m';
-import { useCalendar } from '../use-calendar';
+import { useCalendar, emits } from '../use-calendar';
+import type { Slots } from '../use-calendar';
 
 const COMPONENT_NAME = 'vcm-calendar';
 
@@ -12,7 +13,8 @@ const COMPONENT_NAME = 'vcm-calendar';
 export const MCalendar = defineComponent({
 	name: COMPONENT_NAME,
 	props: calendarProps,
-	emits: ['update:modelValue', 'update:panelDate', 'update:mode', 'change', 'date-click'],
+	emits,
+	slots: Object as Slots,
 	setup(props, context) {
 		return useCalendar(props, context, { mobile: true, Button: MButton, Scroller: MScroller });
 	}

@@ -1,12 +1,30 @@
 /** @jsxImportSource vue */
 
-import type { SetupContext } from 'vue';
 import { watch, ref, computed, nextTick, provide, inject, getCurrentInstance, onMounted, onBeforeUnmount } from 'vue';
+import type { SetupContext, SlotsType } from 'vue';
 import { getUid } from '@deot/helper-utils';
 import { useKeyboard } from '@deot/vc-hooks';
 import { isEditableTarget } from '@deot/vc-shared';
 import { Icon } from '../icon';
 import { FOCUSABLE_SELECTOR } from '../vc/focus';
+import { defineEvents } from '../vc/events';
+
+export type Slots = SlotsType<{
+	default?: () => any;
+	header?: () => any;
+	footer?: () => any;
+	content?: () => any;
+}>;
+
+interface Events {
+	'update:modelValue': [visible: boolean];
+	'visible-change': [visible: boolean];
+	'ready': [];
+	'close': [];
+	'click': [value: string | number | undefined, e: MouseEvent];
+}
+
+export const emits = defineEvents<Events>({ 'update:modelValue': null, 'visible-change': null, 'ready': null, 'close': null, 'click': null });
 
 interface Props {
 	modelValue: boolean;
@@ -43,7 +61,7 @@ export const useDropdownMenu = () => {
  */
 export const useDropdown = (
 	props: Props,
-	{ slots, emit, expose }: SetupContext<['update:modelValue', 'ready', 'close', 'visible-change', 'click']>,
+	{ slots, emit, expose }: SetupContext<typeof emits, Slots>,
 	options: { mobile?: boolean } = {}
 ) => {
 	const name = options.mobile ? 'vc-dropdown vcm-dropdown' : 'vc-dropdown';

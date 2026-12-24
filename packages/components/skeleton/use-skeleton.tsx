@@ -1,9 +1,14 @@
 /** @jsxImportSource vue */
 
-import type { SetupContext, VNode } from 'vue';
 import { provide, ref, watch, onBeforeUnmount } from 'vue';
+import type { SetupContext, VNode, SlotsType } from 'vue';
 import { toPx, toRem } from '@deot/vc-shared';
 import type { Props, SkeletonImage } from './skeleton-props';
+
+export type Slots = SlotsType<{
+	default?: () => any;
+	placeholder?: (e: { index: number }) => any;
+}>;
 
 /**
  * Skeleton 与 MSkeleton 共用：预设骨架（图片 + 标题 + 段落）或 placeholder 插槽，按 repeat 重复；loading 为 false 时渲染默认插槽
@@ -16,7 +21,7 @@ import type { Props, SkeletonImage } from './skeleton-props';
  * @param options.mobile 移动端（MSkeleton）：根节点加标记类 vcm-skeleton，数字长度为 750 稿，尺寸由 mobile/style.scss 覆盖局部变量
  * @returns render
  */
-export const useSkeleton = (props: Props, { slots }: SetupContext, options: { mobile?: boolean } = {}) => {
+export const useSkeleton = (props: Props, { slots }: SetupContext<{}, Slots>, options: { mobile?: boolean } = {}) => {
 	const name = options.mobile ? 'vc-skeleton vcm-skeleton' : 'vc-skeleton';
 	// 预设块不带 vcm-skeleton-item：尺寸取自根节点的局部变量
 	const item = 'vc-skeleton-item';

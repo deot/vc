@@ -931,7 +931,7 @@ describe('MEditor', () => {
 		};
 		const Host = defineComponent({
 			props: mobileEditorProps,
-			emits: [...editorEmits],
+			emits: editorEmits,
 			setup: (p, context) => useEditor(p, context as any, { mobile: true, components })
 		});
 		const wrapper = mount(Host, { attachTo: document.body, props });

@@ -10,6 +10,15 @@ import { Icon } from '../icon';
 import { Spin } from '../spin';
 import { TransitionSlide } from '../transition';
 import { Customer } from '../customer';
+import { defineEvents } from '../vc/events';
+
+interface Events {
+	'before-close': [];
+	'close': [];
+	'portal-fulfilled': [];
+}
+
+export const emits = defineEvents<Events>({ 'before-close': null, 'close': null, 'portal-fulfilled': null });
 
 // 上滑关闭：上移超过自身高度的比例，或松手前的速度（px/ms）
 const SWIPE_RATIO = 0.3;
@@ -27,7 +36,7 @@ const SWIPE_VELOCITY = 0.5;
  */
 export const useNoticeView = (
 	props: Props,
-	{ emit, expose }: SetupContext<['portal-fulfilled', 'close', 'before-close']>,
+	{ emit, expose }: SetupContext<typeof emits>,
 	options: { mobile?: boolean } = {}
 ) => {
 	const { mobile = false } = options;
@@ -173,7 +182,6 @@ export const useNoticeView = (
 			>
 				<TransitionSlide
 					mode={mobile ? 'top' : 'right'}
-					// @ts-ignore
 					onAfterLeave={handleRemove}
 				>
 					<div v-show={isActive.value} class="vc-notice__wrapper">
@@ -223,7 +231,6 @@ export const useNoticeView = (
 									<Icon
 										type="close"
 										class="vc-notice__close"
-										// @ts-ignore
 										onClick={handleClose}
 									/>
 								)

@@ -4,6 +4,7 @@ import { defineComponent, ref, computed, watch, toRaw } from 'vue';
 import { props as dateProps } from './base-date-props';
 import { YearTable, MonthTable, DateTable, DateHeader, Confirm, TimeSelect, ShortcutsSelect, QuarterTable } from './base';
 import { getDateOfTime, changeYearMonthAndClampDate, value2Array } from '../helper/utils';
+import { emits } from './panel-emits';
 
 const COMPONENT_NAME = 'vc-date-panel';
 
@@ -22,11 +23,7 @@ export const DatePanel = defineComponent({
 			default: false
 		}
 	},
-	emits: [
-		'pick',
-		'clear',
-		'ok'
-	],
+	emits,
 	setup(props, { emit }) {
 		// 面板上的值即 props.value（由 picker 写回），面板只保存当前显示的月份
 		const getValueDate = (value: Date[]) => {
@@ -180,7 +177,6 @@ export const DatePanel = defineComponent({
 									currentView={currentView.value}
 									panelDate={panelDate.value}
 									onChange={v => panelDate.value = v}
-									// @ts-ignore
 									onChangeCurrentView={handleChangeCurrentView}
 								/>
 							)
@@ -227,7 +223,6 @@ export const DatePanel = defineComponent({
 							)
 						}
 						<TimeSelect
-							// @ts-ignore
 							vShow={currentView.value === 'time'}
 							hours={timeSlots.value[0]}
 							minutes={timeSlots.value[1]}
@@ -244,7 +239,6 @@ export const DatePanel = defineComponent({
 								<Confirm
 									showTime={props.showTime && !props.multiple}
 									currentView={currentView.value}
-									// @ts-ignore
 									onClear={handleClear}
 									onOk={handleOK}
 									onToggleTime={handleToggleTime}

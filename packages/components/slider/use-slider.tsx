@@ -1,7 +1,7 @@
 /** @jsxImportSource vue */
 
 import { computed, inject, ref, watch } from 'vue';
-import type { SetupContext } from 'vue';
+import type { SetupContext, SlotsType } from 'vue';
 import { useDrag } from '@deot/vc-hooks';
 import type { DragPoint } from '@deot/vc-hooks';
 import type { Props, SliderValue } from './slider-props';
@@ -10,8 +10,21 @@ import type { FormItemProvide } from '../form/types';
 import { InputNumber as DesktopInputNumber } from '../input';
 import type { MInputNumber } from '../input/mobile/input-number';
 import { Popover } from '../popover';
+import { defineEvents } from '../vc/events';
 
-type Emits = ['update:modelValue', 'change', 'after-change'];
+export type Slots = SlotsType<{
+	thumb?: (e: { value: number; index: number; dragging: boolean }) => any;
+	mark?: (e: { value: number; label?: string | number; active: boolean }) => any;
+	tooltip?: (e: { value: number; index: number }) => any;
+}>;
+
+interface Events {
+	'update:modelValue': [value: SliderValue, reset: (value: SliderValue) => void];
+	'change': [value: SliderValue, reset: (value: SliderValue) => void];
+	'after-change': [value: SliderValue, reset: (value: SliderValue) => void];
+}
+
+export const emits = defineEvents<Events>({ 'update:modelValue': null, 'change': null, 'after-change': null });
 
 // 气泡不挂到 body，包含块只有滑块宽：按内容宽度排版，不被挤成多行（最大宽度仍由 Popover 按视口写入容器）
 // 写在行内：气泡节点创建时就生效，不依赖后代选择器
@@ -31,7 +44,7 @@ const TOOLTIP_STYLE = { width: 'max-content' };
  */
 export const useSlider = (
 	props: Props,
-	{ emit, expose, slots }: SetupContext<Emits>,
+	{ emit, expose, slots }: SetupContext<typeof emits, Slots>,
 	options: { mobile?: boolean; InputNumber?: typeof DesktopInputNumber | typeof MInputNumber } = {}
 ) => {
 	const InputNumber = options.InputNumber || DesktopInputNumber;
@@ -151,10 +164,12 @@ export const useSlider = (
 
 	const sync = (type: 'change' | 'after-change') => {
 		const value = getOutputValue();
-		emit(type, value, reset);
 
 		if (type === 'change') {
+			emit('change', value, reset);
 			emit('update:modelValue', value, reset);
+		} else {
+			emit('after-change', value, reset);
 		}
 
 		formItem[type === 'after-change' ? 'blur' : 'change']?.(value);

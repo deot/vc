@@ -9,6 +9,7 @@ import {
 	getCurrentInstance,
 	Fragment
 } from 'vue';
+import type { SlotsType } from 'vue';
 import { useScrollbar, useDrag, useKeyboard } from '@deot/vc-hooks';
 import type { DragPoint } from '@deot/vc-hooks';
 
@@ -22,6 +23,32 @@ import { useDialog } from '../vc/focus';
 
 import { props as modalProps } from './modal-view-props';
 import { Utils } from '@deot/vc-shared';
+import { defineEvents } from '../vc/events';
+
+export type Slots = SlotsType<{
+	'default'?: () => any;
+	'header'?: () => any;
+	'footer'?: () => any;
+	'footer-extra'?: () => any;
+}>;
+
+interface Events {
+	'update:modelValue': [visible: false];
+	'visible-change': [visible: boolean];
+	'close': [];
+	'portal-fulfilled': [];
+	'ok': [e: MouseEvent];
+	'cancel': [e: MouseEvent | KeyboardEvent];
+}
+
+const emits = defineEvents<Events>({
+	'update:modelValue': null,
+	'visible-change': null,
+	'close': null,
+	'portal-fulfilled': null,
+	'ok': null,
+	'cancel': null
+});
 
 const COMPONENT_NAME = 'vc-modal';
 // 宽高上限：视口减去留白（四周各 10px）。wrapper 铺满视口，百分比即相对视口，随窗口变化
@@ -30,7 +57,8 @@ let zIndexNumber = 1002;
 
 export const ModalView = defineComponent({
 	name: COMPONENT_NAME,
-	emits: ['update:modelValue', 'close', 'portal-fulfilled', 'visible-change', 'ok', 'cancel'],
+	emits,
+	slots: Object as Slots,
 	props: modalProps,
 	setup(props, { slots, emit, expose }) {
 		const instance = getCurrentInstance()!;
@@ -256,7 +284,7 @@ export const ModalView = defineComponent({
 							offset="auto"
 							opacity
 							companion={maskElement.value}
-							// @ts-ignore 事件由 attrs 透传给内部 Transition
+							// 事件由 attrs 透传给内部 Transition
 							onAfterLeave={handleRemove}
 						>
 							<div
@@ -279,7 +307,6 @@ export const ModalView = defineComponent({
 									ref={header}
 									{...attrs.header}
 									class={[{ 'is-confirm': props.mode }, 'vc-modal__header']}
-									// @ts-ignore
 									onMousedown={drag.listeners.onMousedown}
 								>
 									{

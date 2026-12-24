@@ -3,12 +3,14 @@
 import { defineComponent, ref, watch, withDirectives, vShow } from 'vue';
 import { TransitionCollapse } from '../transition/index';
 import { props as expandProps } from './expand-props';
+import type { DefaultSlots } from '../vc/slots';
 
 const COMPONENT_NAME = 'vc-expand';
 
 export const Expand = defineComponent({
 	name: COMPONENT_NAME,
 	props: expandProps,
+	slots: Object as DefaultSlots,
 	setup(props, { slots }) {
 		const isActive = ref(false);
 		const Content = props.tag;

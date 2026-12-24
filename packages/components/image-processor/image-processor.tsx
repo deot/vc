@@ -4,6 +4,13 @@ import { computed, defineComponent, onMounted, ref, shallowRef, watch } from 'vu
 import { props as imageProcessorProps } from './image-processor-props';
 import { isBlob, loadImage, normalizeOutputSize, readBlobAsDataUrl } from './utils';
 import type { CrossOrigin } from './utils';
+import { defineEvents } from '../vc/events';
+
+interface Events {
+	error: [error: unknown];
+}
+
+const emits = defineEvents<Events>({ error: null });
 
 const COMPONENT_NAME = 'vc-image-processor';
 const DEFAULT_OUTPUT_SIZE = 100;
@@ -167,7 +174,7 @@ const Enhancer = {
 export const ImageProcessor = Object.assign(defineComponent({
 	name: COMPONENT_NAME,
 	props: imageProcessorProps,
-	emits: ['error'],
+	emits,
 	setup(props, { emit, expose }) {
 		const canvas = ref<HTMLCanvasElement | null>(null);
 		const context = shallowRef<CanvasRenderingContext2D | null>(null);

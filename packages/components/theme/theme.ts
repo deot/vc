@@ -4,12 +4,14 @@ import { kebabCase } from 'lodash-es';
 import { props as themeProps } from './theme-props';
 import { VcInstance } from '../vc';
 import { useUid } from '../vc/hydration';
+import type { DefaultSlots } from '../vc/slots';
 
 const COMPONENT_NAME = 'vc-theme';
 
 export const Theme = defineComponent({
 	name: COMPONENT_NAME,
 	props: themeProps,
+	slots: Object as DefaultSlots,
 	setup(props, { slots }) {
 		const themeId = useUid('vc-theme');
 		const setVar = (name?: string) => {

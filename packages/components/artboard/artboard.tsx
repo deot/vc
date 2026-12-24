@@ -3,6 +3,13 @@
 import { defineComponent, ref, onMounted, onBeforeUnmount } from 'vue';
 import { rAF } from '@deot/helper-utils';
 import { props as artboardProps } from './artboard-props';
+import { defineEvents } from '../vc/events';
+
+interface Events {
+	change: [state: { snapshots: { x: number; y: number }[][]; current: number; allowRedo: boolean; allowUndo: boolean }];
+}
+
+const emits = defineEvents<Events>({ change: null });
 
 const isTouch = typeof document !== 'undefined' && 'ontouchend' in document;
 const COMPONENT_NAME = 'vc-artboard';
@@ -10,7 +17,7 @@ const COMPONENT_NAME = 'vc-artboard';
 export const Artboard = defineComponent({
 	name: COMPONENT_NAME,
 	props: artboardProps,
-	emits: ['change'],
+	emits,
 	setup(props, { emit, expose }) {
 		const canvas = ref<any>(null);
 		const context = ref<any>(null);

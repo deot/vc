@@ -1,6 +1,7 @@
 import { defineComponent } from 'vue';
 import { props as rateProps } from '../rate-props';
-import { useRate } from '../use-rate';
+import { useRate, emits } from '../use-rate';
+import type { Slots } from '../use-rate';
 
 const COMPONENT_NAME = 'vcm-rate';
 
@@ -10,7 +11,8 @@ const COMPONENT_NAME = 'vcm-rate';
 export const MRate = defineComponent({
 	name: COMPONENT_NAME,
 	props: rateProps,
-	emits: ['update:modelValue', 'change'],
+	emits,
+	slots: Object as Slots,
 	setup(props, context) {
 		return useRate(props, context, { mobile: true });
 	}

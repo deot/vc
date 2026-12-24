@@ -1,20 +1,30 @@
 /** @jsxImportSource vue */
 
 import { defineComponent, ref, computed, nextTick, provide } from 'vue';
+import type { SlotsType } from 'vue';
 import { getUid } from '@deot/helper-utils';
 import { getLabel, flattenData, getSelectRows } from './utils';
 import type { TreeData, SelectRow } from './utils';
 import { Popover } from '../popover/index';
 import { createRowRenderer, OPTION_OWNER_KEY } from './select-option';
-import type { OptionOwner } from './select-option';
+import type { OptionOwner, OptionSlotProps, OptionGroupSlotProps } from './select-option';
 import { props as selectProps } from './select-props';
 import { SelectAll, SelectSearch } from './select-search';
 import { SelectTrigger } from './select-trigger';
 import { SelectList } from './select-list';
 import type { SelectTag } from './select-trigger';
-import { useSelect, useSelectValue, useSelectedCache } from './hooks/use-select';
+import { useSelect, useSelectValue, useSelectedCache, emits } from './hooks/use-select';
 import { useNavigate } from './hooks/use-navigate';
 import { useLocale } from '../locale';
+
+export type Slots = SlotsType<{
+	// 未传 data 时放置 Option
+	default?: () => any;
+	prepend?: () => any;
+	option?: (e: OptionSlotProps) => any;
+	optionGroup?: (e: OptionGroupSlotProps) => any;
+	label?: (e: OptionSlotProps | OptionGroupSlotProps) => any;
+}>;
 
 const COMPONENT_NAME = 'vc-select';
 
@@ -24,7 +34,8 @@ const scrollerOptions = { maxHeight: 200, wrapperClass: 'vc-select__options' };
 export const Select = defineComponent({
 	name: COMPONENT_NAME,
 	props: selectProps,
-	emits: ['ready', 'close', 'visible-change', 'clear', 'change', 'update:modelValue'],
+	emits,
+	slots: Object as Slots,
 	setup(props, context) {
 		const { slots, expose } = context;
 		const { t } = useLocale();

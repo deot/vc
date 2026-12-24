@@ -1,6 +1,7 @@
 import { defineComponent } from 'vue';
 import { props as backTopProps } from '../back-top-props';
-import { useBackTop } from '../use-back-top';
+import { useBackTop, emits } from '../use-back-top';
+import type { Slots } from '../use-back-top';
 
 const COMPONENT_NAME = 'vcm-back-top';
 
@@ -11,7 +12,8 @@ export const MBackTop = defineComponent({
 	name: COMPONENT_NAME,
 	inheritAttrs: false,
 	props: backTopProps,
-	emits: ['update:modelValue', 'click'],
+	emits,
+	slots: Object as Slots,
 	setup(props, context) {
 		return useBackTop(props, context, { mobile: true });
 	}

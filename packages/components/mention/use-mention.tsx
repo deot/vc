@@ -1,7 +1,7 @@
 /** @jsxImportSource vue */
 
 import { nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
-import type { Component, SetupContext } from 'vue';
+import type { Component, SetupContext, SlotsType } from 'vue';
 import { useAttrs } from '@deot/vc-hooks';
 import { Popover } from '../popover/index';
 import { Textarea } from '../textarea/index';
@@ -15,8 +15,22 @@ import { findMention, insertMention, toPrefixes } from './utils';
 import type { MentionMatch } from './utils';
 import { useMentionMatch } from './use-mention-match';
 import type { Props, MobileProps } from './mention-props';
+import { defineEvents } from '../vc/events';
+import type { OptionSlotProps, OptionGroupSlotProps } from '../select/select-option';
 
-export const emits = [...textareaEmits, 'select', 'search', 'visible-change'] as const;
+export type Slots = SlotsType<{
+	option?: (e: OptionSlotProps) => any;
+	optionGroup?: (e: OptionGroupSlotProps) => any;
+	label?: (e: OptionSlotProps | OptionGroupSlotProps) => any;
+}>;
+
+interface Events {
+	'select': [payload: { value: string; item: TreeData; prefix: string }];
+	'search': [payload: { keyword: string; prefix: string }];
+	'visible-change': [visible: boolean];
+}
+
+export const emits = { ...textareaEmits, ...defineEvents<Events>({ 'select': null, 'search': null, 'visible-change': null }) };
 
 // 镜像层照抄文本域的这些样式，文字的排版与文本域一致，前缀所在的节点即光标处的提及位置
 const MIRROR_KEYS = [
@@ -62,7 +76,7 @@ const CARET_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', '
  */
 export const useMention = (
 	props: Props | MobileProps,
-	context: SetupContext<typeof emits[number][]>,
+	context: SetupContext<typeof emits, Slots>,
 	options: { mobile?: boolean; components?: SuggestOptions['components'] & { Textarea?: Component } } = {}
 ) => {
 	const { emit, expose, slots } = context;
@@ -81,7 +95,7 @@ export const useMention = (
 	const host = useSuggestHost({
 		props,
 		hostProps: mobile ? { ...textareaProps, ...rightProps } : textareaProps,
-		hostEmits: textareaEmits,
+		hostEmits: Object.keys(textareaEmits),
 		handled: ['focus', 'blur', 'keyup', 'resize'],
 		emit,
 		expose,
@@ -167,19 +181,19 @@ export const useMention = (
 		emit('keyup', e);
 	};
 
-	const handleFocus = (...args: any[]) => {
+	const handleFocus = (e: FocusEvent) => {
 		detect();
-		emit('focus', ...args);
+		emit('focus', e);
 	};
 
-	const handleBlur = (...args: any[]) => {
+	const handleBlur = (e: FocusEvent) => {
 		matcher.clear();
-		emit('blur', ...args);
+		emit('blur', e);
 	};
 
 	// 文本域高度变化（autosize、拖动改变大小）：重新测量镜像层
-	const handleResize = (...args: any[]) => {
-		emit('resize', ...args);
+	const handleResize = () => {
+		emit('resize');
 		if (!suggest.active.value) return;
 		measure();
 		nextTick(syncScroll);
@@ -226,7 +240,6 @@ export const useMention = (
 					{...host.binds.value}
 					{...host.listeners}
 					modelValue={currentValue.value}
-					// @ts-ignore
 					onUpdate:modelValue={handleUpdate}
 					onKeyup={handleKeyup}
 					onClick={detect}

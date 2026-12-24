@@ -1,8 +1,22 @@
 import { inject, getCurrentInstance, ref, watch, computed, h } from 'vue';
-import type { SetupContext } from 'vue';
+import type { SetupContext, SlotsType } from 'vue';
 import type { Props } from './switch-props';
+import { defineEvents } from '../vc/events';
 
-export const useSwitch = (props: Props, context: SetupContext<['update:modelValue', 'change', 'click']>) => {
+export type Slots = SlotsType<{
+	checked?: () => any;
+	unchecked?: () => any;
+}>;
+
+interface Events {
+	'update:modelValue': [value: any, e: Event, reset: (value: any) => void];
+	'change': [value: any, e: Event, reset: (value: any) => void];
+	'click': [e: Event];
+}
+
+export const emits = defineEvents<Events>({ 'update:modelValue': null, 'change': null, 'click': null });
+
+export const useSwitch = (props: Props, context: SetupContext<typeof emits, Slots>) => {
 	const { emit, expose } = context;
 	// 是否传了 onClick：声明在 emits 中的监听不在 attrs 里，只能从 vnode 上读
 	const instance = getCurrentInstance()!;

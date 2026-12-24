@@ -6,17 +6,19 @@ import { throttle } from 'lodash-es';
 import { useDrag } from '@deot/vc-hooks';
 import { Icon } from '../icon';
 import { TransitionSlide } from '../transition';
-import { useCarousel, DRAG_THRESHOLD } from './use-carousel';
+import { useCarousel, DRAG_THRESHOLD, emits } from './use-carousel';
 import { CustomerProp } from '../customer/customer-prop';
 
 import { props as carouselProps } from './carousel-props';
+import type { DefaultSlots } from '../vc/slots';
 
 const COMPONENT_NAME = 'vc-carousel';
 
 export const Carousel = defineComponent({
 	name: COMPONENT_NAME,
 	props: carouselProps,
-	emits: ['change'],
+	emits,
+	slots: Object as DefaultSlots,
 	setup(props, context) {
 		const { slots } = context;
 		const isHover = ref(false);
@@ -100,7 +102,6 @@ export const Carousel = defineComponent({
 							stepperDisplay.value && (
 								<TransitionSlide mode="left-part">
 									<button
-										// @ts-ignore
 										vShow={(props.stepper === 'always' || isHover.value) && (props.loop || carousel.activeIndex.value > 0)}
 										type="button"
 										class="vc-carousel__stepper is-prev"
@@ -117,7 +118,6 @@ export const Carousel = defineComponent({
 							stepperDisplay.value && (
 								<TransitionSlide mode="right-part">
 									<button
-										// @ts-ignore
 										vShow={(
 											(props.stepper === 'always' || isHover.value)
 											&& (props.loop || carousel.activeIndex.value < carousel.items.value.length - 1)

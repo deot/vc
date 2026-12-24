@@ -385,7 +385,7 @@ describe('mobile', () => {
 
 describe('emits', () => {
 	it('声明了 before、after、error，不再透传到根节点', () => {
-		expect(Clipboard.emits).toEqual(expect.arrayContaining(['before', 'after', 'error']));
-		expect(MClipboard.emits).toEqual(expect.arrayContaining(['before', 'after', 'error']));
+		expect(Clipboard.emits).toMatchObject({ before: null, after: null, error: null });
+		expect(MClipboard.emits).toMatchObject({ before: null, after: null, error: null });
 	});
 });

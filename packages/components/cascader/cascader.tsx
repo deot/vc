@@ -1,6 +1,7 @@
 /** @jsxImportSource vue */
 
 import { defineComponent, ref, watch, computed, nextTick, inject } from 'vue';
+import type { SlotsType } from 'vue';
 import { isEqualWith } from 'lodash-es';
 import { getSelectedData, getPathRows, toCascaderPath, toCascaderValue } from './utils';
 import { VcError } from '../vc/index';
@@ -9,7 +10,7 @@ import { useLocale } from '../locale';
 import { SelectTrigger } from '../select/select-trigger';
 import { SelectSearch, SelectPaths } from '../select/select-search';
 import { CascaderColumns } from './cascader-columns';
-import { useSelect } from '../select/hooks/use-select';
+import { useSelect, emits } from '../select/hooks/use-select';
 import { useColumnNavigate } from '../select/hooks/use-navigate';
 import { useColumnDirection } from './hooks/use-column-direction';
 
@@ -20,13 +21,18 @@ import type { SelectPath } from '../select/select-search';
 import type { FormItemProvide } from '../form/types';
 import { props as cascaderProps } from './cascader-props';
 
+export type Slots = SlotsType<{
+	default?: (e: { label: string[]; value: any[]; active: boolean }) => any;
+}>;
+
 const COMPONENT_NAME = 'vc-cascader';
 
 export const Cascader = defineComponent({
 	name: COMPONENT_NAME,
 	inheritAttrs: false,
 	props: cascaderProps,
-	emits: ['update:modelValue', 'visible-change', 'ready', 'change', 'clear', 'close'],
+	emits,
+	slots: Object as Slots,
 	setup(props, context) {
 		const { emit, slots, attrs } = context;
 		const { t } = useLocale();

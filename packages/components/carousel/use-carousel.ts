@@ -5,6 +5,14 @@ import { getUid } from '@deot/helper-utils';
 import { VcError } from '../vc/index';
 import type { Props } from './carousel-props';
 import { hasCustomerValue } from '../customer/utils';
+import { defineEvents } from '../vc/events';
+import type { DefaultSlots } from '../vc/slots';
+
+interface Events {
+	change: [index: number, oldIndex: number];
+}
+
+export const emits = defineEvents<Events>({ change: null });
 
 /**
  * 拖动的位移阈值（px）：松手时超过则切换幻灯片；
@@ -12,7 +20,7 @@ import { hasCustomerValue } from '../customer/utils';
  */
 export const DRAG_THRESHOLD = 5;
 
-export const useCarousel = (props: Props, context: SetupContext<['change']>): any => {
+export const useCarousel = (props: Props, context: SetupContext<typeof emits, DefaultSlots>): any => {
 	const { emit, expose } = context;
 	const wrapper = ref<HTMLElement | null>(null);
 	const content = ref<HTMLElement | null>(null);

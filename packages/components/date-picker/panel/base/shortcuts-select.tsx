@@ -3,6 +3,13 @@
 import { computed, defineComponent } from 'vue';
 import type { PropType } from 'vue';
 import { value2Array } from '../../helper/utils';
+import { defineEvents } from '../../../vc/events';
+
+interface Events {
+	pick: [value: any];
+}
+
+const emits = defineEvents<Events>({ pick: null });
 
 const COMPONENT_NAME = 'vc-shortcuts-select';
 
@@ -15,9 +22,7 @@ export const ShortcutsSelect = defineComponent({
 		},
 		disabledDate: Function
 	},
-	emits: [
-		'pick'
-	],
+	emits,
 	setup(props, { emit }) {
 		// 快捷项给出的日期有一个被禁用，该项即禁用（只有 onClick 的项不禁用）
 		const disabled = computed(() => {

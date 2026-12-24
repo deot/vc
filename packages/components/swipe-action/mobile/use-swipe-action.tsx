@@ -7,6 +7,13 @@ import { MCustomer } from '../../customer/index.m';
 import { hasCustomerValue } from '../../customer/utils';
 import { MIcon } from '../../icon/index.m';
 import type { Props, SwipeActionItem, SwipeActionValue, SwipeActionSide } from './swipe-action-props';
+import { defineEvents } from '../../vc/events';
+
+interface Events {
+	'update:modelValue': [value: SwipeActionValue];
+}
+
+export const emits = defineEvents<Events>({ 'update:modelValue': null });
 
 // 移动超过该距离（px）才判定方向
 const AXIS_THRESHOLD = 10;
@@ -51,7 +58,7 @@ const isSameWidths = (a: number[], b: number[]) => a.length === b.length && a.ev
  * @param context ~
  * @returns ~
  */
-export const useSwipeAction = (props: Props, context: SetupContext<['update:modelValue']>) => {
+export const useSwipeAction = (props: Props, context: SetupContext<typeof emits>) => {
 	const { emit } = context;
 
 	const root = ref<HTMLElement>();

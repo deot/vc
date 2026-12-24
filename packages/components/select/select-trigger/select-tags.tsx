@@ -9,6 +9,13 @@ import { useHoverPopover } from '../../popover/use-hover-popover';
 import { fitTags } from './utils';
 import type { FitTagsResult } from './utils';
 import './select-tags.scss';
+import { defineEvents } from '../../vc/events';
+
+interface Events {
+	close: [item: SelectTag];
+}
+
+const emits = defineEvents<Events>({ close: null });
 
 const COMPONENT_NAME = 'vc-select-tags';
 
@@ -58,7 +65,7 @@ export const SelectTags = defineComponent({
 			default: 0
 		}
 	},
-	emits: ['close'],
+	emits,
 	setup(props, { emit, slots }) {
 		const wrapper = ref<HTMLElement>();
 		const measure = ref<HTMLElement>();
@@ -258,7 +265,6 @@ export const SelectTags = defineComponent({
 									key={item.key}
 									closable={props.closable}
 									style={index === count - 1 ? shrinkStyle : void 0}
-									// @ts-ignore
 									onMouseenter={(e: MouseEvent) => handleTagEnter(e, item)}
 									onClose={() => handleClose(item)}
 								>
@@ -271,7 +277,6 @@ export const SelectTags = defineComponent({
 						rest > 0 && (
 							<Tag
 								key="collapse"
-								// @ts-ignore
 								onMouseenter={handleCollapseEnter}
 							>
 								{ `+${rest}...` }

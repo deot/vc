@@ -3,6 +3,7 @@ import type { SetupContext } from 'vue';
 import { prefixStyle } from '@deot/helper-dom';
 import { VcError } from '../vc/index';
 import type { Props } from './carousel-item-props';
+import type { DefaultSlots } from '../vc/slots';
 
 const TRANSFORM = prefixStyle('transform').camel;
 
@@ -13,7 +14,7 @@ const TRANSFORM = prefixStyle('transform').camel;
  * @param options.rem gap 为 750 稿长度（移动端），位移中的 gap 由 CSS 按 --vc-rem 换算
  * @returns ~
  */
-export const useCarouselItem = (props: Props, context: SetupContext, options: { rem?: boolean } = {}) => {
+export const useCarouselItem = (props: Props, context: SetupContext<{}, DefaultSlots>, options: { rem?: boolean } = {}) => {
 	const { expose } = context;
 	// 轮播按实例登记各项，并以实例在列表中的位置作为下标
 	const instance = getCurrentInstance()!;

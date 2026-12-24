@@ -1,11 +1,27 @@
 /** @jsxImportSource vue */
 
 import { defineComponent, provide, ref, shallowRef, triggerRef, watch, nextTick, computed } from 'vue';
-import type { ComponentInternalInstance } from 'vue';
+import type { ComponentInternalInstance, SlotsType } from 'vue';
 import { props as tabBarProps } from './tab-bar-props';
-import type { TabBarOption, TabBarTo, TabBarValue } from './tab-bar-item-props';
+import type { TabBarOption, TabBarSlotProps, TabBarTo, TabBarValue } from './tab-bar-item-props';
 import { MTabBarItem } from './tab-bar-item';
 import { VcInstance } from '../../vc';
+import { defineEvents } from '../../vc/events';
+
+export type Slots = SlotsType<{
+	default?: () => any;
+	item?: (e: TabBarSlotProps) => any;
+	icon?: (e: TabBarSlotProps) => any;
+	label?: (e: TabBarSlotProps) => any;
+}>;
+
+interface Events {
+	'update:modelValue': [value: TabBarValue];
+	'change': [value: TabBarValue];
+	'click': [value: TabBarValue];
+}
+
+const emits = defineEvents<Events>({ 'update:modelValue': null, 'change': null, 'click': null });
 
 const COMPONENT_NAME = 'vcm-tab-bar';
 const HTTP_REGEX = /^[a-z][a-z\d+\-.]*:\/\//i;
@@ -39,7 +55,8 @@ const navigate = (to: TabBarTo, instance: ComponentInternalInstance) => {
 export const MTabBar = defineComponent({
 	name: COMPONENT_NAME,
 	props: tabBarProps,
-	emits: ['update:modelValue', 'change', 'click'],
+	emits,
+	slots: Object as Slots,
 	setup(props, { slots, emit }) {
 		const currentValue = ref<TabBarValue | undefined>(props.modelValue);
 		watch(() => props.modelValue, (v) => {

@@ -9,6 +9,13 @@ import { DEFAULT, PENDING, PULL, REFRESH, STATUS_MAP } from './container-constan
 import { Customer } from '../customer';
 import { useLocale } from '../locale';
 import { useDirectionKeys } from './hooks/use-direction-keys';
+import { defineEvents } from '../vc/events';
+
+interface Events {
+	refresh: [];
+}
+
+const emits = defineEvents<Events>({ refresh: null });
 
 const COMPONENT_NAME = 'vc-recycle-list-container';
 
@@ -18,7 +25,7 @@ const transformKey = $.prefixStyle('transform').camel;
 export const Container = defineComponent({
 	name: COMPONENT_NAME,
 	props: containerProps,
-	emits: ['refresh'],
+	emits,
 	setup(props, { slots }) {
 		const { t } = useLocale();
 		const renderDefault = ({ status, type }: Record<string, any>) => status === DEFAULT

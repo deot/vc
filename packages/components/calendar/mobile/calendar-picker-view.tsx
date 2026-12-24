@@ -1,6 +1,7 @@
 /** @jsxImportSource vue */
 
 import { computed, defineComponent, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
+import type { SlotsType } from 'vue';
 import { useLocale } from '../../locale';
 import { MRecycleList } from '../../recycle-list/index.m';
 import { MScroller } from '../../scroller/index.m';
@@ -9,6 +10,21 @@ import { monthLocaleKeys } from '../constants';
 import { useCalendarSelection } from '../use-calendar-selection';
 import { getDayCountOfMonth, getLeadingDays } from '../../date-picker/helper/utils';
 import { props as viewProps } from './calendar-picker-view-props';
+import { defineEvents } from '../../vc/events';
+import type { CalendarDateClickEvent, CalendarCell } from '../types';
+
+export type Slots = SlotsType<{
+	content?: (e: CalendarCell) => any;
+	cell?: (e: CalendarCell) => any;
+}>;
+
+interface Events {
+	'update:modelValue': [value: any];
+	'change': [value: any];
+	'date-click': [e: CalendarDateClickEvent];
+}
+
+const emits = defineEvents<Events>({ 'update:modelValue': null, 'change': null, 'date-click': null });
 
 const COMPONENT_NAME = 'vcm-calendar-picker-view';
 
@@ -29,7 +45,8 @@ interface MonthItem {
 export const MCalendarPickerView = defineComponent({
 	name: COMPONENT_NAME,
 	props: viewProps,
-	emits: ['update:modelValue', 'change', 'date-click'],
+	emits,
+	slots: Object as Slots,
 	setup(props, { emit, slots, expose }) {
 		const { t } = useLocale();
 		const list = ref<any>();

@@ -10,7 +10,14 @@ import { props as pickerPopupProps } from './picker-popup-props';
 import { props as pickerViewProps } from './picker-view-props';
 import { getSelectedData } from './utils';
 import { pickerCoreProps, pickerCoreEmits, usePickerCore } from './use-picker-portal';
-import type { PickerModelValue, PickerValue } from '../types';
+import type { PickerModelValue, PickerValue, PickerData } from '../types';
+import { defineEvents } from '../../vc/events';
+
+interface Events {
+	'picker-change': [value: PickerValue, index: number, row: PickerData];
+}
+
+const emits = { ...pickerCoreEmits, ...defineEvents<Events>({ 'picker-change': null }) };
 
 const COMPONENT_NAME = 'vcm-picker-core';
 
@@ -42,7 +49,7 @@ export const PickerCore = defineComponent({
 		...(pick(pickerViewProps, viewKeys) as Pick<typeof pickerViewProps, typeof viewKeys[number]>),
 		...pickerCoreProps
 	},
-	emits: [...pickerCoreEmits, 'picker-change'],
+	emits,
 	setup(props, context) {
 		const { emit } = context;
 		const core = usePickerCore(props, context, { fields: ['labels', 'data'] });

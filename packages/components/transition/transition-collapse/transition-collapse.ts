@@ -1,6 +1,7 @@
 import { defineComponent, h } from 'vue';
 import { props as transitionProps, timingOf } from '../transition-props';
 import { useTransition } from '../hooks/use-transition';
+import type { DefaultSlots } from '../../vc/slots';
 
 const COMPONENT_NAME = 'vc-transition-collapse';
 
@@ -9,6 +10,7 @@ export const TransitionCollapse = defineComponent({
 	props: transitionProps,
 	// 当不声明emits的情况下，事件存在于attrs中
 	inheritAttrs: false,
+	slots: Object as DefaultSlots,
 	setup(props, { slots, attrs: _attrs }) {
 		const attrs = _attrs as any;
 		const { Wrapper, resetStyles, resetAbsolute, createNext } = useTransition();
@@ -25,12 +27,6 @@ export const TransitionCollapse = defineComponent({
 			const duration = timingOf(props.duration, 'enter');
 
 			el.style.transition = getTransitionStyle(duration);
-			/* istanbul ignore next -- @preserve */
-			if (!el.dataset) {
-				// @ts-ignore
-				el.dataset = {};
-			}
-
 			el.dataset.oldPaddingTop = el.style.paddingTop;
 			el.dataset.oldPaddingBottom = el.style.paddingBottom;
 
@@ -76,11 +72,6 @@ export const TransitionCollapse = defineComponent({
 		};
 
 		const handleBeforeLeave = (el: HTMLElement) => {
-			/* istanbul ignore next -- @preserve */
-			if (!el.dataset) {
-				// @ts-ignore
-				el.dataset = {};
-			}
 			el.dataset.oldPaddingTop = el.style.paddingTop;
 			el.dataset.oldPaddingBottom = el.style.paddingBottom;
 			el.dataset.oldOverflow = el.style.overflow;

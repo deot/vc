@@ -1,10 +1,18 @@
 /** @jsxImportSource vue */
 
-import type { SetupContext } from 'vue';
 import { computed } from 'vue';
+import type { SetupContext } from 'vue';
 import { getInstance } from '@deot/vc-hooks';
 import type { Props } from './dropdown-item-props';
 import { Icon } from '../icon';
+import { defineEvents } from '../vc/events';
+import type { DefaultSlots } from '../vc/slots';
+
+interface Events {
+	click: [value: string | number | undefined, e: MouseEvent];
+}
+
+export const emits = defineEvents<Events>({ click: null });
 
 /**
  * DropdownItem 与 MDropdownItem 共用
@@ -18,7 +26,7 @@ import { Icon } from '../icon';
  */
 export const useDropdownItem = (
 	props: Props,
-	{ slots, emit }: SetupContext<['click']>,
+	{ slots, emit }: SetupContext<typeof emits, DefaultSlots>,
 	options: { mobile?: boolean } = {}
 ) => {
 	const name = options.mobile ? 'vc-dropdown-item vcm-dropdown-item' : 'vc-dropdown-item';

@@ -1,7 +1,8 @@
 import { defineComponent } from 'vue';
 import { props as recycleListProps } from '../recycle-list-props';
-import { useRecycleList } from '../hooks/use-recycle-list';
+import { useRecycleList, emits } from '../hooks/use-recycle-list';
 import { MScroller } from '../../scroller/index.m';
+import type { Slots } from '../hooks/use-recycle-list';
 
 const COMPONENT_NAME = 'vcm-recycle-list';
 
@@ -14,7 +15,8 @@ const COMPONENT_NAME = 'vcm-recycle-list';
 export const MRecycleList = defineComponent({
 	name: COMPONENT_NAME,
 	props: recycleListProps,
-	emits: ['scroll', 'row-resize', 'load-change'],
+	emits,
+	slots: Object as Slots,
 	setup(props, context) {
 		return useRecycleList(props, context, { mobile: true, Scroller: MScroller });
 	}

@@ -3,19 +3,20 @@
 import { defineComponent } from 'vue';
 import { props as carouselItemProps } from './carousel-item-props';
 import { useCarouselItem } from './use-carousel-item';
+import type { DefaultSlots } from '../vc/slots';
 
 const COMPONENT_NAME = 'vc-carousel-item';
 
 export const CarouselItem = defineComponent({
 	name: COMPONENT_NAME,
 	props: carouselItemProps,
+	slots: Object as DefaultSlots,
 	setup(props, context) {
 		const { slots } = context;
 		const it = useCarouselItem(props, context);
 		return () => {
 			return (
 				<div
-					// @ts-ignore
 					vShow={it.isReady.value}
 					class={[
 						'vc-carousel-item',
@@ -33,7 +34,6 @@ export const CarouselItem = defineComponent({
 					{
 						it.isCard.value && (
 							<div
-								// @ts-ignore
 								vShow={!it.isActive.value}
 								class="vc-carousel-item__mask"
 							/>

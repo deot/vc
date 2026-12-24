@@ -1,7 +1,7 @@
 /** @jsxImportSource vue */
 
 import { computed, ref, Transition, watch } from 'vue';
-import type { SetupContext } from 'vue';
+import type { SetupContext, SlotsType } from 'vue';
 import { useDrag } from '@deot/vc-hooks';
 import { Icon } from '../icon';
 import { useLocale } from '../locale';
@@ -11,9 +11,31 @@ import { CalendarMonth } from './calendar-month';
 import { monthLocaleKeys } from './constants';
 import { useCalendarSelection } from './use-calendar-selection';
 import type { Props } from './calendar-props';
-import type { CalendarMode } from './types';
+import type { CalendarMode, CalendarDateClickEvent, CalendarCell, CalendarHeaderSlotProps, CalendarWeekSlotProps } from './types';
+import { defineEvents } from '../vc/events';
 
-type Emits = ['update:modelValue', 'update:panelDate', 'update:mode', 'change', 'date-click'];
+export type Slots = SlotsType<{
+	header?: (e: CalendarHeaderSlotProps) => any;
+	week?: (e: CalendarWeekSlotProps) => any;
+	content?: (e: CalendarCell) => any;
+	cell?: (e: CalendarCell) => any;
+}>;
+
+interface Events {
+	'update:modelValue': [value: any];
+	'change': [value: any];
+	'update:panelDate': [date: Date];
+	'update:mode': [mode: CalendarMode];
+	'date-click': [e: CalendarDateClickEvent];
+}
+
+export const emits = defineEvents<Events>({
+	'update:modelValue': null,
+	'change': null,
+	'update:panelDate': null,
+	'update:mode': null,
+	'date-click': null
+});
 
 // 横向滑动超过该距离（px）且明显大于纵向时翻页
 const SWIPE_DISTANCE = 40;
@@ -34,7 +56,7 @@ const toMonth = (date: Date) => new Date(date.getFullYear(), date.getMonth(), 1)
  */
 export const useCalendar = (
 	props: Props,
-	context: SetupContext<Emits>,
+	context: SetupContext<typeof emits, Slots>,
 	options: { mobile?: boolean; Button: typeof Button; Scroller: typeof Scroller }
 ) => {
 	const { emit, expose, slots } = context;

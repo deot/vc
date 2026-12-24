@@ -10,6 +10,13 @@ import { isScrollOf, useScrollIdle } from '../../scroller/core/scroll-idle';
 import { resolveListCarrier, scrollIntoScroller } from './scroll';
 import { getPortalElement } from '../../portal/utils';
 import './select-list.scss';
+import { defineEvents } from '../../vc/events';
+
+interface Events {
+	hover: [index: number];
+}
+
+const emits = defineEvents<Events>({ hover: null });
 
 const COMPONENT_NAME = 'vc-select-list';
 // 虚拟化时的初始预估行高（桌面端 px、移动端 750 稿）；行渲染出来后改用实际高度，见 handleRowResize
@@ -56,7 +63,7 @@ export const SelectList = defineComponent({
 			default: () => RecycleList
 		}
 	},
-	emits: ['hover'],
+	emits,
 	setup(props, { slots, emit, expose }) {
 		const root = ref<HTMLElement>();
 		let recycleList: any;

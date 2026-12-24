@@ -5,17 +5,14 @@ import { dayjs } from '../helper/dayjs';
 import { getDateOfTime } from '../helper/utils';
 import { props as timeProps } from './base-time-props';
 import { Confirm, TimeSelect } from './base';
+import { emits } from './panel-emits';
 
 const COMPONENT_NAME = 'vc-time-panel';
 
 export const TimePanel = defineComponent({
 	name: COMPONENT_NAME,
 	props: timeProps,
-	emits: [
-		'pick',
-		'clear',
-		'ok'
-	],
+	emits,
 	setup(props, { emit }) {
 		const showSeconds = computed(() => {
 			return !(props.format || '').match(/mm$/);
@@ -62,7 +59,6 @@ export const TimePanel = defineComponent({
 							<Confirm
 								showTime={false}
 								currentView="time"
-								// @ts-ignore
 								onClear={handleClear}
 								onOk={handleOK}
 							/>

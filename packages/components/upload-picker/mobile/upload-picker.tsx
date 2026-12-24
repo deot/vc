@@ -7,11 +7,13 @@ import { MActionSheet } from '../../action-sheet/index.m';
 import { useLocale } from '../../locale';
 import { props as uploadPickerProps, emits } from '../upload-picker-props';
 import { useUploadPicker } from '../use-upload-picker';
+import type { Slots } from '../use-upload-picker';
 
 export const MUploadPicker = defineComponent({
 	name: 'vcm-upload-picker',
 	props: uploadPickerProps,
-	emits: [...emits],
+	emits,
+	slots: Object as Slots,
 	setup(props, context) {
 		const { t } = useLocale();
 		return useUploadPicker(props, context, {

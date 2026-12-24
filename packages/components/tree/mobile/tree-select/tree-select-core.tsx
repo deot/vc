@@ -18,6 +18,13 @@ import { TreeSelectContent } from '../../tree-select/tree-select-content';
 import { useTreeSelectValue } from '../../tree-select/use-tree-select-value';
 import { MTree } from '../tree';
 import { props as coreProps } from './tree-select-core-props';
+import { defineEvents } from '../../../vc/events';
+
+interface Events {
+	clear: [];
+}
+
+const emits = { ...pickerCoreEmits, ...defineEvents<Events>({ clear: null }) };
 
 const COMPONENT_NAME = 'vcm-tree-select-core';
 
@@ -30,7 +37,7 @@ const COMPONENT_NAME = 'vcm-tree-select-core';
 export const MTreeSelectCore = defineComponent({
 	name: COMPONENT_NAME,
 	props: coreProps,
-	emits: [...pickerCoreEmits, 'clear'],
+	emits,
 	setup(props, context) {
 		const { emit } = context;
 		const { t } = useLocale();
@@ -127,7 +134,6 @@ export const MTreeSelectCore = defineComponent({
 									// placeholder 由 MInputSearch 透传给输入框
 									{...(props.searchPlaceholder ? { placeholder: props.searchPlaceholder } : {})}
 									modelValue={keyword.value}
-									// @ts-ignore
 									onUpdate:modelValue={(v: string) => (keyword.value = v)}
 								>
 									{{

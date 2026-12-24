@@ -6,20 +6,43 @@ import { useAttrs, useKeyboard } from '@deot/vc-hooks';
 import type { Props } from './base-props';
 import { DEFAULT_FORMATS } from '../constants';
 import { TYPE_VALUE_RESOLVER_MAP, isEmpty, isSameDigits, isValidDate, value2Array } from '../helper/utils';
+import { defineEvents } from '../../vc/events';
+import type { EventEmit } from '../../vc/events';
+
+interface Events {
+	'update:modelValue': [value: any];
+	'clear': [value: any];
+	'change': [value: any, reset: (value: any) => void];
+	'ok': [value: any, reset: (value: any) => void];
+	'error': [error: unknown];
+	'visible-change': [visible: boolean];
+	'ready': [];
+	'close': [];
+}
+
+// createPicker 生成的组件声明的 emits
+export const emits = defineEvents<Events>({
+	'update:modelValue': null,
+	'clear': null,
+	'change': null,
+	'ok': null,
+	'error': null,
+	'visible-change': null,
+	'ready': null,
+	'close': null
+});
 
 interface Options {
 	// 键入的值是否被禁用，与面板上对应的单元格一致
 	isDisabled?: (date: Date) => boolean;
 }
 
-// createPicker 生成的组件声明的 emits
-type Emits = ['update:modelValue', 'change', 'clear', 'error', 'close', 'ready', 'visible-change', 'ok'];
 // 同步值时一并触发的事件
 type SyncEvent = 'change' | 'ok';
 
-export const useBase = (props: Props, context: SetupContext<Emits>, options: Options = {}) => {
+export const useBase = (props: Props, context: SetupContext<typeof emits>, options: Options = {}) => {
 	const { isDisabled } = options;
-	const { emit } = context;
+	const emit: EventEmit<Events> = context.emit;
 	// onBeforeClear / onBeforeOk 等回调是否传入只能从 vnode 上读
 	const instance = getCurrentInstance()!;
 

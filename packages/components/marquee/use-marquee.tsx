@@ -5,6 +5,14 @@ import type { SetupContext } from 'vue';
 import { Resize } from '@deot/helper-resize';
 import type { Props } from './marquee-props';
 import { Customer } from '../customer';
+import { defineEvents } from '../vc/events';
+import type { DefaultSlots } from '../vc/slots';
+
+interface Events {
+	loop: [];
+}
+
+export const emits = defineEvents<Events>({ loop: null });
 
 const SHARED = { shared: true };
 
@@ -19,7 +27,7 @@ const SHARED = { shared: true };
  * @param options.mobile 移动端（MMarquee）：根节点加标记类 vcm-marquee，间距由 mobile/style.scss 覆盖局部变量
  * @returns render
  */
-export const useMarquee = (props: Props, { slots, emit }: SetupContext<['loop']>, options: { mobile?: boolean } = {}) => {
+export const useMarquee = (props: Props, { slots, emit }: SetupContext<typeof emits, DefaultSlots>, options: { mobile?: boolean } = {}) => {
 	const name = options.mobile ? 'vc-marquee vcm-marquee' : 'vc-marquee';
 	const wrapper = ref<HTMLElement>();
 	const content = ref<HTMLElement>();

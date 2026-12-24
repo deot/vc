@@ -3,6 +3,13 @@
 import { defineComponent, ref, nextTick, onMounted } from 'vue';
 import { InputSearch } from '../../input/index';
 import './select-search.scss';
+import { defineEvents } from '../../vc/events';
+
+interface Events {
+	search: [value: string];
+}
+
+const emits = defineEvents<Events>({ search: null });
 
 const COMPONENT_NAME = 'vc-select-search';
 
@@ -23,7 +30,7 @@ export const SelectSearch = defineComponent({
 			default: true
 		}
 	},
-	emits: ['search'],
+	emits,
 	setup(props, { emit, slots }) {
 		const input = ref<any>();
 
@@ -45,7 +52,6 @@ export const SelectSearch = defineComponent({
 								ref={input}
 								class="vc-select-search__input"
 								modelValue={props.modelValue}
-								// @ts-ignore
 								placeholder={props.placeholder}
 								onInput={handleSearch}
 							/>

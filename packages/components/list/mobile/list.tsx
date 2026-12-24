@@ -1,15 +1,23 @@
 /** @jsxImportSource vue */
 
 import { defineComponent, provide } from 'vue';
+import type { SlotsType } from 'vue';
 import { MCustomer } from '../../customer/index.m';
 import { hasCustomerValue } from '../../customer/utils';
 import { props as listProps } from './list-props';
+
+export type Slots = SlotsType<{
+	default?: () => any;
+	header?: () => any;
+	footer?: () => any;
+}>;
 
 const COMPONENT_NAME = 'vcm-list';
 
 export const MList = defineComponent({
 	name: COMPONENT_NAME,
 	props: listProps,
+	slots: Object as Slots,
 	setup(props, { slots }) {
 		provide('vc-list', { props });
 		return () => {

@@ -1,20 +1,27 @@
 /** @jsxImportSource vue */
 
 import { defineComponent, ref } from 'vue';
-import { props as inputSearchProps } from './input-search-props';
+import { props as inputSearchProps, emits } from './input-search-props';
 
 import { Icon } from '../icon/index';
 import { Input } from './input';
 import { useNativeEmitter } from './use-native-emitter';
+import { forwardEvents } from '../vc/events';
+import type { Slots } from './input-search-props';
 
 const COMPONENT_NAME = 'vc-input-search';
 
 export const InputSearch = defineComponent({
 	name: COMPONENT_NAME,
 	props: inputSearchProps,
+	emits,
+	slots: Object as Slots,
 	inheritAttrs: false,
 	setup(props, { emit, slots, expose, attrs }) {
 		const input = ref<HTMLElement>();
+
+		// 声明了 emits 后监听不再经 attrs 传给 Input，在这里原样转发
+		const listeners = forwardEvents(Object.keys(emits), emit);
 
 		useNativeEmitter(input, expose);
 
@@ -27,8 +34,10 @@ export const InputSearch = defineComponent({
 					}
 					class={{ 'vc-input-search': !props.styleless }}
 					{
-						// 包含所有on*都会被绑定
 						...attrs
+					}
+					{
+						...listeners
 					}
 				>
 					{{

@@ -8,11 +8,28 @@ import type { SearchMatchKey } from '../utils';
 import type { Props } from '../select-props';
 import type { Navigator } from './use-navigate';
 import { useSearchRegex } from './use-search-regex';
+import { defineEvents } from '../../vc/events';
+
+// Select / TreeSelect / Cascader 声明的事件
+interface Events {
+	'update:modelValue': [value: any, labels: string[]];
+	'change': [value: any, labels: string[]];
+	'visible-change': [visible: boolean];
+	'ready': [];
+	'close': [];
+	'clear': [];
+}
+
+export const emits = defineEvents<Events>({
+	'update:modelValue': null,
+	'change': null,
+	'visible-change': null,
+	'ready': null,
+	'close': null,
+	'clear': null
+});
 
 type SearchMode = '' | 'inline' | 'popover';
-
-// Select / TreeSelect / Cascader 声明的 emits
-type Emits = ['ready', 'close', 'visible-change', 'clear', 'change', 'update:modelValue'];
 
 // 三者共有、这里读取的属性
 type SelectProps = Pick<
@@ -40,7 +57,7 @@ interface Options {
  * @param options ~
  * @returns ~
  */
-export const useSelect = (props: SelectProps, context: SetupContext<Emits>, options: Options) => {
+export const useSelect = (props: SelectProps, context: SetupContext<typeof emits>, options: Options) => {
 	const { name, remote = true, navigator } = options;
 	const configKey = upperFirst(camelCase(name)) as SearchMatchKey;
 	const { emit } = context;
@@ -299,7 +316,7 @@ export const useSelectedCache = <T>(isEnabled: () => boolean, shared?: Map<unkno
  */
 export const useSelectValue = (
 	props: Pick<Props, 'max' | 'modelValue' | 'nullValue' | 'numerable' | 'separator' | 'formatter'>,
-	context: SetupContext<Emits>,
+	context: SetupContext<typeof emits>,
 	options: { select: ReturnType<typeof useSelect> }
 ) => {
 	const { select } = options;

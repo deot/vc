@@ -15,13 +15,22 @@ import {
 	valuesToDate
 } from './utils';
 import type { PickerColumn, PickerData, PickerValue } from '../../picker/types';
+import { defineEvents } from '../../vc/events';
+
+interface Events {
+	'update:modelValue': [value: any];
+	'change': [value: any];
+	'picker-change': [value: PickerValue, index: number, row: PickerData];
+}
+
+const emits = defineEvents<Events>({ 'update:modelValue': null, 'change': null, 'picker-change': null });
 
 const COMPONENT_NAME = 'vcm-date-picker-view';
 
 export const MDatePickerView = defineComponent({
 	name: COMPONENT_NAME,
 	props: datePickerViewProps,
-	emits: ['update:modelValue', 'change', 'picker-change'],
+	emits,
 	setup(props, { emit }) {
 		const { t, locale } = useLocale();
 		const formItem = inject<any>('vc-form-item', {});

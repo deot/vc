@@ -4,6 +4,15 @@ import { ref, computed, watch } from 'vue';
 import type { SetupContext } from 'vue';
 import { Icon } from '../icon';
 import type { Props } from './tag-props';
+import { defineEvents } from '../vc/events';
+import type { DefaultSlots } from '../vc/slots';
+
+interface Events {
+	close: [e: MouseEvent, value: string | number | undefined];
+	change: [checked: boolean, value: string | number | undefined];
+}
+
+export const emits = defineEvents<Events>({ close: null, change: null });
 
 /**
  * Tag 与 MTag 共用的状态与渲染
@@ -17,7 +26,7 @@ import type { Props } from './tag-props';
  */
 export const useTag = (
 	props: Props,
-	{ emit, slots }: SetupContext<['close', 'change']>,
+	{ emit, slots }: SetupContext<typeof emits, DefaultSlots>,
 	options: { mobile?: boolean } = {}
 ) => {
 	const name = options.mobile ? 'vc-tag vcm-tag' : 'vc-tag';
@@ -56,7 +65,6 @@ export const useTag = (
 		return (
 			<div
 				class={[classes.value, name]}
-				// @ts-ignore
 				onClick={handleCheck}
 			>
 				<div class="vc-tag__wrapper">
@@ -75,7 +83,6 @@ export const useTag = (
 							<Icon
 								type="close"
 								class="vc-tag__close"
-								// @ts-ignore
 								onClick={handleClose}
 							/>
 						)

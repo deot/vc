@@ -1,10 +1,16 @@
 /** @jsxImportSource vue */
 
-import type { SetupContext } from 'vue';
+import type { SetupContext, SlotsType } from 'vue';
 import { toPx, toRem } from '@deot/vc-shared';
 import { Customer } from '../customer';
 import { Icon } from '../icon';
 import type { Props } from './card-props';
+
+export type Slots = SlotsType<{
+	default?: () => any;
+	title?: () => any;
+	extra?: () => any;
+}>;
 
 /**
  * Card 与 MCard 共用的渲染
@@ -17,7 +23,7 @@ import type { Props } from './card-props';
  */
 export const useCard = (
 	props: Props,
-	{ slots }: SetupContext,
+	{ slots }: SetupContext<{}, Slots>,
 	options: { mobile?: boolean } = {}
 ) => {
 	const name = options.mobile ? 'vc-card vcm-card' : 'vc-card';

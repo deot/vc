@@ -8,6 +8,7 @@ import { GridItem } from './grid-item';
 import { props as gridItemProps } from './grid-item-props';
 import { useResponsive } from './hooks/use-responsive';
 import { layout, resolveTracks, resolveGap, resolveSpan, getCellStyle } from './utils';
+import type { DefaultSlots } from '../vc/slots';
 
 // GridItem不会自己解析props，默认值取自它的声明
 const SPAN = gridItemProps.span.default;
@@ -21,7 +22,7 @@ const OFFSET = gridItemProps.offset.default;
  * @param options.mobile 移动端：根节点加vcm-grid，gap与columns数组中的数字按750稿
  * @returns render
  */
-export const useGrid = (props: Props, context: SetupContext, options: { mobile?: boolean } = {}) => {
+export const useGrid = (props: Props, context: SetupContext<{}, DefaultSlots>, options: { mobile?: boolean } = {}) => {
 	const { slots } = context;
 	const current = ref<HTMLElement>();
 	// 折叠时是否有项被隐藏，GridItem的插槽使用

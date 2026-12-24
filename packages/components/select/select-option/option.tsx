@@ -61,7 +61,6 @@ export const Option = defineComponent({
 			const checked = isChecked();
 			return (
 				<div
-					// @ts-ignore
 					disabled={props.disabled ? 'disabled' : void 0}
 					class={[{ 'is-select': checked, 'is-last': isLast(checked) }, 'vc-select-option']}
 					onClick={withModifiers(handleClick, ['stop'])}

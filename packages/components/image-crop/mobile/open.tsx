@@ -7,7 +7,7 @@ import { MTransitionSlide } from '../../transition/index.m';
 import { useLocale } from '../../locale';
 import { MImageCrop } from './image-crop';
 import { portalProps } from '../image-crop-props';
-import { createImageCropOpen, useImageCropPortal } from '../use-image-crop-portal';
+import { createImageCropOpen, useImageCropPortal, portalEmits } from '../use-image-crop-portal';
 
 /**
  * MImageCrop.open 的全屏层：黑底，裁剪区占满，底部「取消 / 旋转 | 还原 / 确定」（文案同 MPicker）
@@ -15,7 +15,7 @@ import { createImageCropOpen, useImageCropPortal } from '../use-image-crop-porta
 export const MImageCropPortalView = defineComponent({
 	name: 'vcm-image-crop-portal',
 	props: portalProps,
-	emits: ['portal-fulfilled', 'portal-rejected'],
+	emits: portalEmits,
 	setup(props, { emit }) {
 		const { t } = useLocale();
 		const { crop, isActive, isReady, confirm, settle, handleLoad } = useImageCropPortal(props, emit);
@@ -41,7 +41,6 @@ export const MImageCropPortalView = defineComponent({
 
 		return () => (
 			// TransitionSlide 不声明事件，onAfterLeave 经 attrs 透传（同 MPopup）
-			// @ts-ignore
 			<MTransitionSlide mode="bottom-part" onAfterLeave={settle}>
 				{isActive.value && (
 					<div class="vcm-image-crop-portal">

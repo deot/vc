@@ -1,12 +1,24 @@
 /** @jsxImportSource vue */
 
 import { getCurrentInstance, ref, computed, inject } from 'vue';
-import type { SetupContext } from 'vue';
+import type { SetupContext, SlotsType } from 'vue';
 import { toRem } from '@deot/vc-shared';
 import { Debounce } from '../debounce';
 import { Icon } from '../icon';
 import { Spin } from '../spin';
 import type { Props } from './button-props';
+import { defineEvents } from '../vc/events';
+
+export type Slots = SlotsType<{
+	default?: () => any;
+	icon?: (e: { hover: boolean }) => any;
+}>;
+
+interface Events {
+	click: [e: MouseEvent];
+}
+
+export const emits = defineEvents<Events>({ click: null });
 
 /**
  * Button 与 MButton 共用的状态与渲染
@@ -19,7 +31,7 @@ import type { Props } from './button-props';
  */
 export const useButton = (
 	props: Props,
-	{ slots }: SetupContext<['click']>,
+	{ slots }: SetupContext<typeof emits, Slots>,
 	options: { mobile?: boolean } = {}
 ) => {
 	const name = options.mobile ? 'vc-button vcm-button' : 'vc-button';
@@ -74,7 +86,7 @@ export const useButton = (
 				tag={props.tag}
 				class={{ [name]: true, ...classes.value }}
 				wait={props.wait}
-				// @ts-ignore
+				// 由 Debounce 透传给按钮元素
 				disabled={props.disabled}
 				type={props.htmlType}
 				onClick={handleClick}

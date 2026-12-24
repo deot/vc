@@ -12,7 +12,15 @@ import { isMultiple, toCurrentValue, toModelValue } from '../utils';
 import { MSelectView } from './select-view';
 import { props as selectViewProps } from './select-view-props';
 import { props as coreProps } from './select-core-props';
-import type { MSelectSelectPayload } from './select-view';
+import type { MSelectSelectPayload, Slots } from './select-view';
+import { defineEvents } from '../../vc/events';
+
+interface Events {
+	select: [payload: MSelectSelectPayload];
+	clear: [];
+}
+
+const emits = { ...pickerCoreEmits, ...defineEvents<Events>({ select: null, clear: null }) };
 
 const COMPONENT_NAME = 'vcm-select-core';
 
@@ -22,7 +30,8 @@ const viewKeys = Object.keys(selectViewProps).filter(key => key !== 'modelValue'
 export const MSelectCore = defineComponent({
 	name: COMPONENT_NAME,
 	props: coreProps,
-	emits: [...pickerCoreEmits, 'select', 'clear'],
+	emits,
+	slots: Object as Slots,
 	setup(props, context) {
 		const { emit } = context;
 		const { t } = useLocale();
@@ -82,7 +91,6 @@ export const MSelectCore = defineComponent({
 					{...viewProps.value}
 					modelValue={currentValue.value}
 					allowDispatch={false}
-					// @ts-ignore
 					onUpdate:modelValue={handleChange}
 					onSelect={handleSelect}
 					onClear={handleClear}

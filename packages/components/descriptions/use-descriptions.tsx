@@ -1,7 +1,7 @@
 /** @jsxImportSource vue */
 
 import { computed, ref, shallowRef, getCurrentInstance, onBeforeUnmount } from 'vue';
-import type { VNode, SetupContext } from 'vue';
+import type { VNode, SetupContext, SlotsType } from 'vue';
 import { Resize } from '@deot/helper-resize';
 import { toPx, toRem } from '@deot/vc-shared';
 import { Customer } from '../customer';
@@ -21,6 +21,14 @@ import type { FilePreview } from '../file-preview';
 import type { Popover } from '../popover';
 import type { Props } from './descriptions-props';
 import type { DescriptionsContext, DescriptionsRow } from './types';
+
+export type Slots = SlotsType<{
+	default?: () => any;
+	title?: () => any;
+	extra?: () => any;
+	label?: (e: Omit<DescriptionsContext, 'value'>) => any;
+	value?: (e: DescriptionsContext) => any;
+}>;
 
 const SHARED = { shared: true };
 
@@ -45,7 +53,7 @@ interface LaidItem {
  */
 export const useDescriptions = (
 	props: Props,
-	{ slots }: SetupContext,
+	{ slots }: SetupContext<{}, Slots>,
 	options: { mobile?: boolean; Clipboard: typeof Clipboard; FilePreview: typeof FilePreview; Popover: typeof Popover }
 ) => {
 	const { mobile = false } = options;
@@ -171,7 +179,7 @@ export const useDescriptions = (
 				<Icon
 					type="o-info"
 					class="vc-descriptions__tooltip"
-					// @ts-ignore 落在Icon的根节点上；移动端没有悬停，点按打开
+					// 落在Icon的根节点上；移动端没有悬停，点按打开
 					onMouseenter={mobile ? undefined : (e: MouseEvent) => handleTooltip(e, context)}
 					onClick={mobile ? (e: MouseEvent) => handleTooltip(e, context) : undefined}
 				/>

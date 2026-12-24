@@ -1,7 +1,9 @@
 /** @jsxImportSource vue */
 
 import { defineComponent, watch, computed, ref, getCurrentInstance } from 'vue';
+import type { SlotsType } from 'vue';
 import { Popover } from '../popover/index';
+import { emits as popoverEmits } from '../popover/popover';
 import { Button } from '../button/index';
 import { Icon } from '../icon/index';
 import { Customer } from '../customer/index';
@@ -9,6 +11,21 @@ import { useLocale } from '../locale';
 import { useAttrs } from '@deot/vc-hooks';
 import { props as popconfirmProps } from './popconfirm-props';
 import { Utils } from '@deot/vc-shared';
+import { defineEvents } from '../vc/events';
+
+export type Slots = SlotsType<{
+	default?: () => any;
+	title?: () => any;
+	content?: () => any;
+	icon?: () => any;
+}>;
+
+interface Events {
+	ok: [e: MouseEvent];
+	cancel: [e: MouseEvent];
+}
+
+const emits = { ...popoverEmits, ...defineEvents<Events>({ ok: null, cancel: null }) };
 
 const COMPONENT_NAME = 'vc-popconfirm';
 
@@ -16,7 +33,8 @@ export const Popconfirm = defineComponent({
 	name: COMPONENT_NAME,
 	props: popconfirmProps,
 	inheritAttrs: false,
-	emits: ['update:modelValue', 'visible-change', 'ready', 'close', 'cancel', 'ok'],
+	emits,
+	slots: Object as Slots,
 	setup(props, { slots, emit }) {
 		const { t } = useLocale();
 		const instance = getCurrentInstance()!;
@@ -97,7 +115,6 @@ export const Popconfirm = defineComponent({
 					style={inherit.value.style}
 					onReady={() => emit('ready')}
 					onClose={() => emit('close')}
-					// @ts-ignore
 					onVisibleChange={handleChange}
 				>
 					{{

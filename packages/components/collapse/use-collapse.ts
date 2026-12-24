@@ -1,6 +1,15 @@
-import type { SetupContext } from 'vue';
 import { h, watch, ref, getCurrentInstance, provide, onMounted, nextTick } from 'vue';
+import type { SetupContext } from 'vue';
 import type { Props } from './collapse-props';
+import { defineEvents } from '../vc/events';
+import type { DefaultSlots } from '../vc/slots';
+
+interface Events {
+	'update:modelValue': [value: (string | number)[] | string | number | undefined];
+	'change': [value: (string | number)[] | string | number | undefined];
+}
+
+export const emits = defineEvents<Events>({ 'update:modelValue': null, 'change': null });
 
 /**
  * Collapse 与 MCollapse 共用；CollapseItem 与 MCollapseItem 通过同一注入键 vc-collapse 注册
@@ -14,7 +23,7 @@ import type { Props } from './collapse-props';
  */
 export const useCollapse = (
 	props: Props,
-	{ slots, emit }: SetupContext<['update:modelValue', 'change']>,
+	{ slots, emit }: SetupContext<typeof emits, DefaultSlots>,
 	options: { mobile?: boolean } = {}
 ) => {
 	const name = options.mobile ? 'vc-collapse vcm-collapse' : 'vc-collapse';

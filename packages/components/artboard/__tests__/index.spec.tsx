@@ -402,6 +402,6 @@ describe('index.ts', () => {
 
 describe('emits', () => {
 	it('声明了 change', () => {
-		expect(Artboard.emits).toEqual(expect.arrayContaining(['change']));
+		expect(Artboard.emits).toMatchObject({ change: null });
 	});
 });

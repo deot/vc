@@ -1,9 +1,24 @@
 /** @jsxImportSource vue */
 
 import { defineComponent, ref, computed, watch } from 'vue';
+import type { SlotsType } from 'vue';
 import { MButton } from '../../button/index.m';
 import { useLocale } from '../../locale';
 import { props as paginationProps } from './pagination-props';
+import { defineEvents } from '../../vc/events';
+
+export type Slots = SlotsType<{
+	previous?: (e: { current: number; total: number; disabled: boolean; previous: () => void }) => any;
+	next?: (e: { current: number; total: number; disabled: boolean; next: () => void }) => any;
+	default?: (e: { current: number; total: number }) => any;
+}>;
+
+interface Events {
+	'update:current': [page: number];
+	'change': [page: number];
+}
+
+const emits = defineEvents<Events>({ 'update:current': null, 'change': null });
 
 const COMPONENT_NAME = 'vcm-pagination';
 
@@ -13,7 +28,8 @@ const COMPONENT_NAME = 'vcm-pagination';
 export const MPagination = defineComponent({
 	name: COMPONENT_NAME,
 	props: paginationProps,
-	emits: ['update:current', 'change'],
+	emits,
+	slots: Object as Slots,
 	setup(props, { emit, slots, expose }) {
 		const { t } = useLocale();
 		const currentPage = ref(props.current);
@@ -65,8 +81,9 @@ export const MPagination = defineComponent({
 						current: currentPage.value,
 						total: total.value,
 						disabled,
-						[direction]: isPrevious ? previous : next
-					})
+						// 按方向只带对应的翻页方法
+						...(isPrevious ? { previous } : { next })
+					} as any)
 				: (() => {
 						const text = isPrevious
 							? (props.previousText ?? t('vc.Pagination.previousPage'))

@@ -12,6 +12,14 @@ import { VcInstance } from '../vc/index';
 import { echartsProvider } from './provider/echarts';
 import type { ChartHandle } from './provider/types';
 import { props as chartProps } from './chart-props';
+import { defineEvents } from '../vc/events';
+import type { DefaultSlots } from '../vc/slots';
+
+interface Events {
+	ready: [payload: { instance: any; dependencies: Record<string, any> }];
+}
+
+const emits = defineEvents<Events>({ ready: null });
 
 const COMPONENT_NAME = 'vc-chart';
 
@@ -22,7 +30,8 @@ export const Chart = defineComponent({
 	name: COMPONENT_NAME,
 	inheritAttrs: false,
 	props: chartProps,
-	emits: ['ready'],
+	emits,
+	slots: Object as DefaultSlots,
 	setup(props, { emit, slots, expose }) {
 		const instance = getCurrentInstance()!;
 		// 监听交给图表库；class、style 与其余属性落到根节点

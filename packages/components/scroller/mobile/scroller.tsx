@@ -1,6 +1,7 @@
 import { defineComponent } from 'vue';
 import { props as scrollerProps } from '../scroller-props';
-import { useScroller } from '../hooks/use-scroller';
+import { useScroller, emits } from '../hooks/use-scroller';
+import type { DefaultSlots } from '../../vc/slots';
 
 const COMPONENT_NAME = 'vcm-scroller';
 
@@ -12,7 +13,8 @@ const COMPONENT_NAME = 'vcm-scroller';
 export const MScroller = defineComponent({
 	name: COMPONENT_NAME,
 	props: scrollerProps,
-	emits: ['scroll'],
+	emits,
+	slots: Object as DefaultSlots,
 	setup(props, context) {
 		return useScroller(props, context, { mobile: true });
 	}

@@ -6,16 +6,27 @@ import { Icon } from '../icon/index';
 import { Select } from '../select/index';
 import { InputNumber } from '../input/index';
 import { useLocale } from '../locale';
+import { defineEvents } from '../vc/events';
+import type { DefaultSlots } from '../vc/slots';
+
+interface Events {
+	'update:current': [page: number];
+	'change': [page: number];
+	'page-size-change': [pageSize: number];
+}
+
+const emits = defineEvents<Events>({ 'update:current': null, 'change': null, 'page-size-change': null });
 
 const COMPONENT_NAME = 'vc-pagination';
 
 export const Pagination = defineComponent({
 	name: COMPONENT_NAME,
 	props: pageProps,
-	emits: ['update:current', 'change', 'page-size-change'],
+	emits,
+	slots: Object as DefaultSlots,
 	setup(props, { emit, slots, expose }) {
 		const { t } = useLocale();
-		const hackPage = ref(props.current);
+		const hackPage = ref<string | number>(props.current);
 		const currentPage = ref();
 		const currentPageSize = ref();
 
@@ -102,8 +113,8 @@ export const Pagination = defineComponent({
 			currentPage.value = 1;
 		};
 
-		const handleInput = (v: number) => {
-			hackPage.value = v > totalPage.value ? totalPage.value : v;
+		const handleInput = (v: string | number) => {
+			hackPage.value = +v > totalPage.value ? totalPage.value : v;
 		};
 
 		const handleEnter = () => {
@@ -213,7 +224,6 @@ export const Pagination = defineComponent({
 									props.showSizer && (
 										<div>
 											<Select
-												// @ts-ignore
 												modelValue={currentPageSize.value}
 												placement={props.placement}
 												portal={props.portal}
@@ -239,7 +249,6 @@ export const Pagination = defineComponent({
 												min={1}
 												max={totalPage.value}
 												class="vc-pagination__input"
-												// @ts-ignore
 												spellcheck={false}
 												autocomplete="off"
 												onInput={handleInput}

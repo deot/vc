@@ -75,16 +75,25 @@ xxx/
 
 import { defineComponent } from 'vue';
 import { props as demoProps } from './demo-props';
+import { defineEvents } from '../vc/events';
+import type { DefaultSlots } from '../vc/slots';
+
+interface Events {
+	click: [e: MouseEvent];
+}
+
+const emits = defineEvents<Events>({ click: null });
 
 const COMPONENT_NAME = 'vc-demo';
 
 export const Demo = defineComponent({
 	name: COMPONENT_NAME,
 	props: demoProps,
-	emits: ['click'],
+	emits,
+	slots: Object as DefaultSlots,
 	setup(props, { slots, emit }) {
 		return () => (
-			<div class={['vc-demo', { 'is-active': props.active }]} onClick={() => emit('click')}>
+			<div class={['vc-demo', { 'is-active': props.active }]} onClick={e => emit('click', e)}>
 				{ slots.default?.() }
 			</div>
 		);
@@ -134,6 +143,7 @@ export const MDemo = Demo;
   ```
 - 跨包引用优先走别名：`@deot/vc-components`、`@deot/vc-hooks`、`@deot/vc-shared`。组件内部同目录文件使用相对路径。
 - 工具函数优先复用已有生态：`@deot/helper-utils`、`@deot/helper-resize`、`@deot/helper-scheduler`、`lodash-es` 等，不重复造轮子。
+- 禁止 `@ts-ignore`；确实绕不开时用 `@ts-expect-error` 并写明原因。库内 TSX 用到、Vue 的 JSX 类型没有覆盖的写法（如 `vShow`）补在 `packages/shims-vue.d.ts`。
 - DOM / 组件实例等非响应式大对象的引用优先使用 `shallowRef`（见 `recycle-list.tsx` 中的 `placeholder`、`scroller` 等）。
 
 ## 6. 样式（SCSS + BEM）
@@ -166,8 +176,12 @@ $component-name: vc-card;
 ## 7. 组件规则（Vue 3）
 
 - 组件实现一律使用 `.tsx`；**仅** `examples/*` 使用 `.vue`（`<script setup>` 语法糖，保持 JS 写法，不加 `lang="ts"`）。
-- 使用 `defineComponent({ name, props, emits, setup })`，`setup` 返回渲染函数（JSX）。
-- props 必须从独立的 `<name>-props.ts` 导入；`emits` 必须显式声明。
+- 使用 `defineComponent({ name, props, emits, slots, setup })`，`setup` 返回渲染函数（JSX）。
+- props 必须从独立的 `<name>-props.ts` 导入。
+- `emits` 必须用 `defineEvents<Events>({ … })`（`packages/components/vc/events.ts`）显式声明，不写数组：`Events` 的键为短横线事件名，值为参数元组；漏写或多写事件名时类型报错。TSX 里短横线事件可写成驼峰（`onVisibleChange`）。
+- 有插槽的组件声明 `slots`：只有无参数的默认插槽时用 `DefaultSlots`（`packages/components/vc/slots.ts`），否则写 `export type Slots = SlotsType<{ icon?: (e: { hover: boolean }) => any }>`（必须导出，否则构建声明文件时报 TS4023）。
+- 桌面端与移动端共用的 `emits`、`Slots` 从共用的 `use-<name>` 或 `<name>-props.ts` 导出，hook 的参数写 `SetupContext<typeof emits, Slots>`。
+- 事件、插槽的参数变化时同步 README 的表格。
 - 动态类名用对象形式，配合 BEM `when` mixin：
   ```tsx
   <div class={['vc-card', { 'is-border': props.border, 'is-shadow': props.shadow }]} />

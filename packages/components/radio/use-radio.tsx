@@ -7,6 +7,15 @@ import type { CustomerValue } from '../customer/types';
 import type { RadioGroupType } from './types';
 import { Customer } from '../customer';
 import { hasCustomerValue } from '../customer/utils';
+import { defineEvents } from '../vc/events';
+import type { DefaultSlots } from '../vc/slots';
+
+interface Events {
+	'update:modelValue': [value: any, e: Event, reset: (checked: boolean) => void];
+	'change': [value: any, e: Event, reset: (checked: boolean) => void];
+}
+
+export const emits = defineEvents<Events>({ 'update:modelValue': null, 'change': null });
 
 type Options = {
 	name: string;
@@ -21,7 +30,7 @@ type Options = {
  * @param options ~
  * @returns 渲染函数
  */
-export const useRadio = (props: Props, context: SetupContext<['update:modelValue', 'change']>, options: Options) => {
+export const useRadio = (props: Props, context: SetupContext<typeof emits, DefaultSlots>, options: Options) => {
 	const { emit, slots } = context;
 	const { name } = options;
 	const group = inject<any>('vc-radio-group', {});

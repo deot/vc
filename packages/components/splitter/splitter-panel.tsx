@@ -3,6 +3,14 @@
 import { defineComponent } from 'vue';
 import { Scroller } from '../scroller';
 import { props as splitterPanelProps } from './splitter-panel-props';
+import { defineEvents } from '../vc/events';
+import type { DefaultSlots } from '../vc/slots';
+
+interface Events {
+	'update:size': [size: string | number];
+}
+
+const emits = defineEvents<Events>({ 'update:size': null });
 
 const COMPONENT_NAME = 'vc-splitter-panel';
 
@@ -10,7 +18,8 @@ const COMPONENT_NAME = 'vc-splitter-panel';
 export const SplitterPanel = defineComponent({
 	name: COMPONENT_NAME,
 	props: splitterPanelProps,
-	emits: ['update:size'],
+	emits,
+	slots: Object as DefaultSlots,
 	setup(props, { slots }) {
 		// 只在 Scroller 的渲染里调用（$stable）：面板因样式变化重绘时，内容不跟着重新渲染
 		const renderContent = () => slots.default?.();

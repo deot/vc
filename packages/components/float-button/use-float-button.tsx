@@ -1,13 +1,26 @@
 /** @jsxImportSource vue */
 
 import { ref, shallowRef, watch, nextTick, onBeforeUnmount } from 'vue';
-import type { SetupContext } from 'vue';
+import type { SetupContext, SlotsType } from 'vue';
 import { Resize } from '@deot/helper-resize';
 import { useGesture, useRem } from '@deot/vc-hooks';
 import { Icon } from '../icon';
 import { useCarrierArea, getCarrierArea } from '../scroller/core/carrier-area';
 import type { Props, FloatButtonAxis, FloatButtonOffset } from './float-button-props';
 import { getPortalElement } from '../portal/utils';
+import { defineEvents } from '../vc/events';
+
+export type Slots = SlotsType<{
+	default?: (e: { dragging: boolean }) => any;
+}>;
+
+interface Events {
+	'update:offset': [offset: FloatButtonOffset];
+	'after-change': [offset: FloatButtonOffset];
+	'click': [e: MouseEvent];
+}
+
+export const emits = defineEvents<Events>({ 'update:offset': null, 'after-change': null, 'click': null });
 
 const SHARED = { shared: true };
 // 吸边、方向键移动的过渡时长（ms），与样式中的 transition 一致
@@ -48,7 +61,7 @@ const isSame = (a?: FloatButtonOffset, b?: FloatButtonOffset) => {
  */
 export const useFloatButton = (
 	props: Props,
-	context: SetupContext<['update:offset', 'after-change', 'click']>,
+	context: SetupContext<typeof emits, Slots>,
 	options: { mobile?: boolean } = {}
 ) => {
 	const { slots, emit, expose, attrs } = context;

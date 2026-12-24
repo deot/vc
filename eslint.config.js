@@ -37,5 +37,16 @@ export default configure(
 				}
 			]
 		}
+	},
+	{
+		// @ts-ignore 失效后不会提示；确实绕不开时用 @ts-expect-error 并写明原因
+		files: ['packages/**/*.{ts,tsx}'],
+		ignores: ['**/__tests__/**', '**/examples/**'],
+		rules: {
+			'@typescript-eslint/ban-ts-comment': [
+				'error',
+				{ minimumDescriptionLength: 2 }
+			]
+		}
 	}
 );

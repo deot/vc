@@ -7,7 +7,7 @@ import type { TreeData } from '../../select/utils';
 import { Popover } from '../../popover/index';
 import { SelectTrigger } from '../../select/select-trigger';
 import { SelectSearch } from '../../select/select-search';
-import { useSelect, useSelectValue } from '../../select/hooks/use-select';
+import { useSelect, useSelectValue, emits } from '../../select/hooks/use-select';
 import { useColumnDirection } from '../../cascader/hooks/use-column-direction';
 import { useLocale } from '../../locale';
 import { TreeSelectContent } from './tree-select-content';
@@ -15,6 +15,7 @@ import { TreeSelectContentCascader } from './tree-select-content-cascader';
 import { props as treeSelectProps } from './tree-select-props';
 import { useTreeSelectValue } from './use-tree-select-value';
 import type { TreeSelectDisplayTag } from './use-tree-select-value';
+import type { SelectTag } from '../../select/select-trigger/select-tags';
 
 const COMPONENT_NAME = 'vc-tree-select';
 
@@ -24,7 +25,7 @@ const scrollerOptions = { maxHeight: 200 };
 export const TreeSelect = defineComponent({
 	name: COMPONENT_NAME,
 	props: treeSelectProps,
-	emits: ['ready', 'close', 'visible-change', 'clear', 'change', 'update:modelValue'],
+	emits,
 	setup(props, context) {
 		const { expose } = context;
 		const { t } = useLocale();
@@ -65,8 +66,9 @@ export const TreeSelect = defineComponent({
 		};
 
 		// 移除标签，见 useTreeSelectValue 的 remove
-		const handleRemove = (item: TreeSelectDisplayTag) => {
-			remove(item);
+		const handleRemove = (item: SelectTag) => {
+			// tags 由 displayTags 生成，带有 value 与 path
+			remove(item as SelectTag & TreeSelectDisplayTag);
 			sync();
 		};
 

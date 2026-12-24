@@ -2,8 +2,9 @@
 
 import { defineComponent } from 'vue';
 import { props as switchProps } from '../switch-props';
-import { useSwitch } from '../use-switch';
+import { useSwitch, emits } from '../use-switch';
 import { MSpin } from '../../spin/index.m';
+import type { Slots } from '../use-switch';
 
 const COMPONENT_NAME = 'vcm-switch';
 
@@ -11,7 +12,8 @@ export const MSwitch = defineComponent({
 	name: COMPONENT_NAME,
 	props: switchProps,
 	// click -> onClick要被拦截，此处不能放置
-	emits: ['update:modelValue', 'change', 'click'],
+	emits,
+	slots: Object as Slots,
 	setup(props, context) {
 		const { checked, classes, currentValue, isLoading, handleToggle, handleKeydown, renderText } = useSwitch(props, context);
 		return () => {

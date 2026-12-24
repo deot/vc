@@ -4,15 +4,17 @@ import { defineComponent, ref, computed, watch } from 'vue';
 import { toRem } from '@deot/vc-shared';
 import { MButton } from '../../button/index.m';
 import { MPopup } from '../../popup/index.m';
-import { useDrawer } from '../use-drawer';
+import { useDrawer, emits } from '../use-drawer';
 import { props as drawerProps } from './drawer-view-props';
+import type { Slots } from '../use-drawer';
 
 const COMPONENT_NAME = 'vcm-drawer';
 
 export const MDrawerView = defineComponent({
 	name: COMPONENT_NAME,
 	props: drawerProps,
-	emits: ['close', 'update:modelValue', 'visible-change', 'portal-fulfilled'],
+	emits,
+	slots: Object as Slots,
 	setup(props, context) {
 		const { slots } = context;
 		const {

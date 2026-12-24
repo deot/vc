@@ -4,6 +4,13 @@ import { defineComponent, computed } from 'vue';
 import { getInstance } from '@deot/vc-hooks';
 import { useLocale } from '../../locale';
 import './select-all.scss';
+import { defineEvents } from '../../vc/events';
+
+interface Events {
+	change: [];
+}
+
+const emits = defineEvents<Events>({ change: null });
 
 const COMPONENT_NAME = 'vc-select-all';
 
@@ -16,7 +23,7 @@ export const SelectAll = defineComponent({
 			default: () => ([])
 		}
 	},
-	emits: ['change'],
+	emits,
 	setup(props, { emit }) {
 		const { t } = useLocale();
 		const owner = getInstance('select', 'selectId') as any;

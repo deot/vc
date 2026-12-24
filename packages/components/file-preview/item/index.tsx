@@ -73,7 +73,6 @@ const renderMedia = (row: FileItemView, block: string) => {
 	if (row.type === 'image' || row.thumbnail) {
 		return (
 			<Image
-				// @ts-ignore
 				src={row.type === 'image' ? row.source : row.thumbnail}
 				thumbnail={row.type === 'image' ? row.thumbnail : undefined}
 				fit="cover"

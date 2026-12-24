@@ -6,10 +6,18 @@ import { renderType } from '../../customer/customer-props';
 import { useLocale } from '../../locale';
 import { renderHighlight } from '../../select/select-search';
 import { createPathMatcher } from '../../select/utils';
-import type { SearchRegex } from '../../select/utils';
+import type { SearchRegex, TreeData } from '../../select/utils';
 import { Tree } from '../tree';
 import type { TreeNode } from '../store';
 import type { TreeCheckStrategy, TreeHighlightProvide } from '../types';
+import { defineEvents } from '../../vc/events';
+
+interface Events {
+	change: [value: any, data: Record<string, any>];
+	select: [payload: { item: TreeData; checked: boolean }];
+}
+
+const emits = defineEvents<Events>({ change: null, select: null });
 
 const COMPONENT_NAME = 'vc-tree-select-content';
 
@@ -61,7 +69,7 @@ export const TreeSelectContent = defineComponent({
 		}
 	},
 	// select：一次有效的选择（单选时点已选中的节点也算），TreeSelect 单选时据此关闭
-	emits: ['change', 'select'],
+	emits,
 	setup(props, { emit, expose }) {
 		const { t } = useLocale();
 		const treeRef = ref<any>(null);

@@ -1,6 +1,6 @@
 import { defineComponent } from 'vue';
 import { props as noticeViewProps } from './notice-view-props';
-import { useNoticeView } from '../use-notice-view';
+import { useNoticeView, emits } from '../use-notice-view';
 
 const COMPONENT_NAME = 'vcm-notice';
 
@@ -11,7 +11,7 @@ const COMPONENT_NAME = 'vcm-notice';
 export const MNoticeView = defineComponent({
 	name: COMPONENT_NAME,
 	props: noticeViewProps,
-	emits: ['portal-fulfilled', 'close', 'before-close'],
+	emits,
 	setup(props, context) {
 		return useNoticeView(props, context, { mobile: true });
 	}

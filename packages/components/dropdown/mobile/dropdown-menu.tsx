@@ -2,6 +2,7 @@
 
 import { defineComponent } from 'vue';
 import { useDropdownMenu } from '../use-dropdown';
+import type { DefaultSlots } from '../../vc/slots';
 
 const COMPONENT_NAME = 'vcm-dropdown-menu';
 
@@ -10,6 +11,7 @@ const COMPONENT_NAME = 'vcm-dropdown-menu';
  */
 export const MDropdownMenu = defineComponent({
 	name: COMPONENT_NAME,
+	slots: Object as DefaultSlots,
 	setup(_, { slots }) {
 		const root = useDropdownMenu();
 		return () => {

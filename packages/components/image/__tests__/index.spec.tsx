@@ -343,6 +343,6 @@ describe('index.ts', () => {
 
 describe('emits', () => {
 	it('声明了 load、error', () => {
-		expect(Image.emits).toEqual(expect.arrayContaining(['load', 'error']));
+		expect(Image.emits).toMatchObject({ load: null, error: null });
 	});
 });

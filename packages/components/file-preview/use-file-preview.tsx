@@ -1,13 +1,17 @@
 /** @jsxImportSource vue */
 
 import { computed, getCurrentInstance } from 'vue';
-import type { SetupContext } from 'vue';
+import type { SetupContext, SlotsType } from 'vue';
 import type { Props } from './file-preview-props';
 import { normalize } from './utils';
 import { MEDIA_SELECTOR, renderFileItem, renderFileItems, resolveLayout, splitGroup } from './item';
 import type { FileItemKind } from './item';
 import { open } from './open';
 import type { FilePreviewItem } from './types';
+
+export type Slots = SlotsType<{
+	default?: (e: { row: FilePreviewItem; index: number; preview: () => any }) => any;
+}>;
 
 interface Entry {
 	row: FilePreviewItem;
@@ -24,7 +28,7 @@ interface Entry {
  * @param options.mobile 移动端（MFilePreview）：根节点加标记类 vcm-file-preview、vcm-file-items，尺寸按 750 稿覆盖；预览打开移动端查看器
  * @returns render
  */
-export const useFilePreview = (props: Props, { slots }: SetupContext, options: { mobile?: boolean } = {}) => {
+export const useFilePreview = (props: Props, { slots }: SetupContext<{}, Slots>, options: { mobile?: boolean } = {}) => {
 	const name = options.mobile ? 'vc-file-preview vcm-file-preview vcm-file-items' : 'vc-file-preview';
 	const instance = getCurrentInstance()!;
 

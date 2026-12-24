@@ -1,7 +1,32 @@
 import type { ExtractPropTypes, PropType } from 'vue';
-import type { PickerEnhancer, PickerType } from './types';
+import type { PickerEnhancer, PickerType, UploadPickerCallback, UploadPickerPayload } from './types';
 import { FILE_ITEM_LAYOUTS, FILE_ITEM_SIZES } from '../file-preview/item';
 import type { FileItemLayout, FileItemSize } from '../file-preview/item';
+import { defineEvents } from '../vc/events';
+
+interface Events {
+	'update:modelValue': [value: any];
+	'change': [value: any];
+	'file-before': [payload: UploadPickerPayload<'onFileBefore'>];
+	'file-start': [payload: UploadPickerPayload<'onFileStart'>];
+	'file-success': [payload: UploadPickerPayload<'onFileSuccess'>];
+	'file-error': [payload: UploadPickerPayload<'onFileError'>];
+	'error': Parameters<UploadPickerCallback['onError']>;
+	'complete': [payload: UploadPickerPayload<'onComplete'>];
+	'remove-before': [position: number, type: PickerType];
+}
+
+export const emits = defineEvents<Events>({
+	'update:modelValue': null,
+	'change': null,
+	'file-before': null,
+	'file-start': null,
+	'file-success': null,
+	'file-error': null,
+	'error': null,
+	'complete': null,
+	'remove-before': null
+});
 
 export const props = {
 	picker: {
@@ -86,15 +111,3 @@ export const props = {
 	enhancer: [Function, Boolean] as PropType<PickerEnhancer | boolean>
 };
 export type Props = ExtractPropTypes<typeof props>;
-
-export const emits = [
-	'update:modelValue',
-	'file-success',
-	'file-start',
-	'file-before',
-	'file-error',
-	'error',
-	'complete',
-	'change',
-	'remove-before'
-] as const;

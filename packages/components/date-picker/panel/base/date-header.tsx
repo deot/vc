@@ -5,6 +5,14 @@ import { preZero } from '@deot/helper-utils';
 import { dayjs } from '../../helper/dayjs';
 import { useLocale } from '../../../locale';
 import { Icon } from '../../../icon/index';
+import { defineEvents } from '../../../vc/events';
+
+interface Events {
+	'change-current-view': [view: 'year' | 'month'];
+	'change': [date: Date, type: string];
+}
+
+const emits = defineEvents<Events>({ 'change-current-view': null, 'change': null });
 
 const COMPONENT_NAME = 'vc-date-header';
 
@@ -23,10 +31,7 @@ export const DateHeader = defineComponent({
 		currentView: String,
 		title: String
 	},
-	emits: [
-		'change-current-view',
-		'change'
-	],
+	emits,
 	setup(props, { emit }) {
 		const { t } = useLocale();
 		const year = computed(() => {
@@ -66,7 +71,6 @@ export const DateHeader = defineComponent({
 												<Icon
 													class="vc-date-header__arrow is-prev is-prev-year"
 													type="d-arrow-left"
-													// @ts-ignore
 													onClick={handleShift('prev', 'year')}
 												/>
 											)
@@ -76,7 +80,6 @@ export const DateHeader = defineComponent({
 												<Icon
 													class="vc-date-header__arrow is-prev"
 													type="arrow-left"
-													// @ts-ignore
 													onClick={handleShift('prev', 'month')}
 												/>
 											)
@@ -92,7 +95,6 @@ export const DateHeader = defineComponent({
 												<Icon
 													class="vc-date-header__arrow is-next is-next-year"
 													type="d-arrow-right"
-													// @ts-ignore
 													onClick={handleShift('next', 'year')}
 												/>
 											)
@@ -102,7 +104,6 @@ export const DateHeader = defineComponent({
 												<Icon
 													class="vc-date-header__arrow is-next"
 													type="arrow-right"
-													// @ts-ignore
 													onClick={handleShift('next', 'month')}
 												/>
 											)

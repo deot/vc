@@ -10,6 +10,15 @@ import { valueType } from '../../customer/customer-props';
 import { SelectTags } from './select-tags';
 import type { SelectTag } from './select-tags';
 import './select-trigger.scss';
+import { defineEvents } from '../../vc/events';
+
+interface Events {
+	search: [value: string];
+	clear: [];
+	remove: [item: SelectTag];
+}
+
+const emits = defineEvents<Events>({ search: null, clear: null, remove: null });
 
 const COMPONENT_NAME = 'vc-select-trigger';
 
@@ -54,7 +63,7 @@ export const SelectTrigger = defineComponent({
 		loading: Boolean,
 		clearable: Boolean
 	},
-	emits: ['search', 'clear', 'remove'],
+	emits,
 	setup(props, { emit, slots, expose }) {
 		// 可聚焦的 Input：多选且内联搜索时是标签之后的搜索输入框，否则是外层
 		const input = ref<any>();
@@ -136,7 +145,6 @@ export const SelectTrigger = defineComponent({
 					disabled={props.disabled}
 					modelValue={props.searchValue}
 					allow-dispatch={false}
-					// @ts-ignore
 					placeholder={placeholder.value}
 					onInput={handleSearch}
 					onKeydown={handleKeydown}
@@ -169,7 +177,6 @@ export const SelectTrigger = defineComponent({
 							<Icon
 								type="clear"
 								class={[`${props.name}__icon`, 'vc-select-trigger__clear']}
-								// @ts-ignore
 								onClick={handleClear}
 							/>
 						)
@@ -197,7 +204,6 @@ export const SelectTrigger = defineComponent({
 					modelValue={props.searchable ? props.searchValue : props.text}
 					allow-dispatch={false}
 					class={[classes.value, `${props.name}__input`, 'vc-select-trigger']}
-					// @ts-ignore
 					readonly={!props.searchable}
 					placeholder={placeholder.value}
 					onInput={handleSearch}

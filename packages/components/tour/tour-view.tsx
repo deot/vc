@@ -11,12 +11,12 @@ import { TransitionFade } from '../transition';
 import { Portal } from '../portal';
 import { PopoverView } from '../popover';
 import { useLocale } from '../locale';
-import { props as tourProps, emits as tourEmits } from './tour-props';
+import { props as tourProps, viewEmits } from './tour-props';
 import { useTour } from './use-tour';
 import { usePosition } from './use-position';
 import { useTourKeyboard } from './use-keyboard';
 import { TourMask } from './mask';
-import type { TourAction } from './types';
+import type { TourAction, TourSlotProps } from './types';
 
 const COMPONENT_NAME = 'vc-tour-view';
 
@@ -25,7 +25,7 @@ export const TourView = defineComponent({
 	inheritAttrs: false,
 	// 断言为内置 Omit：lodash 返回的自有 Omit 类型无法写入声明文件（构建 dts 报 TS2883）
 	props: omit(tourProps, ['modelValue']) as Omit<typeof tourProps, 'modelValue'>,
-	emits: [...tourEmits, 'portal-fulfilled'],
+	emits: viewEmits,
 	setup(props, context) {
 		const { slots, expose, attrs } = context;
 		const { t } = useLocale();
@@ -48,7 +48,7 @@ export const TourView = defineComponent({
 			refresh: tour.refresh
 		});
 
-		const getSlotProps = () => ({
+		const getSlotProps = (): TourSlotProps => ({
 			...tour.getContext(),
 			...tour.api,
 			close: tour.close
@@ -212,7 +212,6 @@ export const TourView = defineComponent({
 			const options = tour.options.value;
 			return tour.isActive.value && (
 				<TransitionFade
-					// @ts-ignore
 					appear
 					duration={options.animated ? options.duration : 0}
 					onAfterLeave={tour.handleAfterLeave}

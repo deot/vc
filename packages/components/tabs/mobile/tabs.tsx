@@ -1,15 +1,23 @@
 /** @jsxImportSource vue */
 
 import { defineComponent, ref, computed, onUnmounted, onMounted, watch } from 'vue';
+import type { SlotsType } from 'vue';
 import { Resize } from '@deot/helper-resize';
 import { props as tabsProps } from './tabs-props';
 import { MIcon } from '../../icon/index.m';
 import { MAffix } from '../../affix/index.m';
 import { CustomerProp } from '../../customer/customer-prop';
 import { Scroller } from '../../scroller';
-import { useTabs } from '../use-tabs';
+import { useTabs, emits } from '../use-tabs';
 import { useTabsScroll } from '../use-tabs-scroll';
 import { useTabsSwipe } from './use-tabs-swipe';
+
+export type Slots = SlotsType<{
+	default?: () => any;
+	prepend?: () => any;
+	append?: () => any;
+	label?: (e: { row: any; index: number }) => any;
+}>;
 
 const COMPONENT_NAME = 'vcm-tabs';
 const SHARED = { shared: true };
@@ -17,7 +25,8 @@ const SHARED = { shared: true };
 export const MTabs = defineComponent({
 	name: COMPONENT_NAME,
 	props: tabsProps,
-	emits: ['update:modelValue', 'change', 'click', 'tab-remove'],
+	emits,
+	slots: Object as Slots,
 	setup(props, context) {
 		const { slots } = context;
 		const content = ref<any>(null);
@@ -130,7 +139,6 @@ export const MTabs = defineComponent({
 								<MIcon
 									class="vcm-tabs__close"
 									type="close"
-									// @ts-ignore
 									onClick={(e: MouseEvent) => {
 										e.stopPropagation();
 										tabs.handleRemove(index);

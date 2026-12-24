@@ -1,6 +1,7 @@
 /** @jsxImportSource vue */
 
 import { getCurrentInstance, defineComponent, watch, ref, computed, onMounted, onBeforeUnmount } from 'vue';
+import type { SlotsType } from 'vue';
 import { Resize } from '@deot/helper-resize';
 import { debounce } from 'lodash-es';
 import { props as textProps } from './text-props';
@@ -9,6 +10,19 @@ import { Popover } from '../popover';
 import { getFitIndex } from './utils';
 import { useMeasuring } from '../measuring';
 import { useScrollListener, whenScrollIdle } from '../scroller/core/scroll-idle';
+import { defineEvents } from '../vc/events';
+
+export type Slots = SlotsType<{
+	expand?: (e: { expanded: boolean }) => any;
+}>;
+
+interface Events {
+	'clip': [endIndex: number];
+	'update:expanded': [expanded: boolean];
+	'expand-change': [expanded: boolean];
+}
+
+const emits = defineEvents<Events>({ 'clip': null, 'update:expanded': null, 'expand-change': null });
 
 const COMPONENT_NAME = 'vc-text';
 
@@ -18,7 +32,8 @@ const RENDER_ROW = textProps.renderRow.default;
 export const Text = defineComponent({
 	name: COMPONENT_NAME,
 	props: textProps,
-	emits: ['clip', 'update:expanded', 'expand-change'],
+	emits,
+	slots: Object as Slots,
 	setup(props, { emit, slots }) {
 		const instance = getCurrentInstance()!;
 
@@ -73,7 +88,7 @@ export const Text = defineComponent({
 			return {
 				// 有展开入口时不弹全文
 				cursor: truncated.value && !hasExpand ? 'pointer' : 'unset',
-				visibility: isMeasuring.value ? 'hidden' : void 0,
+				visibility: isMeasuring.value ? 'hidden' as const : void 0,
 				flexShrink: props.shrink === void 0 ? void 0 : Number(props.shrink)
 			};
 		});
@@ -188,12 +203,11 @@ export const Text = defineComponent({
 			poper?.destroy?.();
 		});
 
-		const Content = props.tag;
+		const Content = props.tag as 'div';
 		return () => {
 			if (isClamp.value) {
 				return (
 					<Content
-						// @ts-ignore
 						class="vc-text is-clamp"
 						style={[styles.value, { '--vc-text-line': props.line }]}
 						onMouseenter={hasExpand ? void 0 : handleMouseEnter}
@@ -204,7 +218,6 @@ export const Text = defineComponent({
 			}
 			return (
 				<Content
-					// @ts-ignore
 					class="vc-text"
 					style={styles.value}
 					onMouseenter={hasExpand ? void 0 : handleMouseEnter}

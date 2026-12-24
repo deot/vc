@@ -1,6 +1,7 @@
 /** @jsxImportSource vue */
 
 import { defineComponent, inject, computed, getCurrentInstance } from 'vue';
+import type { SlotsType } from 'vue';
 import { MCustomer } from '../../customer/index.m';
 import { hasCustomerValue } from '../../customer/utils';
 import { MIcon } from '../../icon/index.m';
@@ -9,6 +10,21 @@ import { VcInstance } from '../../vc';
 import { toRem } from '@deot/vc-shared';
 import { useSwipeAction } from '../../swipe-action/mobile/use-swipe-action';
 import { toSwipeActionProps, type SwipeActionValue } from '../../swipe-action/mobile/swipe-action-props';
+import { defineEvents } from '../../vc/events';
+
+export type Slots = SlotsType<{
+	icon?: () => any;
+	label?: () => any;
+	description?: () => any;
+	extra?: () => any;
+}>;
+
+interface Events {
+	'click': [e: Event];
+	'update:swiped': [value: SwipeActionValue];
+}
+
+const emits = defineEvents<Events>({ 'click': null, 'update:swiped': null });
 
 const COMPONENT_NAME = 'vcm-list-item';
 const HTTP_REGEX = /[a-zA-z]+:\/\/[^\s]*/;
@@ -16,7 +32,8 @@ const HTTP_REGEX = /[a-zA-z]+:\/\/[^\s]*/;
 export const MListItem = defineComponent({
 	name: COMPONENT_NAME,
 	props: listItemProps,
-	emits: ['click', 'update:swiped'],
+	emits,
+	slots: Object as Slots,
 	setup(props, context) {
 		const { slots, emit } = context;
 		const instance = getCurrentInstance()!;

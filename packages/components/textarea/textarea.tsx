@@ -10,7 +10,7 @@ const COMPONENT_NAME = 'vc-textarea';
 export const Textarea = defineComponent({
 	name: COMPONENT_NAME,
 	props: textareaProps,
-	emits: [...emits],
+	emits,
 	setup(props, context) {
 		const {
 			textarea,
@@ -43,7 +43,6 @@ export const Textarea = defineComponent({
 				>
 					<div class="vc-textarea__wrapper">
 						<div style={contentStyle.value} class="vc-textarea__content">
-							{ /* @ts-ignore */ }
 							<textarea
 								ref={textarea}
 								{...binds.value}

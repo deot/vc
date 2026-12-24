@@ -1,7 +1,7 @@
 /** @jsxImportSource vue */
 
 import { getCurrentInstance, defineComponent, ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
-import type { CSSProperties } from 'vue';
+import type { CSSProperties, ComponentInternalInstance, SlotsType } from 'vue';
 import { useAttrs } from '@deot/vc-hooks';
 // 叶子模块：只打开查看器，避免与 FilePreview（依赖 Image）形成循环引用
 import { ImagePreview } from '../file-preview/image-preview';
@@ -12,6 +12,19 @@ import { getScroller } from '../scroller/utils';
 import { VcInstance } from '../vc';
 import { props as imageProps } from './image-props';
 import IMGStore from './store';
+import { defineEvents } from '../vc/events';
+
+export type Slots = SlotsType<{
+	placeholder?: () => any;
+	error?: () => any;
+}>;
+
+interface Events {
+	load: [e: Event, image: HTMLImageElement, instance: ComponentInternalInstance];
+	error: [e: Event, image: HTMLImageElement, instance: ComponentInternalInstance];
+}
+
+const emits = defineEvents<Events>({ load: null, error: null });
 
 const COMPONENT_NAME = 'vc-image';
 
@@ -19,7 +32,8 @@ export const Image = defineComponent({
 	name: COMPONENT_NAME,
 	inheritAttrs: false,
 	props: imageProps,
-	emits: ['load', 'error'],
+	emits,
+	slots: Object as Slots,
 	setup(props, { slots, emit }) {
 		const instance = getCurrentInstance()!;
 		const { t } = useLocale();

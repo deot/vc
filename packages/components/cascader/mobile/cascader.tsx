@@ -1,6 +1,7 @@
 /** @jsxImportSource vue */
 
 import { computed, defineComponent, ref, watch } from 'vue';
+import type { SlotsType } from 'vue';
 import { omit, pick } from 'lodash-es';
 import { MListItem } from '../../list/index.m';
 import { useLocale } from '../../locale';
@@ -8,7 +9,23 @@ import { getPathLabels } from '../utils';
 import { props as cascaderProps, coreOmitKeys } from './cascader-props';
 import { props as coreProps } from './cascader-core-props';
 import { MCascaderPortal } from './cascader-core';
-import { usePickerTrigger, getTriggerExtra } from '../../picker/mobile/use-picker-portal';
+import { usePickerTrigger, getTriggerExtra, definePickerEvents } from '../../picker/mobile/use-picker-portal';
+import { defineEvents } from '../../vc/events';
+import type { MCascaderSelectPayload } from './cascader-view';
+
+export type Slots = SlotsType<{
+	default?: (e: { label: string[]; value: any }) => any;
+}>;
+
+interface Events {
+	select: [payload: MCascaderSelectPayload];
+	clear: [];
+}
+
+const emits = {
+	...definePickerEvents<[value: any, labels: string[]]>(),
+	...defineEvents<Events>({ select: null, clear: null })
+};
 
 const COMPONENT_NAME = 'vcm-cascader';
 
@@ -18,16 +35,8 @@ const coreKeys = Object.keys(omit(coreProps, coreOmitKeys));
 export const MCascader = defineComponent({
 	name: COMPONENT_NAME,
 	props: cascaderProps,
-	emits: [
-		'update:modelValue',
-		'visible-change',
-		'select',
-		'clear',
-		'ok',
-		'cancel',
-		'change',
-		'close'
-	],
+	emits,
+	slots: Object as Slots,
 	setup(props, context) {
 		const { slots } = context;
 		const { t } = useLocale();

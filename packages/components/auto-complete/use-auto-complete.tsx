@@ -1,7 +1,7 @@
 /** @jsxImportSource vue */
 
 import { nextTick } from 'vue';
-import type { Component, SetupContext } from 'vue';
+import type { Component, SetupContext, SlotsType } from 'vue';
 import { useAttrs } from '@deot/vc-hooks';
 import { Popover } from '../popover/index';
 import { Input } from '../input/index';
@@ -12,8 +12,24 @@ import type { TreeData } from '../select/utils';
 import { useSuggest, useSuggestHost } from '../suggest';
 import type { SuggestOptions } from '../suggest';
 import type { Props, MobileProps } from './auto-complete-props';
+import { defineEvents } from '../vc/events';
+import type { InputEvents } from '../input/use-input';
+import type { OptionSlotProps, OptionGroupSlotProps } from '../select/select-option';
 
-export const emits = [...inputEmits, 'select', 'visible-change'] as const;
+export type Slots = SlotsType<{
+	prepend?: () => any;
+	append?: () => any;
+	option?: (e: OptionSlotProps) => any;
+	optionGroup?: (e: OptionGroupSlotProps) => any;
+	label?: (e: OptionSlotProps | OptionGroupSlotProps) => any;
+}>;
+
+interface Events {
+	'select': [payload: { value: string; item: TreeData }];
+	'visible-change': [visible: boolean];
+}
+
+export const emits = { ...inputEmits, ...defineEvents<Events>({ 'select': null, 'visible-change': null }) };
 
 /**
  * AutoComplete 与 MAutoComplete 共用：输入框 + 联想弹层
@@ -30,7 +46,7 @@ export const emits = [...inputEmits, 'select', 'visible-change'] as const;
  */
 export const useAutoComplete = (
 	props: Props | MobileProps,
-	context: SetupContext<typeof emits[number][]>,
+	context: SetupContext<typeof emits, Slots>,
 	options: { mobile?: boolean; components?: SuggestOptions['components'] & { Input?: Component } } = {}
 ) => {
 	const { emit, slots, expose } = context;
@@ -41,7 +57,7 @@ export const useAutoComplete = (
 	const host = useSuggestHost({
 		props,
 		hostProps: mobile ? { ...inputProps, ...rightProps } : { ...inputProps, ...indicatorProps },
-		hostEmits: inputEmits,
+		hostEmits: Object.keys(inputEmits),
 		handled: ['focus', 'blur'],
 		emit,
 		expose,
@@ -77,12 +93,12 @@ export const useAutoComplete = (
 		suggest.search();
 	};
 
-	const handleFocus = (...args: any[]) => {
+	const handleFocus = (...args: InputEvents['focus']) => {
 		!props.disabled && suggest.open();
 		emit('focus', ...args);
 	};
 
-	const handleBlur = (...args: any[]) => {
+	const handleBlur = (...args: InputEvents['blur']) => {
 		suggest.blur();
 		emit('blur', ...args);
 	};
@@ -96,7 +112,6 @@ export const useAutoComplete = (
 				{...host.binds.value}
 				{...host.listeners}
 				modelValue={host.value.value}
-				// @ts-ignore
 				onUpdate:modelValue={handleUpdate}
 				onFocus={handleFocus}
 				onBlur={handleBlur}

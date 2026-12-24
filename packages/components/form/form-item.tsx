@@ -1,16 +1,25 @@
 /** @jsxImportSource vue */
 
 import { defineComponent } from 'vue';
+import type { SlotsType } from 'vue';
 import { props as formItemProps } from './form-item-props';
 import { useFormItem } from './use-form-item';
 import { Customer } from '../customer';
 import { TransitionFade } from '../transition';
+
+export type Slots = SlotsType<{
+	default?: () => any;
+	label?: () => any;
+	// styleless 时为 nested，否则为 nest
+	error?: (e: { show: boolean; message: string; class: any; style: any; nest?: boolean; nested?: boolean }) => any;
+}>;
 
 const COMPONENT_NAME = 'vc-form-item';
 
 export const FormItem = defineComponent({
 	name: COMPONENT_NAME,
 	props: formItemProps,
+	slots: Object as Slots,
 	setup(props, context) {
 		const { slots } = context;
 		const it = useFormItem(props, context);
@@ -51,7 +60,6 @@ export const FormItem = defineComponent({
 							<div
 								style={labelStyle.value}
 								class={['vc-form-item__label', ...labelClass.value]}
-								// @ts-ignore
 								for={props.labelFor}
 							>
 								{

@@ -20,6 +20,27 @@ export interface TourContext {
 	element: HTMLElement | null;
 }
 
+/**
+ * 步骤各插槽的参数：步骤上下文与导航方法
+ */
+export interface TourSlotProps extends TourContext {
+	next: () => Promise<boolean>;
+	previous: () => Promise<boolean>;
+	goTo: (index: number) => Promise<boolean>;
+	finish: () => Promise<boolean>;
+	skip: () => Promise<boolean>;
+	close: () => Promise<boolean>;
+}
+
+// Tour 与 TourStep 都可以写的插槽
+export interface TourStepSlots {
+	title?: (e: TourSlotProps) => any;
+	content?: (e: TourSlotProps) => any;
+	header?: (e: TourSlotProps) => any;
+	footer?: (e: TourSlotProps) => any;
+	progress?: (e: TourSlotProps) => any;
+}
+
 export interface TourEndContext extends TourContext {
 	type: TourEndType;
 	source: TourSource;

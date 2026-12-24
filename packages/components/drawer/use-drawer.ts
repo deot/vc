@@ -1,11 +1,27 @@
 import { ref, computed, watch, getCurrentInstance } from 'vue';
-import type { SetupContext } from 'vue';
+import type { SetupContext, SlotsType } from 'vue';
 import { useKeyboard } from '@deot/vc-hooks';
 import { useLocale } from '../locale';
 import type { Props } from './drawer-view-props';
 import { Utils } from '@deot/vc-shared';
+import { defineEvents } from '../vc/events';
 
-export type DrawerEmits = ['close', 'update:modelValue', 'visible-change', 'portal-fulfilled'];
+export type Slots = SlotsType<{
+	'default'?: () => any;
+	'header'?: () => any;
+	'footer'?: () => any;
+	'footer-extra'?: () => any;
+}>;
+
+interface Events {
+	'close': [];
+	'update:modelValue': [visible: false];
+	'visible-change': [visible: boolean];
+	'portal-fulfilled': [];
+}
+
+export const emits = defineEvents<Events>({ 'close': null, 'update:modelValue': null, 'visible-change': null, 'portal-fulfilled': null });
+
 type DrawerProps = Pick<
 	Props,
 	'modelValue' | 'okText' | 'cancelText' | 'footer' | 'closeWithCancel' | 'escClosable' | 'onOk' | 'onCancel'
@@ -19,7 +35,7 @@ type DrawerProps = Pick<
  * @param context.expose ~
  * @returns ~
  */
-export const useDrawer = (props: DrawerProps, { emit, expose }: SetupContext<DrawerEmits>) => {
+export const useDrawer = (props: DrawerProps, { emit, expose }: SetupContext<typeof emits, Slots>) => {
 	// isUnmounted 与 vnode.props（Portal 打开时 onOk / onCancel 在 vnode 上）只能从实例取
 	const instance = getCurrentInstance()!;
 	const isActive = ref(false);

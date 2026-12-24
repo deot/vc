@@ -10,10 +10,20 @@ type Props = Pick<TabsProps, 'animated' | 'modelValue'>
 	& Partial<Pick<MTabsProps, 'theme'>>;
 import { getScroller, getViewportRect } from '../scroller/utils';
 import { findEnabled } from '../select/hooks/use-navigate';
+import { defineEvents } from '../vc/events';
+
+interface Events {
+	'update:modelValue': [value: any];
+	'change': [value: any];
+	'click': [value: any];
+	'tab-remove': [value: any, index: number];
+}
+
+export const emits = defineEvents<Events>({ 'update:modelValue': null, 'change': null, 'click': null, 'tab-remove': null });
 
 export const useTabs = (
 	props: Props,
-	context: SetupContext<['update:modelValue', 'change', 'click', 'tab-remove']>,
+	context: SetupContext<typeof emits>,
 	options: any = {}
 ) => {
 	const { emit } = context;

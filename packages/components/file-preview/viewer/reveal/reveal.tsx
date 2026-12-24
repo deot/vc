@@ -6,6 +6,14 @@ import type { RevealMotion } from '../../../transition/transition-reveal/reveal'
 import { props as revealProps } from './reveal-props';
 import { REVEAL_KEY } from './use-reveal';
 import type { RevealSubject } from './use-reveal';
+import { defineEvents } from '../../../vc/events';
+
+interface Events {
+	animate: [];
+	wait: [];
+}
+
+const emits = defineEvents<Events>({ animate: null, wait: null });
 
 const COMPONENT_NAME = 'vc-reveal';
 
@@ -20,7 +28,7 @@ export type RevealExposed = {
 export const Reveal = defineComponent({
 	name: COMPONENT_NAME,
 	props: revealProps,
-	emits: ['animate', 'wait'],
+	emits,
 	setup(props, { slots, emit, expose }) {
 		const frame = shallowRef<HTMLElement>();
 		const body = shallowRef<HTMLElement>();

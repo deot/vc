@@ -8,6 +8,7 @@ import {
 	getCurrentInstance,
 	Fragment
 } from 'vue';
+import type { SlotsType } from 'vue';
 import { useScrollbar, useScrollContain } from '@deot/vc-hooks';
 
 import { MTransitionZoom, MTransitionFade } from '../../transition/index.m';
@@ -17,12 +18,30 @@ import { useDialog } from '../../vc/focus';
 
 import { props as modalProps } from './modal-view-props';
 import { toRem, Utils } from '@deot/vc-shared';
+import { defineEvents } from '../../vc/events';
+
+export type Slots = SlotsType<{
+	default?: () => any;
+	header?: () => any;
+	footer?: () => any;
+}>;
+
+interface Events {
+	'update:modelValue': [visible: false];
+	'close': [];
+	'portal-fulfilled': [];
+	'ok': [e: MouseEvent];
+	'cancel': [e: MouseEvent];
+}
+
+const emits = defineEvents<Events>({ 'update:modelValue': null, 'close': null, 'portal-fulfilled': null, 'ok': null, 'cancel': null });
 
 const COMPONENT_NAME = 'vcm-modal';
 
 export const MModalView = defineComponent({
 	name: COMPONENT_NAME,
-	emits: ['update:modelValue', 'portal-fulfilled', 'close', 'ok', 'cancel'],
+	emits,
+	slots: Object as Slots,
 	props: modalProps,
 	setup(props, { slots, emit, expose }) {
 		const instance = getCurrentInstance()!;
@@ -151,7 +170,6 @@ export const MModalView = defineComponent({
 					disabled={item.disabled}
 					style={item.style}
 					class={['vcm-modal__button', { 'is-disabled': item.disabled }]}
-					// @ts-ignore
 					onClick={(e: any) => handleBefore(e, item.onClick)}
 				>
 					<MCustomer tag="span" render={item.content} />
@@ -167,7 +185,6 @@ export const MModalView = defineComponent({
 						<div
 							v-show={props.mask && isActive.value}
 							class="vcm-modal__mask"
-							// @ts-ignore
 							onClick={e => handleClose(e, props.maskClosable)}
 						/>
 					</MTransitionFade>
@@ -180,7 +197,6 @@ export const MModalView = defineComponent({
 							mode="none"
 							prefix="vcm-modal-zoom"
 							duration={{ enter: 450, leave: 150 }}
-							// @ts-ignore
 							onAfterLeave={handleRemove}
 						>
 							<div

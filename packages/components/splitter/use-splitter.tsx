@@ -1,7 +1,7 @@
 /** @jsxImportSource vue */
 
 import { ref, shallowRef, computed, h, cloneVNode, onMounted, onBeforeUnmount, nextTick } from 'vue';
-import type { VNode, SetupContext } from 'vue';
+import type { VNode, SetupContext, SlotsType } from 'vue';
 import { useDrag } from '@deot/vc-hooks';
 import type { DragPoint } from '@deot/vc-hooks';
 import { getChildren } from '../fragment/utils';
@@ -12,6 +12,21 @@ import type { Props } from './splitter-props';
 import type { SplitterResizePayload, SplitterCollapseChangePayload, SplitterPanelCollapsible } from './types';
 import { parseSize, resolveSize, toLength, round, clamp, getCollapsible } from './utils';
 import type { ParsedSize } from './utils';
+import { defineEvents } from '../vc/events';
+
+export type Slots = SlotsType<{
+	default?: () => any;
+	handle?: (e: { index: number; vertical: boolean; dragging: boolean }) => any;
+}>;
+
+interface Events {
+	'resize-start': [payload: SplitterResizePayload];
+	'resize': [payload: SplitterResizePayload];
+	'resize-end': [payload: SplitterResizePayload];
+	'collapse-change': [payload: SplitterCollapseChangePayload];
+}
+
+export const emits = defineEvents<Events>({ 'resize-start': null, 'resize': null, 'resize-end': null, 'collapse-change': null });
 
 interface PanelState extends ParsedSize {
 	// 最近一次读入或经 v-model 回写的 size；props 与它不同时才重新解析
@@ -59,7 +74,7 @@ const STEP = 10;
  */
 export const useSplitter = (
 	props: Props,
-	context: SetupContext<['resize-start', 'resize', 'resize-end', 'collapse-change']>
+	context: SetupContext<typeof emits, Slots>
 ) => {
 	const { slots, emit } = context;
 	const current = ref<HTMLElement>();

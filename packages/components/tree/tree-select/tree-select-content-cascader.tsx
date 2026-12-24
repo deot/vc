@@ -15,6 +15,14 @@ import type { SelectPath } from '../../select/select-search';
 import { CascaderColumns } from '../../cascader/cascader-columns';
 import type { CascaderCell } from '../../cascader/cascader-columns';
 import { useColumnNavigate } from '../../select/hooks/use-navigate';
+import { defineEvents } from '../../vc/events';
+
+interface Events {
+	change: [value: any, data: Record<string, any>];
+	select: [payload: { item: TreeData; checked: boolean }];
+}
+
+const emits = defineEvents<Events>({ change: null, select: null });
 
 const COMPONENT_NAME = 'vc-tree-select-content-cascader';
 
@@ -57,7 +65,7 @@ export const TreeSelectContentCascader = defineComponent({
 		}
 	},
 	// select：一次有效的选择（单选时点已选中的项也算），TreeSelect 单选时据此关闭
-	emits: ['change', 'select'],
+	emits,
 	setup(props, { emit, expose }) {
 		const { t } = useLocale();
 		const columnsRef = ref<any>();
@@ -225,7 +233,6 @@ export const TreeSelectContentCascader = defineComponent({
 					}
 					<CascaderColumns
 						ref={columnsRef}
-						// @ts-ignore
 						vShow={!searching.value}
 						class="vc-tree-select__cascader-columns"
 						data={rebuildData.value}

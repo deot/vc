@@ -3,6 +3,14 @@
 import { defineComponent, computed } from 'vue';
 import { getDateTimestamp, getDayCountOfMonth, value2Array, isEmpty } from '../../helper/utils';
 import { useLocale } from '../../../locale';
+import { defineEvents } from '../../../vc/events';
+
+interface Events {
+	'pick': [dates: Date[]];
+	'range-change': [dates: Date[]];
+}
+
+const emits = defineEvents<Events>({ 'pick': null, 'range-change': null });
 
 const COMPONENT_NAME = 'vc-quarter-table';
 
@@ -58,10 +66,7 @@ export const QuarterTable = defineComponent({
 			})
 		},
 	},
-	emits: [
-		'pick',
-		'range-change'
-	],
+	emits,
 	setup(props, { emit }) {
 		const { t } = useLocale();
 		const quarterKeys = ['first', 'second', 'third', 'fourth'];

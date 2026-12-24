@@ -4,6 +4,7 @@ import { useMention, emits } from '../use-mention';
 import { MTextarea } from '../../textarea/index.m';
 import { MRecycleList } from '../../recycle-list/index.m';
 import { MSpin } from '../../spin/index.m';
+import type { Slots } from '../use-mention';
 
 const COMPONENT_NAME = 'vcm-mention';
 
@@ -21,7 +22,8 @@ export const MMention = defineComponent({
 	name: COMPONENT_NAME,
 	inheritAttrs: false,
 	props: mobileProps,
-	emits: [...emits],
+	emits,
+	slots: Object as Slots,
 	setup(props, context) {
 		return useMention(props, context, { mobile: true, components });
 	}

@@ -6,6 +6,7 @@ import { fade, reveal, toRect } from './reveal';
 import type { RevealMotion } from './reveal';
 import { timingOf } from '../transition-props';
 import type { Timing } from '../transition-props';
+import type { DefaultSlots } from '../../vc/slots';
 
 const COMPONENT_NAME = 'vc-transition-reveal';
 
@@ -55,6 +56,7 @@ export const TransitionReveal = defineComponent({
 	},
 	// 当不声明emits的情况下，事件存在于attrs中
 	inheritAttrs: false,
+	slots: Object as DefaultSlots,
 	setup(props, { slots, attrs }) {
 		// 打开时量到的位置：不传时关闭缩回这里；传入的元素在关闭前消失时也缩回这里
 		let opened: RectLike | null = null;

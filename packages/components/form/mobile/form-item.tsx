@@ -1,17 +1,26 @@
 /** @jsxImportSource vue */
 
 import { defineComponent, computed } from 'vue';
+import type { SlotsType } from 'vue';
 import { props as mFormItemProps } from './form-item-props';
 import { useFormItem } from '../use-form-item';
 import { MCustomer } from '../../customer/index.m';
 import { isCustomerData } from '../../customer/utils';
 import { toRem } from '@deot/vc-shared';
 
+export type Slots = SlotsType<{
+	default?: () => any;
+	label?: () => any;
+	// 除 message 外只在 styleless 时提供
+	error?: (e: { message: string; show?: boolean; nested?: boolean; class?: any; style?: any }) => any;
+}>;
+
 const COMPONENT_NAME = 'vcm-form-item';
 
 export const MFormItem = defineComponent({
 	name: COMPONENT_NAME,
 	props: mFormItemProps,
+	slots: Object as Slots,
 	setup(props, context) {
 		const { slots } = context;
 		const it = useFormItem(props, context, { rem: true });

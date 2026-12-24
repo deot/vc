@@ -9,9 +9,8 @@ export const toggleSelection = () => {
 	}
 	let active = document.activeElement as any;
 
-	const ranges = [];
+	const ranges: Range[] = [];
 	for (let i = 0; i < selection.rangeCount; i++) {
-		// @ts-ignore
 		ranges.push(selection.getRangeAt(i));
 	}
 

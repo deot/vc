@@ -1,6 +1,7 @@
 /** @jsxImportSource vue */
 
 import { computed, defineComponent, inject, nextTick, onBeforeUnmount, onMounted, ref, toRaw, watch } from 'vue';
+import type { SlotsType } from 'vue';
 import { MIcon } from '../../icon/index.m';
 import { MInputSearch } from '../../input/index.m';
 import { MSpin } from '../../spin/index.m';
@@ -26,7 +27,21 @@ import { MSelectSummary } from './select-summary';
 import { useRemoteSearch } from './use-remote-search';
 import { useSelectedCache } from '../hooks/use-select';
 import { props as selectViewProps } from './select-view-props';
-import type { SelectRow, TreeData, TreeValue } from '../utils';
+import type { OptionLabelSlotProps, SelectRow, TreeData, TreeValue } from '../utils';
+import { defineEvents } from '../../vc/events';
+
+export type Slots = SlotsType<{
+	label?: (e: OptionLabelSlotProps) => any;
+}>;
+
+interface Events {
+	'update:modelValue': [value: any, labels: string[]];
+	'change': [value: any, labels: string[]];
+	'select': [payload: MSelectSelectPayload];
+	'clear': [];
+}
+
+const emits = defineEvents<Events>({ 'update:modelValue': null, 'change': null, 'select': null, 'clear': null });
 
 const COMPONENT_NAME = 'vcm-select-view';
 
@@ -43,7 +58,8 @@ export interface MSelectSelectPayload {
 export const MSelectView = defineComponent({
 	name: COMPONENT_NAME,
 	props: selectViewProps,
-	emits: ['update:modelValue', 'change', 'select', 'clear'],
+	emits,
+	slots: Object as Slots,
 	setup(props, { emit, slots, expose }) {
 		const { t } = useLocale();
 		const formItem = inject<any>('vc-form-item', {});
@@ -264,7 +280,6 @@ export const MSelectView = defineComponent({
 									// placeholder 由 MInputSearch 透传给输入框
 									{...(props.searchPlaceholder ? { placeholder: props.searchPlaceholder } : {})}
 									modelValue={keyword.value}
-									// @ts-ignore
 									onUpdate:modelValue={(v: string) => (keyword.value = v)}
 								>
 									{{

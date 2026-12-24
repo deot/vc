@@ -1,7 +1,7 @@
 /** @jsxImportSource vue */
 
 import { ref, shallowRef, computed, watch, onMounted, onBeforeUnmount, defineComponent, Fragment } from 'vue';
-import type { SetupContext } from 'vue';
+import type { SetupContext, SlotsType } from 'vue';
 import { Resize } from '@deot/helper-resize';
 import { scrollIntoView } from '@deot/helper-dom';
 import { toPx, toRem } from '@deot/vc-shared';
@@ -13,6 +13,21 @@ import { isWindow } from '../scroller/utils';
 import { findStickyIndex, getStickyTranslate } from '../scroller/core/sticky';
 import { IndexBarSidebar } from './index-bar-sidebar';
 import type { Props, IndexBarGroup, IndexBarValue } from './index-bar-props';
+import { defineEvents } from '../vc/events';
+
+export type Slots = SlotsType<{
+	default?: (e: { row: any; group: IndexBarGroup; index: number }) => any;
+	title?: (e: { group: IndexBarGroup }) => any;
+	tip?: (e: { group: IndexBarGroup }) => any;
+	sidebar?: (e: { group: IndexBarGroup; active: boolean }) => any;
+}>;
+
+interface Events {
+	'update:modelValue': [value: IndexBarValue];
+	'change': [value: IndexBarValue];
+}
+
+export const emits = defineEvents<Events>({ 'update:modelValue': null, 'change': null });
 
 const COMPONENT_NAME = 'vc-index-bar';
 const SHARED = { shared: true };
@@ -70,7 +85,7 @@ export type IndexBarScrollToOptions = {
  */
 export const useIndexBar = (
 	props: Props,
-	context: SetupContext<['update:modelValue', 'change']>,
+	context: SetupContext<typeof emits, Slots>,
 	options: IndexBarOptions = {}
 ) => {
 	const { slots, emit, expose } = context;

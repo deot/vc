@@ -1,12 +1,23 @@
 /** @jsxImportSource vue */
 
 import { ref, reactive, shallowRef, computed, watch, onMounted, onBeforeUnmount, provide, nextTick } from 'vue';
-import type { SetupContext } from 'vue';
+import type { SetupContext, SlotsType } from 'vue';
 import { Resize } from '@deot/helper-resize';
 import { getViewportRect } from '../scroller/utils';
 import { ScrollerManager } from '../scroller/core/manager';
 import type { Props } from './affix-props';
 import { toPx, toRem } from '@deot/vc-shared';
+import { defineEvents } from '../vc/events';
+
+export type Slots = SlotsType<{
+	default?: (e: { active: boolean }) => any;
+}>;
+
+interface Events {
+	'update:modelValue': [active: boolean];
+}
+
+export const emits = defineEvents<Events>({ 'update:modelValue': null });
 
 const SHARED = { shared: true };
 
@@ -23,7 +34,7 @@ const SHARED = { shared: true };
  */
 export const useAffix = (
 	props: Props,
-	context: SetupContext<['update:modelValue']>,
+	context: SetupContext<typeof emits, Slots>,
 	options: { mobile?: boolean } = {}
 ) => {
 	const { slots, expose, emit } = context;

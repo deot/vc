@@ -5,6 +5,13 @@ import * as $ from '@deot/helper-dom';
 import { props as barProps } from './bar-props';
 import { Track } from './track';
 import type { TrackExposed } from './track';
+import { defineEvents } from '../../vc/events';
+
+interface Events {
+	change: [distance: { x?: number; y?: number }];
+}
+
+const emits = defineEvents<Events>({ change: null });
 
 const COMPONENT_NAME = 'vc-scroller-bar';
 // sticky 下贴右/贴底时扣除的偏移，由 track.scss 读取
@@ -21,7 +28,7 @@ export type BarExposed = {
 export const Bar = defineComponent({
 	name: COMPONENT_NAME,
 	props: barProps,
-	emits: ['change'],
+	emits,
 	setup(props, { emit, expose }) {
 		const hasTo = ref(true);
 
@@ -153,7 +160,6 @@ export const Bar = defineComponent({
 							props.trackStyle,
 							translatePos.value
 						]}
-						// @ts-ignore
 						onChange={v => emit('change', { x: v })}
 					/>
 					<Track
@@ -174,7 +180,6 @@ export const Bar = defineComponent({
 							translatePos.value
 						]}
 						vertical
-						// @ts-ignore
 						onChange={v => emit('change', { y: v })}
 					/>
 				</Teleport>

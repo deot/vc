@@ -1,12 +1,18 @@
 /** @jsxImportSource vue */
 
-import type { SetupContext } from 'vue';
 import { provide, h, cloneVNode } from 'vue';
+import type { SetupContext, SlotsType } from 'vue';
 import { toRem } from '@deot/vc-shared';
 import { getChildren } from '../fragment/utils';
 import type { Props } from './timeline-props';
 import { TimelineItem } from './timeline-item';
 import { Spin } from '../spin';
+
+export type Slots = SlotsType<{
+	'default'?: () => any;
+	'pending'?: () => any;
+	'pending-dot'?: () => any;
+}>;
 
 /**
  * Timeline 与 MTimeline 共用；TimelineItem 通过注入键 vc-timeline 读取
@@ -19,7 +25,7 @@ import { Spin } from '../spin';
  */
 export const useTimeline = (
 	props: Props,
-	{ slots }: SetupContext,
+	{ slots }: SetupContext<{}, Slots>,
 	options: { mobile?: boolean } = {}
 ) => {
 	const name = options.mobile ? 'vc-timeline vcm-timeline' : 'vc-timeline';

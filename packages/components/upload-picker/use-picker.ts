@@ -15,8 +15,6 @@ import type {
 	UploadPickerCallback
 } from './types';
 
-export type Emits = [...typeof emits];
-
 /**
  * UploadPicker / MUploadPicker 的状态：一个按添加顺序排列的列表，每种类型一个隐藏的 Upload
  * @param props ~
@@ -25,7 +23,7 @@ export type Emits = [...typeof emits];
  * @param options.mobile 预览打开移动端查看器
  * @returns ~
  */
-export const usePicker = (props: Props, context: SetupContext<Emits>, options: { mobile?: boolean } = {}) => {
+export const usePicker = (props: Props, context: SetupContext<typeof emits>, options: { mobile?: boolean } = {}) => {
 	const { emit, expose } = context;
 	// 是否传了 onFileBefore / onRemoveBefore 只能从 vnode 上读；预览回调需要组件实例
 	const instance = getCurrentInstance()!;
@@ -186,7 +184,7 @@ export const usePicker = (props: Props, context: SetupContext<Emits>, options: {
 				status: 0,
 				errorFlag: new Date().getTime()
 			}));
-			emit('file-error', { ...payload, type });
+			emit('file-error', { ...payload, stage: payload.stage, type });
 		},
 		onError: (payload: UploadEventMap['error']) => emit('error', { ...payload, type }),
 		onComplete: (payload: UploadEventMap['complete']) => {

@@ -11,15 +11,22 @@ import {
 	inject,
 	provide
 } from 'vue';
-import type { Component, VNode } from 'vue';
+import type { Component, VNode, SlotsType } from 'vue';
 import { getUid } from '@deot/helper-utils';
 import { tableColumnProps } from './table-column-props';
 import { TableColumnNode } from './table-column-node';
 import type { TableColumnProvide, TableProvide } from '../types';
+import type { TableColumnRenderData } from './table-column-node';
+
+export type Slots = SlotsType<{
+	default?: (e: Omit<TableColumnRenderData, 'row'> & { row: any }) => any;
+	header?: (e: Pick<TableColumnRenderData, 'column' | 'columnIndex' | 'store'>) => any;
+}>;
 
 export const TableColumn = defineComponent({
 	name: 'vc-table-column',
 	inheritAttrs: false,
+	slots: Object as Slots,
 	props: tableColumnProps,
 	setup(props, { slots, attrs }) {
 		const instance = getCurrentInstance()!;
@@ -83,7 +90,7 @@ export const TableColumn = defineComponent({
 			};
 
 			try {
-				const renderDefault = slots?.default?.({ row: {}, column: {}, columnIndex: -1, rowIndex: -1 });
+				const renderDefault = slots?.default?.({ row: {}, column: {}, columnIndex: -1, rowIndex: -1 } as any);
 				if (renderDefault instanceof Array) {
 					collect(renderDefault);
 				}

@@ -9,6 +9,13 @@ import { useNavigate } from '../hooks/use-navigate';
 import { SelectList } from '../select-list';
 import { renderHighlight } from './highlight';
 import './select-paths.scss';
+import { defineEvents } from '../../vc/events';
+
+interface Events {
+	select: [data: SelectPath];
+}
+
+const emits = defineEvents<Events>({ select: null });
 
 const COMPONENT_NAME = 'vc-select-paths';
 
@@ -36,7 +43,7 @@ export const SelectPaths = defineComponent({
 		// 只渲染视口附近的结果，见 SelectList
 		virtualized: Boolean
 	},
-	emits: ['select'],
+	emits,
 	setup(props, { emit, slots, expose }) {
 		const results = computed(() => getMatchedPaths(props.data, {
 			regex: props.regex,

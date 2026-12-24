@@ -7,22 +7,15 @@ import { Input } from '../../input';
 import { Popover } from '../../popover';
 import { Icon } from '../../icon';
 import { useLocale } from '../../locale';
-import { useBase } from './use-base';
+import { useBase, emits } from './use-base';
+import type { DefaultSlots } from '../../vc/slots';
 
 export const createPicker = (name: string, pickerProps: object, usePicker: Function) => defineComponent({
 	name,
 	props: Object.assign({}, baseProps, pickerProps),
 	inheritAttrs: false,
-	emits: [
-		'update:modelValue',
-		'change',
-		'clear',
-		'error',
-		'close',
-		'ready',
-		'visible-change',
-		'ok'
-	],
+	emits,
+	slots: Object as DefaultSlots,
 	setup(props, context) {
 		const { slots, emit, attrs } = context;
 		const { t } = useLocale();
@@ -54,7 +47,6 @@ export const createPicker = (name: string, pickerProps: object, usePicker: Funct
 				<div class={[{ 'is-clear': showClear.value }, 'vc-date-picker__append']}>
 					<Icon
 						type={showClear.value ? 'clear' : icon.value}
-						// @ts-ignore
 						onClick={handleIconClick}
 					/>
 				</div>
@@ -70,7 +62,6 @@ export const createPicker = (name: string, pickerProps: object, usePicker: Funct
 					modelValue={inputValue.value}
 					allowDispatch={false}
 					class="vc-date-picker__input"
-					// @ts-ignore
 					readonly={!isEditable.value}
 					placeholder={props.placeholder ?? t('vc.DatePicker.placeholder')}
 				>
@@ -125,7 +116,6 @@ export const createPicker = (name: string, pickerProps: object, usePicker: Funct
 					class={[classes.value, its.value.class, 'vc-date-picker']}
 					style={its.value.style}
 					animation="y"
-					// @ts-ignore
 					onMouseenter={() => isHover.value = true}
 					onMouseleave={() => isHover.value = false}
 					onReady={() => emit('ready')}

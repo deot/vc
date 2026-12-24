@@ -1,6 +1,7 @@
 import { defineComponent } from 'vue';
 import { props as dropdownItemProps } from '../dropdown-item-props';
-import { useDropdownItem } from '../use-dropdown-item';
+import { useDropdownItem, emits } from '../use-dropdown-item';
+import type { DefaultSlots } from '../../vc/slots';
 
 const COMPONENT_NAME = 'vcm-dropdown-item';
 
@@ -9,7 +10,8 @@ const COMPONENT_NAME = 'vcm-dropdown-item';
  */
 export const MDropdownItem = defineComponent({
 	name: COMPONENT_NAME,
-	emits: ['click'],
+	emits,
+	slots: Object as DefaultSlots,
 	props: dropdownItemProps,
 	setup(props, context) {
 		return useDropdownItem(props, context, { mobile: true });

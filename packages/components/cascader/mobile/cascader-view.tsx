@@ -1,7 +1,7 @@
 /** @jsxImportSource vue */
 
 import { computed, defineComponent, inject, nextTick, ref, shallowRef, watch } from 'vue';
-import type { ComputedRef } from 'vue';
+import type { ComputedRef, SlotsType } from 'vue';
 import { isEqual } from 'lodash-es';
 import { MTabs, MTabsPane } from '../../tabs/index.m';
 import { MIcon } from '../../icon/index.m';
@@ -17,8 +17,22 @@ import { getPathRows, toCascaderPath, toCascaderValue } from '../utils';
 import { SelectList } from '../../select/select-list';
 import type { SelectListExposed } from '../../select/select-list';
 import { props as cascaderViewProps } from './cascader-view-props';
-import type { TreeData, TreeValue } from '../../select/utils';
+import type { OptionLabelSlotProps, TreeData, TreeValue } from '../../select/utils';
 import type { SelectPath } from '../../select/select-search';
+import { defineEvents } from '../../vc/events';
+
+export type Slots = SlotsType<{
+	label?: (e: OptionLabelSlotProps) => any;
+}>;
+
+interface Events {
+	'update:modelValue': [value: any, labels: string[]];
+	'change': [value: any, labels: string[]];
+	'select': [payload: MCascaderSelectPayload];
+	'clear': [];
+}
+
+const emits = defineEvents<Events>({ 'update:modelValue': null, 'change': null, 'select': null, 'clear': null });
 
 const COMPONENT_NAME = 'vcm-cascader-view';
 
@@ -36,7 +50,8 @@ export interface MCascaderSelectPayload {
 export const MCascaderView = defineComponent({
 	name: COMPONENT_NAME,
 	props: cascaderViewProps,
-	emits: ['update:modelValue', 'change', 'select', 'clear'],
+	emits,
+	slots: Object as Slots,
 	setup(props, { emit, slots, expose }) {
 		const { t } = useLocale();
 		const formItem = inject<any>('vc-form-item', {});
@@ -357,7 +372,6 @@ export const MCascaderView = defineComponent({
 					average={false}
 					animated
 					swipeable
-					// @ts-ignore
 					onUpdate:modelValue={(v: number) => (active.value = v)}
 				>
 					{{
@@ -381,7 +395,6 @@ export const MCascaderView = defineComponent({
 									// placeholder 由 MInputSearch 透传给输入框
 									{...(props.searchPlaceholder ? { placeholder: props.searchPlaceholder } : {})}
 									modelValue={keyword.value}
-									// @ts-ignore
 									onUpdate:modelValue={(v: string) => (keyword.value = v)}
 								/>
 							</div>

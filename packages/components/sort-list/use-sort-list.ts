@@ -1,6 +1,18 @@
 import { inject, ref, watch } from 'vue';
-import type { SetupContext } from 'vue';
+import type { SetupContext, SlotsType } from 'vue';
 import type { Props, SortListPrimaryKey, SortListRow } from './sort-list-props';
+import { defineEvents } from '../vc/events';
+
+export type Slots = SlotsType<{
+	default?: (e: { row: any; index: number }) => any;
+}>;
+
+interface Events {
+	'update:modelValue': [value: any[]];
+	'change': [value: any[]];
+}
+
+export const emits = defineEvents<Events>({ 'update:modelValue': null, 'change': null });
 
 export interface SortListCurrent {
 	row: SortListRow;
@@ -8,7 +20,7 @@ export interface SortListCurrent {
 	type?: 'left' | 'right' | 'drag' | string;
 }
 
-export const useSortList = (props: Props, context: SetupContext<['update:modelValue', 'change']>) => {
+export const useSortList = (props: Props, context: SetupContext<typeof emits, Slots>) => {
 	const { emit } = context;
 	const formItem = inject<any>('vc-form-item', {});
 	const currentValue = ref<SortListRow[]>([]);

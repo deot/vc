@@ -1,19 +1,43 @@
 /** @jsxImportSource vue */
 
 import { defineComponent, computed, ref, watch, onMounted, onBeforeUnmount } from 'vue';
+import type { SlotsType } from 'vue';
 import { preZero } from '@deot/helper-utils';
 import { debounce } from 'lodash-es';
 import { props as countdownProps } from './countdown-props';
 import { getTimestamp, formatter } from './utils';
 import { Customer } from '../customer';
 import { useLocale } from '../locale';
+import { defineEvents } from '../vc/events';
+
+export type Slots = SlotsType<{
+	default?: (e: Omit<CountdownChangeData, 'timestamp'> & { format: string; trim: boolean | string }) => any;
+}>;
+
+export interface CountdownChangeData {
+	timestamp: number;
+	day: string;
+	hour: string;
+	minute: string;
+	second: string;
+	millisecond: string;
+}
+
+interface Events {
+	change: [data: CountdownChangeData];
+	complete: [];
+	error: [message: string];
+}
+
+const emits = defineEvents<Events>({ change: null, complete: null, error: null });
 
 const COMPONENT_NAME = 'vc-countdown';
 
 export const Countdown = defineComponent({
 	name: COMPONENT_NAME,
 	props: countdownProps,
-	emits: ['change', 'complete', 'error'],
+	emits,
+	slots: Object as Slots,
 	setup(props, { emit, slots }) {
 		const { t } = useLocale();
 		const format = computed(() => props.format ?? t('vc.Countdown.format'));

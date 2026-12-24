@@ -1,6 +1,7 @@
 import { defineComponent } from 'vue';
 import { props as collapseProps } from '../collapse-props';
-import { useCollapse } from '../use-collapse';
+import { useCollapse, emits } from '../use-collapse';
+import type { DefaultSlots } from '../../vc/slots';
 
 const COMPONENT_NAME = 'vcm-collapse';
 
@@ -10,7 +11,8 @@ const COMPONENT_NAME = 'vcm-collapse';
 export const MCollapse = defineComponent({
 	name: COMPONENT_NAME,
 	props: collapseProps,
-	emits: ['update:modelValue', 'change'],
+	emits,
+	slots: Object as DefaultSlots,
 	setup(props, context) {
 		return useCollapse(props, context, { mobile: true });
 	}

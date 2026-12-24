@@ -1,18 +1,32 @@
-import { ref, watch, computed, camelize, toHandlerKey } from 'vue';
-import type { Ref, SetupContext } from 'vue';
+import { ref, watch, computed } from 'vue';
+import type { Ref, SetupContext, SlotsType } from 'vue';
 import type { Props } from './input-number-props';
 import { useNativeEmitter } from './use-native-emitter';
 import { emits as inputEmits } from './use-input';
-
-// InputNumber / MInputNumber 声明的 emits：Input 的事件加上自己的 tip
-export const emits = [...inputEmits, 'tip'] as const;
-
-type Emits = typeof emits[number][];
 import { useLocale } from '../locale';
+import { defineEvents, forwardEvents } from '../vc/events';
+
+export type Slots = SlotsType<{
+	prepend?: () => any;
+	append?: () => any;
+}>;
+
+interface Events {
+	'update:modelValue': [value: string | number, e?: Event];
+	'input': [value: string | number, e?: Event];
+	'change': [value: string | number, e?: Event];
+	'tip': [payload: { type: 'max' | 'min'; message: string; value?: string | number; tag: 'input' | 'button' }];
+}
+
+// Input 的事件（值另接受数字）加上自己的 tip
+export const emits = {
+	...inputEmits,
+	...defineEvents<Events>({ 'update:modelValue': null, 'input': null, 'change': null, 'tip': null })
+};
 
 type Value = Props['modelValue'];
 
-export const useInputNumber = (props: Props, context: SetupContext<Emits>) => {
+export const useInputNumber = (props: Props, context: SetupContext<typeof emits, Slots>) => {
 	const { t } = useLocale();
 	const { emit, attrs, expose } = context;
 	// 内部 Input 组件，原生 focus / blur / click 转发给它
@@ -99,7 +113,7 @@ export const useInputNumber = (props: Props, context: SetupContext<Emits>) => {
 		return allow;
 	};
 
-	const compareWithBoundary = (value: number | string, tag: string) => {
+	const compareWithBoundary = (value: number | string, tag: 'input' | 'button') => {
 		let $value = value;
 		if (+value > props.max) {
 			$value = props.max;
@@ -124,7 +138,7 @@ export const useInputNumber = (props: Props, context: SetupContext<Emits>) => {
 		}
 		return $value;
 	};
-	const composeValue = (value: string, tag: string): any => {
+	const composeValue = (value: string, tag: 'input' | 'button'): any => {
 		// 失焦时，只留一个'-'或为''
 		let $value = /^(-|)$/.test(value)
 			? ''
@@ -156,7 +170,7 @@ export const useInputNumber = (props: Props, context: SetupContext<Emits>) => {
 	 * @param value ~
 	 * @param e ~
 	 */
-	const handleInput = (value: string, e: InputEvent) => {
+	const handleInput = (value: string, e?: Event) => {
 		isTyping.value = true;
 
 		value = value.trim();
@@ -259,9 +273,8 @@ export const useInputNumber = (props: Props, context: SetupContext<Emits>) => {
 	};
 
 	// 声明了 emits 后这些监听不再经 attrs 传给 Input，未接管的事件在这里原样转发
-	const forwards = Object.fromEntries(inputEmits.map(name => [toHandlerKey(camelize(name)), (...args: any[]) => emit(name, ...args)]));
 	const listeners = {
-		...forwards,
+		...forwardEvents(Object.keys(inputEmits), emit),
 		'onEnter': handleEnter,
 		'onFocus': handleFocus,
 		'onBlur': handleBlur,

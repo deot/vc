@@ -7,6 +7,16 @@ import { MPopup } from '../../popup/index.m';
 import { MSpin } from '../../spin/index.m';
 import { props as actionSheetProps } from './action-sheet-props';
 import type { ActionSheetAction, ActionSheetContent } from './action-sheet-props';
+import { defineEvents } from '../../vc/events';
+
+interface Events {
+	'ok': [action: ActionSheetAction, index: number];
+	'close': [];
+	'portal-fulfilled': [result: { value: ActionSheetAction; index: number }];
+	'portal-rejected': [];
+}
+
+const emits = defineEvents<Events>({ 'ok': null, 'close': null, 'portal-fulfilled': null, 'portal-rejected': null });
 
 const COMPONENT_NAME = 'vcm-action-sheet';
 
@@ -19,7 +29,7 @@ export const ActionSheet = defineComponent({
 	name: COMPONENT_NAME,
 	props: actionSheetProps,
 	// ok 为位置参数 (action, index)；open() 的结果即其组成的对象 { value, index }
-	emits: ['ok', 'close', 'portal-fulfilled', 'portal-rejected'],
+	emits,
 	setup(props, { emit }) {
 		const isActive = ref(false);
 		const loadingIndex = ref(-1);
@@ -93,7 +103,6 @@ export const ActionSheet = defineComponent({
 						wrapperStyle={props.wrapperStyle}
 						scrollRegExp={props.scrollRegExp}
 						onUpdate:modelValue={(v: boolean) => (isActive.value = v)}
-						// @ts-ignore
 						onPortalFulfilled={handlePopupFulfilled}
 					>
 						<div class="vcm-action-sheet__container">

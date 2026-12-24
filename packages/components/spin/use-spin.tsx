@@ -1,11 +1,17 @@
 /** @jsxImportSource vue */
 
 import { ref, watch, onMounted, onBeforeUnmount } from 'vue';
-import type { SetupContext } from 'vue';
+import type { SetupContext, SlotsType } from 'vue';
 import { toPx, toRem } from '@deot/vc-shared';
 import { useLocale } from '../locale';
 import { TransitionFade } from '../transition';
 import type { Props } from './spin-props';
+
+export type Slots = SlotsType<{
+	default?: () => any;
+	tip?: () => any;
+	loading?: () => any;
+}>;
 
 /**
  * Spin 与 MSpin 共用
@@ -17,7 +23,7 @@ import type { Props } from './spin-props';
  * @param options.mobile 移动端（MSpin）：根节点加标记类 vcm-spin，数字 size 为 750 稿长度，随 --vc-rem 缩放
  * @returns render
  */
-export const useSpin = (props: Props, context: SetupContext, options: { mobile?: boolean } = {}) => {
+export const useSpin = (props: Props, context: SetupContext<{}, Slots>, options: { mobile?: boolean } = {}) => {
 	const { slots } = context;
 	const { t } = useLocale();
 	const name = options.mobile ? 'vc-spin vcm-spin' : 'vc-spin';

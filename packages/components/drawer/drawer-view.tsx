@@ -12,14 +12,16 @@ import { TransitionFade, TransitionSlide } from '../transition';
 import { useDialog } from '../vc/focus';
 import { useLocale } from '../locale';
 import { props as drawerProps } from './drawer-view-props';
-import { useDrawer } from './use-drawer';
+import { useDrawer, emits } from './use-drawer';
+import type { Slots } from './use-drawer';
 
 const COMPONENT_NAME = 'vc-drawer';
 
 export const DrawerView = defineComponent({
 	name: COMPONENT_NAME,
 	props: drawerProps,
-	emits: ['close', 'update:modelValue', 'visible-change', 'portal-fulfilled'],
+	emits,
+	slots: Object as Slots,
 	setup(props, context) {
 		const { slots } = context;
 		const {
@@ -134,7 +136,6 @@ export const DrawerView = defineComponent({
 
 					<TransitionSlide
 						mode={props.placement}
-						// @ts-ignore
 						onAfterLeave={handleRemove}
 					>
 						<div

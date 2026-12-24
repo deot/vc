@@ -1,13 +1,26 @@
 import { h, defineComponent, ref, onMounted, computed, onBeforeUnmount } from 'vue';
+import type { SlotsType } from 'vue';
 import { Resize } from '@deot/helper-resize';
 import { props as resizerProps } from './resizer-props';
+import { defineEvents } from '../vc/events';
+
+export type Slots = SlotsType<{
+	default?: (e: { width: number; height: number; style: string }) => any;
+}>;
+
+interface Events {
+	resize: [e: { width: number; height: number; style: string; inited: boolean }];
+}
+
+const emits = defineEvents<Events>({ resize: null });
 
 const COMPONENT_NAME = 'vc-resizer';
 
 export const Resizer = defineComponent({
 	name: COMPONENT_NAME,
 	props: resizerProps,
-	emits: ['resize'],
+	emits,
+	slots: Object as Slots,
 	setup(props, { emit, slots, expose }) {
 		const width = ref(0);
 		const height = ref(0);

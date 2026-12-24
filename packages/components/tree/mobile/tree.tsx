@@ -6,6 +6,7 @@ import type { TreeComponents } from '../types';
 import { MCheckbox } from '../../checkbox/index.m';
 import { MRecycleList } from '../../recycle-list/index.m';
 import { MSpin } from '../../spin/index.m';
+import type { Slots } from '../hooks/use-tree';
 
 const COMPONENT_NAME = 'vcm-tree';
 
@@ -24,7 +25,8 @@ const components = {
 export const MTree = defineComponent({
 	name: COMPONENT_NAME,
 	props: treeProps,
-	emits: [...treeEmits],
+	emits: treeEmits,
+	slots: Object as Slots,
 	setup(props, context) {
 		return useTree(props, context, { mobile: true, components });
 	}

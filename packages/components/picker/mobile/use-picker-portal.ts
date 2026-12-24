@@ -1,7 +1,45 @@
-import { camelize, capitalize, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { inject, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type { PropType } from 'vue';
 import type { Portal } from '../../portal';
 import { plaintextProps } from '../../input/input-props';
+import { defineEvents, forwardEvents } from '../../vc/events';
+
+/**
+ * MPicker、MSelect 等触发组件共有的事件，T 为提交值时的参数
+ */
+interface PickerEvents<T extends any[]> {
+	'update:modelValue': T;
+	'change': T;
+	'ok': T;
+	'visible-change': [visible: boolean];
+	'cancel': [];
+	'close': [];
+}
+
+/**
+ * PickerEvents 对应的 emits，各触发组件展开后加上自己的事件
+ * @returns emits
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export const definePickerEvents = <T extends any[]>() => defineEvents<PickerEvents<T>>({
+	'update:modelValue': null,
+	'change': null,
+	'ok': null,
+	'visible-change': null,
+	'cancel': null,
+	'close': null
+});
+
+interface PickerCoreEvents {
+	'update:visible': [visible: boolean];
+	'portal-rejected': [];
+	'portal-fulfilled': [result: PickerOpenResult];
+}
+
+export const pickerCoreEmits = {
+	...definePickerEvents<any[]>(),
+	...defineEvents<PickerCoreEvents>({ 'update:visible': null, 'portal-rejected': null, 'portal-fulfilled': null })
+};
 
 /**
  * await open() 的结果：即 onOk 的参数，组成对象（以后新增字段不影响调用方），如 { value, labels }
@@ -45,18 +83,6 @@ export const pickerCoreProps = {
 	onOk: Function as PropType<(...args: any[]) => void>,
 	onCancel: Function as PropType<() => void>
 };
-
-export const pickerCoreEmits = [
-	'update:modelValue',
-	'update:visible',
-	'change',
-	'cancel',
-	'ok',
-	'close',
-	'portal-fulfilled',
-	'portal-rejected',
-	'visible-change'
-] as const;
 
 // 只用到 emit：各组件的 emits 不同，不按 SetupContext 的事件类型约束
 interface EmitContext {
@@ -177,10 +203,7 @@ interface PickerTriggerOptions {
 export const usePickerTrigger = (context: EmitContext, options: PickerTriggerOptions) => {
 	const { emit } = context;
 	const formItem = inject<any>('vc-form-item', {});
-	const forward = (options.forward || []).reduce((pre, name) => {
-		pre[`on${capitalize(camelize(name))}`] = (...args: any[]) => emit(name, ...args);
-		return pre;
-	}, {} as Record<string, (...args: any[]) => void>);
+	const forward = forwardEvents(options.forward || [], emit);
 	// 打开的弹层（Portal 实例）
 	let leaf: any;
 

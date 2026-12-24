@@ -18,7 +18,7 @@ export type { TableFilterOption, TableFilterOptions } from './use-table-filter';
 export const TableFilter = defineComponent({
 	name: 'vc-table-filter',
 	props: filterProps,
-	emits: [...filterEmits],
+	emits: filterEmits,
 	setup(props, context) {
 		const { t } = useLocale();
 		const isVisible = ref(false);
@@ -41,7 +41,6 @@ export const TableFilter = defineComponent({
 				<CheckboxGroup
 					modelValue={currentValue.value}
 					class="vc-table-filter__content"
-					// @ts-ignore
 					onChange={handleChange}
 				>
 					{
@@ -117,7 +116,6 @@ export const TableFilter = defineComponent({
 					// 选项由弹层内置的 Scroller 限高滚动
 					scrollerOptions={{ maxHeight: 160 }}
 					class="vc-table-filter vc-drag-ignore"
-					// @ts-ignore
 					onVisibleChange={handleVisibleChange}
 					onUpdate:modelValue={(v: boolean) => (isVisible.value = v)}
 				>

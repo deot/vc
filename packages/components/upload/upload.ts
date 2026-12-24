@@ -13,29 +13,37 @@ import type {
 	UploadFeedback,
 	UploadFile,
 	UploadProgress,
-	UploadRequestOptions
+	UploadRequestOptions,
+	UploadEventMap
 } from './types';
 import { UploadCycle } from './cycle';
 import type { UploadCycleLeaf } from './cycle';
+import { defineEvents } from '../vc/events';
+import type { DefaultSlots } from '../vc/slots';
+
+type Events = { [K in keyof UploadEventMap]: [payload: UploadEventMap[K]] };
+
+const emits = defineEvents<Events>({
+	'message': null,
+	'error': null,
+	'begin': null,
+	'request': null,
+	'response': null,
+	'file-before': null,
+	'file-start': null,
+	'file-progress': null,
+	'file-success': null,
+	'file-error': null,
+	'complete': null
+});
 
 const COMPONENT_NAME = 'vc-upload';
 
 export const createUpload = (feedback: UploadFeedback) => defineComponent({
 	name: COMPONENT_NAME,
 	props: uploadProps,
-	emits: [
-		'message',
-		'error',
-		'begin',
-		'request',
-		'response',
-		'file-before',
-		'file-start',
-		'file-progress',
-		'file-success',
-		'file-error',
-		'complete'
-	],
+	emits,
+	slots: Object as DefaultSlots,
 	setup(props, { emit, slots, expose }) {
 		const { t } = useLocale();
 		const instance = getCurrentInstance()!;

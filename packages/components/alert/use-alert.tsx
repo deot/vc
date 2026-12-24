@@ -1,12 +1,29 @@
 /** @jsxImportSource vue */
 
 import { ref, computed, watch } from 'vue';
-import type { SetupContext } from 'vue';
+import type { SetupContext, SlotsType } from 'vue';
 import type { Props } from './alert-props';
 import { Customer } from '../customer';
 import { Icon } from '../icon';
 import { TransitionFade } from '../transition';
 import type { Marquee } from '../marquee';
+import { defineEvents } from '../vc/events';
+
+export type Slots = SlotsType<{
+	default?: () => any;
+	description?: () => any;
+	prefix?: () => any;
+	suffix?: () => any;
+	close?: () => any;
+}>;
+
+interface Events {
+	'close': [];
+	'update:modelValue': [visible: false];
+	'visible-change': [visible: false];
+}
+
+export const emits = defineEvents<Events>({ 'close': null, 'update:modelValue': null, 'visible-change': null });
 
 // 跑马灯默认先停留 1s 再滚动
 const MARQUEE_DEFAULTS = { delay: 1000 };
@@ -24,7 +41,7 @@ const MARQUEE_DEFAULTS = { delay: 1000 };
  */
 export const useAlert = (
 	props: Props,
-	{ slots, emit }: SetupContext<['close', 'update:modelValue', 'visible-change']>,
+	{ slots, emit }: SetupContext<typeof emits, Slots>,
 	options: { mobile?: boolean; Marquee: typeof Marquee }
 ) => {
 	const name = options.mobile ? 'vc-alert vcm-alert' : 'vc-alert';

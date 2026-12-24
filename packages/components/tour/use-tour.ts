@@ -2,7 +2,7 @@ import { ref, shallowRef, computed, watch, onMounted, onBeforeUnmount, onUnmount
 import type { SetupContext } from 'vue';
 import { useScrollbar } from '@deot/vc-hooks';
 import { VcInstance } from '../vc';
-import type { Props, emits } from './tour-props';
+import type { Props, viewEmits } from './tour-props';
 import type { TourAction, TourConfig, TourContext, TourEndType, TourSource, TourStepOptions } from './types';
 import { getElement, waitForElement } from './utils';
 import { saveFocus } from '../vc/focus';
@@ -35,9 +35,6 @@ const manager = {
 };
 const getConfig = (): TourConfig => VcInstance.options.Tour || {};
 
-// TourView 声明的 emits
-type Emits = [...typeof emits, 'portal-fulfilled'];
-
 /**
  * @param props ~
  * @param context ~
@@ -47,7 +44,7 @@ type Emits = [...typeof emits, 'portal-fulfilled'];
  */
 export const useTour = (
 	props: Omit<Props, 'modelValue'>,
-	context: SetupContext<Emits>,
+	context: SetupContext<typeof viewEmits>,
 	{ locate }: { locate: () => Promise<void> }
 ) => {
 	const { emit } = context;
@@ -272,7 +269,8 @@ export const useTour = (
 		if (source !== 'replace') restoreFocus();
 		emit('update:modelValue', false);
 		emit('visible-change', false);
-		if (type !== 'close') emit(type, detail);
+		if (type === 'finish') emit('finish', detail);
+		else if (type === 'skip') emit('skip', detail);
 		try {
 			step?.onClose?.(detail);
 		} catch (error) {

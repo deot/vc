@@ -1,7 +1,7 @@
 /** @jsxImportSource vue */
 
 import { provide, computed, ref, watch, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, onUpdated, onUnmounted } from 'vue';
-import type { SetupContext } from 'vue';
+import type { SetupContext, SlotsType } from 'vue';
 import { debounce } from 'lodash-es';
 import { Resize } from '@deot/helper-resize';
 import { useRem } from '@deot/vc-hooks';
@@ -24,7 +24,7 @@ import { Spin as DesktopSpin } from '../../spin';
 import { Customer } from '../../customer';
 import { useLocale } from '../../locale';
 
-import type { Props, TableEmits } from '../table-props';
+import type { Props, emits } from '../table-props';
 import type { TableComponents, TableSheetOptions } from '../types';
 import { useHeightObserver } from './use-height-observer';
 import { useLazyTail } from './use-lazy-tail';
@@ -40,6 +40,12 @@ import { useRangeKeyboard } from './use-range-keyboard';
 import type { Nullable } from '@deot/helper-shared';
 import { getPortalElement } from '../../portal/utils';
 import { useUid } from '../../vc/hydration';
+
+export type Slots = SlotsType<{
+	default?: () => any;
+	empty?: () => any;
+	append?: () => any;
+}>;
 
 const COMPONENT_NAME = 'vc-table';
 
@@ -70,7 +76,7 @@ export type TableOptions = {
  */
 export const useTable = (
 	props: Props,
-	context: SetupContext<TableEmits>,
+	context: SetupContext<typeof emits, Slots>,
 	options: TableOptions = {}
 ) => {
 	const { slots, expose, emit } = context;
@@ -492,7 +498,7 @@ export const useTable = (
 				onClick={rangeSelect.handleClick}
 				onMousemove={layout.resizable.value.includes(true) ? resize.handleMousemove : void 0}
 				// 触摸按下不阻止默认行为，以 passive 监听
-				{...({ onTouchstartPassive: handleTouchstart })}
+				onTouchstartPassive={handleTouchstart}
 			>
 				<div ref={hiddenColumns} class="vc-table__hidden">
 					{ renderColumnOptions(props.columns) }
@@ -520,7 +526,6 @@ export const useTable = (
 							ref={body}
 							height-style={[bodyHeightStyle.value]}
 							onScroll={handleScrollX}
-							// @ts-ignore
 							onLoadChange={handleLoadChange}
 						>
 							{
@@ -548,7 +553,6 @@ export const useTable = (
 								{
 									store.summary.rowCount.value > 0 && (
 										<div
-											// @ts-ignore
 											vShow={props.data && props.data.length > 0}
 											ref={footerWrapper}
 											class="vc-table__footer-wrapper"
@@ -573,20 +577,17 @@ export const useTable = (
 					)
 				}
 				<div
-					// @ts-ignore
 					vShow={resize.session.value?.zone.axis === 'column'}
 					ref={resize.proxies.column}
 					class="vc-table__column-resize-proxy"
 				/>
 				<div
-					// @ts-ignore
 					vShow={resize.session.value?.zone.axis === 'row'}
 					ref={resize.proxies.row}
 					class="vc-table__row-resize-proxy"
 				/>
 				{/* 调整中的尺寸数值：文字与坐标由 useResize 直接写入 */}
 				<div
-					// @ts-ignore
 					vShow={!!resize.session.value}
 					ref={resize.label}
 					class="vc-table__resize-label"

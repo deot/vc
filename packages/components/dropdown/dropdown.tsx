@@ -3,8 +3,9 @@
 import { defineComponent, computed } from 'vue';
 import { useAttrs } from '@deot/vc-hooks';
 import { props as dropdownProps } from './dropdown-props';
-import { useDropdown } from './use-dropdown';
+import { useDropdown, emits } from './use-dropdown';
 import { Popover } from '../popover/index';
+import type { Slots } from './use-dropdown';
 
 const COMPONENT_NAME = 'vc-dropdown';
 
@@ -12,7 +13,8 @@ export const Dropdown = defineComponent({
 	name: COMPONENT_NAME,
 	props: dropdownProps,
 	inheritAttrs: false,
-	emits: ['update:modelValue', 'ready', 'close', 'visible-change', 'click'],
+	emits,
+	slots: Object as Slots,
 	setup(props, context) {
 		const { slots, emit } = context;
 		const its = useAttrs({ merge: false });
@@ -50,7 +52,6 @@ export const Dropdown = defineComponent({
 					style={inherit.value.style}
 					onReady={handleReady}
 					onClose={() => emit('close')}
-					// @ts-ignore
 					onVisibleChange={handleChange}
 					onKeydown={handleKeydown}
 				>

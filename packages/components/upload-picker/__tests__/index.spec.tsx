@@ -90,7 +90,7 @@ describe('UploadPicker', () => {
 			expect(Reflect.get(Component, 'props')).toHaveProperty('showError');
 			expect(Reflect.get(Component, 'props')).toHaveProperty('type');
 			expect(Reflect.get(Component, 'props')).toHaveProperty('size');
-			expect(Array.isArray(Reflect.get(Component, 'emits'))).toBe(true);
+			expect(Component.emits).toHaveProperty(['update:modelValue']);
 		}
 		expect(typeof onFileStart).toBe('function');
 	});

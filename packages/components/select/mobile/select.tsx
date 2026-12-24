@@ -1,15 +1,34 @@
 /** @jsxImportSource vue */
 
 import { computed, defineComponent, ref, watch } from 'vue';
+import type { SlotsType } from 'vue';
 import { omit, pick } from 'lodash-es';
 import { MListItem } from '../../list/index.m';
 import { useLocale } from '../../locale';
 import { props as selectProps, coreOmitKeys } from './select-props';
 import { props as coreProps } from './select-core-props';
 import { MSelectPortal } from './select-core';
-import { usePickerTrigger, getTriggerExtra } from '../../picker/mobile/use-picker-portal';
+import { usePickerTrigger, getTriggerExtra, definePickerEvents } from '../../picker/mobile/use-picker-portal';
 import { flattenData, getLabel, toCurrentValue } from '../utils';
 import { useSelectedCache } from '../hooks/use-select';
+import { defineEvents } from '../../vc/events';
+import type { MSelectSelectPayload } from './select-view';
+import type { OptionLabelSlotProps } from '../utils';
+
+export type Slots = SlotsType<{
+	default?: (e: { label: string[]; value: any }) => any;
+	label?: (e: OptionLabelSlotProps) => any;
+}>;
+
+interface Events {
+	select: [payload: MSelectSelectPayload];
+	clear: [];
+}
+
+const emits = {
+	...definePickerEvents<[value: any, labels: string[]]>(),
+	...defineEvents<Events>({ select: null, clear: null })
+};
 
 const COMPONENT_NAME = 'vcm-select';
 
@@ -19,16 +38,8 @@ const coreKeys = Object.keys(omit(coreProps, coreOmitKeys));
 export const MSelect = defineComponent({
 	name: COMPONENT_NAME,
 	props: selectProps,
-	emits: [
-		'update:modelValue',
-		'visible-change',
-		'select',
-		'clear',
-		'ok',
-		'cancel',
-		'change',
-		'close'
-	],
+	emits,
+	slots: Object as Slots,
 	setup(props, context) {
 		const { slots } = context;
 		const { t } = useLocale();

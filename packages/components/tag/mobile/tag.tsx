@@ -1,6 +1,7 @@
 import { defineComponent } from 'vue';
 import { props as tagProps } from '../tag-props';
-import { useTag } from '../use-tag';
+import { useTag, emits } from '../use-tag';
+import type { DefaultSlots } from '../../vc/slots';
 
 const COMPONENT_NAME = 'vcm-tag';
 
@@ -10,7 +11,8 @@ const COMPONENT_NAME = 'vcm-tag';
 export const MTag = defineComponent({
 	name: COMPONENT_NAME,
 	props: tagProps,
-	emits: ['close', 'change'],
+	emits,
+	slots: Object as DefaultSlots,
 	setup(props, context) {
 		return useTag(props, context, { mobile: true });
 	}

@@ -4,6 +4,14 @@ import { defineComponent, computed } from 'vue';
 import { useLocale } from '../../../locale';
 
 import { getDateTimestamp, value2Array, isDisabledMonth } from '../../helper/utils';
+import { defineEvents } from '../../../vc/events';
+
+interface Events {
+	'pick': [date: Date];
+	'range-change': [date: Date];
+}
+
+const emits = defineEvents<Events>({ 'pick': null, 'range-change': null });
 
 const COMPONENT_NAME = 'vc-month-table';
 
@@ -24,10 +32,7 @@ export const MonthTable = defineComponent({
 			})
 		},
 	},
-	emits: [
-		'pick',
-		'range-change'
-	],
+	emits,
 	setup(props, { emit }) {
 		const { t } = useLocale();
 		// 各月是否禁用只随年份与 disabledDate 变化：单独缓存，选择、悬停、键入引起的重算不再逐日判断

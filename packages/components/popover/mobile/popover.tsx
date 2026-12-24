@@ -1,8 +1,10 @@
-import { defineComponent, h, ref, camelize, toHandlerKey } from 'vue';
+import { defineComponent, h, ref } from 'vue';
 import type { PortalOptions } from '../../portal/default-options';
 import { props as popoverProps } from '../popover-props';
 import { Popover, emits } from '../popover';
 import { PopoverPortal } from '../popover-view';
+import { forwardEvents } from '../../vc/events';
+import type { Slots } from '../popover';
 
 const COMPONENT_NAME = 'vcm-popover';
 
@@ -27,8 +29,9 @@ export const MPopover$ = defineComponent({
 		}
 	},
 	emits,
+	slots: Object as Slots,
 	setup(props, { emit, slots, expose }) {
-		const listeners = Object.fromEntries(emits.map(name => [toHandlerKey(camelize(name)), (...args: any[]) => emit(name, ...args)]));
+		const listeners = forwardEvents(Object.keys(emits), emit);
 		const popover = ref<{ update: () => void }>();
 
 		// 与 Popover 一致：ref 上可调用 update() 重新定位

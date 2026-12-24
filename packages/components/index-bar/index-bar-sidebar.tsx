@@ -5,6 +5,15 @@ import type { PropType } from 'vue';
 import { useDrag } from '@deot/vc-hooks';
 import type { DragPoint } from '@deot/vc-hooks';
 import type { IndexBarGroup, IndexBarValue } from './index-bar-props';
+import { defineEvents } from '../vc/events';
+
+interface Events {
+	select: [value: IndexBarValue, index: number];
+	dragstart: [];
+	dragend: [];
+}
+
+const emits = defineEvents<Events>({ select: null, dragstart: null, dragend: null });
 
 /**
  * 索引侧栏（内部组件）：按下、拖动时按指针位置选组，不依赖 elementFromPoint
@@ -27,7 +36,7 @@ export const IndexBarSidebar = defineComponent({
 			default: true
 		}
 	},
-	emits: ['select', 'dragstart', 'dragend'],
+	emits,
 	setup(props, { emit, slots }) {
 		const layer = ref<HTMLElement>();
 		const list = ref<HTMLElement>();

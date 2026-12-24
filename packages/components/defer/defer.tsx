@@ -1,8 +1,20 @@
 /** @jsxImportSource vue */
 
 import { ref, shallowRef, computed, defineComponent, renderSlot, watch, nextTick, onBeforeUnmount } from 'vue';
-import type { PropType } from 'vue';
+import type { PropType, SlotsType } from 'vue';
 import { rIC, cIC } from './utils.ts';
+import { defineEvents } from '../vc/events';
+
+export type Slots = SlotsType<{
+	default?: (e: { row: any; index: number; key: any }) => any;
+}>;
+
+interface Events {
+	progress: [count: number, data: unknown[]];
+	complete: [timestamp: number, data: unknown[]];
+}
+
+const emits = defineEvents<Events>({ progress: null, complete: null });
 
 const COMPONENT_NAME = 'vc-defer';
 
@@ -69,7 +81,8 @@ export const Defer = defineComponent({
 			default: true
 		}
 	},
-	emits: ['complete', 'progress'],
+	emits,
+	slots: Object as Slots,
 	setup(props, { slots, emit }) {
 		const currentValue = shallowRef<any[]>([]);
 		// 已提交的分片；每片一个子组件

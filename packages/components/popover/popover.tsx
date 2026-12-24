@@ -1,22 +1,38 @@
 /** @jsxImportSource vue */
 
 import { defineComponent, h, ref, computed, watch, getCurrentInstance, onMounted, onActivated, onDeactivated, Teleport } from 'vue';
-import type { ComponentInternalInstance } from 'vue';
+import type { ComponentInternalInstance, SlotsType } from 'vue';
 import { pick } from 'lodash-es';
 import { props as popoverProps, viewKeys } from './popover-props';
 import { PopoverView } from './popover-view';
 import { isInArea, isEditable, keepFocus } from './utils';
 import { getPortalElement } from '../portal/utils';
+import { defineEvents } from '../vc/events';
+
+export type Slots = SlotsType<{
+	default?: () => any;
+	content?: () => any;
+	header?: () => any;
+	footer?: () => any;
+}>;
+
+interface Events {
+	'update:modelValue': [visible: boolean];
+	'visible-change': [visible: boolean];
+	'ready': [];
+	'close': [];
+}
+
+// MPopover 按它转发，新增事件时两端一致
+export const emits = defineEvents<Events>({ 'update:modelValue': null, 'visible-change': null, 'ready': null, 'close': null });
 
 const COMPONENT_NAME = 'vc-popover';
-
-// 事件列表：MPopover 按它转发，新增事件时两端一致
-export const emits: Array<'update:modelValue' | 'visible-change' | 'ready' | 'close'> = ['update:modelValue', 'visible-change', 'ready', 'close'];
 
 export const Popover = defineComponent({
 	name: COMPONENT_NAME,
 	props: popoverProps,
 	emits,
+	slots: Object as Slots,
 	setup(props, { emit, slots, expose }) {
 		const instance = getCurrentInstance() as ComponentInternalInstance;
 

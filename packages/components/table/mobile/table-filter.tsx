@@ -23,7 +23,7 @@ export const MTableFilter = defineComponent({
 		// 弹层的标题，表头传入列的 label
 		title: String
 	},
-	emits: [...filterEmits],
+	emits: filterEmits,
 	setup(props, context) {
 		const { t } = useLocale();
 		const { multiple, appliedValue, isFiltered, apply } = useTableFilter(props, context);

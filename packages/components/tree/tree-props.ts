@@ -1,10 +1,58 @@
-import { pick } from 'lodash-es';
 import type { ExtractPropTypes, PropType } from 'vue';
+import { pick } from 'lodash-es';
 import { props as selectProps } from '../select/select-props';
 import type { TreeKeyValue } from './store/constant';
 import { KEY_VALUE } from './store/constant';
-import type { TreeAllowDragPayload, TreeAllowDropPayload, TreeCheckStrategy } from './types';
+import type {
+	TreeAllowDragPayload,
+	TreeAllowDropPayload,
+	TreeCheckChangePayload,
+	TreeCheckPayload,
+	TreeCheckStrategy,
+	TreeCurrentChangePayload,
+	TreeNodeDragEndPayload,
+	TreeNodeDragOverPayload,
+	TreeNodeDragPayload,
+	TreeNodeDropPayload,
+	TreeNodeEventPayload,
+	TreeNodeExpandChangePayload
+} from './types';
 import { renderType, valueType } from '../customer/customer-props';
+import { defineEvents } from '../vc/events';
+
+interface Events {
+	'update:modelValue': [value: any, summary: Omit<TreeCheckPayload, 'node' | 'data' | 'checked'>];
+	'change': [value: any, summary: Omit<TreeCheckPayload, 'node' | 'data' | 'checked'>];
+	'check': [payload: TreeCheckPayload];
+	'check-change': [payload: TreeCheckChangePayload];
+	'current-change': [payload: TreeCurrentChangePayload];
+	'node-click': [payload: TreeNodeEventPayload];
+	'node-contextmenu': [payload: TreeNodeEventPayload];
+	'node-expand-change': [payload: TreeNodeExpandChangePayload];
+	'node-dragstart': [payload: TreeNodeDragPayload];
+	'node-dragend': [payload: TreeNodeDragEndPayload];
+	'node-drop': [payload: TreeNodeDropPayload];
+	'node-dragleave': [payload: TreeNodeDragOverPayload];
+	'node-dragenter': [payload: TreeNodeDragOverPayload];
+	'node-dragover': [payload: TreeNodeDragOverPayload];
+}
+
+export const emits = defineEvents<Events>({
+	'update:modelValue': null,
+	'change': null,
+	'check': null,
+	'check-change': null,
+	'current-change': null,
+	'node-click': null,
+	'node-contextmenu': null,
+	'node-expand-change': null,
+	'node-dragstart': null,
+	'node-dragend': null,
+	'node-drop': null,
+	'node-dragleave': null,
+	'node-dragenter': null,
+	'node-dragover': null
+});
 
 const selectKeys = [
 	'separator',
@@ -102,21 +150,3 @@ export const props = {
 	}
 };
 export type Props = ExtractPropTypes<typeof props>;
-
-export const emits = [
-	'update:modelValue',
-	'change',
-	'check-change',
-	'current-change',
-	'node-click',
-	'node-contextmenu',
-	'node-expand-change',
-	'check',
-	'node-dragstart',
-	'node-dragend',
-	'node-drop',
-	'node-dragleave',
-	'node-dragenter',
-	'node-dragover'
-] as const;
-export type TreeEmits = (typeof emits)[number][];

@@ -15,7 +15,7 @@ export const MTextarea = defineComponent({
 		// 文字右对齐，与 MInput 的 right 一致
 		...rightProps
 	},
-	emits: [...emits],
+	emits,
 	setup(props, context) {
 		const {
 			textarea,
@@ -36,7 +36,6 @@ export const MTextarea = defineComponent({
 				<div class={[classes.value, 'vcm-textarea', { 'is-right': props.right }]}>
 					<div class="vcm-textarea__wrapper">
 						<div style={contentStyle.value} class="vcm-textarea__content">
-							{ /* @ts-ignore */ }
 							<textarea
 								ref={textarea}
 								{...binds.value}

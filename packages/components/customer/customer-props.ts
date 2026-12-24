@@ -11,12 +11,15 @@ export const valueOrBooleanType = [String, Number, Boolean, Function, Object] as
 export const renderType = Function as PropType<CustomerRender>;
 
 // 只声明 render：声明的属性每次更新都要经响应式代理读写，tag / wrap 这类开关按约定从 attrs 读取
+// render 常直接传入插槽或回调，参数各不相同，这里不限定
+type RenderValue = CustomerValue | ((attrs: any, context: any) => any);
+
 export const props = {
-	render: valueOrBooleanType
+	render: valueOrBooleanType as PropType<RenderValue>
 };
 
 export type Props = {
-	render?: CustomerValue;
+	render?: RenderValue;
 	// 包裹元素，默认 div
 	tag?: string | Component;
 	// 函数的内容也放进包裹元素，且没有内容时仍渲染包裹元素

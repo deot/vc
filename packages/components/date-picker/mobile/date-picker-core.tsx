@@ -10,6 +10,14 @@ import { props as pickerPopupProps } from '../../picker/mobile/picker-popup-prop
 import { pickerCoreProps, pickerCoreEmits, usePickerCore } from '../../picker/mobile/use-picker-portal';
 import { props as datePickerViewProps } from './date-picker-view-props';
 import { createContext, formatPoints, resolvePoints } from './utils';
+import { defineEvents } from '../../vc/events';
+import type { PickerData, PickerValue } from '../../picker/types';
+
+interface Events {
+	'picker-change': [value: PickerValue, index: number, row: PickerData];
+}
+
+const emits = { ...pickerCoreEmits, ...defineEvents<Events>({ 'picker-change': null }) };
 
 const COMPONENT_NAME = 'vcm-date-picker-core';
 
@@ -42,7 +50,7 @@ export const MDatePickerCore = defineComponent({
 		okText: String,
 		...pickerCoreProps
 	},
-	emits: [...pickerCoreEmits, 'picker-change'],
+	emits,
 	setup(props, setupContext) {
 		const { emit } = setupContext;
 		const { t } = useLocale();
@@ -100,7 +108,6 @@ export const MDatePickerCore = defineComponent({
 						separator={props.separator}
 						nullValue={props.nullValue}
 						allowDispatch={false}
-						// @ts-ignore
 						onPickerChange={(v: any, index: number, row: any) => emit('picker-change', v, index, row)}
 						onUpdate:modelValue={handleViewChange}
 					/>

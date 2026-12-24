@@ -4,6 +4,14 @@ import { defineComponent, ref, computed } from 'vue';
 import { DEFAULT_FIRST_DAY_OF_WEEK, getCalendarDates, getDateTimestamp, sortWeekdays, value2Array } from '../../helper/utils';
 import { useLocale } from '../../../locale';
 import { VcInstance } from '../../../vc';
+import { defineEvents } from '../../../vc/events';
+
+interface Events {
+	'pick': [date: Date, cell: any];
+	'range-change': [date: Date, cell: any];
+}
+
+const emits = defineEvents<Events>({ 'pick': null, 'range-change': null });
 
 const COMPONENT_NAME = 'vc-date-table';
 
@@ -36,10 +44,7 @@ export const DateTable = defineComponent({
 			})
 		},
 	},
-	emits: [
-		'pick',
-		'range-change'
-	],
+	emits,
 	setup(props, { emit }) {
 		const { t } = useLocale();
 		const tableRows = ref([[], [], [], [], [], []]);

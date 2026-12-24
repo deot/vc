@@ -1,4 +1,5 @@
 import { defineComponent, inject, provide } from 'vue';
+import type { DefaultSlots } from '../vc/slots';
 
 const COMPONENT_NAME = 'vc-measuring';
 
@@ -12,6 +13,7 @@ const MEASURING_KEY = 'vc-measuring';
  */
 export const Measuring = defineComponent({
 	name: COMPONENT_NAME,
+	slots: Object as DefaultSlots,
 	setup(_, { slots }) {
 		provide(MEASURING_KEY, true);
 		return () => slots.default?.();

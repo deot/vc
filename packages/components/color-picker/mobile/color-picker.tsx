@@ -4,11 +4,23 @@ import { computed, defineComponent, ref, watch } from 'vue';
 import { omit, pick } from 'lodash-es';
 import { MListItem } from '../../list/index.m';
 import { useLocale } from '../../locale';
-import { usePickerTrigger, getTriggerExtra } from '../../picker/mobile/use-picker-portal';
+import { usePickerTrigger, getTriggerExtra, definePickerEvents } from '../../picker/mobile/use-picker-portal';
 import { Color } from '../color';
 import { props as colorPickerProps, coreOmitKeys } from './color-picker-props';
 import { props as coreProps } from './color-picker-core-props';
 import { MColorPickerPortal } from './color-picker-core';
+import { defineEvents } from '../../vc/events';
+import type { Slots } from '../hooks/use-color-picker';
+
+interface Events {
+	'clear': [];
+	'color-change': [value: string];
+}
+
+const emits = {
+	...definePickerEvents<[value: string | null]>(),
+	...defineEvents<Events>({ 'clear': null, 'color-change': null })
+};
 
 const COMPONENT_NAME = 'vcm-color-picker';
 
@@ -20,16 +32,8 @@ const toValue = (value: unknown) => (typeof value === 'string' ? value : '');
 export const MColorPicker = defineComponent({
 	name: COMPONENT_NAME,
 	props: colorPickerProps,
-	emits: [
-		'update:modelValue',
-		'change',
-		'clear',
-		'color-change',
-		'visible-change',
-		'ok',
-		'cancel',
-		'close'
-	],
+	emits,
+	slots: Object as Slots,
 	setup(props, context) {
 		const { slots } = context;
 		const { t } = useLocale();

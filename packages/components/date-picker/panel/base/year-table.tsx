@@ -3,6 +3,13 @@
 import { defineComponent, computed } from 'vue';
 
 import { value2Array } from '../../helper/utils';
+import { defineEvents } from '../../../vc/events';
+
+interface Events {
+	pick: [date: Date];
+}
+
+const emits = defineEvents<Events>({ pick: null });
 
 const COMPONENT_NAME = 'vc-year-table';
 
@@ -14,9 +21,7 @@ export const YearTable = defineComponent({
 		disabledDate: Function,
 		cellClassName: Function,
 	},
-	emits: [
-		'pick'
-	],
+	emits,
 	setup(props, { emit }) {
 		const startYear = computed(() => {
 			return Math.floor(props.panelDate!.getFullYear() / 10) * 10;

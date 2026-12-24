@@ -9,6 +9,7 @@ import { Icon } from '../icon/index';
 import { TransitionFade } from '../transition/index';
 import { useInput, emits } from './use-input';
 import { getBytesLength, getPlaintextChildren } from './utils';
+import type { Slots } from './use-input';
 
 const COMPONENT_NAME = 'vc-input';
 
@@ -20,7 +21,8 @@ export const Input = defineComponent({
 		...indicatorProps,
 		...plaintextProps
 	},
-	emits: [...emits],
+	emits,
+	slots: Object as Slots,
 	setup(props, context) {
 		const { slots, attrs } = context;
 		const it = useAttrs({ merge: false });
@@ -68,7 +70,6 @@ export const Input = defineComponent({
 						...listeners
 					};
 			return (
-				// @ts-ignore
 				<input
 					type="text"
 					ref={input}
@@ -128,7 +129,7 @@ export const Input = defineComponent({
 										v-show={hasValue.value}
 										class="vc-input__icon-clear"
 										type="clear"
-										// @ts-ignore prevent 用于触发focus时，光标聚焦
+										// prevent 用于触发focus时，光标聚焦
 										onMousedown={withModifiers(handleClear, ['prevent'])}
 									/>
 								</TransitionFade>

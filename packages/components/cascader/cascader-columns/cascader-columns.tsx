@@ -10,6 +10,14 @@ import type { SelectListAlign, SelectListExposed } from '../../select/select-lis
 import { findIndexByValue } from '../../select/utils';
 import type { TreeData, TreeValue } from '../../select/utils';
 import './cascader-columns.scss';
+import { defineEvents } from '../../vc/events';
+
+interface Events {
+	move: [cell: CascaderCell];
+	click: [cell: CascaderCell];
+}
+
+const emits = defineEvents<Events>({ move: null, click: null });
 
 const COMPONENT_NAME = 'vc-cascader-columns';
 
@@ -43,7 +51,7 @@ export const CascaderColumns = defineComponent({
 		// 各列只渲染视口附近的项（见 SelectList）；列宽固定，文字超出时省略
 		virtualized: Boolean
 	},
-	emits: ['move', 'click'],
+	emits,
 	setup(props, { emit, slots, expose }) {
 		const scroller = ref<any>();
 		// 各列的列表
@@ -137,7 +145,6 @@ export const CascaderColumns = defineComponent({
 					ref={scroller}
 					class={['vc-cascader-columns', { 'is-inverted': props.inverted }]}
 					contentClass="vc-cascader-columns__content"
-					// @ts-ignore
 					onMousemove={handleMove}
 					onClick={handleClick}
 				>

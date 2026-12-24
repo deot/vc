@@ -45,7 +45,6 @@ export const cellForced: Record<string, Partial<TableColumnStates>> = {
 					modelValue={store.states.isAllSelected}
 					disabled={store.states.data && store.states.data.length === 0}
 					indeterminate={store.states.selection.length > 0 && !store.states.isAllSelected}
-					// @ts-ignore
 					onClick={(e: MouseEvent) => {
 						e.stopPropagation();
 						store.selection.toggleAll();
@@ -58,7 +57,6 @@ export const cellForced: Record<string, Partial<TableColumnStates>> = {
 			return (
 				<Checkbox
 					// 树形子行按 expandSelectable 决定是否可选择
-					// @ts-ignore
 					vShow={store.table.props.expandSelectable || !level}
 					modelValue={selected}
 					disabled={

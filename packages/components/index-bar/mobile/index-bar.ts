@@ -1,9 +1,10 @@
 import { defineComponent } from 'vue';
 import { props as indexBarProps } from '../index-bar-props';
-import { useIndexBar } from '../use-index-bar';
+import { useIndexBar, emits } from '../use-index-bar';
 import { MAffix } from '../../affix/index.m';
 import { MRecycleList } from '../../recycle-list/index.m';
 import { MScroller } from '../../scroller/index.m';
+import type { Slots } from '../use-index-bar';
 
 const COMPONENT_NAME = 'vcm-index-bar';
 
@@ -14,7 +15,8 @@ const COMPONENT_NAME = 'vcm-index-bar';
 export const MIndexBar = defineComponent({
 	name: COMPONENT_NAME,
 	props: indexBarProps,
-	emits: ['update:modelValue', 'change'],
+	emits,
+	slots: Object as Slots,
 	setup(props, context) {
 		return useIndexBar(props, context, {
 			mobile: true,

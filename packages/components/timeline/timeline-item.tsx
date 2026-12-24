@@ -1,14 +1,22 @@
 /** @jsxImportSource vue */
 
 import { defineComponent, computed, inject } from 'vue';
+import type { SlotsType } from 'vue';
 import { props as timelineItemProps } from './timeline-item-props';
 import { Customer } from '../customer';
+
+export type Slots = SlotsType<{
+	default?: () => any;
+	label?: () => any;
+	dot?: () => any;
+}>;
 
 const COMPONENT_NAME = 'vc-timeline-item';
 
 export const TimelineItem = defineComponent({
 	name: COMPONENT_NAME,
 	props: timelineItemProps,
+	slots: Object as Slots,
 	setup(props, { slots }) {
 		const timeline = inject('vc-timeline', { opposite: false });
 

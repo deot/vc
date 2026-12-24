@@ -1,12 +1,19 @@
 import { defineComponent, withModifiers } from 'vue';
 import { Icon } from '../../icon';
+import { defineEvents } from '../../vc/events';
+
+interface Events {
+	click: [order: string];
+}
+
+const emits = defineEvents<Events>({ click: null });
 
 export const TableSort = defineComponent({
 	name: 'vc-table-sort',
 	props: {
 		order: String
 	},
-	emits: ['click'],
+	emits,
 	setup(props, { emit }) {
 		const handleClick = (v: string) => {
 			emit('click', props.order !== v ? v : '');

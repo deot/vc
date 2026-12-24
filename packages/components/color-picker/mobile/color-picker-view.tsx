@@ -1,6 +1,6 @@
 import { defineComponent } from 'vue';
 import { props as viewProps } from './color-picker-view-props';
-import { useColorPickerView } from '../color-picker-view/use-color-picker-view';
+import { mobileEmits, useColorPickerView } from '../color-picker-view/use-color-picker-view';
 import { MSlider } from '../../slider/index.m';
 import { MInput } from '../../input/index.m';
 
@@ -14,7 +14,7 @@ const COMPONENT_NAME = 'vcm-color-picker-view';
 export const MColorPickerView = defineComponent({
 	name: COMPONENT_NAME,
 	props: viewProps,
-	emits: ['change', 'update:modelValue', 'clear'],
+	emits: mobileEmits,
 	setup(props, context) {
 		return useColorPickerView(props, context, { mobile: true, Slider: MSlider, Input: MInput });
 	}

@@ -1,6 +1,7 @@
 import { defineComponent } from 'vue';
 import { props as floatButtonProps } from '../float-button-props';
-import { useFloatButton } from '../use-float-button';
+import { useFloatButton, emits } from '../use-float-button';
+import type { Slots } from '../use-float-button';
 
 const COMPONENT_NAME = 'vcm-float-button';
 
@@ -11,7 +12,8 @@ export const MFloatButton = defineComponent({
 	name: COMPONENT_NAME,
 	inheritAttrs: false,
 	props: floatButtonProps,
-	emits: ['update:offset', 'after-change', 'click'],
+	emits,
+	slots: Object as Slots,
 	setup(props, context) {
 		return useFloatButton(props, context, { mobile: true });
 	}

@@ -3,6 +3,13 @@
 import { defineComponent } from 'vue';
 import { useLocale } from '../../locale';
 import './select-summary.scss';
+import { defineEvents } from '../../vc/events';
+
+interface Events {
+	clear: [];
+}
+
+const emits = defineEvents<Events>({ clear: null });
 
 const COMPONENT_NAME = 'vcm-select-summary';
 
@@ -34,7 +41,7 @@ export const MSelectSummary = defineComponent({
 			default: false
 		}
 	},
-	emits: ['clear'],
+	emits,
 	setup(props, { emit }) {
 		const { t } = useLocale();
 		const handleClear = () => emit('clear');

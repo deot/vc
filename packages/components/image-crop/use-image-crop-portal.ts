@@ -1,14 +1,22 @@
 import { onMounted, ref } from 'vue';
-import type { Component } from 'vue';
+import type { Component, SetupContext } from 'vue';
 import { Portal } from '../portal';
 import { toPortalProps } from './image-crop-props';
 import type { ImageCropImageOptions, ImageCropOpenOptions, ImageCropOpenResult } from './image-crop-props';
+import { defineEvents } from '../vc/events';
+
+interface PortalEvents {
+	'portal-fulfilled': [result: ImageCropOpenResult];
+	'portal-rejected': [];
+}
+
+export const portalEmits = defineEvents<PortalEvents>({ 'portal-fulfilled': null, 'portal-rejected': null });
 
 interface PortalProps {
 	imageOptions: ImageCropImageOptions;
 }
 
-type PortalEmit = (event: 'portal-fulfilled' | 'portal-rejected', ...args: any[]) => void;
+type PortalEmit = SetupContext<typeof portalEmits>['emit'];
 
 /**
  * open() 弹层（桌面端 Modal、移动端全屏层）共用：挂载后打开，确定时先导出，关闭动画结束后兑现或拒绝

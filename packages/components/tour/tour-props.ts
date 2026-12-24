@@ -1,5 +1,40 @@
 import type { ExtractPropTypes, PropType, StyleValue } from 'vue';
-import type { TourButtonOptions, TourPlacement, TourEndType } from './types';
+import type { TourButtonOptions, TourPlacement, TourEndType, TourContext, TourEndContext } from './types';
+import { defineEvents } from '../vc/events';
+
+interface Events {
+	'update:modelValue': [visible: boolean];
+	'visible-change': [visible: boolean];
+	'update:current': [current: number];
+	'ready': [context: TourContext];
+	'change': [current: number, context: TourContext];
+	'finish': [context: TourEndContext];
+	'skip': [context: TourEndContext];
+	'close': [context: TourEndContext];
+	'error': [payload: { error: unknown; phase: string; current: number }];
+}
+
+export const emits = defineEvents<Events>({
+	'update:modelValue': null,
+	'visible-change': null,
+	'update:current': null,
+	'ready': null,
+	'change': null,
+	'finish': null,
+	'skip': null,
+	'close': null,
+	'error': null
+});
+
+interface PortalEvents {
+	'portal-fulfilled': [result: { type: TourEndType | 'cached' | 'blocked' | 'empty'; current: number | null }];
+}
+
+// 弹层（TourView）另有结束结果，供 Portal 兑现
+export const viewEmits = {
+	...emits,
+	...defineEvents<PortalEvents>({ 'portal-fulfilled': null })
+};
 
 export const props = {
 	placement: {
@@ -141,5 +176,3 @@ export const props = {
 	}
 };
 export type Props = ExtractPropTypes<typeof props>;
-
-export const emits = ['update:modelValue', 'update:current', 'visible-change', 'ready', 'change', 'finish', 'skip', 'close', 'error'] as const;

@@ -1,16 +1,41 @@
 /** @jsxImportSource vue */
 
 import { computed, defineComponent, reactive, ref, watch, onMounted, onBeforeUnmount } from 'vue';
+import type { SlotsType } from 'vue';
 import { props as counterProps } from './counter-props';
 import { separated2value, value2separated } from './utils';
 import { Customer } from '../customer';
+import { defineEvents } from '../vc/events';
+
+export type Slots = SlotsType<{
+	default?: (e: CounterPrints) => any;
+}>;
+
+// 各部分的格式化结果；对象会持续更新，保存快照时需自行复制
+export interface CounterPrints {
+	negative: string;
+	integer: string;
+	decimal: string;
+	separated: string;
+	float: string;
+	value: string;
+}
+
+interface Events {
+	begin: [];
+	complete: [];
+	change: [prints: CounterPrints];
+}
+
+const emits = defineEvents<Events>({ begin: null, complete: null, change: null });
 
 const COMPONENT_NAME = 'vc-counter';
 
 export const Counter = defineComponent({
 	name: COMPONENT_NAME,
 	props: counterProps,
-	emits: ['begin', 'complete', 'change'],
+	emits,
+	slots: Object as Slots,
 	setup(props, { emit, expose, slots }) {
 		const startTime = ref<number | null>(null);
 		const duration = ref(props.duration);
@@ -238,11 +263,10 @@ export const Counter = defineComponent({
 		onMounted(() => !props.controllable && start());
 		onBeforeUnmount(cancel);
 
-		const Content = props.tag;
+		const Content = props.tag as 'div';
 		return () => {
 			const content = slots.default || props.render;
 			return (
-				// @ts-ignore
 				<Content class="vc-counter">
 					{ content ? (<Customer render={content} {...binds.value} />) : displayValue.value }
 				</Content>

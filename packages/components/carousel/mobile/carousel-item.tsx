@@ -3,19 +3,20 @@
 import { defineComponent } from 'vue';
 import { props as carouselItemProps } from '../carousel-item-props';
 import { useCarouselItem } from '../use-carousel-item';
+import type { DefaultSlots } from '../../vc/slots';
 
 const COMPONENT_NAME = 'vcm-carousel-item';
 
 export const MCarouselItem = defineComponent({
 	name: COMPONENT_NAME,
 	props: carouselItemProps,
+	slots: Object as DefaultSlots,
 	setup(props, context) {
 		const { slots } = context;
 		const it = useCarouselItem(props, context, { rem: true });
 		return () => {
 			return (
 				<div
-					// @ts-ignore
 					vShow={it.isReady.value}
 					style={it.itemStyle.value}
 					class={{

@@ -4,8 +4,17 @@ import { provide, inject, ref, watch, computed } from 'vue';
 import type { SetupContext } from 'vue';
 import type { Props } from './radio-group-props';
 import { isEqualWith } from 'lodash-es';
+import { defineEvents } from '../vc/events';
+import type { DefaultSlots } from '../vc/slots';
 
-export const useRadioGroup = (props: Props, context: SetupContext<['update:modelValue', 'change']>, options: { name: string }) => {
+interface Events {
+	'update:modelValue': [value: any, e: Event, reset: (value: any) => void];
+	'change': [value: any, e: Event, reset: (value: any) => void];
+}
+
+export const emits = defineEvents<Events>({ 'update:modelValue': null, 'change': null });
+
+export const useRadioGroup = (props: Props, context: SetupContext<typeof emits, DefaultSlots>, options: { name: string }) => {
 	const { emit, slots } = context;
 	const { name } = options;
 	const formItem = inject<any>('vc-form-item', {});
@@ -56,7 +65,6 @@ export const useRadioGroup = (props: Props, context: SetupContext<['update:model
 		return (
 			<div
 				class={[classes.value, name]}
-				// @ts-ignore
 				name={props.name}
 			>
 				{ slots.default?.() }

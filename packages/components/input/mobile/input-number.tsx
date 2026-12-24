@@ -7,6 +7,7 @@ import { props as inputNumberProps } from '../input-number-props';
 import { MInput } from './input';
 import { useInputNumber, emits } from '../use-input-number';
 import { getPlaintextChildren } from '../utils';
+import type { Slots } from '../use-input-number';
 
 const COMPONENT_NAME = 'vcm-input-number';
 
@@ -31,7 +32,8 @@ export const MInputNumber = defineComponent({
 		}
 	},
 	inheritAttrs: false,
-	emits: [...emits],
+	emits,
+	slots: Object as Slots,
 	setup(props, context) {
 		const { slots, attrs } = context;
 		const { input, displayValue, listeners, plusDisabled, minusDisabled, handleStepper } = useInputNumber(props, context);
@@ -70,7 +72,6 @@ export const MInputNumber = defineComponent({
 							? () => slots.prepend?.() || (
 									<span
 										class="vcm-input-number__minus"
-										// @ts-ignore
 										disabled={minusDisabled.value ? 'disabled' : undefined}
 										onClick={e => handleStepper(e, -1)}
 									/>
@@ -80,7 +81,6 @@ export const MInputNumber = defineComponent({
 							? () => slots.append?.() || (
 									<span
 										class="vcm-input-number__plus"
-										// @ts-ignore
 										disabled={plusDisabled.value ? 'disabled' : undefined}
 										onClick={e => handleStepper(e, 1)}
 									/>

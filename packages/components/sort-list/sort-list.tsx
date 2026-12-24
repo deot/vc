@@ -3,14 +3,16 @@
 import { defineComponent } from 'vue';
 import { props as sortListProps } from './sort-list-props';
 import { TransitionFade } from '../transition';
-import { useSortList } from './use-sort-list';
+import { useSortList, emits } from './use-sort-list';
+import type { Slots } from './use-sort-list';
 
 const COMPONENT_NAME = 'vc-sort-list';
 
 export const SortList = defineComponent({
 	name: COMPONENT_NAME,
 	props: sortListProps,
-	emits: ['update:modelValue', 'change'],
+	emits,
+	slots: Object as Slots,
 	setup(props, context) {
 		const { expose, slots } = context;
 		const {

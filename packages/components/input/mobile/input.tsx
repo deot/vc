@@ -8,6 +8,7 @@ import { MIcon } from '../../icon/index.m';
 import { MTransitionFade } from '../../transition/index.m';
 import { useInput, emits } from '../use-input';
 import { getPlaintextChildren } from '../utils';
+import type { Slots } from '../use-input';
 
 const COMPONENT_NAME = 'vcm-input';
 
@@ -19,7 +20,8 @@ export const MInput = defineComponent({
 		...rightProps,
 		...plaintextProps
 	},
-	emits: [...emits],
+	emits,
+	slots: Object as Slots,
 	setup(props, context) {
 		const { slots, attrs } = context;
 		const it = useAttrs({ merge: false });
@@ -50,7 +52,6 @@ export const MInput = defineComponent({
 						...listeners
 					};
 			return (
-				// @ts-ignore
 				<input
 					type="text"
 					ref={input}
@@ -106,7 +107,6 @@ export const MInput = defineComponent({
 										class="vcm-input__icon-clear"
 										type="clear"
 										// 阻止默认行为：输入框不失焦、键盘不收起，触屏上也不再派发 mousedown；mousedown 供桌面浏览器使用
-										// @ts-ignore
 										onTouchstart={withModifiers(handleClear, ['prevent'])}
 										onMousedown={withModifiers(handleClear, ['prevent'])}
 									/>

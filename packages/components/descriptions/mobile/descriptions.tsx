@@ -6,6 +6,7 @@ import { MClipboard } from '../../clipboard/index.m';
 import { MFilePreview } from '../../file-preview/index.m';
 import { MPopover } from '../../popover/index.m';
 import { useDescriptions } from '../use-descriptions';
+import type { Slots } from '../use-descriptions';
 
 const COMPONENT_NAME = 'vcm-descriptions';
 
@@ -13,6 +14,7 @@ const COMPONENT_NAME = 'vcm-descriptions';
 export const MDescriptions = defineComponent({
 	name: COMPONENT_NAME,
 	props: descriptionsProps,
+	slots: Object as Slots,
 	setup(props, context) {
 		return useDescriptions(props, context, { mobile: true, Clipboard: MClipboard, FilePreview: MFilePreview, Popover: MPopover });
 	}

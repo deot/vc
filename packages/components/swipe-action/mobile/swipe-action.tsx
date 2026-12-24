@@ -2,14 +2,16 @@
 
 import { defineComponent } from 'vue';
 import { props as swipeActionProps } from './swipe-action-props';
-import { useSwipeAction } from './use-swipe-action';
+import { useSwipeAction, emits } from './use-swipe-action';
+import type { DefaultSlots } from '../../vc/slots';
 
 const COMPONENT_NAME = 'vcm-swipe-action';
 
 export const MSwipeAction = defineComponent({
 	name: COMPONENT_NAME,
 	props: swipeActionProps,
-	emits: ['update:modelValue'],
+	emits,
+	slots: Object as DefaultSlots,
 	setup(props, context) {
 		const { slots } = context;
 		const { root, listeners, getClasses, renderTrack } = useSwipeAction(props, context);

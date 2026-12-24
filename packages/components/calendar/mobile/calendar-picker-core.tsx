@@ -9,6 +9,15 @@ import { props as pickerPopupProps } from '../../picker/mobile/picker-popup-prop
 import { pickerCoreProps, pickerCoreEmits, usePickerCore } from '../../picker/mobile/use-picker-portal';
 import { MCalendarPickerView } from './calendar-picker-view';
 import { props as viewProps } from './calendar-picker-view-props';
+import { defineEvents } from '../../vc/events';
+import type { CalendarDateClickEvent } from '../types';
+import type { Slots } from './calendar-picker-view';
+
+interface Events {
+	'date-click': [e: CalendarDateClickEvent];
+}
+
+const emits = { ...pickerCoreEmits, ...defineEvents<Events>({ 'date-click': null }) };
 
 const COMPONENT_NAME = 'vcm-calendar-picker-core';
 
@@ -30,7 +39,8 @@ export const MCalendarPickerCore = defineComponent({
 		},
 		...pickerCoreProps
 	},
-	emits: [...pickerCoreEmits, 'date-click'],
+	emits,
+	slots: Object as Slots,
 	setup(props, setupContext) {
 		const { emit, slots } = setupContext;
 		const { t } = useLocale();
@@ -76,7 +86,6 @@ export const MCalendarPickerCore = defineComponent({
 						firstDayOfWeek={props.firstDayOfWeek}
 						lunar={props.lunar}
 						v-slots={{ content: slots.content, cell: slots.cell }}
-						// @ts-ignore
 						onDateClick={(e: any) => emit('date-click', e)}
 						onUpdate:modelValue={handleViewChange}
 					/>

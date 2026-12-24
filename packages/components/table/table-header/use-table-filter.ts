@@ -2,6 +2,14 @@ import { getCurrentInstance, ref, computed, watch, onBeforeUnmount } from 'vue';
 import type { ExtractPropTypes, PropType, SetupContext } from 'vue';
 import { hasOwn } from '@deot/helper-utils';
 import { toCurrentValue, toModelValue } from '../../select/utils';
+import { defineEvents } from '../../vc/events';
+
+interface FilterEvents {
+	'update:modelValue': [value: TableFilterValue | undefined];
+	'change': [value: TableFilterValue | undefined];
+}
+
+export const filterEmits = defineEvents<FilterEvents>({ 'update:modelValue': null, 'change': null });
 
 export type TableFilterOption = {
 	label: string | number;
@@ -56,9 +64,6 @@ export const filterProps = {
 };
 export type Props = ExtractPropTypes<typeof filterProps>;
 
-export const filterEmits = ['update:modelValue', 'change'] as const;
-export type TableFilterEmits = (typeof filterEmits)[number][];
-
 /**
  * 表头筛选的取值：生效值 / 编辑中的值、确认与重置；桌面端的下拉面板与移动端的底部弹层共用
  * @param props ~
@@ -67,7 +72,7 @@ export type TableFilterEmits = (typeof filterEmits)[number][];
  * @param options.close 确认后关闭面板
  * @returns ~
  */
-export const useTableFilter = (props: Props, context: SetupContext<TableFilterEmits>, options: { close?: () => void } = {}) => {
+export const useTableFilter = (props: Props, context: SetupContext<typeof filterEmits>, options: { close?: () => void } = {}) => {
 	const { emit } = context;
 	const instance = getCurrentInstance()!;
 	const multiple = computed(() => props.max > 1);

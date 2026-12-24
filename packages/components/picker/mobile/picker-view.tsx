@@ -7,13 +7,22 @@ import { props as pickerViewProps } from './picker-view-props';
 import { PickerCol } from './picker-col';
 import { getSelectedData, isColumnGroup, makeColumnData, resolveRow } from './utils';
 import type { PickerColumn, PickerData, PickerModelValue, PickerValue } from '../types';
+import { defineEvents } from '../../vc/events';
+
+interface Events {
+	'update:modelValue': [value: PickerModelValue, labels: any[], items: PickerData[]];
+	'change': [value: PickerModelValue, labels: any[], items: PickerData[]];
+	'picker-change': [value: PickerValue, index: number, row: PickerData];
+}
+
+const emits = defineEvents<Events>({ 'update:modelValue': null, 'change': null, 'picker-change': null });
 
 const COMPONENT_NAME = 'vcm-picker-view';
 
 export const PickerView = defineComponent({
 	name: COMPONENT_NAME,
 	props: pickerViewProps,
-	emits: ['update:modelValue', 'change', 'picker-change'],
+	emits,
 	setup(props, { emit }) {
 		const formItem = inject<any>('vc-form-item', {});
 		const currentValue = ref<PickerValue[]>([]);

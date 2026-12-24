@@ -4,6 +4,7 @@ import { useAutoComplete, emits } from '../use-auto-complete';
 import { MInput } from '../../input/index.m';
 import { MRecycleList } from '../../recycle-list/index.m';
 import { MSpin } from '../../spin/index.m';
+import type { Slots } from '../use-auto-complete';
 
 const COMPONENT_NAME = 'vcm-auto-complete';
 
@@ -21,7 +22,8 @@ export const MAutoComplete = defineComponent({
 	name: COMPONENT_NAME,
 	inheritAttrs: false,
 	props: mobileProps,
-	emits: [...emits],
+	emits,
+	slots: Object as Slots,
 	setup(props, context) {
 		return useAutoComplete(props, context, { mobile: true, components });
 	}

@@ -9,7 +9,14 @@ import { useLocale } from '../locale';
 import { ImageCrop } from './image-crop';
 import { portalProps, props as imageCropProps } from './image-crop-props';
 import type { Props } from './image-crop-props';
-import { createImageCropOpen, useImageCropPortal } from './use-image-crop-portal';
+import { createImageCropOpen, useImageCropPortal, portalEmits } from './use-image-crop-portal';
+import { defineEvents } from '../vc/events';
+
+interface ContentEvents {
+	load: [];
+}
+
+const contentEmits = defineEvents<ContentEvents>({ load: null });
 
 /**
  * 弹窗内容：裁剪区与下方的旋转按钮、缩放滑块
@@ -24,7 +31,7 @@ const ImageCropPortalContent = defineComponent({
 		},
 		isReady: Boolean
 	},
-	emits: ['load'],
+	emits: contentEmits,
 	setup(props, { emit, expose }) {
 		const { t } = useLocale();
 		const crop = ref<any>();
@@ -70,7 +77,7 @@ const ImageCropPortalContent = defineComponent({
 export const ImageCropPortalView = defineComponent({
 	name: 'vc-image-crop-portal',
 	props: portalProps,
-	emits: ['portal-fulfilled', 'portal-rejected'],
+	emits: portalEmits,
 	setup(props, { emit }) {
 		const { t } = useLocale();
 		const { crop, isActive, isReady, confirm, settle, handleLoad } = useImageCropPortal(props, emit);

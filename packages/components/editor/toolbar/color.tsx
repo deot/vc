@@ -8,6 +8,13 @@ import { useLocale } from '../../locale';
 import type { EditorComponents } from '../types';
 import { getIcon } from './utils';
 import type { FormatValue } from './utils';
+import { defineEvents } from '../../vc/events';
+
+interface Events {
+	change: [value: FormatValue];
+}
+
+const emits = defineEvents<Events>({ change: null });
 
 const COMPONENT_NAME = 'vc-editor-color';
 
@@ -34,7 +41,7 @@ export const EditorColor = defineComponent({
 		disabled: Boolean,
 		components: Object as PropType<EditorComponents>
 	},
-	emits: ['change'],
+	emits,
 	setup(props, { emit }) {
 		const { t } = useLocale();
 		const isActive = ref(false);

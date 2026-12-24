@@ -128,7 +128,7 @@ describe('index.ts', () => {
 		expect(Reflect.get(MUpload, 'props')).toHaveProperty('showError');
 		expect(Reflect.get(Upload, 'props')).not.toHaveProperty('onFileBefore');
 		expect(Reflect.get(Upload, 'props')).not.toHaveProperty('onComplete');
-		expect(Reflect.get(Upload, 'emits')).toEqual([
+		expect(Object.keys(Upload.emits!)).toEqual([
 			'message',
 			'error',
 			'begin',

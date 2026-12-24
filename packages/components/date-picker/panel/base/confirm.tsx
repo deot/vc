@@ -3,6 +3,15 @@
 import { defineComponent, computed } from 'vue';
 import { useLocale } from '../../../locale';
 import { Button } from '../../../button';
+import { defineEvents } from '../../../vc/events';
+
+interface Events {
+	'toggle-time': [view: any];
+	'ok': [e: MouseEvent];
+	'clear': [e: MouseEvent];
+}
+
+const emits = defineEvents<Events>({ 'toggle-time': null, 'ok': null, 'clear': null });
 
 const getTimeType = (type: string) => {
 	let view: any;
@@ -31,6 +40,7 @@ const COMPONENT_NAME = 'vc-date-confirm';
 
 export const Confirm = defineComponent({
 	name: COMPONENT_NAME,
+	emits,
 	props: {
 		showTime: {
 			type: Boolean,
@@ -61,11 +71,11 @@ export const Confirm = defineComponent({
 			emit('toggle-time', view);
 		};
 
-		const handleConfirm = (e) => {
+		const handleConfirm = (e: MouseEvent) => {
 			emit('ok', e);
 		};
 
-		const handleClear = (e) => {
+		const handleClear = (e: MouseEvent) => {
 			emit('clear', e);
 		};
 		return () => {

@@ -1,6 +1,7 @@
 /** @jsxImportSource vue */
 
 import { computed, defineComponent, ref, onBeforeUnmount, onMounted, watchEffect } from 'vue';
+import type { PropType } from 'vue';
 import { prefixStyle } from '@deot/helper-dom';
 import { useDrag } from '@deot/vc-hooks';
 import { cloneDeep } from 'lodash-es';
@@ -8,7 +9,13 @@ import { Customer } from '../../customer';
 import { findEnabledIndex, getRowLabel, getRowValue } from './utils';
 import type { PickerData, PickerValue } from '../types';
 import { renderType } from '../../customer/customer-props';
-import type { PropType } from 'vue';
+import { defineEvents } from '../../vc/events';
+
+interface Events {
+	change: [row: PickerData];
+}
+
+const emits = defineEvents<Events>({ change: null });
 
 const COMPONENT_NAME = 'vcm-picker-col';
 // 读不到渲染高度时（如未挂载到文档）的行高
@@ -50,7 +57,7 @@ export const PickerCol = defineComponent({
 		// 只渲染可见窗口附近的行，用于选项很多的列
 		virtualized: Boolean
 	},
-	emits: ['change'],
+	emits,
 	setup(props, { emit }) {
 		const root = ref<HTMLElement>();
 		const wrapper = ref<HTMLElement>();
