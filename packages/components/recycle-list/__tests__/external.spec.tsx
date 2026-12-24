@@ -83,6 +83,8 @@ const mockVerticalGeometry = (
 		contentSize?: number;
 		// 祖先的 transform 缩放（如弹层的展开动画）：客户区中的距离与尺寸都乘上它，offsetHeight 不变
 		scale?: number;
+		// display: none：矩形都为 0
+		hidden?: () => boolean;
 	} = {}
 ) => {
 	const {
@@ -90,7 +92,8 @@ const mockVerticalGeometry = (
 		listStart = 500,
 		listSize = 400,
 		contentSize = listSize,
-		scale = 1
+		scale = 1,
+		hidden = () => false
 	} = options;
 	const start = typeof listStart === 'function' ? listStart : () => listStart;
 	const { contentStart = start } = options;
@@ -99,8 +102,8 @@ const mockVerticalGeometry = (
 		defineGetter(viewport, 'offsetHeight', () => clientSize),
 		defineGetter(viewport, 'scrollHeight', () => 4000),
 		setRect(viewport, () => rect(100, 0, 600, clientSize * scale)),
-		setRect(root, () => rect(100 + (start() - viewport.scrollTop) * scale, 0, 600, listSize * scale)),
-		setRect(content, () => rect(100 + (contentStart() - viewport.scrollTop) * scale, 0, 600, contentSize * scale))
+		setRect(root, () => hidden() ? rect(0, 0, 0, 0) : rect(100 + (start() - viewport.scrollTop) * scale, 0, 600, listSize * scale)),
+		setRect(content, () => hidden() ? rect(0, 0, 0, 0) : rect(100 + (contentStart() - viewport.scrollTop) * scale, 0, 600, contentSize * scale))
 	];
 	return () => restores.forEach(restore => restore());
 };
@@ -1009,7 +1012,7 @@ describe('RecycleList fill=false: content before the list changes', () => {
 	// overscan 固定为 50，可见范围的换算不受默认值影响
 	const setup = async () => {
 		const listRef = ref<any>();
-		const geometry = { listStart: 500, headerSize: 0 };
+		const geometry = { listStart: 500, headerSize: 0, hidden: false };
 		const data = Array.from({ length: 50 }, (_, id) => ({ id }));
 		const wrapper = mount(() => (
 			<div class="viewport" style="overflow-y: auto; height: 200px;">
@@ -1031,7 +1034,8 @@ describe('RecycleList fill=false: content before the list changes', () => {
 			{
 				listSize: 2000,
 				listStart: () => geometry.listStart,
-				contentStart: () => geometry.listStart + geometry.headerSize
+				contentStart: () => geometry.listStart + geometry.headerSize,
+				hidden: () => geometry.hidden
 			}
 		);
 		await listRef.value.refreshViewport();
@@ -1091,6 +1095,27 @@ describe('RecycleList fill=false: content before the list changes', () => {
 
 		destroy();
 		expect(observerOf(page)).toBeUndefined();
+	});
+
+	it('does not treat being shown again as a shift: a hidden list measures 0 and is not a baseline', async () => {
+		const { viewport, geometry, scroll, resizePage, destroy } = await setup();
+		await scroll(900);
+
+		// 隐藏：位置与尺寸都量得 0
+		geometry.hidden = true;
+		await resizePage();
+		expect(viewport.scrollTop).toBe(900);
+
+		geometry.hidden = false;
+		geometry.listStart = 600;
+		await resizePage();
+		expect(viewport.scrollTop).toBe(900);
+
+		// 显示之后的伸缩照常跟随
+		geometry.listStart += SHIFT;
+		await resizePage();
+		expect(viewport.scrollTop).toBe(900 + SHIFT);
+		destroy();
 	});
 
 	it('catches the shift when a scroll measures it before the resize callback', async () => {

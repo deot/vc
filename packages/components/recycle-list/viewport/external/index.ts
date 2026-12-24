@@ -95,6 +95,7 @@ export class ExternalViewport implements ScrollSource {
 	 * 与上一次测量相比列表起点变了，说明列表之前的内容变高或变矮、把列表整体推走（滚动不改变这个坐标）。
 	 * 视口起点原本落在列表里时交给组件同步平移滚动位置，与浏览器的滚动锚定一致；
 	 * 在这里统一判断而不是只在祖先尺寸回调里：滚动事件可能先于回调完成重新测量，平移就会被漏掉。
+	 * 列表没有尺寸时（隐藏，如弹层打开前）量得的位置都为 0，不作为比较的基准，否则显示后会被当成整体推走。
 	 * 共用承载者的多个列表互不重叠，只有视口起点所在的那个会平移。
 	 * 平移本身写入的滚动不再引起平移（见 displacing）：滚动不改变列表起点，重新测量出的差值只会来自测量本身的误差
 	 */
@@ -115,9 +116,9 @@ export class ExternalViewport implements ScrollSource {
 			listEnd: Math.max(list.end, contentStart + this.anchors.contentSize())
 		};
 		this.dirty = false;
-		this.measured = true;
+		this.measured = list.end > list.start;
 
-		if (!previous || this.displacing) return;
+		if (!previous || !this.measured || this.displacing) return;
 		const delta = listStart - previous.listStart;
 		if (!delta) return;
 		const offset = this.offset;
