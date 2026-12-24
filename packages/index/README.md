@@ -70,6 +70,20 @@ createApp(App)
 | createVcPlugin | 创建注册当前入口全部组件的 Vue 插件；同时调用 `VcInstance.configure(options)` 并挂载 `$vc`，组件名转换函数返回空值时保留原名 | `(options?: VcOptions, transfromComponentKey?: (name: string) => string) => { install: (app: App) => void }` |
 | Components | 当前入口注册的组件集合 | `Record<string, Component>` |
 
+### 全局组件的类型提示
+
+全局注册的组件在模板里没有类型，需要在项目的类型文件（如 `src/components.d.ts`）里声明一次，之后属性、事件和插槽的参数都有提示和检查：
+
+```ts
+import type { VcGlobalComponents } from '@deot/vc';
+
+declare module 'vue' {
+	interface GlobalComponents extends VcGlobalComponents<'V'> {}
+}
+```
+
+`VcGlobalComponents<Prefix>` 包含桌面端与移动端的全部组件；`Prefix` 与 `createVcPlugin` 的组件名转换一致，没有加前缀时写 `VcGlobalComponents`。需要编辑器的 Vue 扩展或 `vue-tsc`。
+
 需要更细粒度的依赖边界时，可分别使用 `@deot/vc-components`、`@deot/vc-hooks`、`@deot/vc-locale` 和 `@deot/vc-shared`。
 
 ## AI 编码助手
