@@ -40,10 +40,11 @@ const getScrollOffset = (el: Element, scroller: HTMLElement, align: SelectListAl
  * @param el ~
  * @param carrier 见 resolveListCarrier
  * @param align 见 getScrollOffset
+ * @param extra 需要滚动时多滚的距离（如首、末行露出列表的上下留白）
  */
-export const scrollIntoScroller = (el: Element | null | undefined, carrier: ExternalCarrier, align: SelectListAlign = 'nearest') => {
+export const scrollIntoScroller = (el: Element | null | undefined, carrier: ExternalCarrier, align: SelectListAlign = 'nearest', extra = 0) => {
 	if (!el || carrier.isWindow) return;
 	const offset = getScrollOffset(el, carrier.target as HTMLElement, align);
 	// 经承载者写入：是 VC Scroller 时交给它，自绘滚动条同步更新
-	offset && carrier.scrollBy(offset);
+	offset && carrier.scrollBy(offset + extra);
 };

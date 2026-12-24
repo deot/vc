@@ -2563,7 +2563,8 @@ const handleSize = (value) => {
 | background-color-lighter | 斑马纹 | 亮色：`#FAFAFA`；暗色：`#292F3E` |
 | background-color-lightest | 表体、固定列、展开区、拖拽浮层 | 亮色：`#FFFFFF`；暗色：`#252B3A` |
 | background-color-error-light | 不允许拖入的底色 | `rgb(245 63 63 / 15%)` |
-| background-color-primary-light | 区域底色及对应表头、序号列的底色；单选、多选筛选的可用选项 hover 背景（table-filter） | 亮色：`#E6F7FF`；暗色：`#273E5E` |
+| background-color-primary-light | 区域底色及对应表头、序号列的底色 | 亮色：`#E6F7FF`；暗色：`#273E5E` |
+| color-neutral-deep | 筛选选项悬停的底色（10%，table-filter） | `#86909C` |
 | foreground-color | 表体文字 | 亮色：`#080F20`；暗色：`#F8F8F8` |
 | foreground-color-light | 表头、合计文字；提示图标、筛选图标（table-filter）的悬停 | 亮色：`#667383`；暗色：`#C9C9C9` |
 | foreground-color-inactive | 筛选禁用文字（table-filter）；未激活的排序图标（table-sort） | 亮色：`#C0C4CC`；暗色：`#737D8C` |
@@ -2590,7 +2591,7 @@ const handleSize = (value) => {
 | th-padding-y | 表头上下内边距 | medium：`10px`；large：`12px`；small：`8px`；mini：`6px` |
 | tooltip-font-size | 表头提示图标的字号 | `14px` |
 
-多选筛选的选项采用 `12px` 字号、`26px` 行高；重置和确认复用 Button 的 `small` 尺寸，按钮颜色通过 `--vc-button-<参数>` 覆盖。
+筛选的选项采用 `12px` 字号，单选行高 `32px`、多选 `26px`；底色由 `--vc-table-filter-hover-background`、`-inset`（`6px`）、`-gap`（`1px`）、`-radius`（`6px`）控制；重置和确认复用 Button 的 `small` 尺寸，按钮颜色通过 `--vc-button-<参数>` 覆盖。
 
 排序三角的大小由 `--vc-table-sort-unit`（`1px`，三角按它的倍数绘制）控制；筛选图标的高度、字号由 `--vc-table-filter-size`（`20px`）、`--vc-table-filter-font-size`（`14px`）控制。移动端的取值见[移动端](#移动端)。
 

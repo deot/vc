@@ -518,8 +518,8 @@ const handleToggle = (value) => {
 | color-dark-lighter | 菜单项文字 | 亮色：`#515151`；暗色：`#D9D9D9` |
 | color-dark-extralight | 禁用菜单文字；桌面端禁用时的触发区文字 | 亮色：`#909399`；暗色：`#B9B9B9` |
 | color-neutral-light | 菜单分组分隔线 | 亮色：`#EDEFF1`；暗色：`#3B4354` |
-| color-primary | 菜单悬停及选中文字；移动端展开时的触发区与 `caret` | 亮色：`#456CF6`；暗色：`#6D8CFF` |
-| background-color-primary-light | 可用菜单项悬停背景 | 亮色：`#E6F7FF`；暗色：`#273E5E` |
+| color-primary | 选中菜单项的文字；移动端展开时的触发区与 `caret` | 亮色：`#456CF6`；暗色：`#6D8CFF` |
+| color-neutral-deep | 可用菜单项悬停的底色（10%） | `#86909C` |
 | color-dark-light | 移动端菜单项文字 | 亮色：`#080F20`；暗色：`#E8E8E8` |
 | color-neutral | 移动端 `caret` 箭头（收起） | 亮色：`#C4C9D2`；暗色：`#626C80` |
 | background-color-light | 移动端菜单项按下背景 | 亮色：`#F7F8FA`；暗色：`#2D3444` |
@@ -538,11 +538,21 @@ const handleToggle = (value) => {
 | icon-active-transform | `caret` 箭头变换（展开） | `rotate(180deg)` |
 | disabled-color | 禁用时触发区的文字（移动端沿用原色，整体半透明） | 全局 `color-dark-extralight` |
 | menu-min-width | 菜单最小宽度 | `100px` |
-| item-padding | 菜单项内边距 | `7px 16px` |
+| menu-padding | 菜单上下的留白；菜单里没有 `DropdownItem` 时没有留白 | `5px 0` |
+| item-padding | 菜单项内边距 | `7px 10px` |
 | item-font-size | 菜单项字号 | `12px` |
-| item-line-height | 菜单项行高 | `normal` |
+| item-line-height | 菜单项行高 | `16px` |
 | item-color | 菜单项文字 | 全局 `color-dark-lighter` |
-| divided-gap | `divided` 分割线上方的间距 | `5px` |
+| item-hover-background | 菜单项悬停的底色 | `color-neutral-deep` 的 10% |
+| item-inset | 菜单项底色与菜单左右边缘的留白 | `6px` |
+| item-gap | 菜单项底色上下的留白，相邻两项之间为两倍 | `1px` |
+| item-radius | 菜单项底色的圆角 | `6px` |
+| divided-gap | `divided` 分割线与上下两项的间距（不含 `item-gap`） | `3px` |
+
+菜单项占满整行，留白由菜单项自己让出：`DropdownMenu` 里的其他内容占满菜单的宽度。
+
+- 单独一项需要贴边时，在该项上设置 `--vc-dropdown-item-inset: 0px; --vc-dropdown-item-radius: 0px`（为 0 时要带单位）。
+- 自定义内容自带底色时，首、末元素设置 `border-radius: inherit`，与弹层的圆角贴合。
 
 ## API
 
@@ -635,6 +645,6 @@ DropdownItem 应置于 Dropdown 的内容中使用。移动端入口导出 `MDro
 
 菜单项的图标大小与间距为局部变量 `--vc-dropdown-item-icon-size`（`16px`）、`--vc-dropdown-item-icon-gap`（`8px`）。
 
-菜单项支持 `--vc-dropdown-color-dark-lighter`（文字）、`--vc-dropdown-color-primary`（悬停与选中）、`--vc-dropdown-background-color-primary-light`（悬停背景）、`--vc-dropdown-color-dark-extralight`（禁用文字）和 `--vc-dropdown-color-neutral-light`（分割线），缺省时使用同名全局 token。
+菜单项支持 `--vc-dropdown-color-dark-lighter`（文字）、`--vc-dropdown-color-primary`（选中）、`--vc-dropdown-item-hover-background`（悬停的底色）、`--vc-dropdown-color-dark-extralight`（禁用文字）和 `--vc-dropdown-color-neutral-light`（分割线），缺省时使用同名全局 token。
 
 浮层背景、阴影和箭头由 Popover 提供。默认浮层挂载在弹层挂载点 `VcInstance.options.Portal.element`（未设置时为 `body`），主题变量应设置在浮层能继承的位置，或通过 `portalStyle` / `portalClass` 设置。

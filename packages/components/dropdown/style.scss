@@ -1,17 +1,19 @@
 @use 'sass:map';
 @use '../style/helper' as *;
+@use '../style/shared/option' as *;
 
 $component-name: vc-dropdown;
 $color-dark-lighter: varfix(color-dark-lighter, dropdown);
 $color-dark-extralight: varfix(color-dark-extralight, dropdown);
 $color-neutral-light: varfix(color-neutral-light, dropdown);
 $color-primary: varfix(color-primary, dropdown);
-$background-color-primary-light: varfix(background-color-primary-light, dropdown);
 
 // 桌面端尺寸，写成局部变量 --vc-dropdown-<键>（默认值为下表），MDropdown 在 .vcm-dropdown* 上覆盖（mobile/style.scss）
 // - icon-*：caret 箭头；transform 为收起时，active-transform 为展开时
 // - disabled-color：禁用时触发区的文字；触发区自带颜色（如 Button）时不受影响
-// - menu-min-width：菜单最小宽度；item-*：菜单项；divided-gap：divided 分割线上方的间距
+// - menu-min-width / menu-padding：菜单最小宽度、上下留白；item-*：菜单项
+// - item-inset / item-gap / item-radius：菜单项底色四周的留白与圆角，见 style/shared/_option.scss
+// - divided-gap：divided 分割线与上、下两项的间距（另加各项自己的 item-gap）
 // - item-icon-*：菜单项文字之前的图标
 $sizes: (
 	icon-size: unitfix(12),
@@ -22,13 +24,15 @@ $sizes: (
 	icon-active-transform: rotate(180deg),
 	disabled-color: $color-dark-extralight,
 	menu-min-width: unitfix(100),
-	item-padding: unitfix(7) unitfix(16),
+	menu-padding: $option-list-padding,
+	item-padding: $option-padding,
 	item-font-size: unitfix(12),
-	item-line-height: normal,
+	item-line-height: unitfix(16),
 	item-color: $color-dark-lighter,
+	item-hover-background: option-hover-color(dropdown),
 	item-icon-size: unitfix(16),
 	item-icon-gap: unitfix(8),
-	divided-gap: unitfix(5)
+	divided-gap: unitfix(3)
 );
 
 @function v($key) {
@@ -62,12 +66,20 @@ $sizes: (
 
 @include block(vc-dropdown-menu) {
 	min-width: v(menu-min-width);
-	padding: 0;
+	padding: v(menu-padding);
 	margin: 0;
 	list-style: none;
+	border-radius: inherit; // 供自带底色的内容贴合面板的圆角
+
+	// 没有菜单项，全是自定义内容：贴满面板
+	&:not(:has(.vc-dropdown-item)) {
+		padding: 0;
+	}
 }
 
 @include block(vc-dropdown-item) {
+	@include option-inset(dropdown-item);
+
 	position: relative;
 	padding: v(item-padding);
 	margin: 0;
@@ -78,14 +90,12 @@ $sizes: (
 	white-space: nowrap;
 	list-style: none;
 	cursor: pointer;
-	box-sizing: border-box;
 	transition: background .2s ease-in-out;
 
 	// 只在可悬停的设备上：触屏点按后悬停态会一直停留
 	@media (hover: hover) {
 		&:hover {
-			color: $color-primary;
-			background-color: $background-color-primary-light;
+			background-color: v(item-hover-background);
 		}
 	}
 
@@ -97,8 +107,7 @@ $sizes: (
 
 	// 键盘移动到该项，同悬停
 	&:focus-visible {
-		color: $color-primary;
-		background-color: $background-color-primary-light;
+		background-color: v(item-hover-background);
 		outline: none;
 	}
 
@@ -117,8 +126,14 @@ $sizes: (
 		color: $color-primary;
 	}
 
+	// 分割线在两项中间，与底色左右对齐
 	@include when(divided) {
-		margin-top: v(divided-gap);
+		margin-top: calc(#{v(divided-gap)} * 2);
 
-		@include common-border-1px('top', $color-neutral-light); }
+		@include common-border-1px('top', $color-neutral-light);
+
+		&::before {
+			top: calc((#{v(divided-gap)} + #{localfix(dropdown-item, gap, $option-gap)}) * -1);
+		}
+	}
 }

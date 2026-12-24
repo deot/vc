@@ -129,6 +129,7 @@ export const CascaderColumns = defineComponent({
 					<Scroller class="vc-cascader-column__wrapper">
 						<SelectList
 							ref={(vm: any) => (lists[columnIndex] = vm)}
+							class="is-padded"
 							data={list}
 							virtualized={props.virtualized}
 						>

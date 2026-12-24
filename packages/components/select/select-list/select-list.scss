@@ -1,6 +1,20 @@
 @use '../../style/helper' as *;
+@use '../../style/shared/option' as *;
 
 @include block(vc-select-list) {
+	// 弹层面板的圆角传到选项（见 popover/wrapper.scss）
+	border-radius: inherit;
+
+	// 弹层里的列表：上下留白在滚动容器里面，随内容滚动
+	@include when(padded) {
+		padding: localfix(select-list, padding, $option-list-padding);
+	}
+
+	// 整行自定义（option 插槽、renderOption）时内容贴满面板；内容仍使用选项的类名时除外
+	&.is-custom:not(:has(.vc-select-option)) {
+		padding: 0;
+	}
+
 	// 虚拟化时（RecycleList）不显示加载完成 / 空状态区：数据都是本地的，空结果由各组件自己提示
 	.vc-recycle-list__scroll-state {
 		display: none;

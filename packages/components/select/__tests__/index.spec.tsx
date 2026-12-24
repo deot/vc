@@ -2053,7 +2053,7 @@ describe('Select 弹层滚动', () => {
 		expect(popup.querySelector('.vc-popover-wrapper__header > .vc-select-search')).not.toBeNull();
 		const options = popup.querySelector('.vc-popover-wrapper__content') as HTMLElement;
 		expect(options.classList.contains('vc-select__options')).toBe(true);
-		expect(options.style.maxHeight).toBe('200px');
+		expect(options.style.maxHeight).toBe('216px');
 		expect(options.querySelector('.vc-select-search')).toBeNull();
 		expect(options.querySelectorAll('.vc-select-option').length).toBeGreaterThan(0);
 		expect(popup.querySelectorAll('.vc-scroller')).toHaveLength(1);
@@ -2649,6 +2649,26 @@ describe('Select 键盘', () => {
 		expect(value.value).toBe('2');
 
 		wrapper.unmount();
+	});
+
+	it('选项列表上下留白；自定义整行（renderOption、option 插槽）时标记 is-custom，由样式去掉', async () => {
+		const getClasses = async (render: () => any) => {
+			const wrapper = mount(render, { attachTo: document.body });
+			await nextTick();
+			await wrapper.trigger('click');
+			await flush();
+			const { classList } = document.querySelector('.vc-select-list')!;
+			const result = [classList.contains('is-padded'), classList.contains('is-custom')];
+			wrapper.unmount();
+			await flush();
+			document.body.innerHTML = '';
+			return result;
+		};
+		const render = ({ row }: any) => (<div>{row.label}</div>);
+		expect(await getClasses(() => (<Select data={cityList} />))).toEqual([true, false]);
+		expect(await getClasses(() => (<Select data={cityList} renderLabel={render} />))).toEqual([true, false]);
+		expect(await getClasses(() => (<Select data={cityList} renderOption={render} />))).toEqual([true, true]);
+		expect(await getClasses(() => (<Select data={cityList}>{{ option: render }}</Select>))).toEqual([true, true]);
 	});
 
 	it('自定义整个选项（renderOption）时不参与键盘高亮', async () => {

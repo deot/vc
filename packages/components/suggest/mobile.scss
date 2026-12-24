@@ -3,13 +3,17 @@
 $background-color-light: varfix(background-color-light, suggest);
 
 // 移动端联想弹层：选项、分组标题的尺寸换成 750 稿（与 MSelect 的选项一致：字号 28、行高 40、内边距 20 32）
-// 按下与高亮为浅灰底（同 MSelect 的选项）：点按会先触发 mousemove 把该行设为高亮，桌面端的主色浅底在手机上像是默认的点按色
+// 按下与高亮为浅灰底（同 MSelect 的选项）：点按会先触发 mousemove 把该行设为高亮，两者用同一底色
 @include block(vcm-suggest-wrapper) {
+	@include localvars(select-list, (padding: 0));
 	@include localvars(select-option, (
 		padding: remfix(20) remfix(32),
 		font-size: remfix(28),
 		line-height: remfix(40),
-		background-color-primary-light: $background-color-light
+		inset: unitfix(0),
+		gap: unitfix(0),
+		radius: unitfix(0),
+		hover-background: $background-color-light
 	));
 
 	.vc-select-option {

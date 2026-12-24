@@ -1,10 +1,12 @@
 @use '../../style/helper' as *;
+@use '../../style/shared/option' as *;
 
 $color-dark-lighter: varfix(color-dark-lighter, tree-select);
 $color-dark-extralight: varfix(color-dark-extralight, tree-select);
 $color-neutral-light: varfix(color-neutral-light, tree-select);
 $color-primary: varfix(color-primary, tree-select);
-$background-color-primary-light: varfix(background-color-primary-light, tree-select);
+$hover-background: option-hover-background(tree-select);
+$active-background: option-active-background(tree-select);
 $component-name: vc-tree-select;
 
 @include block($component-name) {
@@ -19,10 +21,14 @@ $component-name: vc-tree-select;
 
 	// 背景只表示当前高亮（键盘聚焦 / 鼠标悬停），已勾选由复选框表示
 	@include element(options) {
-		// 悬停在滚动期间不显示，见 tree.scss
-		.vc-tree-node:not([aria-disabled="true"]):focus > .vc-tree-node__content,
-		.vc-select-list:not(.is-scrolling) .vc-tree-node:not([aria-disabled="true"]) > .vc-tree-node__content:hover {
-			background-color: $background-color-primary-light;
+		@include localvars(tree, (inset: $option-inset, hover-background: $hover-background));
+
+		.vc-tree-node:not([aria-disabled="true"]):focus > .vc-tree-node__content {
+			background-color: $hover-background;
+		}
+
+		.vc-select-list {
+			padding: localfix(select-list, padding, $option-list-padding);
 		}
 	}
 
@@ -32,7 +38,8 @@ $component-name: vc-tree-select;
 		--vc-cascader-column-color-dark-extralight: #{$color-dark-extralight};
 		--vc-cascader-column-color-neutral-light: #{$color-neutral-light};
 		--vc-cascader-column-color-primary: #{$color-primary};
-		--vc-cascader-column-background-color-primary-light: #{$background-color-primary-light};
+		--vc-cascader-column-hover-background: #{$hover-background};
+		--vc-cascader-column-active-background: #{$active-background};
 
 		position: relative;
 		display: flex;
@@ -42,7 +49,7 @@ $component-name: vc-tree-select;
 		flex-direction: row;
 
 		.vc-cascader-column__item {
-			padding: unitfix(2) unitfix(8);
+			padding: unitfix(2) unitfix(8); // 含复选框的行高 26，同树的节点
 		}
 	}
 

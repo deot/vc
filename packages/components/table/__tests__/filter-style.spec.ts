@@ -17,9 +17,9 @@ const declarationsFor = (selector: string) => {
 };
 
 describe('TableFilter styles', () => {
-	it('highlights only enabled single and multiple options with the shared selection surface', () => {
+	it('highlights only enabled single and multiple options with the shared option surface', () => {
 		expect(declarationsFor('.vc-table-filter__item:not(.is-disabled):hover')).toMatchObject({
-			'background-color': 'var(--vc-table-filter-background-color-primary-light, var(--vc-background-color-primary-light))'
+			'background-color': expect.stringContaining('var(--vc-table-filter-hover-background, color-mix(')
 		});
 		expect(declarationsFor('.vc-table-filter__item:hover')).not.toHaveProperty('background-color');
 	});
@@ -37,9 +37,12 @@ describe('TableFilter styles', () => {
 	});
 
 	it('uses compact 26px multiple rows and the Tree checkbox label spacing', () => {
-		expect(declarationsFor('.vc-table-filter__item')).toMatchObject({ 'font-size': '12px' });
+		expect(declarationsFor('.vc-table-filter__item')).toMatchObject({
+			'font-size': '12px',
+			'border-width': 'var(--vc-table-filter-gap, 1px) var(--vc-table-filter-inset, 6px)'
+		});
 		expect(declarationsFor('.vc-table-filter__item.vc-checkbox')).toMatchObject({
-			'display': 'flex', 'padding': '3px 16px', 'line-height': '20px'
+			'display': 'flex', 'padding': '2px 10px', 'line-height': '20px'
 		});
 		expect(declarationsFor('.vc-table-filter__item.vc-checkbox .vc-checkbox__wrapper')).toMatchObject({ 'margin-right': '8px' });
 	});

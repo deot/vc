@@ -1007,7 +1007,7 @@ const data = [
 | 项 | 桌面端 | 移动端 |
 | --- | --- | --- |
 | 节点文字 | 不换行，超出时横向溢出 | 单行显示，超出省略；`renderNodeLabel` 的内容不受影响 |
-| 悬停 / 按下 | 悬停时显示 `background-color-primary-light` | 没有悬停；按下时显示同一底色，替换系统的点击高亮 |
+| 悬停 / 按下 | 悬停时显示浅灰底（`hover-background`） | 没有悬停；按下时显示 `background-color-light`（同 MList），替换系统的点击高亮 |
 | 虚拟化 | 内部为 `RecycleList` | 内部为 `MRecycleList`，使用原生滚动与系统滚动条 |
 | 拖拽 | 按住节点拖动 | 长按节点约 300ms 后拖动，期间不触发页面滚动与系统菜单 |
 | 单选的选中节点 | 主色文字 | 主色加粗，行尾打勾（同 MSelect 的已选项） |
@@ -1178,7 +1178,8 @@ TreeSelect 使用 `portal: true` 时，选项变量需设置在浮层祖先（�
 | color-primary-lighter | 当前节点高亮背景（tree，`highlightCurrent`） | `rgba(45, 140, 240, 0.2)` |
 | background-color-lightest | 树背景及拖拽跟随行的背景（tree）；MTreeSelect 弹层面板背景（tree-select-panel） | 亮色：`#FFFFFF`；暗色：`#252B3A` |
 | box-shadow-floating | 拖拽跟随行的阴影（tree） | 亮色：`0 4px 12px rgb(0 0 0 / 12%)`；暗色：`0 4px 12px rgb(0 0 0 / 32%)` |
-| background-color-primary-light | 普通树节点悬停及键盘焦点背景（tree）；TreeSelect 非禁用树节点悬停、焦点背景，级联选项悬停及当前浏览背景（tree-select）；级联搜索结果的高亮背景（select-paths） | 亮色：`#E6F7FF`；暗色：`#273E5E` |
+| color-neutral-deep | 树节点悬停及键盘焦点的底色（10%，tree）；TreeSelect 树节点高亮、级联选项悬停（10%）及当前浏览（16%）的底色（tree-select）；级联搜索结果高亮的底色（10%，select-paths） | `#86909C` |
+| background-color-light | 移动端按下节点的底色（tree） | 亮色：`#F7F8FA`；暗色：`#2D3444` |
 
 ### 局部
 
@@ -1193,9 +1194,13 @@ Tree 的尺寸写成局部变量 `--vc-tree-<键>`，可以在树或它的祖先
 | checkbox-gap | 复选框与文字的间距 | `8px` |
 | loading-gap | 加载图标与文字的间距 | `8px` |
 | empty-height | 空状态的最小高度 | `60px` |
-| focus-background | 键盘聚焦行的底色（鼠标点按后不显示） | `background-color-primary-light` |
+| hover-background | 悬停的底色 | `color-neutral-deep` 的 10% |
+| focus-background | 键盘聚焦行的底色（鼠标点按后不显示） | 同 `hover-background` |
+| inset | 底色左右的留白；为 0 时要带单位 | `0px`；TreeSelect 为 `6px` |
+| gap | 底色上下的留白，算在行高内 | `1px` |
+| radius | 底色的圆角 | `6px` |
 
-TreeSelect 没有额外的局部 CSS 主题参数；MTreeSelect 树的滚动区高度为 `--vc-tree-select-panel-height`（默认 750 稿 768），见[移动端](#移动端)。
+TreeSelect 的底色为 `--vc-tree-select-hover-background`（高亮，10%）、`--vc-tree-select-active-background`（级联中当前浏览的选项，16%）；MTreeSelect 树的滚动区高度为 `--vc-tree-select-panel-height`（默认 750 稿 768），见[移动端](#移动端)。
 
 ## API
 
@@ -1403,7 +1408,7 @@ TreeSelect 实例还暴露 `treeSelectId`、`isActive`、`multiple`、`current`�
 
 ### 主题与语言
 
-Tree 使用 `--vc-tree-*`，TreeSelect 使用 `--vc-tree-select-*` 组件覆盖变量，默认回退到共享亮暗主题。Tree 悬停及键盘焦点背景使用 `background-color-primary-light`（鼠标点按后不显示焦点底色），`highlightCurrent` 的当前节点高亮使用 `color-primary-lighter`；TreeSelect 选项背景使用自身命名空间的 `background-color-primary-light`。拖入高亮文字使用 `color-contrast-light`，默认保持白色，以配合主色背景。
+Tree 使用 `--vc-tree-*`，TreeSelect 使用 `--vc-tree-select-*` 组件覆盖变量，默认回退到共享亮暗主题。Tree 悬停及键盘焦点的底色为 `--vc-tree-hover-background`（鼠标点按后不显示焦点底色），`highlightCurrent` 的当前节点高亮使用 `color-primary-lighter`；TreeSelect 选项的底色为 `--vc-tree-select-hover-background`。拖入高亮文字使用 `color-contrast-light`，默认保持白色，以配合主色背景。
 
 滚动期间不显示节点的悬停背景（Tree 与 TreeSelect 的两种模式）：滚动的列表带 `.vc-select-list.is-scrolling`，停止约 150ms 后移除，节点从静止的鼠标下经过时不逐行闪；自定义节点内容的悬停样式也可以用它限定。
 

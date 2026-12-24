@@ -1,16 +1,18 @@
 @use '../../style/helper' as *;
+@use '../../style/shared/option' as *;
 
 $component-name: vc-select-option;
 $color-dark-lighter: varfix(color-dark-lighter, select-option);
 $color-dark-extralight: varfix(color-dark-extralight, select-option);
 $color-primary: varfix(color-primary, select-option);
-$background-color-primary-light: varfix(background-color-primary-light, select-option);
 
 @include block($component-name) {
+	@include option-inset(select-option);
+
 	display: flex;
 
 	// 尺寸为局部变量 --vc-select-option-*（移动端联想在弹层上覆盖为 750 稿）
-	padding: localfix(select-option, padding, unitfix(7) unitfix(16));
+	padding: localfix(select-option, padding, $option-padding);
 	font-size: localfix(select-option, font-size, unitfix(12))!important;
 
 	// 整数行高：行高不随字体变化，虚拟化时按预估高度排布不会累积误差
@@ -23,7 +25,7 @@ $background-color-primary-light: varfix(background-color-primary-light, select-o
 
 	// 键盘与鼠标共用的高亮，见 use-navigate；背景只表示高亮，已选中用主色文字与勾表示
 	&[data-active] {
-		background-color: $background-color-primary-light;
+		background-color: option-hover-background(select-option);
 	}
 
 	@include when(select) {

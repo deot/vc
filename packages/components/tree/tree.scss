@@ -1,5 +1,6 @@
 @use 'sass:map';
 @use '../style/helper' as *;
+@use '../style/shared/option' as *;
 
 $color-contrast-light: varfix(color-contrast-light, tree);
 $color-dark-lighter: varfix(color-dark-lighter, tree);
@@ -14,7 +15,8 @@ $component-name: vc-tree;
 
 // 桌面端尺寸：行高 26px、字号 12px，展开图标 14px、四周内边距 5px；复选框、加载图标与文字间距 8px
 // 写成局部变量 --vc-tree-<键>（默认值为下表），MTree 在 .vcm-tree 上覆盖（mobile/style.scss）
-// - focus-background：键盘移动到该行时的底色（同悬停；鼠标点按后不显示，见 :focus-visible）
+// - hover-background：悬停的底色；focus-background：键盘移动到该行时的底色（同悬停；鼠标点按后不显示，见 :focus-visible）
+// - inset / gap / radius：底色左右、上下的留白与圆角（见 style/shared/_option.scss）；左右不留白，节点与外部内容对齐，TreeSelect 在弹层里留白
 $sizes: (
 	font-size: unitfix(12),
 	row-height: unitfix(26),
@@ -23,7 +25,8 @@ $sizes: (
 	checkbox-gap: unitfix(8),
 	loading-gap: unitfix(8),
 	empty-height: unitfix(60),
-	focus-background: $background-color-primary-light
+	hover-background: option-hover-color(tree),
+	focus-background: option-hover-background(tree)
 );
 
 @function v($key) {
@@ -82,7 +85,7 @@ $sizes: (
 
 	// TreeSelect 的键盘与鼠标共用的高亮（焦点留在输入框），见 use-navigate
 	&[data-active] > .vc-tree-node__content {
-		background-color: $background-color-primary-light;
+		background-color: v(hover-background);
 	}
 
 	@include when(drop-inner) {
@@ -93,6 +96,8 @@ $sizes: (
 	}
 
 	@include element(content) {
+		@include option-inset(tree, unitfix(0));
+
 		display: flex;
 		align-items: center;
 		height: v(row-height);
@@ -112,7 +117,7 @@ $sizes: (
 		// 只在可悬停的设备上生效：触屏点按后悬停会一直停留
 		@media (hover: hover) {
 			.vc-select-list:not(.is-scrolling) &:hover {
-				background-color: $background-color-primary-light;
+				background-color: v(hover-background);
 			}
 		}
 

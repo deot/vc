@@ -1064,7 +1064,7 @@ const handleOpen = async () => {
 | color-dark-extralight | 输入区附加图标（cascader）；`disabled` 选项文字（cascader-column）；搜索结果的空状态文字（select-paths） | 亮色：`#909399`；暗色：`#B9B9B9` |
 | color-neutral-light | 级联列分隔线（cascader-column） | 亮色：`#EDEFF1`；暗色：`#3B4354` |
 | color-primary | 选中选项文字（cascader-column）；搜索结果中当前路径的文字（cascader）；搜索命中的文字（select-highlight） | 亮色：`#456CF6`；暗色：`#6D8CFF` |
-| background-color-primary-light | 选项悬停及当前浏览选项背景（cascader-column）；搜索结果的高亮背景（select-paths） | 亮色：`#E6F7FF`；暗色：`#273E5E` |
+| color-neutral-deep | 选项悬停（10%）及当前浏览选项（16%）的底色（cascader-column）；搜索结果高亮的底色（10%，select-paths） | `#86909C` |
 | color-dark-extralight | 移动端待选一级的标签、「清空」、无搜索结果的提示（cascader-view） | 亮色：`#909399`；暗色：`#B9B9B9` |
 | color-primary | 移动端选中项、标签下划线、搜索命中的文字（cascader-view） | 亮色：`#456CF6`；暗色：`#6D8CFF` |
 | foreground-color-inactive | 移动端禁用项（cascader-view） | 亮色：`#C0C4CC`；暗色：`#737D8C` |
@@ -1236,7 +1236,10 @@ interface CascaderOption {
 | `--vc-cascader-column-color-dark-extralight` | `disabled` 选项的文本 |
 | `--vc-cascader-column-color-neutral-light` | 列分隔线 |
 | `--vc-cascader-column-color-primary` | 当前浏览选项的文本 |
-| `--vc-cascader-column-background-color-primary-light` | 选项悬停及当前浏览选项的背景 |
+| `--vc-cascader-column-hover-background` | 选项悬停的底色，默认为 `color-neutral-deep` 的 10% |
+| `--vc-cascader-column-active-background` | 当前浏览选项的底色，默认为 `color-neutral-deep` 的 16% |
+| `--vc-cascader-column-inset` / `--vc-cascader-column-gap` | 选项底色左右 / 上下的留白，默认 `6px` / `1px`；为 0 时要带单位 |
+| `--vc-cascader-column-radius` | 选项底色的圆角，默认 `6px` |
 
 列滚动期间不显示选项的悬停背景：滚动的列表带 `.vc-select-list.is-scrolling`，停止约 150ms 后移除，选项从静止的鼠标下经过时不逐项闪；自定义选项内容的悬停样式也可以用它限定。
 

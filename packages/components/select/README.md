@@ -414,6 +414,8 @@ const renderLabel = ({ row, store }) => {
 
 `prepend` 插槽替换输入框前的 `label`。`option` 插槽（或 `renderOption`）自定义整个选项，需要自行绑定 `store.click` 完成选择，`store.checked` 表示是否选中；`optionGroup` 插槽（或 `renderOptionGroup`）自定义分组标题。自定义整个选项时不参与方向键高亮。
 
+自定义整个选项时，内容占满弹层的宽度，列表上下也不留白，由内容自己决定边距；首、末项的对应角设置 `inherit`（如 `border-top-left-radius: inherit`）时与弹层的圆角贴合，开启 `virtualized` 时不适用。内容仍使用 `vc-select-option` 类时按默认选项留白。只替换文字时用 `renderLabel`，保留默认的留白、高亮与勾选。
+
 :::playground
 <!--
 <config lang="json5">
@@ -1063,11 +1065,21 @@ const handleOpen = async () => {
 | color-primary-light | 已全选状态文字（select-all） | `#4A96FF` |
 | background-color-light | 禁用输入区背景（select） | 亮色：`#F7F8FA`；暗色：`#2D3444` |
 | background-color-lightest | 输入区背景（select） | 亮色：`#FFFFFF`；暗色：`#252B3A` |
-| background-color-primary-light | 选项高亮背景（键盘或鼠标所在的一项，select-option） | 亮色：`#E6F7FF`；暗色：`#273E5E` |
+| color-neutral-deep | 选项高亮的底色（10%），键盘或鼠标所在的一项（select-option） | `#86909C` |
 
 ### 局部
 
-当前组件没有额外的局部 CSS 主题参数。
+选项使用 `--vc-select-option-<参数>`，选项列表使用 `--vc-select-list-<参数>`。选项占满整行，留白由选项自己让出，点击范围与虚拟化的测量不受影响；`inset`、`gap`、`radius` 为 0 时要带单位（`0px`）。
+
+| 参数 | 使用位置 | 默认值 |
+| --- | --- | --- |
+| inset | 选项底色与列表左右边缘的留白 | `6px` |
+| gap | 选项底色上下的留白，相邻两项之间为两倍 | `1px` |
+| radius | 选项底色的圆角 | `6px` |
+| hover-background | 悬停、键盘高亮的底色 | `color-neutral-deep` 的 10% |
+| padding | 选项的内边距（select-option） | `7px 10px` |
+| font-size / line-height | 选项的字号 / 行高（select-option） | `12px` / `16px` |
+| padding | 列表上下的留白（select-list）；自定义整个选项时没有 | `5px 0` |
 
 ## API
 

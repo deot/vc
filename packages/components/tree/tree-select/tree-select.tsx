@@ -5,6 +5,7 @@ import { getUid } from '@deot/helper-utils';
 import { getTreeDepth } from '../../select/utils';
 import type { TreeData } from '../../select/utils';
 import { Popover } from '../../popover/index';
+import { LIST_MAX_HEIGHT } from '../../select/select-list';
 import { SelectTrigger } from '../../select/select-trigger';
 import { SelectSearch } from '../../select/select-search';
 import { useSelect, useSelectValue, emits } from '../../select/hooks/use-select';
@@ -20,7 +21,7 @@ import type { SelectTag } from '../../select/select-trigger/select-tags';
 const COMPONENT_NAME = 'vc-tree-select';
 
 // 树：由 Popover 内置的 Scroller 限高滚动
-const scrollerOptions = { maxHeight: 200 };
+const scrollerOptions = { maxHeight: LIST_MAX_HEIGHT };
 
 export const TreeSelect = defineComponent({
 	name: COMPONENT_NAME,

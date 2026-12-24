@@ -1,10 +1,11 @@
 @use '../../style/helper' as *;
+@use '../../style/shared/option' as *;
 
 $component-name: vc-select-search;
 
 @include block($component-name) {
 	display: flex;
-	padding: unitfix(12) unitfix(8);
+	padding: $option-inset; // 与选项的底色左右对齐
 	justify-content: space-between;
 	align-items: center;
 

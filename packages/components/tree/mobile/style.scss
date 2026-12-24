@@ -1,7 +1,7 @@
 @use '../../style/helper' as *;
 @use './tree-select/style' as tree-select;
 
-$background-color-primary-light: varfix(background-color-primary-light, tree);
+$background-color-light: varfix(background-color-light, tree);
 
 // 移动端尺寸（750 稿，随 --vc-rem 缩放）。375 宽下：行高 44px、字号 14px；展开图标 14px，
 // 左侧留白 15px（图标自带 1px，与页面边距对齐）、右侧 7px，整块高 44px 可点；多选框与文字间距 8px；行右侧留白 16px
@@ -15,7 +15,9 @@ $background-color-primary-light: varfix(background-color-primary-light, tree);
 		icon-padding: 0 remfix(14) 0 remfix(30),
 		checkbox-gap: remfix(16),
 		loading-gap: remfix(16),
-		empty-height: remfix(240)
+		empty-height: remfix(240),
+		gap: unitfix(0),
+		radius: unitfix(0)
 	));
 
 	-webkit-tap-highlight-color: transparent;
@@ -62,8 +64,8 @@ $background-color-primary-light: varfix(background-color-primary-light, tree);
 		flex-shrink: 0;
 	}
 
-	// 按下的反馈：与桌面端悬停同色（与 .vc-tree 连写：优先于聚焦、当前节点的底色）
+	// 按下的反馈：浅灰底，同 MList、MSelect（与 .vc-tree 连写：优先于聚焦、当前节点的底色）
 	&.vc-tree .vc-tree-node > .vc-tree-node__content:active {
-		background-color: $background-color-primary-light;
+		background-color: $background-color-light;
 	}
 }

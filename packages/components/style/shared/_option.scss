@@ -1,0 +1,50 @@
+@use '../helper' as *;
+
+// 桌面端弹层选项的共用外观：Select、Dropdown、Cascader、TreeSelect、表头筛选、时间列、快捷栏，以及 Menu、Breadcrumb 的底色
+// 底色为半透明的中性灰，放在任何底色上都成立；浅蓝（background-color-primary-light）只表示已选中、已激活
+// 	- option-hover-color：悬停、键盘高亮
+// 	- option-active-color：当前路径、选中项（文字同时为主色）
+@function option-hover-color($component) {
+	@return color-mix(in srgb, #{varfix(color-neutral-deep, $component)} 10%, transparent);
+}
+
+@function option-active-color($component) {
+	@return color-mix(in srgb, #{varfix(color-neutral-deep, $component)} 16%, transparent);
+}
+
+// 同上，可用局部变量 --vc-<component>-hover-background / -active-background 覆盖；$theme：取色的主题变量前缀，默认同 $component
+@function option-hover-background($component, $theme: $component) {
+	@return localfix($component, hover-background, option-hover-color($theme));
+}
+
+@function option-active-background($component, $theme: $component) {
+	@return localfix($component, active-background, option-active-color($theme));
+}
+
+// 以下几个值相互关联，改动时一起调整
+// 	- 文字距面板左侧 16：$option-inset + $option-padding 的左右
+// 	- 行高 32：字的行高 16 + $option-padding 与 $option-gap 的上下
+// 	- 列表上下的留白 $option-list-gap 加上选项自己的 $option-gap，与左右的 $option-inset 相等；加在滚动容器里面，滚动条仍贴着面板边缘
+$option-inset: unitfix(6);
+$option-gap: unitfix(1);
+$option-radius: unitfix(6);
+$option-padding: unitfix(7) unitfix(10);
+$option-list-gap: unitfix(5);
+$option-list-padding: $option-list-gap 0;
+
+// 选项的留白与圆角：选项仍占满整行，用透明边框让出四周，底色只画到边框内侧
+// 	- 容器没有左右内边距：同一个列表里的自定义内容可以占满宽度
+// 	- 留白算在行高内：行与行之间没有空隙，虚拟化按 offsetHeight 测量也不受影响
+// 	- 边框内侧的圆角 = 外侧圆角 - 边框宽度，所以外侧要加上边框
+// 局部变量 --vc-<component>-inset（左右）、-gap（上下，相邻两项之间为两倍）、-radius；为 0 时要带单位（用于 calc）
+@mixin option-inset($component, $inset: $option-inset, $gap: $option-gap, $radius: $option-radius) {
+	$x: localfix($component, inset, $inset);
+	$y: localfix($component, gap, $gap);
+	$r: localfix($component, radius, $radius);
+
+	border: solid transparent;
+	border-width: $y $x;
+	border-radius: calc(#{$r} + #{$x}) / calc(#{$r} + #{$y});
+	box-sizing: border-box;
+	background-clip: padding-box;
+}

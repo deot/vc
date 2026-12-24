@@ -6,7 +6,7 @@ import { Scroller } from '../../scroller/index';
 import { getMatchedPaths, SEARCH_PATH_SEPARATOR } from '../utils';
 import type { TreeData, SearchRegex, SelectPath } from '../utils';
 import { useNavigate } from '../hooks/use-navigate';
-import { SelectList } from '../select-list';
+import { LIST_MAX_HEIGHT, SelectList } from '../select-list';
 import { renderHighlight } from './highlight';
 import './select-paths.scss';
 import { defineEvents } from '../../vc/events';
@@ -99,13 +99,14 @@ export const SelectPaths = defineComponent({
 				<Scroller
 					class="vc-select-paths"
 					style={style.value}
-					max-height="200px"
+					max-height={LIST_MAX_HEIGHT}
 				>
 					{
 						results.value.length
 							? (
 									<SelectList
 										ref={navigate.setList}
+										class="is-padded"
 										data={results.value}
 										virtualized={props.virtualized}
 										onHover={navigate.hover}

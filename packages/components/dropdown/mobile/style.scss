@@ -38,13 +38,17 @@ $background-color-light: varfix(background-color-light, dropdown);
 @include block((vcm-dropdown-menu, vcm-dropdown-item)) {
 	@include localvars(dropdown, (
 		menu-min-width: 100%,
+		menu-padding: 0,
+		item-inset: unitfix(0),
+		item-gap: unitfix(0),
+		item-radius: unitfix(0),
 		item-padding: remfix(32),
 		item-font-size: remfix(32),
 		item-line-height: remfix(44),
 		item-color: $color-dark-light,
 		item-icon-size: remfix(40),
 		item-icon-gap: remfix(20),
-		divided-gap: 0
+		divided-gap: unitfix(0)
 	));
 }
 

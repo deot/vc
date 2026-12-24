@@ -1,4 +1,5 @@
 @use '../style/helper' as *;
+@use '../style/shared/option' as *;
 
 $component-name: vc-cascader;
 $color-primary: varfix(color-primary, cascader);
@@ -19,7 +20,7 @@ $color-dark-extralight: varfix(color-dark-extralight, cascader);
 	// 搜索结果：行距与各列的选项一致，当前值按选中项显示
 	@include element(paths) {
 		.vc-select-paths__item {
-			padding: unitfix(7) unitfix(16);
+			padding: $option-padding;
 
 			@include when(checked) {
 				color: $color-primary;

@@ -9,7 +9,7 @@ import { getSelectRows } from '../select/utils';
 import type { SearchMatch, SelectRow, TreeData } from '../select/utils';
 import { useSearchRegex } from '../select/hooks/use-search-regex';
 import { useNavigate } from '../select/hooks/use-navigate';
-import { SelectList } from '../select/select-list';
+import { LIST_MAX_HEIGHT, SelectList } from '../select/select-list';
 import { createRowRenderer, OPTION_OWNER_KEY } from '../select/select-option';
 import type { OptionOwner } from '../select/select-option';
 import { RecycleList } from '../recycle-list/index';
@@ -17,8 +17,7 @@ import { Spin } from '../spin/index';
 import { MOBILE_CLASS } from '../popover/mobile/popover';
 import type { SuggestConfig } from './suggest-props';
 
-// 弹层内容区的最大高度：桌面端 px（同 Select）；移动端 750 稿，约 5 行。可视区放不下时由 Popover 按可视区再限高、翻转
-const MAX_HEIGHT = 200;
+// 弹层内容区在移动端的最大高度：750 稿，约 5 行。可视区放不下时由 Popover 按可视区再限高、翻转
 const MOBILE_MAX_HEIGHT = 400;
 
 // 远程加载时不在本地过滤：data 就是这个关键词的结果（服务端可能按拼音、编号等匹配，文字里不一定含关键词）
@@ -193,7 +192,7 @@ export const useSuggest = (config: () => SuggestConfig, slots: Slots, options: S
 			'animation': 'y',
 			'keepFocus': true,
 			'outsideClickable': false,
-			'scrollerOptions': { maxHeight: mobile ? toRem(MOBILE_MAX_HEIGHT) : toPx(MAX_HEIGHT) },
+			'scrollerOptions': { maxHeight: mobile ? toRem(MOBILE_MAX_HEIGHT) : toPx(LIST_MAX_HEIGHT) },
 			'onUpdate:modelValue': (v: boolean) => !v && close()
 		};
 	});
@@ -219,7 +218,7 @@ export const useSuggest = (config: () => SuggestConfig, slots: Slots, options: S
 		return (
 			<SelectList
 				ref={navigate.setList}
-				class="vc-suggest"
+				class={['vc-suggest', 'is-padded', { 'is-custom': !!(slots.option || config().renderOption) }]}
 				data={rows.value}
 				virtualized={config().virtualized}
 				mobile={mobile}

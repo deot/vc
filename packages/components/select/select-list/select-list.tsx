@@ -3,7 +3,7 @@
 import { defineComponent, cloneVNode, isVNode, onMounted, ref, watch } from 'vue';
 import type { Component, PropType, VNode } from 'vue';
 import { useRem } from '@deot/vc-hooks';
-import { getViewportRect } from '../../scroller/utils';
+import { getPadding, getViewportRect } from '../../scroller/utils';
 import type { ExternalCarrier } from '../../scroller/core/carrier';
 import { RecycleList } from '../../recycle-list/index';
 import { isScrollOf, useScrollIdle } from '../../scroller/core/scroll-idle';
@@ -20,7 +20,10 @@ const emits = defineEvents<Events>({ hover: null });
 
 const COMPONENT_NAME = 'vc-select-list';
 // 虚拟化时的初始预估行高（桌面端 px、移动端 750 稿）；行渲染出来后改用实际高度，见 handleRowResize
-const ESTIMATE_SIZE = [30, 88];
+const ESTIMATE_SIZE = [32, 88];
+
+// 桌面端弹层里列表的最大高度（px）：上留白 5 加 6 行多，末行露出一部分，提示可以滚动
+export const LIST_MAX_HEIGHT = 216;
 
 export type SelectListAlign = 'start' | 'center' | 'nearest';
 
@@ -101,12 +104,21 @@ export const SelectList = defineComponent({
 		let carrier: ExternalCarrier | undefined;
 		const getCarrier = () => (carrier ||= resolveListCarrier(root.value!));
 
+		// 滚到首、末行时多滚出列表的上下留白（见 select-list.scss 的 is-padded），不停在紧贴边缘的位置
+		const getEdgeOffset = (index: number) => {
+			const isLast = index === props.data.length - 1;
+			if (index !== 0 && !isLast) return 0;
+			const [top, , bottom] = getPadding(root.value!);
+			return isLast ? bottom : -top;
+		};
+
 		// 把某一行滚动到可视范围：nearest、start 在已完整可见时不动，否则 nearest 贴近离得近的一边，start 置顶；
 		// center 总是居中（如打开时把已选项滚到中间）
 		const scrollToIndex = (index: number, align: SelectListAlign = 'nearest') => {
 			if (index < 0 || !root.value) return;
-			if (!props.virtualized) return scrollIntoScroller(getRow(index), getCarrier(), align);
-			recycleList?.scrollToIndex(index, { align, ifNeeded: align !== 'center' });
+			const offset = align === 'center' ? 0 : getEdgeOffset(index);
+			if (!props.virtualized) return scrollIntoScroller(getRow(index), getCarrier(), align, offset);
+			recycleList?.scrollToIndex(index, { align, offset, ifNeeded: align !== 'center' });
 		};
 
 		// 滚动容器滚到 offset（如搜索词变化后回到顶部）；容器为 Window 时不处理

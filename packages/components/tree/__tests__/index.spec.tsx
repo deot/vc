@@ -2787,7 +2787,7 @@ describe('TreeSelect 弹层滚动', () => {
 		expect(popup.querySelector('.vc-popover-wrapper__header > .vc-select-search')).not.toBeNull();
 		const content = popup.querySelector('.vc-popover-wrapper__content') as HTMLElement;
 		expect(content.classList.contains('vc-scroller')).toBe(true);
-		expect(content.style.maxHeight).toBe('200px');
+		expect(content.style.maxHeight).toBe('216px');
 		expect(content.querySelector('.vc-tree-select__options .vc-tree')).not.toBeNull();
 		expect(popup.querySelectorAll('.vc-scroller')).toHaveLength(1);
 

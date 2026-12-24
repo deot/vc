@@ -42,7 +42,7 @@ describe('Tree styles', () => {
 			if (rule.selectors.some(s => /\.vc-tree-node:focus(?!-visible)/.test(s))) focus++;
 		});
 		expect(focus).toBe(0);
-		expect(decls('.vc-tree-node:focus-visible > .vc-tree-node__content', 'background-color')[0]).toContain('background-color-primary-light');
+		expect(decls('.vc-tree-node:focus-visible > .vc-tree-node__content', 'background-color')[0]).toContain('--vc-tree-hover-background');
 	});
 
 	it('悬停只在可悬停的设备上生效', () => {

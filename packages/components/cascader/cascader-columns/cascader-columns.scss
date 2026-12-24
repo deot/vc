@@ -1,10 +1,10 @@
 @use '../../style/helper' as *;
+@use '../../style/shared/option' as *;
 
 $color-dark-lighter: varfix(color-dark-lighter, cascader-column);
 $color-dark-extralight: varfix(color-dark-extralight, cascader-column);
 $color-neutral-light: varfix(color-neutral-light, cascader-column);
 $color-primary: varfix(color-primary, cascader-column);
-$background-color-primary-light: varfix(background-color-primary-light, cascader-column);
 
 // 虚拟化时的列宽：只渲染了可见的项，列宽无法随内容撑开
 $width: varfix(width, cascader-column, unitfix(160));
@@ -58,8 +58,6 @@ $width: varfix(width, cascader-column, unitfix(160));
 @include block(vc-cascader-column) {
 	display: flex;
 	min-height: 0;
-	padding: unitfix(5) 0!important;
-	margin: 0;
 	box-sizing: border-box;
 	flex-direction: column;
 
@@ -71,15 +69,17 @@ $width: varfix(width, cascader-column, unitfix(160));
 		}
 	}
 
-	// Scroller 根节点即滚动容器
+	// Scroller 根节点即滚动容器：6 项加上下留白
 	@include element(wrapper) {
-		height: unitfix(180);
+		height: unitfix(202);
 		min-width: unitfix(100);
 	}
 
 	@include element(item) {
+		@include option-inset(cascader-column);
+
 		display: flex;
-		padding: unitfix(7) unitfix(16);
+		padding: $option-padding;
 		font-size: unitfix(12)!important;
 		line-height: unitfix(16);
 		color: $color-dark-lighter;
@@ -89,13 +89,13 @@ $width: varfix(width, cascader-column, unitfix(160));
 		align-items: center;
 
 		// 滚动期间（列表带 is-scrolling，见 SelectList）不显示悬停：项从静止的指针下经过时不逐行闪
-		.vc-select-list:not(.is-scrolling) &:not(.is-disabled):hover {
-			background-color: $background-color-primary-light;
+		.vc-select-list:not(.is-scrolling) &:not(.is-select, .is-disabled):hover {
+			background-color: option-hover-background(cascader-column);
 		}
 
 		@include when(select) {
 			color: $color-primary;
-			background-color: $background-color-primary-light;
+			background-color: option-active-background(cascader-column);
 		}
 
 		@include when(disabled) {

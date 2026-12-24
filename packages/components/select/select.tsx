@@ -11,7 +11,7 @@ import type { OptionOwner, OptionSlotProps, OptionGroupSlotProps } from './selec
 import { props as selectProps } from './select-props';
 import { SelectAll, SelectSearch } from './select-search';
 import { SelectTrigger } from './select-trigger';
-import { SelectList } from './select-list';
+import { LIST_MAX_HEIGHT, SelectList } from './select-list';
 import type { SelectTag } from './select-trigger';
 import { useSelect, useSelectValue, useSelectedCache, emits } from './hooks/use-select';
 import { useNavigate } from './hooks/use-navigate';
@@ -29,7 +29,7 @@ export type Slots = SlotsType<{
 const COMPONENT_NAME = 'vc-select';
 
 // 选项由 Popover 内置的 Scroller 滚动
-const scrollerOptions = { maxHeight: 200, wrapperClass: 'vc-select__options' };
+const scrollerOptions = { maxHeight: LIST_MAX_HEIGHT, wrapperClass: 'vc-select__options' };
 
 export const Select = defineComponent({
 	name: COMPONENT_NAME,
@@ -203,6 +203,7 @@ export const Select = defineComponent({
 			return (
 				<SelectList
 					ref={navigate.setList}
+					class={['is-padded', { 'is-custom': !!(slots.option || props.renderOption) }]}
 					data={rows.value}
 					virtualized={props.virtualized}
 					onHover={navigate.hover}

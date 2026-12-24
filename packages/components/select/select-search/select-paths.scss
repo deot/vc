@@ -1,16 +1,16 @@
 @use '../../style/helper' as *;
+@use '../../style/shared/option' as *;
 
 $component-name: vc-select-paths;
 $color-dark-lighter: varfix(color-dark-lighter, select-paths);
 $color-dark-extralight: varfix(color-dark-extralight, select-paths);
-$background-color-primary-light: varfix(background-color-primary-light, select-paths);
 
 @include block($component-name) {
-	padding: unitfix(5) 0;
-
 	@include element(item) {
+		@include option-inset(select-paths);
+
 		display: flex;
-		padding: unitfix(4) unitfix(8);
+		padding: unitfix(4) unitfix(10);
 		font-size: unitfix(12);
 		line-height: unitfix(16);
 		color: $color-dark-lighter;
@@ -20,7 +20,7 @@ $background-color-primary-light: varfix(background-color-primary-light, select-p
 
 		// 键盘与鼠标共用的高亮，见 use-navigate；背景只表示高亮，已选中由调用方表示（复选框、主色文字）
 		&[data-active] {
-			background-color: $background-color-primary-light;
+			background-color: option-hover-background(select-paths);
 		}
 
 		@include when(disabled) {
@@ -37,7 +37,7 @@ $background-color-primary-light: varfix(background-color-primary-light, select-p
 	}
 
 	@include element(empty) {
-		padding: unitfix(8) 0;
+		padding: unitfix(13) 0;
 		font-size: unitfix(12);
 		color: $color-dark-extralight;
 		text-align: center;

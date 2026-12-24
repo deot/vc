@@ -65,6 +65,36 @@ describe('select-list', () => {
 	});
 });
 
+describe('select-list padded', () => {
+	it('滚到首、末行时露出列表的上下留白，其余行只滚到可视范围', async () => {
+		const listRef = ref<any>();
+		const data = Array.from({ length: 10 }, (_, id) => ({ id, label: `L${id}` }));
+		const wrapper = mount(() => (
+			<div class="scroller" style="overflow: auto">
+				<SelectList ref={listRef} data={data} style="padding: 5px 0">
+					{{ default: renderRow }}
+				</SelectList>
+			</div>
+		), { attachTo: document.body });
+		// 可视高度 100，每行 30：内容高 310
+		const scroller = wrapper.element as HTMLElement;
+		const toRect = (top: number, height: number) => ({ top, bottom: top + height, left: 0, right: 100, width: 100, height }) as DOMRect;
+		Object.defineProperties(scroller, { clientHeight: { value: 100 }, offsetHeight: { value: 100 }, scrollHeight: { value: 310 } });
+		scroller.getBoundingClientRect = () => toRect(0, 100);
+		getRows(wrapper).forEach((row: HTMLElement, index: number) => {
+			row.getBoundingClientRect = () => toRect(5 + index * 30 - scroller.scrollTop, 30);
+		});
+
+		listRef.value.scrollToIndex(4);
+		expect(scroller.scrollTop).toBe(55);
+		listRef.value.scrollToIndex(9);
+		expect(scroller.scrollTop).toBe(210);
+		listRef.value.scrollToIndex(0);
+		expect(scroller.scrollTop).toBe(0);
+		wrapper.unmount();
+	});
+});
+
 describe('select-list virtualized', () => {
 	it('只渲染部分行；高亮在行挂载时补上，指针移入按登记的行取下标', async () => {
 		const listRef = ref<any>();
@@ -115,9 +145,17 @@ describe('select-list virtualized', () => {
 		const spy = vi.spyOn((wrapper.findComponent(RecycleList).vm as any).$.exposed, 'scrollToIndex');
 
 		listRef.value.scrollToIndex(3, 'start');
-		expect(spy).toHaveBeenLastCalledWith(3, { align: 'start', ifNeeded: true });
+		expect(spy).toHaveBeenLastCalledWith(3, { align: 'start', offset: 0, ifNeeded: true });
 		listRef.value.scrollToIndex(4);
-		expect(spy).toHaveBeenLastCalledWith(4, { align: 'nearest', ifNeeded: true });
+		expect(spy).toHaveBeenLastCalledWith(4, { align: 'nearest', offset: 0, ifNeeded: true });
+		// 首、末行：多滚出列表的上下留白；居中时不需要
+		(wrapper.find('.vc-select-list').element as HTMLElement).style.padding = '5px 0';
+		listRef.value.scrollToIndex(0);
+		expect(spy).toHaveBeenLastCalledWith(0, { align: 'nearest', offset: -5, ifNeeded: true });
+		listRef.value.scrollToIndex(49);
+		expect(spy).toHaveBeenLastCalledWith(49, { align: 'nearest', offset: 5, ifNeeded: true });
+		listRef.value.scrollToIndex(49, 'center');
+		expect(spy).toHaveBeenLastCalledWith(49, { align: 'center', offset: 0, ifNeeded: false });
 		wrapper.unmount();
 	});
 	it('滚动期间根节点带 is-scrolling（只算带动了列表的滚动），停下后移除，重渲染不丢', async () => {
