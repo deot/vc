@@ -5,13 +5,14 @@ import { omitBy } from 'lodash-es';
 import { Customer } from '../customer';
 import type { CustomerValue } from '../customer/types';
 import { Icon } from '../icon';
+import type { IconType } from '../icon/icon-props';
 
 export type ItemSlot = (e: any) => any;
 
 type ContentSlots = { item?: ItemSlot; icon?: ItemSlot; label?: ItemSlot };
 
 // 选项的图标：字符串为 Icon 的 type；函数与同名插槽的参数相同
-export type ItemIcon = string | Exclude<CustomerValue, string | boolean>;
+export type ItemIcon = IconType | Exclude<CustomerValue, string | boolean>;
 
 /**
  * 选项的图标；没有时不渲染

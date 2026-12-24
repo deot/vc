@@ -1,5 +1,6 @@
 import type { ExtractPropTypes, PropType } from 'vue';
 import type { CustomerValue } from '../../customer/types';
+import type { IconType } from '../../icon/icon-props';
 
 export type SwipeActionSide = 'left' | 'right';
 
@@ -9,7 +10,7 @@ export type SwipeActionValue = SwipeActionSide | false;
 export type SwipeActionItem = {
 	content?: CustomerValue;
 	// MIcon 的类型，显示在文字左侧
-	icon?: string;
+	icon?: IconType;
 	type?: 'default' | 'primary' | 'success' | 'warning' | 'error';
 	disabled?: boolean;
 	// 只对最外侧的一项生效（rightActions 的最后一项、leftActions 的第一项）：拖过一半宽度松手直接执行

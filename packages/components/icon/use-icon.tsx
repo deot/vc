@@ -71,6 +71,8 @@ export const useIcon = (props: Props, _context?: SetupContext, options: { mobile
 				}
 			>
 				<svg
+					// 图形对读屏软件隐藏；需要读出时，在组件上写 role="img" 与 aria-label
+					aria-hidden="true"
 					viewBox={viewBox.value}
 					xmlns="http://www.w3.org/2000/svg"
 					style={

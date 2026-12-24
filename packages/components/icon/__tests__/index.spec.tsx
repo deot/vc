@@ -1,10 +1,14 @@
 // @vitest-environment jsdom
 
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { nextTick, ref } from 'vue';
 import { Icon, IconManager, MIcon } from '@deot/vc-components';
 import { mount } from '@vue/test-utils';
 import { Utils } from '@deot/dev-test';
 import { vi } from 'vitest';
+
+const basicUrl = readFileSync(resolve(__dirname, '../manager.ts'), 'utf8').match(/basicUrl = '([^']+)'/)![1];
 
 describe('index.ts', () => {
 	it('basic', () => {
@@ -218,6 +222,120 @@ describe('index.ts', () => {
 		await Utils.sleep(10);
 
 		expect(count).toBe(3);
+	});
+
+	it('aria-hidden, 图形对读屏软件隐藏，名称写在根节点上', () => {
+		const wrapper = mount(() => (
+			<Icon type="search" role="img" aria-label="搜索" />
+		));
+
+		expect(wrapper.find('svg').attributes('aria-hidden')).toBe('true');
+		expect(wrapper.attributes('aria-hidden')).toBeUndefined();
+		expect(wrapper.attributes('role')).toBe('img');
+		expect(wrapper.attributes('aria-label')).toBe('搜索');
+	});
+
+	it('IconName 与内置图标集一致', async () => {
+		await IconManager.load(basicUrl);
+		const icons = JSON.parse(window.localStorage.getItem(`@deot/vc-icon:${basicUrl}`)!);
+		const names = [...readFileSync(resolve(__dirname, '../icon-names.ts'), 'utf8').matchAll(/\| '([^']+)'/g)].map(i => i[1]);
+
+		expect(names).toEqual(Object.keys(icons).sort());
+	});
+
+	describe('开发环境提示不存在的图标', () => {
+		const manager = IconManager as any;
+		const setup = async () => {
+			await IconManager.basicStatus;
+			manager.failed = false;
+			manager.events = {};
+			clearTimeout(manager.missingTimer);
+			manager.missingTimer = undefined;
+			vi.stubEnv('NODE_ENV', 'development');
+			vi.useFakeTimers();
+			return vi.spyOn(console, 'error').mockImplementation(() => {});
+		};
+
+		afterEach(() => {
+			vi.useRealTimers();
+			vi.unstubAllEnvs();
+			vi.restoreAllMocks();
+			manager.failed = false;
+			manager.loading = 0;
+		});
+
+		it('每个名称只提示一次；已有的图标、空值不提示', async () => {
+			const error = await setup();
+			const wrapper = mount(() => [
+				<Icon type="missing-once" />,
+				<Icon type="missing-once" />,
+				<Icon type="search" />,
+				<Icon />
+			]);
+			expect(error).not.toHaveBeenCalled();
+			vi.advanceTimersByTime(1000);
+			expect(error).toHaveBeenCalledTimes(1);
+			expect(error.mock.calls[0][0]).toContain('图标「missing-once」不存在');
+
+			const other = mount(() => <Icon type="missing-once" />);
+			vi.advanceTimersByTime(1000);
+			expect(error).toHaveBeenCalledTimes(1);
+
+			wrapper.unmount();
+			other.unmount();
+		});
+
+		it('等待期间卸载或加载成功时不提示', async () => {
+			const error = await setup();
+			const removed = mount(() => <Icon type="missing-removed" />);
+			const late = mount(() => <Icon type="missing-late" />);
+			removed.unmount();
+
+			// 随后才开始加载的图标集：加载中不判断，加载后已有该图标
+			const url = '//at.alicdn.com/t/any-late.js';
+			const key = `@deot/vc-icon:${url}`;
+			window.localStorage.setItem(key, JSON.stringify({ 'missing-late': { viewBox: '0 0 1 1', path: [] } }));
+			await IconManager.load(url);
+			window.localStorage.removeItem(key);
+
+			vi.advanceTimersByTime(3000);
+			expect(error).not.toHaveBeenCalled();
+			late.unmount();
+		});
+
+		it('加载中不判断，加载结束后提示', async () => {
+			const error = await setup();
+			IconManager.loading++;
+			const wrapper = mount(() => <Icon type="missing-loading" />);
+			vi.advanceTimersByTime(3000);
+			expect(error).not.toHaveBeenCalled();
+			IconManager.loading--;
+
+			const url = '//at.alicdn.com/t/any-loading-end.js';
+			const key = `@deot/vc-icon:${url}`;
+			window.localStorage.setItem(key, JSON.stringify({ any: { viewBox: '0 0 1 1', path: [] } }));
+			await IconManager.load(url);
+			await Promise.resolve();
+			window.localStorage.removeItem(key);
+			vi.advanceTimersByTime(1000);
+			expect(error).toHaveBeenCalledTimes(1);
+			wrapper.unmount();
+		});
+
+		it('有图标集加载失败、非开发环境时不提示', async () => {
+			const error = await setup();
+			manager.failed = true;
+			const failed = mount(() => <Icon type="missing-failed" />);
+			vi.advanceTimersByTime(3000);
+			failed.unmount();
+			manager.failed = false;
+
+			vi.stubEnv('NODE_ENV', 'production');
+			const wrapper = mount(() => <Icon type="missing-production" />);
+			vi.advanceTimersByTime(3000);
+			expect(error).not.toHaveBeenCalled();
+			wrapper.unmount();
+		});
 	});
 
 	it('IconManager, load', async () => {

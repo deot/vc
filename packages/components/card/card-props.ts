@@ -1,5 +1,6 @@
 import type { ExtractPropTypes, PropType } from 'vue';
 import { valueType } from '../customer/customer-props';
+import type { IconType } from '../icon/icon-props';
 
 export const props = {
 	border: {
@@ -19,7 +20,7 @@ export const props = {
 		type: valueType,
 	},
 	icon: {
-		type: String,
+		type: String as PropType<IconType>,
 	}
 };
 export type Props = ExtractPropTypes<typeof props>;

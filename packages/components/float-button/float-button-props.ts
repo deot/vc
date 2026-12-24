@@ -1,4 +1,5 @@
 import type { ExtractPropTypes, PropType } from 'vue';
+import type { IconType } from '../icon/icon-props';
 
 export type FloatButtonAxis = 'x' | 'y';
 
@@ -38,7 +39,7 @@ export const props = {
 		type: [Number, Array] as PropType<number | [number, number]>
 	},
 	// 图标类型，同 Icon 的 type；默认插槽可替换内容
-	icon: String,
+	icon: String as PropType<IconType>,
 	/**
 	 * 形状：circle 为圆形，square 为圆角方形
 	 */

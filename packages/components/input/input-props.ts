@@ -1,4 +1,5 @@
 import type { ExtractPropTypes, PropType, StyleValue } from 'vue';
+import type { IconType } from '../icon/icon-props';
 
 export const props = {
 	// Array, 作为select等数组存放临时值
@@ -22,10 +23,10 @@ export const props = {
 		type: String
 	},
 	prepend: {
-		type: String
+		type: String as PropType<IconType>
 	},
 	append: {
-		type: String
+		type: String as PropType<IconType>
 	},
 	afloat: {
 		type: Boolean,

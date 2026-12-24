@@ -1,5 +1,6 @@
 import type { ExtractPropTypes, PropType } from 'vue';
 import { valueType, valueOrBooleanType } from '../../customer/customer-props';
+import type { IconType } from '../../icon/icon-props';
 
 export type NavBarScroller = HTMLElement | Window;
 
@@ -15,7 +16,7 @@ export const props = {
 	},
 	// 返回箭头的 Icon type；false 时只显示文字
 	backIcon: {
-		type: [String, Boolean] as PropType<string | false>,
+		type: [String, Boolean] as PropType<IconType | false>,
 		default: 'left'
 	},
 	// 右侧内容，也可以用 #right 插槽

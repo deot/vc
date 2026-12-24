@@ -1,4 +1,5 @@
 import type { ExtractPropTypes, PropType } from 'vue';
+import type { IconType } from '../icon/icon-props';
 
 export const props = {
 	tag: {
@@ -17,7 +18,7 @@ export const props = {
 		type: Number,
 		default: 250
 	},
-	icon: String,
+	icon: String as PropType<IconType>,
 	disabled: Boolean,
 	circle: Boolean,
 	round: Boolean,

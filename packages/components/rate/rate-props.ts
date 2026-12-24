@@ -1,4 +1,5 @@
 import type { ExtractPropTypes, PropType } from 'vue';
+import type { IconType } from '../icon/icon-props';
 
 export const props = {
 	modelValue: {
@@ -13,7 +14,7 @@ export const props = {
 	// 选中及半选的颜色；不传时取 --vc-rate-color（默认金色）
 	color: String,
 	icon: {
-		type: String,
+		type: String as PropType<IconType>,
 		default: 'star-fill'
 	},
 	// 自定义的字符串

@@ -1,6 +1,7 @@
 import type { ExtractPropTypes, PropType } from 'vue';
 import { valueType } from '../../customer/customer-props';
 import type { SwipeActionOptions, SwipeActionValue } from '../../swipe-action/mobile/swipe-action-props';
+import type { IconType } from '../../icon/icon-props';
 
 export const props = {
 	tag: {
@@ -15,10 +16,10 @@ export const props = {
 	// label 下方的描述
 	description: valueType,
 	// 左侧图标：MIcon 的类型；icon 插槽优先
-	icon: String,
+	icon: String as PropType<IconType>,
 	extra: valueType,
 	arrow: {
-		type: [String, Boolean],
+		type: [String, Boolean] as PropType<IconType | boolean>,
 		default: 'right',
 	},
 	// 多行

@@ -3,6 +3,7 @@ import type { ExtractPropTypes, PropType, SetupContext } from 'vue';
 import { hasOwn } from '@deot/helper-utils';
 import { toCurrentValue, toModelValue } from '../../select/utils';
 import { defineEvents } from '../../vc/events';
+import type { IconType } from '../../icon/icon-props';
 
 interface FilterEvents {
 	'update:modelValue': [value: TableFilterValue | undefined];
@@ -26,7 +27,7 @@ export type TableFilterOptions = {
 	data: TableFilterOption[];
 	// 可选数量上限，默认 1（单选）；大于 1 为多选
 	max?: number;
-	icon?: string;
+	icon?: IconType;
 	portalClass?: string | Record<string, unknown>;
 	// 写了这个键即为受控（即使值为 undefined）；形态同 Select：数组，或 'a,b' 字符串 / 单个值
 	modelValue?: TableFilterValue;
@@ -50,7 +51,7 @@ export const filterProps = {
 		default: 1,
 		validator: (v: number) => v >= 1
 	},
-	icon: String,
+	icon: String as PropType<IconType>,
 	// 弹层的类名
 	portalClass: [String, Object],
 	// 当前生效的筛选值；形态同 Select（数组，或 'a,b' 字符串 / 单个值）

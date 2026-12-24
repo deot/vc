@@ -1,4 +1,5 @@
 import type { PickerType } from '../../upload-picker/types';
+import type { IconName } from '../../icon/icon-names';
 import { defaults, toolbarDefaultsMap } from '../default-options';
 
 export type FormatValue = string | number | boolean;
@@ -120,7 +121,7 @@ export const isFormatActive = (formats: Formats, name: string, value?: FormatVal
 );
 
 // 图标：格式名 → 图标类型；带取值的按钮按取值区分
-const ICONS: Record<string, string | Record<string, string>> = {
+const ICONS: Record<string, IconName | Record<string, IconName>> = {
 	'bold': 'bold',
 	'italic': 'italic',
 	'underline': 'underline',
@@ -144,7 +145,7 @@ const ICONS: Record<string, string | Record<string, string>> = {
 	'background': 'background-color'
 };
 
-export const UPLOAD_ICONS: Record<string, string> = {
+export const UPLOAD_ICONS: Record<string, IconName> = {
 	image: 'image',
 	video: 'video',
 	file: 'file',

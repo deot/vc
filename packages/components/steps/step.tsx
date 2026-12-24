@@ -6,6 +6,7 @@ import { props as stepProps } from './step-props';
 import type { Props as StepsProps, StepStatus } from './steps-props';
 import { Customer } from '../customer';
 import { Icon } from '../icon';
+import type { IconName } from '../icon/icon-names';
 
 export type StepSlots = SlotsType<{
 	title?: () => any;
@@ -15,7 +16,7 @@ export type StepSlots = SlotsType<{
 const COMPONENT_NAME = 'vc-step';
 
 // 成功/失败时节点显示的图标
-const STATUS_ICONS: Partial<Record<StepStatus, string>> = {
+const STATUS_ICONS: Partial<Record<StepStatus, IconName>> = {
 	success: 'check',
 	error: 'close'
 };

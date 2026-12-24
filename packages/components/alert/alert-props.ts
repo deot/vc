@@ -1,6 +1,7 @@
 import type { ExtractPropTypes, PropType } from 'vue';
 import { valueType } from '../customer/customer-props';
 import type { Props as MarqueeProps } from '../marquee/marquee-props';
+import type { IconType } from '../icon/icon-props';
 
 export const props = {
 	modelValue: {
@@ -20,7 +21,7 @@ export const props = {
 		default: ''
 	},
 	icon: {
-		type: [String, Boolean],
+		type: [String, Boolean] as PropType<IconType | boolean>,
 		default: true
 	},
 	closable: {

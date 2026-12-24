@@ -9,6 +9,9 @@ const basicUrl = '//at.alicdn.com/t/c/font_5263618_5g59pt2h0un.js';
 const prefix = '@deot/vc-icon:';
 const IS_DEV = process.env.NODE_ENV === 'development';
 
+// 开发环境：图标等待多久仍没有加载，视为名称写错（留出时间给随后才开始加载的图标集）
+const MISSING_DELAY = 1000;
+
 const IS_SERVER = typeof document === 'undefined';
 
 /**
@@ -48,6 +51,14 @@ class Manager {
 
 	// 进行中的图标集加载数
 	loading = 0;
+
+	// 是否有图标集加载失败：失败时无法判断名称是否存在
+	private failed = false;
+
+	// 已提示过不存在的 type
+	private warned = new Set<string>();
+
+	private missingTimer?: ReturnType<typeof setTimeout>;
 
 	constructor() {
 		/**
@@ -136,9 +147,13 @@ class Manager {
 				Object.keys(this.events).forEach((type) => {
 					this.limit(type) && new VcError('icon', `${type} nonexistent`);
 				});
+				this.checkMissing();
 			}
 		};
-		this.sourceStatus[url].then(settle, settle);
+		this.sourceStatus[url].then(settle, () => {
+			this.failed = true;
+			settle();
+		});
 		return this.sourceStatus[url];
 	}
 
@@ -186,8 +201,26 @@ class Manager {
 		}
 
 		(this.events[type] = this.events[type] || []).push(fn);
+		this.checkMissing();
 
 		return this;
+	}
+
+	/**
+	 * 开发环境提示：图标集都已加载完，仍有挂载中的图标在等待的 type，每个 type 只提示一次
+	 * 加载中不判断，加载结束时会再次调用
+	 */
+	private checkMissing() {
+		if (process.env.NODE_ENV !== 'development' || IS_SERVER || this.missingTimer) return;
+		this.missingTimer = setTimeout(() => {
+			this.missingTimer = undefined;
+			if (!this.basicStatus || this.loading > 0 || this.failed) return;
+			Object.keys(this.events).forEach((type) => {
+				if (!this.events[type]?.length || this.warned.has(type)) return;
+				this.warned.add(type);
+				new VcError('icon', `图标「${type}」不存在，请检查名称，或确认它所在的图标集已加载`);
+			});
+		}, MISSING_DELAY);
 	}
 
 	/**

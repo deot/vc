@@ -4,7 +4,7 @@
 		<span @click="handleToggle">
 			更多搜索条件{{ isVisible ? `up` : `down` }}
 		</span>
-		<Icon :type="`triangle-${isVisible ? `up2` : `down2`}`" />
+		<Icon :type="isVisible ? 'triangle-up' : 'triangle-down'" />
 		<Expand
 			ref="expand"
 			v-model="isVisible"

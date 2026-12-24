@@ -118,7 +118,7 @@ const handleClick = () => {
 			<div v-for="item in items" :key="item.label" class="icon-demo__item">
 				<code>{{ item.label }}</code>
 				<span>{{ item.desc }}</span>
-				<Icon type="success-fill" :size="item.size" :color="iconColor" aria-hidden="true" />
+				<Icon type="success-fill" :size="item.size" :color="iconColor" />
 			</div>
 		</div>
 	</div>
@@ -219,7 +219,7 @@ const items = [
 				tag="button"
 				@after="handleCopy"
 			>
-				<Icon :type="item" :inherit="isInherit" aria-hidden="true" />
+				<Icon :type="item" :inherit="isInherit" />
 				<span>{{ item }}</span>
 			</Clipboard>
 		</div>
@@ -401,12 +401,22 @@ const items = [
 
 属性 | 说明 | 类型 | 可选值 | 默认值
 ---|---|---|---|---
-type | 图标名称，对应已加载资源中 `icon-` 前缀之后的名称 | `string` | 已加载的图标名称 | -
+type | 图标名称，对应已加载资源中 `icon-` 前缀之后的名称；内置图标的名称有类型补全 | `IconType` | 已加载的图标名称 | -
 inherit | 是否使用 SVG 路径的预设 `fill`；为 `false` 时继承文字颜色 | `boolean` | - | `false`
 color | 图标颜色，写入根元素的 `color` | `string` | - | -
 size | 尺寸，单位 px（`MIcon` 中为 750 稿长度）：`数值` 或 `[外层, 里层]`，每层为 `数值` 或 `[宽, 高]`；不传时跟随 `font-size` | `number \| [number \| [number, number?], (number \| [number, number?])?]` | - | -
 
 `class`、`style`、`aria-label` 等属性透传到根 `<i>` 元素，透传的 `style` 会覆盖 `size`、`color` 生成的同名样式。组件不提供自定义插槽或实例方法。
+
+图形默认对读屏软件隐藏，装饰性的图标不需要额外设置。图标单独表达含义时，写上 `role="img"` 与 `aria-label`，读屏软件会读出这个名称。
+
+`IconType` 为内置图标的名称 `IconName` 或任意字符串，两者都从包中导出；自行加载的图标集不受限制。需要在编译时检查名称时，把变量声明为 `IconName`：
+
+```ts
+import type { IconName } from '@deot/vc';
+
+const icon: IconName = 'success-fill';
+```
 
 ### 事件
 
@@ -421,5 +431,7 @@ click | 透传到根 `<i>` 的原生点击监听，并非组件主动派发的�
 load | 加载并合并图标资源；同一 URL 复用加载 Promise，已解析资源使用 localStorage 缓存 | `url: string`，使用 `//` 开头、`.js` 结尾的 Iconfont symbol 资源地址 | `Promise<void>`
 
 加载成功后可通过 `Object.keys(IconManager.icons)` 获取当前图标名称，再传给 `type`。资源中的 symbol ID 应使用 `icon-` 前缀。图标尚未加载时，组件会等待对应名称的资源；切换到尚未加载的名称时，原图形会保留到新图标就绪。
+
+开发环境中，图标集都已加载完、仍找不到某个名称时，控制台会提示一次“图标「名称」不存在”；有图标集加载失败时不提示。
 
 默认资源也依赖网络或已有缓存。资源请求失败（含离线、非 2xx/3xx 状态）时 `load` 返回的 Promise 会拒绝，等待该资源中图标的组件保持空白，直到其他资源提供同名图标。

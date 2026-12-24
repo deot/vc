@@ -6,3 +6,6 @@ export {
 	Icon,
 	IconManager
 };
+
+export type { IconName } from './icon-names';
+export type { IconType } from './icon-props';
