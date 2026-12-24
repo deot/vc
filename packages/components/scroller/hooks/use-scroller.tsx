@@ -294,8 +294,6 @@ export const useScroller = (props: Props, context: SetupContext<typeof emits, De
 		wrapperStyle,
 		wrapperClass,
 		isNative,
-		scrollX,
-		scrollY,
 		wrapperW,
 		wrapperH,
 		contentH,
@@ -330,8 +328,6 @@ export const useScroller = (props: Props, context: SetupContext<typeof emits, De
 							wrapperPadding={wrapperPadding.value}
 							contentW={contentW.value}
 							contentH={contentH.value}
-							scrollX={scrollX.value}
-							scrollY={scrollY.value}
 							native={false}
 							to={props.barTo}
 							trigger={props.barTriggerElement}

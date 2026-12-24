@@ -2227,6 +2227,28 @@ describe('index.ts', () => {
 			wrapper.unmount();
 		});
 
+		it('滚动时不重新渲染内容', async () => {
+			const render = vi.fn();
+			const wrapper = mount(() => (
+				<Scroller native={false} height={100}>{() => (render(), (<div />))}</Scroller>
+			), { attachTo: document.body });
+			const el = wrapper.find('.vc-scroller').element;
+			const restore = mockSize(el, { clientWidth: 100, clientHeight: 100, scrollWidth: 100, scrollHeight: 1000 });
+			onTestFinished(() => {
+				typeof restore === 'function' && (restore as any)();
+				wrapper.unmount();
+			});
+			await sleep(50);
+			expect(wrapper.find('.vc-scroller-track').exists()).toBe(true);
+			render.mockClear();
+			for (const top of [10, 20, 30]) {
+				el.scrollTop = top;
+				el.dispatchEvent(new Event('scroll'));
+				await sleep(20);
+			}
+			expect(render).toHaveBeenCalledTimes(0);
+		});
+
 		it('SCROLLER_REG matches the whole vc-scroller class only', () => {
 			expect(SCROLLER_REG.test('vc-scroller')).toBe(true);
 			expect(SCROLLER_REG.test('custom vc-scroller is-hidden is-wheel')).toBe(true);
