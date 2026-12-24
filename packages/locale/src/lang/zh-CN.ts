@@ -24,6 +24,10 @@ export const zhCN: Language = {
 		BackTop: {
 			label: '回到顶部'
 		},
+		Breadcrumb: {
+			label: '面包屑',
+			more: '更多层级'
+		},
 		NavBar: {
 			back: '返回'
 		},

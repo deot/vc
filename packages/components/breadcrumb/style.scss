@@ -1,0 +1,159 @@
+@use 'sass:map';
+@use '../style/helper' as *;
+
+// 尺寸与颜色，写成局部变量 --vc-breadcrumb-<键>（默认值为下表）
+// - item-padding / radius：每项的左右内边距与圆角，悬停的底色画在其中；第一项向外偏移，文字仍从边缘开始
+// - separator-gap：分隔符两侧的间距
+$sizes: (
+	font-size: varfix(font-size, breadcrumb),
+	line-height: unitfix(24),
+	item-padding: unitfix(6),
+	radius: unitfix(4),
+	icon-size: unitfix(12),
+	icon-gap: unitfix(6),
+	separator-size: unitfix(10),
+	separator-gap: unitfix(2),
+	separator-color: varfix(color-neutral, breadcrumb),
+	color: varfix(color-neutral-deep, breadcrumb),
+	hover-color: varfix(color-dark-light, breadcrumb),
+	hover-background: color-mix(in srgb, #{varfix(color-neutral-deep, breadcrumb)} 10%, transparent),
+	active-color: varfix(color-dark-light, breadcrumb),
+	active-font-weight: 500,
+	disabled-color: varfix(color-dark-extralight, breadcrumb)
+);
+$color-primary: varfix(color-primary, breadcrumb);
+
+@function v($key) {
+	@return localfix(breadcrumb, $key, map.get($sizes, $key));
+}
+
+@include block(vc-breadcrumb) {
+	min-width: 0;
+	font-size: v(font-size);
+	line-height: v(line-height);
+	color: v(color);
+
+	// 不换行；宽度不够时最后一项先省略
+	@include element(list) {
+		display: flex;
+		padding: 0;
+		margin: 0 calc(#{v(item-padding)} * -1);
+		list-style: none;
+	}
+
+	@include element(item) {
+		display: flex;
+		min-width: 0;
+		padding: 0;
+		margin: 0;
+		white-space: nowrap;
+		flex: 0 1 auto;
+
+		@include when(active) {
+			font-weight: v(active-font-weight);
+			color: v(active-color);
+			flex-shrink: 9999;
+		}
+
+		@include when(disabled) {
+			color: v(disabled-color);
+		}
+
+		@include when(more) {
+			flex-shrink: 0;
+		}
+	}
+
+	// 每一项的可见部分：文字，或带下拉的整体
+	.vc-breadcrumb__item > :first-child {
+		padding: 0 v(item-padding);
+		border-radius: v(radius);
+	}
+
+	@include element(dropdown) {
+		display: flex;
+		min-width: 0;
+		cursor: pointer;
+		transition: color .2s, background .2s;
+
+		&:focus-visible {
+			outline: 2px solid $color-primary;
+		}
+	}
+
+	@include element(trigger) {
+		@include button-reset;
+
+		& {
+			display: flex;
+			min-width: 0;
+			line-height: inherit;
+			text-decoration: none;
+			border-radius: unitfix(2);
+			transition: color .2s, background .2s;
+		}
+
+		&:focus-visible {
+			outline: 2px solid $color-primary;
+		}
+	}
+
+	a.vc-breadcrumb__trigger,
+	button.vc-breadcrumb__trigger {
+		cursor: pointer;
+	}
+
+	@media (hover: hover) {
+		a.vc-breadcrumb__trigger:hover,
+		button.vc-breadcrumb__trigger:hover,
+		.vc-breadcrumb__dropdown:hover {
+			color: v(hover-color);
+		}
+
+		a.vc-breadcrumb__trigger:hover,
+		button.vc-breadcrumb__trigger:hover,
+		.vc-breadcrumb__dropdown:hover {
+			background: v(hover-background);
+		}
+
+		// 底色画在带下拉的整体上
+		.vc-breadcrumb__dropdown .vc-breadcrumb__trigger:hover {
+			background: none;
+		}
+	}
+
+	@include element(icon) {
+		@include item-icon(v(icon-size));
+
+		margin-right: v(icon-gap);
+		flex: none;
+	}
+
+	@include element(label) {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	@include element(separator) {
+		padding: 0 v(separator-gap);
+		color: v(separator-color);
+		flex: none;
+
+		> .vc-icon {
+			font-size: v(separator-size);
+		}
+	}
+
+	// 下拉菜单里的链接铺满整项
+	@include element(link) {
+		color: inherit;
+		text-decoration: none;
+
+		&::after {
+			position: absolute;
+			inset: 0;
+			content: '';
+		}
+	}
+}

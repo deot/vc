@@ -7,6 +7,7 @@ import Artboard from './modules/artboard.vue';
 import AutoComplete from './modules/auto-complete.vue';
 import BackTop from './modules/back-top.vue';
 import Badge from './modules/badge.vue';
+import Breadcrumb from './modules/breadcrumb.vue';
 import Button from './modules/button.vue';
 import Calendar from './modules/calendar.vue';
 import Card from './modules/card.vue';
@@ -97,6 +98,7 @@ export const MODULES = {
 	AutoComplete,
 	BackTop,
 	Badge,
+	Breadcrumb,
 	Button,
 	Calendar,
 	Card,

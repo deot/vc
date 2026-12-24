@@ -24,6 +24,10 @@ export const enUS: Language = {
 		BackTop: {
 			label: 'Back to top'
 		},
+		Breadcrumb: {
+			label: 'Breadcrumb',
+			more: 'More levels'
+		},
 		NavBar: {
 			back: 'Back'
 		},

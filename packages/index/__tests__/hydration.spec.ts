@@ -33,6 +33,7 @@ const EXTRAS: Array<[string, Case]> = [
 	['PortalView content', { name: 'PortalView', slots: { default: () => 'x', content: () => h('i', 'content') } }],
 	['Scroller native=false', { name: 'Scroller', props: { native: false } }],
 	['Splitter panels', { name: 'Splitter', slots: { default: ({ SplitterPanel }) => ['a', 'b'].map(key => h(SplitterPanel, { key }, () => key)) } }],
+	['Breadcrumb max', { name: 'Breadcrumb', props: { data: ['a', 'b', 'c', 'd'].map(label => ({ label, to: '/' })), max: 2 } }],
 	['MRecycleList columns', { name: 'MRecycleList', props: { data: [{ id: 1 }, { id: 2 }], disabled: true, columns: 2, gap: 20 } }]
 ];
 const CASES = Object.fromEntries([...DEFAULTS, ...EXTRAS]);

@@ -17,6 +17,7 @@ export * from './back-top';
 export * from './back-top/index.m';
 export * from './badge';
 export * from './badge/index.m';
+export * from './breadcrumb';
 export * from './button';
 export * from './button/index.m';
 export * from './calendar';

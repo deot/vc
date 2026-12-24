@@ -37,6 +37,10 @@ export type Options = Partial<{
 	MTabBar: {
 		to: (data: { value: any; instance: ComponentInternalInstance }) => any;
 	};
+	// item 是传入的选项，instance 是所在的 Breadcrumb；返回值不为 undefined 时视为已接管跳转
+	Breadcrumb: {
+		to: (data: { value: any; item: any; instance: ComponentInternalInstance }) => any;
+	};
 	Image: {
 		formatter?: ImageFormatter;
 	};
