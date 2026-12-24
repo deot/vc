@@ -964,9 +964,9 @@ describe('index.ts', () => {
 		expect(rule('.vcm-collapse-item.vc-collapse-item::after')).toContain('left: calc(var(--vc-rem) * 32)');
 		// 箭头在右侧：收起朝右，展开朝下
 		expect(rule('.vcm-collapse-item > .is-arrow-right')).toContain('--vc-collapse-icon-active-transform: rotate(90deg)');
-		// 按下反馈为淡蓝底（同 Select 选项悬停），禁用、不可收起、仅箭头可点击时不显示
+		// 按下反馈为浅灰底（同 MList、MSelect），禁用、不可收起、仅箭头可点击时不显示
 		expect(rule('.vcm-collapse-item:not(.is-disabled, .is-locked) > .vc-collapse-item__header:not(.is-trigger-arrow):active'))
-			.toContain('background-color-primary-light');
+			.toContain('background-color-light');
 	});
 
 	it('键盘：标题可聚焦，Enter / 空格切换；附加内容不在按钮内，禁用时不可聚焦', async () => {

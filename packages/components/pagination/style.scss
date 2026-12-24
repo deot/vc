@@ -1,4 +1,5 @@
 @use '../style/helper' as *;
+@use '../style/shared/option' as *;
 
 $size: unitfix(32);
 $color-dark-extralight: varfix(color-dark-extralight, pagination);
@@ -29,38 +30,13 @@ $component-name: vc-pagination;
 		box-sizing: border-box;
 		user-select: none;
 
-		span {
-			color: inherit;
-		}
-
-		@include when(jump) {
-			&::before, &::after {
-				border-color: transparent!important;
-			};
-		}
-
 		@include when(active) {
+			color: $color-primary-light;
 			background-color: $background-color-primary-light;
-
-			span {
-				color: $color-primary-light !important;
-			}
-
-			&::before, &::after {
-				border-color: $background-color-primary-light;
-			};
 		}
 
-		&:hover {
-			background-color: $background-color-primary-light;
-
-			span {
-				color: $color-primary-light !important;
-			}
-
-			&::before, &::after {
-				border-color: $color-primary-light;
-			};
+		&:not(.is-active, .is-disabled):hover {
+			background-color: option-hover-color(pagination);
 		}
 
 		@include when(disabled) {
@@ -73,24 +49,6 @@ $component-name: vc-pagination;
 
 			.vc-icon {
 				font-size: unitfix(12);
-			}
-
-			&:hover {
-				color: $color-primary-light !important;
-			}
-
-			@include when(disabled) {
-				color: $color-dark-extralight;
-				cursor: not-allowed;
-
-				&:hover {
-					color: $color-dark-extralight !important;
-					background-color: transparent;
-				}
-
-				&::before, &::after {
-					border-color: $color-dark-extralight;
-				};
 			}
 		}
 	}

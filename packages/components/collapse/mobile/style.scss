@@ -1,7 +1,7 @@
 @use '../../style/helper' as *;
 
 $color-neutral: varfix(color-neutral, collapse);
-$background-color-primary-light: varfix(background-color-primary-light, collapse);
+$background-color-light: varfix(background-color-light, collapse);
 
 // 移动端尺寸（750 稿，随 --vc-rem 缩放），375 宽下：标题栏高 54px（字号 16px、行高 22px、上下内边距 16px）、左右内边距 16px
 // 内容区字号 14px、上下内边距 12px；箭头 14px、与标题间距 8px；附加内容字号 14px
@@ -55,12 +55,12 @@ $background-color-primary-light: varfix(background-color-primary-light, collapse
 		));
 	}
 
-	// 按下反馈：标题栏整行淡蓝底（同 Select 选项悬停），替换系统的点击高亮；禁用、不可收起、仅箭头可点击时不显示
+	// 按下反馈：标题栏整行浅灰底（同 MList、MSelect），替换系统的点击高亮；禁用、不可收起、仅箭头可点击时不显示
 	> .vc-collapse-item__header {
 		-webkit-tap-highlight-color: transparent;
 	}
 
 	&:not(.is-disabled, .is-locked) > .vc-collapse-item__header:not(.is-trigger-arrow):active {
-		background: $background-color-primary-light;
+		background: $background-color-light;
 	}
 }

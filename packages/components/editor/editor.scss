@@ -1,5 +1,6 @@
 @use 'sass:map';
 @use '../style/helper' as *;
+@use '../style/shared/option' as *;
 
 $color-dark-extralight: varfix(color-dark-extralight, editor);
 $color-neutral-light: varfix(color-neutral-light, editor);
@@ -175,9 +176,9 @@ $sizes: (
 
 // 只在可悬停的设备上显示悬停效果；触屏点按后不残留
 @media (hover: hover) {
-	.vc-editor__tool:not(:disabled):hover,
+	.vc-editor__tool:not(:disabled, .is-active):hover,
 	.vc-editor__select:not(.is-disabled):hover {
-		background-color: $background-color-primary-light;
+		background-color: option-hover-color(editor);
 	}
 }
 

@@ -568,7 +568,7 @@ const handleClick = () => {
 
 - `border` 为上下两条通栏边线，没有左右边线和圆角；项之间的分隔线左侧缩进 32（16）。
 - 内容区与标题栏同为白底（`background-color-lightest`），桌面端为灰底。
-- 按下标题栏时整行显示淡蓝底（`background-color-primary-light`，同 Select 选项悬停），替换系统的点击高亮；禁用、不可收起或 `triggerRegion="arrow"` 时不显示。
+- 按下标题栏时整行显示浅灰底（`background-color-light`，同 MList），替换系统的点击高亮；禁用、不可收起或 `triggerRegion="arrow"` 时不显示。
 
 边框保持 1px（高分屏 0.5px），不随 `--vc-rem` 缩放。
 
