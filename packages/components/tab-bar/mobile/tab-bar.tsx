@@ -3,10 +3,11 @@
 import { defineComponent, provide, ref, shallowRef, triggerRef, watch, nextTick, computed } from 'vue';
 import type { ComponentInternalInstance, SlotsType } from 'vue';
 import { props as tabBarProps } from './tab-bar-props';
-import type { TabBarOption, TabBarSlotProps, TabBarTo, TabBarValue } from './tab-bar-item-props';
+import type { TabBarOption, TabBarSlotProps, TabBarValue } from './tab-bar-item-props';
 import { MTabBarItem } from './tab-bar-item';
 import { VcInstance } from '../../vc';
 import { defineEvents } from '../../vc/events';
+import { navigate } from '../../vc/navigate';
 
 export type Slots = SlotsType<{
 	default?: () => any;
@@ -24,7 +25,6 @@ interface Events {
 const emits = defineEvents<Events>({ 'update:modelValue': null, 'change': null, 'click': null });
 
 const COMPONENT_NAME = 'vcm-tab-bar';
-const HTTP_REGEX = /^[a-z][a-z\d+\-.]*:\/\//i;
 
 // data 项里交给 MTabBarItem 的字段；其余业务字段（如 path）只在插槽的 item 里出现，不落到 DOM 上
 const ITEM_KEYS = ['value', 'label', 'icon', 'activeIcon', 'badge', 'to', 'disabled', 'class', 'style'] as const;
@@ -35,21 +35,6 @@ const pick = (item: TabBarOption) => {
 		item[key] !== void 0 && (result[key] = item[key]);
 	});
 	return result;
-};
-
-/**
- * 跳转：全局钩子返回值不为 undefined 时视为已接管，否则函数直接调用、http 链接新窗口打开
- * @param to ~
- * @param instance 被点击的 MTabBarItem
- */
-const navigate = (to: TabBarTo, instance: ComponentInternalInstance) => {
-	const hook = VcInstance.options.MTabBar?.to;
-	if (typeof hook === 'function' && typeof hook({ value: to, instance }) !== 'undefined') return;
-	if (typeof to === 'function') {
-		to();
-	} else if (typeof to === 'string' && HTTP_REGEX.test(to)) {
-		window.open(to);
-	}
 };
 
 export const MTabBar = defineComponent({
@@ -112,8 +97,7 @@ export const MTabBar = defineComponent({
 			emit('update:modelValue', value);
 			emit('change', value);
 
-			const { to } = instance.props as any;
-			to !== void 0 && to !== null && navigate(to, instance);
+			navigate((instance.props as any).to, VcInstance.options.MTabBar?.to, { instance });
 		};
 
 		provide('vc-tab-bar', {

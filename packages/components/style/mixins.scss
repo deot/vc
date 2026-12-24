@@ -111,6 +111,19 @@
 	}
 }
 
+// 文字前的图标：Icon 按字号、图片按宽高，同一个尺寸
+@mixin item-icon($size) {
+	> * {
+		font-size: $size;
+	}
+
+	> img {
+		width: $size;
+		height: $size;
+		vertical-align: middle;
+	}
+}
+
 // 去掉 <button> 的浏览器默认外观，文字样式继承；放在组件自己的样式之前
 @mixin button-reset {
 	padding: 0;

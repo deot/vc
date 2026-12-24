@@ -1,17 +1,18 @@
 import type { ExtractPropTypes, PropType } from 'vue';
 import { valueType } from '../../customer/customer-props';
 import type { CustomerValue } from '../../customer/types';
-import type { Props as BadgeProps } from '../../badge/badge-props';
+import type { BadgeContent } from '../../badge/utils';
+import type { ItemIcon } from '../../vc/item';
+import type { NavigateTo } from '../../vc/navigate';
 
 export type TabBarValue = string | number;
 
 // 字符串为 Icon 的 type；函数（与插槽相同）收到 { item, index, active }
-export type TabBarIcon = string | Exclude<CustomerValue, string | boolean>;
+export type TabBarIcon = ItemIcon;
 
-// 数字、字符串为 MBadge 的 value；true 为圆点；对象透传给 MBadge
-export type TabBarBadge = number | string | boolean | Partial<BadgeProps>;
+export type TabBarBadge = BadgeContent;
 
-export type TabBarTo = string | Record<string, any> | (() => any);
+export type TabBarTo = NavigateTo;
 
 export interface TabBarOption {
 	// 不传时取序号

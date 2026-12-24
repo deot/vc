@@ -58,6 +58,30 @@ export const saveFocus = (fallback?: () => void) => {
 };
 
 /**
+ * 能不能由组件移动焦点：焦点在区域内（含从中打开的弹层），或已丢失（原来的节点被移除）；已在别处时不抢
+ * @param area 不传时只看是否已丢失
+ * @returns ~
+ */
+export const canMoveFocus = (area?: Element | null) => {
+	const active = document.activeElement;
+	return !active || active === document.body || (!!area && !!getAreaNode(active, area));
+};
+
+/**
+ * 在一组节点中按上下键、Home、End 移动焦点，首尾相接
+ * @param items ~
+ * @param key 按键
+ * @returns 是否已处理；焦点不在其中时不处理
+ */
+export const moveFocus = (items: HTMLElement[], key: string) => {
+	const index = items.indexOf(document.activeElement as HTMLElement);
+	const next = { ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: -1 }[key];
+	if (index === -1 || next === void 0) return false;
+	items[(next + items.length) % items.length].focus();
+	return true;
+};
+
+/**
  * 从 node 沿 Tab 的方向，在区域内找下一个
  * @param area 区域节点
  * @param node 起点；isTrigger 时起点为子弹层的触发节点，子弹层视为紧跟在它后面
@@ -65,7 +89,7 @@ export const saveFocus = (fallback?: () => void) => {
  * @param isTrigger ~
  * @returns 下一个节点，没有时为 undefined
  */
-const findAdjacent = (area: Element, node: Node, isBackward: boolean, isTrigger: boolean) => {
+export const findAdjacent = (area: Element, node: Node, isBackward: boolean, isTrigger = false) => {
 	const compare = (it: Node) => node.compareDocumentPosition(it);
 	return findFocusable(area, isBackward, isBackward
 		? it => !!(compare(it) & Node.DOCUMENT_POSITION_PRECEDING) || (isTrigger && node.contains(it))
@@ -155,9 +179,7 @@ export const useDialog = ({ isActive, element, isModal }: UseDialogOptions) => {
 	};
 
 	const leave = () => {
-		const active = document.activeElement;
-		const isInside = !active || active === document.body || (!!element.value && !!getAreaNode(active, element.value));
-		isInside && restore?.();
+		canMoveFocus(element.value) && restore?.();
 		restore = undefined;
 	};
 

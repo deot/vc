@@ -3,12 +3,13 @@
 import { defineComponent, getCurrentInstance, inject, onBeforeUnmount, onMounted } from 'vue';
 import type { ComputedRef, ShallowRef, ComponentInternalInstance, Slots, SlotsType } from 'vue';
 import { props as tabBarItemProps } from './tab-bar-item-props';
-import type { TabBarBadge, TabBarIcon, TabBarSlotProps, TabBarValue } from './tab-bar-item-props';
+import type { TabBarIcon, TabBarSlotProps, TabBarValue } from './tab-bar-item-props';
 import type { Props as TabBarProps } from './tab-bar-props';
 import { MCustomer } from '../../customer/index.m';
 import { hasCustomerValue } from '../../customer/utils';
 import { MIcon } from '../../icon/index.m';
 import { MBadge } from '../../badge/index.m';
+import { toBadgeProps } from '../../badge/utils';
 import { defineEvents } from '../../vc/events';
 
 export type ItemSlots = SlotsType<{
@@ -35,14 +36,6 @@ type TabBarContext = {
 	unregister: (instance: ComponentInternalInstance) => void;
 	sort: () => void;
 	change: (instance: ComponentInternalInstance) => void;
-};
-
-// 数字、字符串为 value；true 为圆点；对象透传；其余不显示
-const toBadgeProps = (badge?: TabBarBadge) => {
-	if (badge === true) return { dot: true };
-	if (typeof badge === 'number' || typeof badge === 'string') return { value: badge };
-	if (badge && typeof badge === 'object') return badge;
-	return {};
 };
 
 export const MTabBarItem = defineComponent({
