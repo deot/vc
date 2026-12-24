@@ -1,6 +1,6 @@
 ## 布局（Layout）
 
-页面的整体分区：侧栏、顶栏、内容、底栏，以及列出打开过的页面的 `LayoutTabs`。侧栏可收起、可按宽度自动收起，内容区内置滚动。移动端入口导出的 `MLayout`、`MLayoutHeader`、`MLayoutContent`、`MLayoutFooter` 是同一实现，`MLayoutSidebar` 展开时盖在页面上，见[移动端](#移动端)；`LayoutTabs` 只用于桌面端。
+页面的整体分区：侧栏、顶栏、内容、底栏，以及列出打开过的页面的 `LayoutTabs`。侧栏可收起、可按宽度自动收起，内容区内置滚动。移动端入口导出的 `MLayout`、`MLayoutHeader`、`MLayoutFooter` 是同一实现，`MLayoutContent` 改由 `MScroller` 滚动，`MLayoutSidebar` 展开时盖在页面上，见[移动端](#移动端)；`LayoutTabs` 只用于桌面端。
 
 ### 何时使用
 
@@ -132,6 +132,8 @@ const handleChange = ({ collapsed, source }) => {
 ### 移动端
 
 `MLayoutSidebar` 不占布局宽度：展开时用固定定位盖在页面上，带遮罩，点击遮罩或沿弹出方向滑动即可关闭，打开期间锁定页面滚动。仍用 `v-model:collapsed` 控制，没传时初始收起；`#header`、`#footer` 固定，中间滚动。
+
+`MLayoutContent` 的属性与方法同 `LayoutContent`，内容由 [MScroller](../scroller/README.md) 滚动，使用系统滚动条；`scrollerOptions` 传给 MScroller，数字长度按 750 稿换算。
 
 ```vue
 <template>

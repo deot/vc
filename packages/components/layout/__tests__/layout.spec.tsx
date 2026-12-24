@@ -8,6 +8,7 @@ import {
 	LayoutSidebar,
 	Menu,
 	MLayout,
+	MLayoutContent,
 	MLayoutSidebar,
 	Popover
 } from '@deot/vc-components';
@@ -64,7 +65,24 @@ describe('Layout', () => {
 		wrapper.unmount();
 	});
 
-	it('移动端除侧栏外为别名', () => {
+	it('MLayoutContent：由 MScroller 滚动，使用原生滚动条；方法与 LayoutContent 相同', () => {
+		const content = ref<any>();
+		const wrapper = mount(() => (<MLayoutContent ref={content} scrollerOptions={{ contentClass: 'custom' }}><p /></MLayoutContent>));
+		expect(wrapper.element.tagName).toBe('MAIN');
+		expect(wrapper.classes()).toEqual(expect.arrayContaining(['vc-layout-content', 'vcm-layout-content']));
+		expect(wrapper.find('.vc-scroller').classes()).toEqual(expect.arrayContaining(['vcm-scroller', 'is-native']));
+		expect(wrapper.find('.vc-scroller-track').exists()).toBe(false);
+		expect(wrapper.find('.custom').classes()).toContain('vc-layout-content__view');
+		expect(content.value.scroller.wrapper).toBeInstanceOf(HTMLElement);
+		expect(() => content.value.scrollTo({ y: 10 })).not.toThrow();
+		wrapper.unmount();
+
+		const plain = mount(() => (<MLayoutContent scrollable={false}><p /></MLayoutContent>));
+		expect(plain.find('.vc-scroller').exists()).toBe(false);
+		plain.unmount();
+	});
+
+	it('移动端除侧栏、内容区外为别名', () => {
 		expect(MLayout).toBe(Layout);
 	});
 
