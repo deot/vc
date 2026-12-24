@@ -995,7 +995,7 @@ onUnmounted(() => leaf?.destroy());
 | 参数 | 使用位置 | 值 |
 | --- | --- | --- |
 | color-light | light 外观面板及箭头背景（设置后同时作用于 dark 外观文字） | `var(--vc-background-color-lightest)` |
-| border-radius | 弹层圆角 | `4px` |
+| border-radius | 弹层圆角；内容区的根节点设置 `border-radius: inherit` 时与它贴合 | 全局 `border-radius`（`8px`）；`dark` 外观为 `4px` |
 | padding | 弹层各分区（header、内容区、footer）的内边距 | `5px 12px` |
 
 ## API

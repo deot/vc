@@ -409,6 +409,12 @@ describe('Popover 挂载位置 (portal / to)', () => {
 		expect(container.contains(el)).toBe(true);
 		expect([el.style.left, el.style.top]).toEqual(['80px', '74px']);
 
+		// 容器有边框：以边框内侧为原点
+		Object.defineProperties(container, { clientLeft: { value: 6 }, clientTop: { value: 2 } });
+		resize(wrapper.element);
+		await nextTick();
+		expect([el.style.left, el.style.top]).toEqual(['74px', '72px']);
+
 		to.value = undefined;
 		portal.value = false;
 		await flush();
@@ -1440,7 +1446,7 @@ describe('Popover 位置自适应 (use-pos)', () => {
 		['bottom-left', 80, 'left', '20.5px'], // 较宽的触发节点：保持距边 16px 的箭头（中心 20.5px）
 		['bottom-left', 30, 'left', '15px'], // 较窄：指向触发节点中心
 		['top-right', 30, 'right', '15px'],
-		['top-left', 16, 'left', '12px'] // 很窄：不小于 ARROW_INSET，避开圆角
+		['top-left', 16, 'left', '14px'] // 很窄：不小于 ARROW_INSET，避开圆角
 	].forEach(([placement, width, side, value]) => {
 		it(`placement=${placement}、触发节点宽 ${width}px：箭头 ${side} 为 ${value}`, async () => {
 			const wrapper = await openSized(placement as string, width as number, 30);
@@ -1454,8 +1460,8 @@ describe('Popover 位置自适应 (use-pos)', () => {
 	[
 		['right-top', 30, 'top', '15px'], // 指向触发节点中心
 		['left-bottom', 30, 'bottom', '15px'],
-		['right-top', 300, 'top', '88px'], // 触发节点高于弹层：限制在弹层内（100 - 12）
-		['left-top', 10, 'top', '12px'] // 很矮：不小于 ARROW_INSET
+		['right-top', 300, 'top', '86px'], // 触发节点高于弹层：限制在弹层内（100 - 14）
+		['left-top', 10, 'top', '14px'] // 很矮：不小于 ARROW_INSET
 	].forEach(([placement, height, side, value]) => {
 		it(`placement=${placement}、触发节点高 ${height}px：箭头 ${side} 为 ${value}`, async () => {
 			const wrapper = await openSized(placement as string, 80, height as number);
@@ -1466,6 +1472,27 @@ describe('Popover 位置自适应 (use-pos)', () => {
 
 			wrapper.unmount();
 		});
+	});
+
+	it('portal=false 且触发节点有边框（如用透明边框留白的选项）：扣掉边框，与触发节点的外缘对齐', async () => {
+		const getPosition = async (border: number) => {
+			const wrapper = mount(() => (
+				<Popover trigger="click" content="x" placement="bottom-left" portal={false}>
+					<button>btn</button>
+				</Popover>
+			), { attachTo: document.body });
+			await nextTick();
+			Object.defineProperties(wrapper.element, { clientLeft: { value: border }, clientTop: { value: border } });
+			setRect(wrapper.element, triggerRect(500, 300));
+			await wrapper.trigger('click');
+			await flush();
+			await resizeTo(200, 100);
+			const { left, top } = getWrapperEl()!.style;
+			wrapper.unmount();
+			return [parseFloat(left), parseFloat(top)];
+		};
+		const [left, top] = await getPosition(0);
+		expect(await getPosition(6)).toEqual([left - 6, top - 6]);
 	});
 
 	it('leaf.wrapper.update()：触发节点只移动、尺寸不变时由调用方重新定位', async () => {

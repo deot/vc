@@ -4,7 +4,7 @@ import { getPadding } from '../scroller/utils';
 
 const EXTRA_DISTANCE = 4; // 额外的距离
 export const VIEWPORT_GAP = 8; // 与视口边缘的留白
-const ARROW_INSET = 12; // 箭头中心距弹层边缘的最小距离（避开圆角）
+const ARROW_INSET = 14; // 箭头中心距弹层边缘的最小距离（避开圆角）
 const ARROW_OFFSET = 20.5; // 角落方向箭头中心距对齐边的距离
 
 // 可视边界（视口坐标）
@@ -174,13 +174,14 @@ export const getMount = (el: HTMLElement, root: Element) => {
 };
 
 export default () => {
+	// inline、container：绝对定位以父节点边框的内侧为原点，父节点的边框要扣掉
 	const getRect = ({ mount, triggerEl, el, hidden }) => {
 		let rect: PopoverRect;
 		if (mount === 'container') {
 			const elRect = triggerEl.getBoundingClientRect();
 			const parentRect = el.parentElement.getBoundingClientRect();
-			const y = elRect.y - parentRect.y;
-			const x = elRect.x - parentRect.x;
+			const y = elRect.y - parentRect.y - el.parentElement.clientTop;
+			const x = elRect.x - parentRect.x - el.parentElement.clientLeft;
 
 			// 触发节点在容器内滚出时坐标可以为负，不算配置错误
 			if ((x < 0 || y < 0) && !hidden && !el.parentElement.contains(triggerEl)) {
@@ -194,8 +195,8 @@ export default () => {
 			};
 		} else if (mount === 'inline') {
 			rect = {
-				y: 0,
-				x: 0,
+				y: -triggerEl.clientTop,
+				x: -triggerEl.clientLeft,
 				height: triggerEl.offsetHeight,
 				width: triggerEl.offsetWidth
 			};

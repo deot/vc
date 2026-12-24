@@ -19,8 +19,9 @@ $padding: var(--vc-popover-wrapper-padding, 5px 12px);
 $arrow-gap: 8px;
 $arrow-height: 6px;
 
-// 容器圆角，仅组件内的参数（全局 border-radius 为卡片类的较大圆角）
-$border-radius: var(--vc-popover-wrapper-border-radius, 4px);
+// 容器圆角；dark 外观（文字提示）较小
+$border-radius: varfix(border-radius, popover-wrapper);
+$border-radius-dark: var(--vc-popover-wrapper-border-radius, 4px);
 
 %vc-popover-wrapper-fixed {
 	padding: $padding;
@@ -63,6 +64,7 @@ $border-radius: var(--vc-popover-wrapper-border-radius, 4px);
 		@include when(dark) {
 			color: $color-light;
 			background-color: $color-mask-dark;
+			border-radius: $border-radius-dark;
 		}
 
 		@include when(light) {
@@ -99,6 +101,11 @@ $border-radius: var(--vc-popover-wrapper-border-radius, 4px);
 		@include when(unscrollable) {
 			display: flex;
 			flex-direction: column;
+		}
+
+		// 圆角继续传到内容层：不裁剪内容，自带底色的首 / 末元素设 border-radius: inherit 即可贴合面板
+		> .vc-scroller__content {
+			border-radius: inherit;
 		}
 	}
 
