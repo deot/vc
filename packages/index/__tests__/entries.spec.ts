@@ -26,6 +26,15 @@ describe('index.{full,desktop,mobile}.ts', () => {
 		expect((wrapper.vm as any).$vc).toBe(VcInstance);
 	});
 
+	it('MModal 注册的是组件，可以在模板里使用', () => {
+		const Wrapper = defineComponent({
+			template: `<MModal :model-value="true" title="Title">Content</MModal>`
+		});
+		const wrapper = mount(Wrapper, { global: { plugins: [createVcPlugin()] } });
+		expect(wrapper.findComponent({ name: 'vcm-modal' }).text()).toContain('Content');
+		wrapper.unmount();
+	});
+
 	it('options', () => {
 		const app = createApp({});
 		app.use(createVcPlugin({ locale: enUS }));
