@@ -1,0 +1,559 @@
+@use 'sass:map';
+@use '../style/helper' as *;
+
+$color-dark-light: varfix(color-dark-light, menu);
+$color-dark-lightest: varfix(color-dark-lightest, menu);
+$color-dark-extralight: varfix(color-dark-extralight, menu);
+$color-neutral: varfix(color-neutral, menu);
+$color-neutral-deep: varfix(color-neutral-deep, menu);
+$color-neutral-light: varfix(color-neutral-light, menu);
+$color-primary: varfix(color-primary, menu);
+
+// 桌面端尺寸与颜色，写成局部变量 --vc-menu-<键>（默认值为下表），MMenu 在 .vcm-menu 上覆盖（mobile/style.scss）
+// 四周 8 + 行内左右 8 + 图标占位 16 = 48，即 LayoutSidebar 的收起宽度：收起时图标不移动
+// - item-height / sub-item-height：第一级、下级的行高；gap：行间距
+// - icon-size / icon-width：图标的大小 / 占位的宽高。内置图标几乎画满画布，占位比图标大一圈，相当于四周的留白
+// - arrow-width：分支带跳转时，独立的箭头按钮的宽度
+// - item-*-background：用于 background，可以写渐变；行的悬停、选中底色。默认为半透明的中性灰，放在任何底色上都成立，
+//   选中靠文字的主色区分，不再叠主色底
+// - parent-active-color：选中项的上级展开后的文字颜色；没有展开时与选中项相同
+// - active-font-weight：选中项的字重；上级展开后不加粗，一条路径上只突出选中的那一行
+// - arrow-color：箭头比图标更浅，每行都有时不抢眼
+// - rail-font-size：没有图标的项收起后，显示的首字的字号
+// - title-gap：分组与上一组的间距
+// - guide-color：showLine 时下级左侧的引导线，对着上级的图标
+// - popover-*：弹出面板的圆角、最小宽度、内边距与行高
+// - horizontal-*：横向时的高、每项可点区域的高与左右边距、图标与文字的间距
+// - line-size：选中线的粗细（横向 flush 时在底部；其余在左侧，贴着菜单边缘，showLine 时下级的在引导线上）
+$sizes: (
+	padding: unitfix(8),
+	gap: unitfix(4),
+	font-size: varfix(font-size, menu),
+	line-height: varfix(line-height-large, menu),
+	radius: unitfix(6),
+	item-height: unitfix(36),
+	sub-item-height: unitfix(36),
+	item-padding: unitfix(8),
+	icon-size: unitfix(12),
+	icon-width: unitfix(16),
+	icon-gap: unitfix(12),
+	arrow-size: unitfix(10),
+	arrow-width: unitfix(26),
+	item-color: color-mix(in srgb, #{$color-dark-lightest} 75%, #{$color-dark-light}),
+	icon-color: $color-neutral-deep,
+	arrow-color: color-mix(in srgb, #{$color-neutral-deep} 60%, #{$color-neutral}),
+	item-hover-background: color-mix(in srgb, #{$color-neutral-deep} 7%, transparent),
+	item-active-color: $color-primary,
+	item-active-background: color-mix(in srgb, #{$color-neutral-deep} 12%, transparent),
+	parent-active-color: $color-dark-light,
+	active-font-weight: 500,
+	rail-font-size: varfix(font-size-large, menu),
+	title-height: unitfix(32),
+	title-gap: unitfix(12),
+	title-font-size: unitfix(12),
+	title-color: $color-neutral-deep,
+	guide-color: $color-neutral-light,
+	popover-radius: varfix(border-radius, menu),
+	popover-min-width: unitfix(160),
+	popover-padding: unitfix(8),
+	popover-item-height: unitfix(36),
+	horizontal-height: unitfix(48),
+	horizontal-item-height: unitfix(32),
+	horizontal-item-padding: unitfix(12),
+	horizontal-icon-gap: unitfix(8),
+	line-size: unitfix(3)
+);
+
+@function v($key) {
+	@return localfix(menu, $key, map.get($sizes, $key));
+}
+
+// flush 时没有四周留白，改由每行最外侧的元素补上：图标与文字的位置不变，边缘也可以点
+$edge: var(--vc-menu-edge, 0px);
+$ease: .2s cubic-bezier(.34, .69, .1, 1);
+
+@include block(vc-menu) {
+	// 第一级文字的起点，下级与它对齐，见 use-menu 的 getOffset
+	--vc-menu-align: calc(#{v(icon-width)} + #{v(icon-gap)});
+
+	// showLine 时下级的行到引导线的距离：线对着上级图标的中心
+	--vc-menu-guide: calc(#{v(icon-width)} / 2 + #{v(icon-gap)} - #{v(item-padding)});
+
+	padding: v(padding);
+	font-size: v(font-size);
+	line-height: v(line-height);
+	color: v(item-color);
+	box-sizing: border-box;
+
+	@include element(list) {
+		display: flex;
+		padding: 0;
+		margin: 0;
+		list-style: none;
+		flex-direction: column;
+		gap: v(gap);
+	}
+
+	// 下级列表：与上面一行的间距写在内边距里，展开动画才包含它
+	@include element(item) {
+		min-width: 0;
+		padding: 0;
+		margin: 0;
+
+		.vc-menu__list {
+			display: grid;
+			padding-top: v(gap);
+			grid-template-columns: repeat(var(--vc-menu-columns, 1), minmax(0, 1fr));
+		}
+
+		// 分支独占一行
+		&.is-branch,
+		&.is-group {
+			grid-column: 1 / -1;
+		}
+	}
+
+	// 悬停与选中的底色画在整行上，可点元素、箭头按钮、附加内容并列在其中
+	@include element(row) {
+		position: relative;
+		display: flex;
+		height: v(sub-item-height);
+		border-radius: v(radius);
+		align-items: center;
+		transition: background $ease;
+	}
+
+	&:not(.is-popup) > .vc-menu__list > .vc-menu__item:not(.is-group) > .vc-menu__row {
+		height: v(item-height);
+	}
+
+	@include element(trigger) {
+		@include button-reset;
+
+		& {
+			display: flex;
+			height: 100%;
+			min-width: 0;
+			padding: 0 calc(#{v(item-padding)} + #{$edge}) 0 calc(#{v(item-padding)} + #{$edge} + var(--vc-menu-indent, var(--vc-menu-offset, 0px)));
+			text-align: left;
+			text-decoration: none;
+			cursor: pointer;
+			border-radius: inherit;
+			box-sizing: border-box;
+			flex: 1;
+			align-items: center;
+			transition: color $ease;
+			-webkit-tap-highlight-color: transparent;
+		}
+
+		&:not(:last-child) {
+			padding-right: v(gap);
+		}
+
+		// 点在图标的线条上时，事件目标仍是图标：由目标向上几层就是可点元素
+		svg {
+			pointer-events: none;
+		}
+
+		@include when(static) {
+			cursor: default;
+		}
+	}
+
+	:is(.vc-menu__trigger, button.vc-menu__arrow):focus-visible {
+		outline: 2px solid $color-primary;
+		outline-offset: -2px;
+	}
+
+	@include element(icon) {
+		display: flex;
+		width: v(icon-width);
+		height: v(icon-width);
+		margin-right: v(icon-gap);
+		font-size: v(icon-size);
+		color: v(icon-color);
+		flex: none;
+		align-items: center;
+		justify-content: center;
+		transition: color $ease;
+
+		&:empty {
+			display: none;
+		}
+
+		// 没有图标，收起后显示名称的第一个字
+		@include when(text) {
+			font-size: v(rail-font-size);
+		}
+
+		// 函数、插槽返回的图片与图标同大
+		> img {
+			width: 1em;
+			height: 1em;
+			object-fit: contain;
+		}
+	}
+
+	@include element(label) {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		flex: 1;
+		transition: opacity $ease;
+	}
+
+	@include element(badge) {
+		margin-left: v(icon-gap);
+		flex: none;
+	}
+
+	// 与文字并排，不需要描边和下面的内容隔开；两个类才能覆盖 MBadge 自己的值
+	.vc-menu__badge.vc-badge {
+		@include localvars(badge, (ring: 0));
+
+		// 桌面端比默认小一号；移动端用 MBadge 自己的尺寸
+		&:not(.vcm-badge) {
+			@include localvars(badge, (height: unitfix(18), padding: unitfix(5)));
+		}
+	}
+
+	@include element(arrow) {
+		display: flex;
+		margin-left: v(icon-gap);
+		font-size: v(arrow-size);
+		color: v(arrow-color);
+		flex: none;
+		align-items: center;
+		justify-content: center;
+
+		> .vc-icon {
+			transition: transform .2s ease-in-out;
+		}
+	}
+
+	button.vc-menu__arrow {
+		@include button-reset;
+
+		& {
+			width: v(arrow-width);
+			height: 100%;
+			font-size: v(arrow-size);
+			color: v(arrow-color);
+			cursor: pointer;
+			border-radius: inherit;
+		}
+
+		&:last-child {
+			width: calc(#{v(arrow-width)} + #{$edge});
+			padding-right: $edge;
+		}
+	}
+
+	@include element(extra) {
+		display: flex;
+		padding-right: calc(#{v(icon-gap)} + #{$edge});
+		flex: none;
+		align-items: center;
+
+		// 这一项没有附加内容：箭头仍与其它行对齐
+		&:empty {
+			width: calc(#{v(item-padding)} - #{v(gap)} + #{$edge});
+			padding: 0;
+		}
+	}
+
+	// 弹出面板里看不到触发项的名称时的标题
+	@include element(title) {
+		height: v(title-height);
+		padding: 0 v(item-padding);
+		overflow: hidden;
+		font-weight: 600;
+		line-height: v(title-height);
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+}
+
+// 状态：都从行所在的项开始用子选择器，不影响下级
+.vc-menu__item {
+	// 分组标题
+	&.is-group:not(:first-child) > .vc-menu__row {
+		margin-top: v(title-gap);
+	}
+
+	&.is-group > .vc-menu__row {
+		height: v(title-height);
+
+		> .vc-menu__trigger.is-static {
+			font-size: v(title-font-size);
+			color: v(title-color);
+		}
+	}
+
+	&.is-expanded > .vc-menu__row .vc-menu__arrow > .is-default {
+		transform: rotate(180deg);
+	}
+
+	&.is-active > .vc-menu__row > .vc-menu__trigger {
+		font-weight: v(active-font-weight);
+		color: v(item-active-color);
+
+		&.is-static {
+			font-weight: inherit;
+			color: v(title-color);
+		}
+
+		> .vc-menu__icon {
+			color: v(item-active-color);
+		}
+	}
+
+	&.is-disabled > .vc-menu__row > .vc-menu__trigger {
+		color: $color-dark-extralight;
+		cursor: not-allowed;
+	}
+
+	// 只在可悬停的设备上：触屏点按后悬停态会一直停留
+	@media (hover: hover) {
+		&:not(.is-group, .is-disabled) > .vc-menu__row:hover {
+			background: v(item-hover-background);
+		}
+	}
+
+	&.is-selected:not(.is-group) > .vc-menu__row {
+		background: v(item-active-background);
+	}
+}
+
+// 下级在原地展开着，选中项自己看得到：上级只用图标和更深的文字提示，不与它抢
+.vc-menu.is-inline:not(.is-collapsed) .vc-menu__item.is-active.is-expanded:not(.is-selected, .is-group) > .vc-menu__row > .vc-menu__trigger {
+	font-weight: inherit;
+	color: v(parent-active-color);
+}
+
+// 面板打开期间：箭头朝弹出方向、不旋转；触发项保持悬停的底色
+.vc-menu:is(.is-popover, .is-collapsed) > .vc-menu__list .vc-menu__item.is-branch.is-expanded > .vc-menu__row {
+	background: v(item-hover-background);
+
+	.vc-menu__arrow > .is-default {
+		transform: none;
+	}
+}
+
+// 选中项在面板里看不到：由它所在的分支显示选中
+.vc-menu:is(.is-popover, .is-collapsed) > .vc-menu__list .vc-menu__item.is-branch.is-active > .vc-menu__row {
+	background: v(item-active-background);
+}
+
+// 选中线：在菜单的边缘；弹出面板里只有底色
+.vc-menu:not(.is-popup, .is-horizontal) .vc-menu__item.is-selected:not(.is-group) > .vc-menu__row,
+.vc-menu:is(.is-popover, .is-collapsed) > .vc-menu__list .vc-menu__item.is-branch.is-active > .vc-menu__row {
+	&::before {
+		position: absolute;
+		top: var(--vc-menu-line-inset, 25%);
+		bottom: var(--vc-menu-line-inset, 25%);
+		left: var(--vc-menu-line-left, calc(#{v(padding)} * -1));
+		width: v(line-size);
+		background: v(item-active-color);
+		border-radius: var(--vc-menu-line-radius, 0 #{v(line-size)} #{v(line-size)} 0);
+		content: '';
+	}
+}
+
+// 多列时下级不一定在边缘，只有底色
+.vc-menu.is-columns:not(.is-flush) .vc-menu__list .vc-menu__list > .vc-menu__item > .vc-menu__row::before {
+	display: none;
+}
+
+// 展开动画期间会裁切：把下级的容器扩到菜单两侧的边缘，选中线随内容一起出现，不等动画结束
+.vc-menu:not(.is-popup, .is-flush) .vc-menu__item:is(.is-branch, .is-group) > :not(.vc-menu__row) {
+	padding-right: v(padding);
+	padding-left: v(padding);
+	margin-right: calc(#{v(padding)} * -1);
+	margin-left: calc(#{v(padding)} * -1);
+}
+
+// showLine：原地展开的下级左侧有引导线，行从它的右侧开始，选中线画在它上面；flush 的底色是整行的，不适用
+.vc-menu.is-line:not(.is-flush) .vc-menu__item.is-branch > :not(.vc-menu__row) > .vc-menu__list {
+	--vc-menu-line-left: calc((var(--vc-menu-guide) + (#{v(line-size)} - 1px) / 2) * -1);
+	--vc-menu-line-radius: #{v(line-size)};
+
+	position: relative;
+
+	&::before {
+		position: absolute;
+		top: v(gap);
+		bottom: 0;
+		left: calc(var(--vc-menu-offset) - var(--vc-menu-guide));
+		width: 1px;
+		background: v(guide-color);
+		content: '';
+	}
+
+	.vc-menu__row {
+		--vc-menu-indent: 0px;
+
+		margin-left: var(--vc-menu-offset);
+	}
+}
+
+// 收起：名称淡出；在根节点上裁切，图标右上角的徽标才能超出行的宽度；分组标题变成一条分割线
+.vc-menu.is-collapsed {
+	overflow: clip;
+
+	.vc-menu__label {
+		opacity: 0;
+	}
+
+	// 图标右上角的徽标：小一号，放得进收起后的宽度
+	.vc-menu__icon.vc-badge {
+		@include localvars(badge, (height: unitfix(16), padding: unitfix(4), font-size: unitfix(10)));
+	}
+
+	.vc-menu__item.is-group > .vc-menu__row {
+		height: 1px;
+		margin: v(title-gap) calc(#{v(item-padding)} + #{$edge});
+		overflow: hidden;
+		background: $color-neutral-light;
+
+		> .vc-menu__trigger {
+			opacity: 0;
+		}
+	}
+
+	.vc-menu__item.is-group:first-child > .vc-menu__row {
+		display: none;
+	}
+}
+
+// 弹出面板
+.vc-menu-wrapper {
+	--vc-popover-wrapper-border-radius: #{v(popover-radius)};
+
+	// 让出行到菜单边缘的留白，不盖住侧栏；写成内边距，指针经过时仍在弹层里，不会关闭
+	&.is-spaced {
+		&.is-right {
+			padding-left: v(padding);
+		}
+
+		&.is-left {
+			padding-right: v(padding);
+		}
+
+		> .vc-popover-wrapper__arrow {
+			display: none;
+		}
+	}
+}
+
+.vc-menu.is-popup {
+	@include localvars(menu, (sub-item-height: v(popover-item-height)));
+
+	min-width: v(popover-min-width);
+	padding: v(popover-padding);
+
+	> .vc-menu__list {
+		display: grid;
+		grid-template-columns: repeat(var(--vc-menu-columns, 1), minmax(0, 1fr));
+	}
+}
+
+// 横向：各项始终在布局里，放不下的不可见并排在“更多”之后，见 use-menu-overflow
+.vc-menu.is-horizontal {
+	@include localvars(menu, (
+		item-height: v(horizontal-height),
+		item-padding: v(horizontal-item-padding),
+		icon-gap: v(horizontal-icon-gap)
+	));
+
+	padding: 0 v(padding);
+	overflow: hidden;
+
+	> .vc-menu__list {
+		width: max-content;
+		flex-direction: row;
+
+		> .vc-menu__item {
+			flex: none;
+
+			&.is-more {
+				order: 1;
+			}
+
+			&.is-hidden {
+				pointer-events: none;
+				visibility: hidden;
+				order: 2;
+			}
+
+			> .vc-menu__row {
+				background: none;
+
+				> .vc-menu__trigger,
+				> .vc-menu__arrow {
+					height: v(horizontal-item-height);
+					border-radius: v(radius);
+				}
+			}
+
+			// 选中不加粗：宽度不变，不引起位移与重新测量
+			&.is-active > .vc-menu__row > .vc-menu__trigger {
+				font-weight: inherit;
+				background: v(item-active-background);
+			}
+
+			@media (hover: hover) {
+				&:not(.is-disabled, .is-active) > .vc-menu__row > .vc-menu__trigger:hover {
+					background: v(item-hover-background);
+				}
+			}
+		}
+	}
+}
+
+// 底色贴到两侧边缘；弹出面板不受影响
+.vc-menu.is-flush {
+	--vc-menu-edge: #{v(padding)};
+	--vc-menu-line-inset: 0;
+	--vc-menu-line-left: 0;
+	--vc-menu-line-radius: 0;
+
+	padding: 0;
+
+	.vc-menu__list {
+		padding-top: 0;
+		gap: 0;
+	}
+
+	.vc-menu__row {
+		border-radius: 0;
+	}
+
+	// 横向：不画底色，只有文字与贴着下边缘的线
+	&.is-horizontal {
+		@include localvars(menu, (item-active-background: none, item-hover-background: none));
+
+		.vc-menu__item > .vc-menu__row > :is(.vc-menu__trigger, .vc-menu__arrow) {
+			height: 100%;
+			border-radius: 0;
+		}
+
+		.vc-menu__item.is-active > .vc-menu__row::after {
+			position: absolute;
+			right: calc(#{v(item-padding)} + #{$edge});
+			bottom: 0;
+			left: calc(#{v(item-padding)} + #{$edge});
+			height: v(line-size);
+			background: v(item-active-color);
+			border-radius: v(line-size) v(line-size) 0 0;
+			content: '';
+		}
+
+		@media (hover: hover) {
+			.vc-menu__item:not(.is-disabled) > .vc-menu__row > .vc-menu__trigger:hover {
+				color: v(item-active-color);
+			}
+		}
+	}
+}

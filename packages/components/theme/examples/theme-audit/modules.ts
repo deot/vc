@@ -46,6 +46,7 @@ import Input from './modules/input.vue';
 import List from './modules/list.vue';
 import Marquee from './modules/marquee.vue';
 import Mention from './modules/mention.vue';
+import Menu from './modules/menu.vue';
 import Message from './modules/message.vue';
 import Modal from './modules/modal.vue';
 import NavBar from './modules/nav-bar.vue';
@@ -137,6 +138,7 @@ export const MODULES = {
 	List,
 	Marquee,
 	Mention,
+	Menu,
 	Message,
 	Modal,
 	NavBar,

@@ -12,7 +12,7 @@ export const GROUPS = [
 	{
 		id: 'navigation',
 		label: '导航',
-		names: ['BackTop', 'Breadcrumb', 'Dropdown', 'IndexBar', 'NavBar', 'Pagination', 'Steps', 'TabBar', 'Tabs', 'Tour']
+		names: ['BackTop', 'Breadcrumb', 'Dropdown', 'IndexBar', 'Menu', 'NavBar', 'Pagination', 'Steps', 'TabBar', 'Tabs', 'Tour']
 	},
 	{
 		id: 'entry',
@@ -50,7 +50,7 @@ export const COMPONENT_COUNT = GROUPS.reduce((total, group) => total + group.nam
 export const MOBILE_COMPONENTS = new Set<AuditComponentName>([
 	'Input', 'Textarea', 'Checkbox', 'Radio', 'Switch',
 	'Picker', 'DatePicker', 'Form', 'List', 'Tabs', 'Carousel', 'UploadPicker',
-	'SortList', 'Modal', 'ActionSheet', 'Toast', 'SwipeAction', 'NavBar', 'TabBar', 'AutoComplete', 'Mention', 'Calendar'
+	'SortList', 'Modal', 'ActionSheet', 'Toast', 'SwipeAction', 'NavBar', 'TabBar', 'AutoComplete', 'Mention', 'Calendar', 'Menu'
 ]);
 
 export const MOBILE_ONLY = new Set<AuditComponentName>(['Picker', 'List', 'ActionSheet', 'Toast', 'SwipeAction', 'NavBar', 'TabBar']);

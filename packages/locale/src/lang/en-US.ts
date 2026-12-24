@@ -28,6 +28,11 @@ export const enUS: Language = {
 			label: 'Breadcrumb',
 			more: 'More levels'
 		},
+		Menu: {
+			more: 'More',
+			expand: 'Expand',
+			collapse: 'Collapse'
+		},
 		NavBar: {
 			back: 'Back'
 		},

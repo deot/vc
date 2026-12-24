@@ -371,6 +371,27 @@ VcInstance.configure({
 });
 ```
 
+### Menu、Breadcrumb 全局配置
+
+接入菜单、面包屑各项的 `to`，两者分别配置。详见 [Menu](../menu/README.md)、[Breadcrumb](../breadcrumb/README.md)。
+
+| 配置项 | 具体作用 | 默认值 |
+| --- | --- | --- |
+| Menu.to | 接收 `{ value, item, instance, mobile }`，`value` 为该项的 `to`，`item` 为传入的选项，`mobile` 为是否来自 MMenu；返回值的含义同 MTabBar | `undefined` |
+| Breadcrumb.to | 接收 `{ value, item, instance }`，含义同上 | `undefined` |
+
+```js
+import { VcInstance } from '@deot/vc';
+import { router } from './router';
+
+const to = ({ value }) => {
+	if (typeof value === 'function' || /^https?:/.test(value)) return;
+	router.push(value);
+	return true;
+};
+VcInstance.configure({ Menu: { to }, Breadcrumb: { to } });
+```
+
 ### FilePreview 全局配置
 
 FilePreview 与 UploadPicker 共用此配置，Editor 只读取文件类型和名称配置。配置类型可通过 `VcOptions['FilePreview']` 获取。详见 [FilePreview](../file-preview/README.md)。

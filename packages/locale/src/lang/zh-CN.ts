@@ -28,6 +28,11 @@ export const zhCN: Language = {
 			label: '面包屑',
 			more: '更多层级'
 		},
+		Menu: {
+			more: '更多',
+			expand: '展开',
+			collapse: '收起'
+		},
 		NavBar: {
 			back: '返回'
 		},

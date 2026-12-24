@@ -1,0 +1,30 @@
+@use '../../style/helper' as *;
+
+$color-neutral-deep: varfix(color-neutral-deep, menu);
+
+// 移动端尺寸（750 稿，随 --vc-rem 缩放；括号内为 375 宽）：第一级行高 96（48），下级 88（44），字号 30（15），图标 32（16）、占位 36（18）
+// 结构与颜色沿用 ../style.scss，这里只覆盖局部变量（与两端样式的加载顺序无关）
+@include block(vcm-menu) {
+	@include localvars(menu, (
+		padding: remfix(16),
+		gap: remfix(4),
+		font-size: remfix(30),
+		line-height: remfix(44),
+		radius: remfix(16),
+		item-height: remfix(96),
+		sub-item-height: remfix(88),
+		item-padding: remfix(24),
+		icon-size: remfix(32),
+		icon-width: remfix(36),
+		icon-gap: remfix(20),
+		arrow-size: remfix(24),
+		arrow-width: remfix(72),
+		title-height: remfix(72),
+		title-font-size: remfix(26)
+	));
+
+	// 按下反馈，替换系统的点击高亮
+	.vc-menu__item:not(.is-group, .is-disabled, .is-selected) > .vc-menu__row:active {
+		background: localfix(menu, item-hover-background, color-mix(in srgb, #{$color-neutral-deep} 7%, transparent));
+	}
+}

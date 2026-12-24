@@ -20,6 +20,7 @@ const mismatched: Case = { name: 'Button', slots: { default: () => (typeof docum
 
 // 默认属性；PopoverView 依赖 triggerElement，由 Popover 在挂载后渲染，不会单独水合
 const DEFAULTS = Object.keys(Client).filter(name => name !== 'PopoverView').map((name): [string, Case] => [name, { name }]);
+const MENUS = [{ value: 'a', label: 'a', icon: 'close', children: [{ value: 'b', label: 'b' }] }, { value: 'c', label: 'c', badge: 1 }];
 const EXTRAS: Array<[string, Case]> = [
 	['Theme pseudo', { name: 'Theme', props: { pseudo: { hover: { color: 'red' } } } }],
 	['Icon type', { name: 'Icon', props: { type: 'close' } }],
@@ -33,6 +34,9 @@ const EXTRAS: Array<[string, Case]> = [
 	['PortalView content', { name: 'PortalView', slots: { default: () => 'x', content: () => h('i', 'content') } }],
 	['Scroller native=false', { name: 'Scroller', props: { native: false } }],
 	['Splitter panels', { name: 'Splitter', slots: { default: ({ SplitterPanel }) => ['a', 'b'].map(key => h(SplitterPanel, { key }, () => key)) } }],
+	['Menu horizontal', { name: 'Menu', props: { type: 'horizontal', data: MENUS, modelValue: 'b' } }],
+	['Menu collapsed', { name: 'Menu', props: { collapsed: true, data: MENUS } }],
+	['Menu expanded', { name: 'Menu', props: { data: MENUS, modelValue: 'b' } }],
 	['Breadcrumb max', { name: 'Breadcrumb', props: { data: ['a', 'b', 'c', 'd'].map(label => ({ label, to: '/' })), max: 2 } }],
 	['MRecycleList columns', { name: 'MRecycleList', props: { data: [{ id: 1 }, { id: 2 }], disabled: true, columns: 2, gap: 20 } }]
 ];

@@ -98,6 +98,8 @@ export * from './measuring';
 export * from './measuring/index.m';
 export * from './mention';
 export * from './mention/index.m';
+export * from './menu';
+export * from './menu/index.m';
 export * from './message';
 export * from './message/index.m';
 export * from './modal';
