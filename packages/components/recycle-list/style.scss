@@ -67,6 +67,22 @@ $sizes: (
 		-webkit-overflow-scrolling: touch;
 	}
 
+	// 高度可以只由 max-height 限制：百分比高度此时不生效，逐层收缩到滚动容器，否则它会被内容撑开、渲染全部行
+	&:not(.is-horizontal, .is-external) {
+		display: flex;
+		flex-direction: column;
+
+		> .vc-recycle-list__container {
+			display: flex;
+			min-height: 0;
+			flex-direction: column;
+
+			> .vc-recycle-list__wrapper {
+				min-height: 0;
+			}
+		}
+	}
+
 	@include element(pool) {
 		position: absolute;
 		top: -1000px;
@@ -111,6 +127,18 @@ $sizes: (
 		padding: v(state-padding) 0;
 	}
 
+	@include element(error) {
+		padding: v(state-padding) 0;
+		text-align: center;
+	}
+
+	// 默认的失败提示：整句可点
+	@include element(retry) {
+		@include button-reset;
+
+		line-height: v(state-line-height);
+		cursor: pointer;
+	}
 
 	@include when(horizontal) {
 		text-align: unset !important; // 如果外面设置了center, 会严重影响到内部inline-flex

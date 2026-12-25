@@ -26,7 +26,8 @@ export const useRenderer = (
 			placeholder: props.renderPlaceholder || globalProps.renderPlaceholder,
 			loading: props.renderLoading || globalProps.renderLoading,
 			complete: props.renderComplete || globalProps.renderComplete,
-			empty: props.renderEmpty || globalProps.renderEmpty
+			empty: props.renderEmpty || globalProps.renderEmpty,
+			error: props.renderError || globalProps.renderError
 		};
 	});
 

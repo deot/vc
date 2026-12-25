@@ -32,6 +32,10 @@ export type RecycleListStates = {
 	 */
 	isSilentRefresh: boolean;
 	/**
+	 * 最近一次远程请求失败，等待重试
+	 */
+	isError: boolean;
+	/**
 	 * 是否有进行中的远程请求（loadings.length > 0）
 	 */
 	isLoading: boolean;
@@ -107,6 +111,7 @@ export class BaseWatcher {
 
 		isEnd: false,
 		isSilentRefresh: false,
+		isError: false,
 		isBuilt: false,
 		loaded: 0,
 		isLoading: computed(() => {
@@ -182,6 +187,10 @@ export type RecycleListLoadState = {
 	 * 静默刷新中（下拉刷新，旧内容保留到新数据到达）
 	 */
 	isSilentRefresh: boolean;
+	/**
+	 * 最近一次远程请求失败：不再自动请求，重试（error 插槽的 retry）或 reset 后恢复
+	 */
+	isError: boolean;
 	/**
 	 * 已到末尾且没有任何数据
 	 */

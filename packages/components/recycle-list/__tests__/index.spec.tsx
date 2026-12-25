@@ -693,13 +693,13 @@ describe('index.ts', () => {
 			const loadData = vi.fn(async ({ page }: any) => buildItems(2, page));
 			const store = new RecycleListStore({ loadData });
 
-			let r = await store.fetchPage();
+			let r = (await store.fetchPage())!;
 			expect(loadData).toHaveBeenLastCalledWith({ page: 1, loaded: 0 });
 			expect([r.start, r.end]).toEqual([0, 2]);
 			// 非空页推断为未结束
 			expect(r.response.finished).toBe(false);
 
-			r = await store.fetchPage();
+			r = (await store.fetchPage())!;
 			expect(loadData).toHaveBeenLastCalledWith({ page: 2, loaded: 2 });
 			expect([r.start, r.end]).toEqual([2, 4]);
 			expect(store.local.originalData.length).toBe(4);
@@ -1549,6 +1549,7 @@ describe('index.ts', () => {
 				isEnd: false,
 				isLoading: false,
 				isSilentRefresh: false,
+				isError: false,
 				isEmpty: false,
 				loaded: 0
 			});
@@ -1568,6 +1569,7 @@ describe('index.ts', () => {
 				isEnd: true,
 				isLoading: false,
 				isSilentRefresh: false,
+				isError: false,
 				isEmpty: true,
 				loaded: 0
 			});
@@ -1590,6 +1592,7 @@ describe('index.ts', () => {
 				isEnd: true,
 				isLoading: false,
 				isSilentRefresh: false,
+				isError: false,
 				isEmpty: false,
 				loaded: 3
 			});
@@ -1686,6 +1689,7 @@ describe('index.ts', () => {
 				isEnd: true,
 				isLoading: false,
 				isSilentRefresh: false,
+				isError: false,
 				isEmpty: false,
 				loaded: 6
 			});
@@ -1782,6 +1786,7 @@ describe('index.ts', () => {
 				isEnd: true,
 				isLoading: false,
 				isSilentRefresh: false,
+				isError: false,
 				isEmpty: false,
 				loaded: 3
 			});
@@ -1834,6 +1839,7 @@ describe('index.ts', () => {
 				isEnd: true,
 				isLoading: false,
 				isSilentRefresh: false,
+				isError: false,
 				isEmpty: true,
 				loaded: 0
 			});

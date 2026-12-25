@@ -157,7 +157,7 @@ const isInverted = computed(() => controls.mode === 'inverted');
 
 const listRef = ref();
 // load-change 是单向的：列表把快照推过来，外层只读
-const createLoadState = () => ({ isEnd: false, isLoading: false, isSilentRefresh: false, isEmpty: false, loaded: 0 });
+const createLoadState = () => ({ isEnd: false, isLoading: false, isSilentRefresh: false, isError: false, isEmpty: false, loaded: 0 });
 const loadState = ref(createLoadState());
 const loadedPage = ref(0);
 // 换容器后列表重新挂载，快照从头开始

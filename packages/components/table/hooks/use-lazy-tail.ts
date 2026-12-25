@@ -13,7 +13,7 @@ import type { Store } from '../store';
  * @param usesRecycleList 是否走虚拟列表
  * @param emit 组件的 emit
  * @param refreshAffix append 出现后重算吸底 dock（横向滚动条 + 合计行）的边界
- * @returns 供 TableBody 监听的回调与 append 是否隐藏
+ * @returns 加载状态、供 TableBody 监听的回调与 append 是否隐藏
  */
 export const useLazyTail = (
 	props: Props,
@@ -22,7 +22,14 @@ export const useLazyTail = (
 	emit: (event: 'load-change', loadState: RecycleListLoadState) => void,
 	refreshAffix: () => void
 ) => {
-	const loadState = ref<RecycleListLoadState>({ isEnd: false, isLoading: false, isSilentRefresh: false, isEmpty: false, loaded: 0 });
+	const loadState = ref<RecycleListLoadState>({
+		isEnd: false,
+		isLoading: false,
+		isSilentRefresh: false,
+		isError: false,
+		isEmpty: false,
+		loaded: 0
+	});
 	const commit = (v: RecycleListLoadState) => {
 		loadState.value = v;
 		emit('load-change', v);
@@ -46,7 +53,7 @@ export const useLazyTail = (
 		() => [usesRecycleList.value, store.states.renderData.length] as const,
 		([virtual, rows]) => {
 			if (virtual) return;
-			commit({ isEnd: true, isLoading: false, isSilentRefresh: false, isEmpty: rows === 0, loaded: rows });
+			commit({ isEnd: true, isLoading: false, isSilentRefresh: false, isError: false, isEmpty: rows === 0, loaded: rows });
 		},
 		{ immediate: true }
 	);
@@ -59,5 +66,5 @@ export const useLazyTail = (
 		if (!hidden && oldHidden) refreshAffix();
 	});
 
-	return { handleLoadChange, isTailHidden };
+	return { loadState, handleLoadChange, isTailHidden };
 };

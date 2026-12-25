@@ -45,6 +45,7 @@ export type Slots = SlotsType<{
 	loading?: (e: { mobile: boolean }) => any;
 	complete?: (e: { mobile: boolean }) => any;
 	empty?: (e: { mobile: boolean }) => any;
+	error?: (e: { mobile: boolean; retry: () => void }) => any;
 	header?: () => any;
 	footer?: () => any;
 }>;
@@ -359,6 +360,12 @@ export const useRecycleList = (
 	// 进行中的 layoutRange 数量：会并发（例如分批构建期间替换数据），归零才算全部结束
 	let runningLayouts = 0;
 	const layoutInterrupter = Interrupter.of();
+	const waitForLayouts = async () => {
+		while (runningLayouts > 0) {
+			await layoutInterrupter;
+		}
+	};
+
 	/**
 	 * 隐藏池每渲染完一片就放行一次等待中的测量
 	 *
@@ -617,44 +624,98 @@ export const useRecycleList = (
 		unlock();
 	};
 
-	const loadRemoteData = async (onBeforeCommit?: () => void) => {
-		const { page, response, start, end } = await store.fetchPage(onBeforeCommit);
+	// 回收没有数据落地的骨架占位
+	const discardPlaceholders = async () => {
+		if (!store.nodes.trimPlaceholders()) return;
+		store.layout.refresh();
+		await syncVisibleRange(true);
+	};
+
+	/**
+	 * 请求失败：收回为它预分配的骨架；inverted 的骨架在头部，收回后滚动位置随之退回
+	 * @returns 收回完成
+	 */
+	const handleLoadError = async () => {
+		if (!store.props.inverted) return discardPlaceholders();
+		const { contentMaxSize } = store.states;
+		const { offset } = viewport;
+		lock();
+		await discardPlaceholders();
+		viewport.scrollTo(Math.max(0, offset - (contentMaxSize - store.states.contentMaxSize)));
+		unlock();
+	};
+
+	/**
+	 * 记录当前的加载流程，用于在等待之后判断列表是否已被重置（reset 会换掉 promiseStack）
+	 * @returns 是否已被重置
+	 */
+	const trackReset = () => {
+		const { promiseStack } = store;
+		return () => store.promiseStack !== promiseStack;
+	};
+
+	/**
+	 * 请求并落地一页
+	 * @param onBeforeCommit 见 loadData
+	 * @returns 是否可以继续加载；列表在此期间被重置时为 false，由新的流程负责
+	 */
+	const loadRemoteData = async (onBeforeCommit?: () => unknown) => {
+		const isStale = trackReset();
+		let result: Awaited<ReturnType<typeof store.fetchPage>>;
+		try {
+			result = await store.fetchPage(onBeforeCommit);
+		} catch (e) {
+			!isStale() && await handleLoadError();
+			throw e;
+		}
+		if (!result) return false;
+
+		// loadData 里可能直接改了外部的 data（如 Table 自己追加行）：等它进入列表并排好版，
+		// 否则下面按旧的内容尺寸判断，会多请求一页，或在不足一屏时停住
+		await nextTick();
+		await waitForLayouts();
+		if (isStale()) return false;
+
+		const { page, response, start, end } = result;
 		if (!response || !response.data) {
 			stopScroll();
-			return;
+			return false;
 		}
 		await layoutPage(page, start, end);
 
 		// 响应条数少于预分配的占位时，回收多余骨架，避免后续 id 漂移
-		if (store.nodes.trimPlaceholders()) {
-			store.layout.refresh();
-			await syncVisibleRange(true);
-		}
+		await discardPlaceholders();
+		if (isStale()) return false;
 
 		if (response.finished) {
 			stopScroll();
 		}
+		return !store.states.isEnd;
 	};
 
 	/**
 	 * 加载下一批：本地未构建完先懒构建，否则请求远程
 	 * @param onBeforeCommit 存在说明是刷新流程（reset silent），直接走远程；响应到达后、写入前调用
 	 */
-	const loadData = async (onBeforeCommit?: () => void) => {
-		if (store.states.isSilentRefresh) return;
+	const loadData = async (onBeforeCommit?: () => unknown) => {
+		if (store.states.isSilentRefresh && !onBeforeCommit) return;
 		let canContinue: boolean;
 
 		// 本地数据已在手上，懒构建不受 disabled / isEnd 约束
 		if (!onBeforeCommit && store.local.hasMore) {
 			canContinue = await buildLocalPage();
 		} else {
-			if (props.disabled || store.states.isEnd || store.states.isLoading) return;
+			const { isEnd, isLoading, isError } = store.states;
+			// 失败后不再自动请求，等 retry / reset
+			if (props.disabled || isEnd || isLoading || isError) return;
 			originalScrollPosition = viewport.offset;
 			if (hasPlaceholder.value) {
+				const isStale = trackReset();
 				await allocatePlaceholders();
+				// 骨架排版期间列表被重置：由新的流程负责请求
+				if (isStale()) return;
 			}
-			await loadRemoteData(onBeforeCommit);
-			canContinue = !store.states.isEnd;
+			canContinue = await loadRemoteData(onBeforeCommit);
 		}
 
 		// 本次构建/加载完成后，内容不足一屏或视口仍停在加载边缘时，继续处理下一批
@@ -668,21 +729,27 @@ export const useRecycleList = (
 	 * @param silent 为 true 时保留旧内容直到新数据到达（下拉 / inverted 上拉刷新）
 	 */
 	const reset = async (silent = false) => {
-		store.reset();
+		store.reset(silent);
 		// inverted 的起点在尾部：不回到 0，旧内容保持原位直到新数据到达，由首批数据落地时贴到列表尾部
 		if (!store.props.inverted) {
 			viewport.scrollTo(0);
 		}
 
-		const done = () => store.clear();
 		if (!silent) {
-			done();
+			store.clear();
 			await loadData();
 		} else {
-			const next = loadData(done);
-			store.states.isSilentRefresh = true;
-			await next;
+			const { source } = store.local;
+			// 请求期间外部换了 data：新数据就是这次刷新的结果，不清空
+			await loadData(() => source === store.local.source && store.clear());
 		}
+	};
+
+	// 失败后重试同一页
+	const retry = () => {
+		if (!store.states.isError) return;
+		store.states.isError = false;
+		return store.isRefreshFailed ? reset(true) : loadData();
 	};
 
 	// 触发下拉（inverted 为上拉）刷新
@@ -1087,9 +1154,7 @@ export const useRecycleList = (
 		() => props.disabled,
 		async (v, oldV) => {
 			if (!isMounted.value || oldV !== true || v !== false) return;
-			while (runningLayouts > 0) {
-				await layoutInterrupter;
-			}
+			await waitForLayouts();
 			if (!isMounted.value) return;
 			if (store.states.contentMaxSize === 0 || isContentUnderfilled()) {
 				loadData();
@@ -1121,7 +1186,7 @@ export const useRecycleList = (
 		return render && (<Customer render={render} mobile={mobile} />);
 	};
 
-	// ScrollState 自身没有数据来源，状态与 loading / complete / empty 三个 slot 都由外层传入
+	// ScrollState 自身没有数据来源，状态与 loading / complete / empty / error 四个 slot 都由外层传入
 	const renderScrollState = () => (
 		<ScrollState
 			loadState={loadState}
@@ -1129,11 +1194,13 @@ export const useRecycleList = (
 			hasPlaceholder={!!hasPlaceholder.value}
 			mobile={mobile}
 			renderer={renderer.value}
+			onRetry={retry}
 		>
 			{{
 				loading: slots.loading,
 				complete: slots.complete,
-				empty: slots.empty
+				empty: slots.empty,
+				error: slots.error
 			}}
 		</ScrollState>
 	);

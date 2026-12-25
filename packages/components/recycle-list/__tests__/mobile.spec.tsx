@@ -71,7 +71,7 @@ describe('MRecycleList', () => {
 
 		it('默认加载图标为 750 稿尺寸', () => {
 			const props = {
-				loadState: { isEnd: false, isLoading: true, isSilentRefresh: false, isEmpty: false, loaded: 0 },
+				loadState: { isEnd: false, isLoading: true, isSilentRefresh: false, isError: false, isEmpty: false, loaded: 0 },
 				renderer: {}
 			};
 			const size = (mobile: boolean) => {
@@ -84,7 +84,9 @@ describe('MRecycleList', () => {
 	});
 
 	describe('render* 的参数带 mobile', () => {
-		const endState = (isEmpty: boolean) => ({ isEnd: true, isLoading: false, isSilentRefresh: false, isEmpty, loaded: isEmpty ? 0 : 3 });
+		const endState = (isEmpty: boolean) => ({
+			isEnd: true, isLoading: false, isSilentRefresh: false, isError: false, isEmpty, loaded: isEmpty ? 0 : 3
+		});
 
 		it.each([true, false])('loading / complete / empty（mobile=%s）', (mobile) => {
 			const render = vi.fn(() => 'x');

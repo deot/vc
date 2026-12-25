@@ -72,7 +72,10 @@ export type Options = Partial<{
 		install?: (app: App) => any;
 	};
 	// RecycleList 与 MRecycleList 共用：渲染函数的第一个参数带 mobile（MRecycleList 为 true），renderRefresh 为 { status, type, mobile }
-	RecycleList: Partial<Record<'renderRefresh' | 'renderPlaceholder' | 'renderLoading' | 'renderComplete' | 'renderEmpty', CustomerRender>>;
+	RecycleList: Partial<Record<
+		'renderRefresh' | 'renderPlaceholder' | 'renderLoading' | 'renderComplete' | 'renderEmpty' | 'renderError',
+		CustomerRender
+	>>;
 	TableColumn: {
 		line?: number;
 		headerLine?: number;
@@ -155,7 +158,8 @@ export const defaults: ResolvedOptions = {
 		renderPlaceholder: nil,
 		renderLoading: nil,
 		renderComplete: nil,
-		renderEmpty: nil
+		renderEmpty: nil,
+		renderError: nil
 	},
 	Chart: {
 		provider: nil

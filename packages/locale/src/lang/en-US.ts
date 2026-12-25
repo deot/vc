@@ -111,6 +111,7 @@ export const enUS: Language = {
 		RecycleList: {
 			empty: 'No data',
 			complete: 'All loaded',
+			error: 'Failed to load, click to retry',
 			pullDown: '↓ Pull down to refresh',
 			pullUp: '↑ Pull up to refresh',
 			pullRight: '→ Pull right to refresh',

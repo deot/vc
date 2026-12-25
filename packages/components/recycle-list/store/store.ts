@@ -35,7 +35,7 @@ const createStoreProps = () => {
  * @param response loadData 的返回值
  * @returns 归一化后的响应；无效响应原样返回
  */
-const normalizeResponse = (response: any) => {
+export const normalizeResponse = (response: any) => {
 	if (Array.isArray(response)) {
 		response = { data: response };
 	}
@@ -59,6 +59,10 @@ export class Store extends BaseWatcher {
 	 * 每页远程请求的 Promise 栈，长度即已发起次数
 	 */
 	promiseStack: Promise<any>[] = [];
+	/**
+	 * 失败的那次请求（isError）是否为静默刷新：重试时仍按刷新处理，旧内容保留到新数据到达
+	 */
+	isRefreshFailed = false;
 	layout = new Layout(this);
 	position = new Position(this);
 	local = new Local(this);
@@ -114,19 +118,36 @@ export class Store extends BaseWatcher {
 	/**
 	 * 拉取下一页远程数据，数据写入 originalData
 	 *
-	 * loadData 入参为 { page, loaded }：page 为第 N 次请求(从 1 开始)；loaded 为已加载总条数(可作偏移)
-	 * @param onBeforeCommit 响应到达后、写入 states/originalData 之前的钩子（如清空旧列表）；原参数名 onBeforeResponse
-	 * @returns 响应及数据写入的区间 [start, end)
+	 * loadData 入参为 { page, loaded }：page 为第 N 次请求(从 1 开始)；loaded 为已加载总条数(可作偏移)。
+	 * 请求失败时错误原样抛出，页码退回，重试仍是同一页
+	 * @param onBeforeCommit 存在说明是静默刷新，从头写入；响应到达后、写入 states/originalData 之前调用，用于清空旧列表；原参数名 onBeforeResponse
+	 * @returns 响应及数据写入的区间 [start, end)；请求期间列表被重置（reset）时为 null，响应作废
 	 */
-	async fetchPage(onBeforeCommit?: () => void) {
-		const page = this.promiseStack.length + 1;
-		const start = this.local.originalData.length;
-		const promiseFetch = this.props.loadData({ page, loaded: start });
+	async fetchPage(onBeforeCommit?: () => unknown) {
+		const { promiseStack } = this;
+		const page = promiseStack.length + 1;
+		const start = onBeforeCommit ? 0 : this.local.originalData.length;
 		this.states.loadings.push('pending');
-		this.promiseStack.push(promiseFetch);
 
-		const response = normalizeResponse(await promiseFetch);
+		let response: any;
+		try {
+			const promiseFetch = this.props.loadData({ page, loaded: start });
+			promiseStack.push(promiseFetch);
+			response = normalizeResponse(await promiseFetch);
+		} catch (e) {
+			if (promiseStack === this.promiseStack) {
+				promiseStack.length = page - 1;
+				this.states.loadings.pop();
+				this.states.isSilentRefresh = false;
+				this.states.isError = true;
+				this.isRefreshFailed = !!onBeforeCommit;
+			}
+			throw e;
+		}
+		if (promiseStack !== this.promiseStack) return null;
+
 		onBeforeCommit && onBeforeCommit();
+		this.states.isSilentRefresh = false;
 		this.states.loadings.pop();
 		if (response && response.data) {
 			this.local.write(start, response.data);
@@ -145,11 +166,14 @@ export class Store extends BaseWatcher {
 
 	/**
 	 * 重置加载状态与数据栈
+	 * @param silent 静默刷新：旧数据保留到新数据到达（见 fetchPage 的 onBeforeCommit），失败时仍可用
 	 */
-	reset() {
+	reset(silent = false) {
 		this.states.isEnd = false;
+		this.states.isError = false;
+		this.states.isSilentRefresh = silent;
 		this.states.loadings = [];
-		this.local.clear();
+		!silent && this.local.clear();
 		this.promiseStack = [];
 	}
 
@@ -163,6 +187,5 @@ export class Store extends BaseWatcher {
 		this.states.columnFillSize = [];
 		this.states.firstItemIndex = 0;
 		this.states.lastItemIndex = 0;
-		this.states.isSilentRefresh = false;
 	}
 }

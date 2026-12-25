@@ -1866,6 +1866,7 @@ describe('Table virtual + scroll', () => {
 				isEnd: true,
 				isLoading: false,
 				isSilentRefresh: false,
+				isError: false,
 				isEmpty: false,
 				loaded: 20
 			});
@@ -1945,6 +1946,7 @@ describe('Table virtual + scroll', () => {
 				isEnd: true,
 				isLoading: false,
 				isSilentRefresh: false,
+				isError: false,
 				isEmpty: false,
 				loaded: 3
 			});
@@ -1965,6 +1967,7 @@ describe('Table virtual + scroll', () => {
 				isEnd: true,
 				isLoading: false,
 				isSilentRefresh: false,
+				isError: false,
 				isEmpty: true,
 				loaded: 0
 			});

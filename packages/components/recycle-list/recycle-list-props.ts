@@ -89,6 +89,8 @@ export const props = {
 
 	renderEmpty: renderType,
 	renderComplete: renderType,
+	// 远程请求失败，参数含 retry（重试）
+	renderError: renderType,
 	renderLoading: renderType,
 	renderPlaceholder: renderType,
 	renderRefresh: renderType

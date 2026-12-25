@@ -486,6 +486,7 @@ VcInstance.configure({
 | renderLoading | 定制列表加载中的内容 | `undefined` |
 | renderComplete | 定制加载完成、没有更多数据时的内容 | `undefined` |
 | renderEmpty | 定制空列表内容 | `undefined` |
+| renderError | 定制请求失败时的内容，另接收 `retry` | `undefined` |
 
 ```js
 import { h } from 'vue';

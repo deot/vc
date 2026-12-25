@@ -116,7 +116,7 @@ const containerRef = ref();
 const tableRef = ref();
 
 // load-change 是单向的：表格把快照推过来，外层只读
-const createLoadState = () => ({ isEnd: false, isLoading: false, isSilentRefresh: false, isEmpty: false, loaded: 0 });
+const createLoadState = () => ({ isEnd: false, isLoading: false, isSilentRefresh: false, isError: false, isEmpty: false, loaded: 0 });
 const loadState = ref(createLoadState());
 
 const tableData = Array.from({ length: 2000 }, (_, index) => ({

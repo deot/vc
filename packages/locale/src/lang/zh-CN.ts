@@ -111,6 +111,7 @@ export const zhCN: Language = {
 		RecycleList: {
 			empty: '暂无数据~',
 			complete: '已全部加载~',
+			error: '加载失败，点击重试',
 			pullDown: '↓ 下拉刷新',
 			pullUp: '↑ 上拉刷新',
 			pullRight: '→ 右拉刷新',

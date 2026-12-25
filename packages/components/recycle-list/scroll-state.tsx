@@ -11,7 +11,7 @@ import type { RecycleListLoadState } from './store';
 const COMPONENT_NAME = 'vc-recycle-list-scroll-state';
 
 /**
- * 列表末端的加载 / 完成 / 空状态
+ * 列表末端的加载 / 失败 / 完成 / 空状态
  */
 export const ScrollState = defineComponent({
 	name: COMPONENT_NAME,
@@ -31,17 +31,20 @@ export const ScrollState = defineComponent({
 			required: true
 		}
 	},
-	setup(props, { slots }) {
+	emits: ['retry'],
+	setup(props, { slots, emit }) {
 		const { t } = useLocale();
+		const handleRetry = () => emit('retry');
 		/**
-		 * 按 slot → render 属性 → 默认内容的优先级渲染一种状态；渲染函数（含 slot）的参数为 { mobile }
+		 * 按 slot → render 属性 → 默认内容的优先级渲染一种状态；渲染函数（含 slot）的参数为 { mobile }，error 另有 retry
 		 * @param name 状态名
 		 * @param fallback 默认内容
+		 * @param extra 该状态额外的参数
 		 * @returns 状态内容
 		 */
-		const renderState = (name: 'loading' | 'complete' | 'empty', fallback: () => any) => {
+		const renderState = (name: 'loading' | 'complete' | 'empty' | 'error', fallback: () => any, extra?: Record<string, any>) => {
 			const render = slots[name] || props.renderer[name];
-			return render ? (<Customer render={render} mobile={props.mobile} />) : fallback();
+			return render ? (<Customer render={render} mobile={props.mobile} {...extra} />) : fallback();
 		};
 
 		return () => {
@@ -50,7 +53,7 @@ export const ScrollState = defineComponent({
 				<div class="vc-recycle-list__scroll-state">
 					{
 						// 静默刷新由刷新提示条表达加载中，这里只隐藏不移除：inverted 下它在首部，移除会让列表整体位移
-						!props.disabled && !props.hasPlaceholder && !loadState.isEnd && (
+						!props.disabled && !props.hasPlaceholder && !loadState.isEnd && !loadState.isError && (
 							<div
 								class="vc-recycle-list__loading"
 								style={{ visibility: loadState.isLoading && !loadState.isSilentRefresh ? 'visible' : 'hidden' }}
@@ -58,6 +61,17 @@ export const ScrollState = defineComponent({
 								{ renderState('loading', () => (
 									<div class="vc-recycle-list__center"><Spin size={props.mobile ? toRem(40) : 20} /></div>
 								)) }
+							</div>
+						)
+					}
+					{
+						loadState.isError && (
+							<div class="vc-recycle-list__error">
+								{ renderState('error', () => (
+									<button type="button" class="vc-recycle-list__retry" onClick={handleRetry}>
+										{ t('vc.RecycleList.error') }
+									</button>
+								), { retry: handleRetry }) }
 							</div>
 						)
 					}

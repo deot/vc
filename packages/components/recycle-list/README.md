@@ -1211,7 +1211,7 @@ const handleType = (value) => {
 | --- | --- | --- | --- | --- |
 | data | 本地数据；按 `batchCount` 分批构建（设置 `estimateSize` 时一次构建全部）。替换数组时，与旧数组中引用相同的数据项沿用已测尺寸，只测量新出现的数据项（删除、插入、排序不会整体重测）；换成新对象的数据项沿用同位置旧项的尺寸作为估计值（设置了 `estimateSize` 时取预估值），不进隐藏池，行渲染出来时按实际尺寸校正（整页替换因此不必重测已构建的行）；在原对象上修改了影响尺寸的字段也无需处理，行渲染出来时会按实际尺寸自动校正 | `unknown[]` | - | `[]` |
 | store | 可选的共享 RecycleListStore | `RecycleListStore` | - | - |
-| fill | 是否由内部 Scroller 填满并承载主轴滚动；`false` 时自动使用外部 viewport | `boolean` | - | `true` |
+| fill | 是否由内部 Scroller 填满并承载主轴滚动，纵向列表的高度由 `height` 或 `max-height` 样式限制；`false` 时自动使用外部 viewport | `boolean` | - | `true` |
 | disabled | 是否禁止触发远程 `loadData`；不阻止本地 `data` 分批构建 | `boolean` | - | `false` |
 | batchCount | 每次构建/测量的节点批次大小；有 placeholder 时亦作为请求期间预分配的占位节点数 | `number` | - | `20` |
 | bufferCount | 在可见数据索引前后额外渲染的节点数量 | `number` | - | `0` |
@@ -1229,6 +1229,7 @@ const handleType = (value) => {
 | renderEmpty | 空数据渲染函数，参数为 `{ mobile }` | `Function` | - | - |
 | renderComplete | 加载完成渲染函数，参数为 `{ mobile }` | `Function` | - | - |
 | renderLoading | 加载中渲染函数，参数为 `{ mobile }` | `Function` | - | - |
+| renderError | 请求失败渲染函数，参数为 `{ retry, mobile }`，`retry` 重新请求失败的那一页 | `Function` | - | - |
 | renderPlaceholder | 占位节点渲染函数，参数为 `{ mobile }` | `Function` | - | - |
 | renderRefresh | 刷新提示渲染函数，参数为 `{ status, type, mobile }`，见上文「拉动刷新」 | `Function` | - | - |
 
@@ -1245,6 +1246,9 @@ const handleType = (value) => {
 - 可返回 `Array`、`{ data, finished }` 或 falsy（如 `false`）。
 - falsy 或无 `data` 表示结束；裸数组视为 `{ data }`。未显式提供 `finished` 时，非空数组表示未结束，空页表示结束。
 - 末页刚好满页时，需要再返回一次空数组，或在末页显式返回 `finished: true`。
+- 抛出错误或返回被拒绝的 Promise 表示失败：列表末端显示「加载失败，点击重试」，不再自动请求，重试时仍是同一页（`page`、`loaded` 不变）；拉动刷新失败时保留旧内容，重试仍是刷新。错误照常向外抛出，可在 `loadData` 里自行提示或上报。
+- `reset()` 之前发出、之后才返回的请求作废，不写入列表。
+- `loadData` 里也可以直接更新 `data`，只返回 `{ data: [], finished }`：列表等新的 `data` 排完版再判断是否继续加载。
 
 ### 事件
 
@@ -1252,13 +1256,14 @@ const handleType = (value) => {
 | --- | --- | --- | --- |
 | scroll | 主轴或交叉轴滚动 | `event` | `event.target` 含 `scrollLeft`、`scrollTop` |
 | row-resize | 行尺寸变化：已渲染的行内容变化（展开、编辑、图片撑开等），或行渲染出来时按实际尺寸校正了记录；只校正变化的行，不整体重测 | `rows: Array<{ size, index }>` | 本次尺寸变化的行：`size` 为实测后的主轴尺寸（px），`index` 为行索引 |
-| load-change | 加载状态变化；每批数据构建并完成布局后也会推送 | `state: RecycleListLoadState` | `{ isEnd, isLoading, isSilentRefresh, isEmpty, loaded }`，`loaded` 为 `number`，其余为 `boolean` |
+| load-change | 加载状态变化；每批数据构建并完成布局后也会推送 | `state: RecycleListLoadState` | `{ isEnd, isLoading, isSilentRefresh, isError, isEmpty, loaded }`，`loaded` 为 `number`，其余为 `boolean` |
 
 #### load-change
 
 - **单向**：只由列表向外推快照，没有对应的属性，也不会 emit `update:*`。加载是否结束由列表自己决定，外层写回会误关 `loadData`。
 - 任一字段变化就推送**完整快照**；挂载时立即推一次，外层不必自己兜初值。
 - `isEmpty` 为「已结束且没有任何真实节点」。
+- `isError` 为最近一次请求失败，重试或 `reset()` 后恢复。
 - `loaded` 为已构建并完成布局的条数（不含骨架占位），与 `loadData` 收到的 `loaded` 同义。本地 `data` 分批构建与远程分页都在每批落地后更新它，因此每批推送一次；同时进行的几批（如挂载时的首批与下一批）全部排版完才更新，推出的条数都已完成布局。数据替换、清空时随之变化。
 - `disabled` 时远程分支不会执行，`isEnd` 表示本地 `data` 已全部构建并完成布局（此时 `store.states.isEnd` 仍为 `false`）。`lazyTail` 与 loading / complete / empty 状态区按同一口径判断；`disabled` 时不展示加载中。
 - `loadData` 响应里的 `finished: true` 表示远程数据已全部返回，组件会停止后续请求；`isEnd` 是列表对外提供的结束状态，也涵盖 `disabled` 下本地数据构建完成的情况。
@@ -1282,12 +1287,13 @@ const handleType = (value) => {
 | default | 行内容；尺寸未知的项会先在隐藏测量池中渲染一次，避免在渲染过程中执行副作用 | `{ row, index }`，`index` 为当前数据索引 |
 | placeholder | 未加载数据时的占位内容，如骨架屏 | `{ mobile }` |
 | loading | 加载更多提示 | `{ mobile }` |
+| error | 请求失败提示 | `{ retry, mobile }` |
 | complete | 无更多数据提示 | `{ mobile }` |
 | empty | 首次加载后无数据提示 | `{ mobile }` |
 | header | RecycleList 内部头部；`inverted + lazyTail` 时延迟到加载完成才渲染 | - |
 | footer | RecycleList 内部尾部；`lazyTail` 时延迟到加载完成才渲染（非 inverted） | - |
 
-`placeholder`、`loading`、`complete`、`empty` 插槽优先于对应的 `render*` 属性；属性优先于 `VcInstance.configure({ RecycleList: { renderEmpty, renderComplete, renderLoading, renderPlaceholder, renderRefresh } })` 全局配置。刷新提示通过 `renderRefresh` 定制，没有 `refresh` 插槽。默认空状态、完成状态及拉动提示随 locale 切换。
+`placeholder`、`loading`、`error`、`complete`、`empty` 插槽优先于对应的 `render*` 属性；属性优先于 `VcInstance.configure({ RecycleList: { renderEmpty, renderComplete, renderError, renderLoading, renderPlaceholder, renderRefresh } })` 全局配置。刷新提示通过 `renderRefresh` 定制，没有 `refresh` 插槽。默认空状态、完成状态及拉动提示随 locale 切换。
 
 `render*` 与对应插槽的参数 `mobile` 标识当前是哪一端：`RecycleList` 为 `false`，`MRecycleList` 为 `true`。全局配置两端共用一份，需要区分时按它分支：
 

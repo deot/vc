@@ -163,7 +163,7 @@ const handleSort = (sortInfo) => {
 };
 
 // load-change 是单向的：挂载推一次，之后每批行构建完成推一次，loaded 为已构建的行数
-const loadState = ref({ isEnd: false, isLoading: false, isSilentRefresh: false, isEmpty: false, loaded: 0 });
+const loadState = ref({ isEnd: false, isLoading: false, isSilentRefresh: false, isError: false, isEmpty: false, loaded: 0 });
 const handleLoadChange = (e) => {
 	loadState.value = e;
 	console.log(e);
