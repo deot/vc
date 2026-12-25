@@ -1,4 +1,4 @@
-<!-- 移动端：750 稿列宽 / 高度、尺寸、固定列、多选、点表头排序、底部弹层筛选、点按提示、树形、虚拟滚动、配置写法与列布局 -->
+<!-- 移动端：750 稿列宽 / 高度、尺寸、固定列、多选、点表头排序、底部弹层筛选、点按提示、树形、虚拟滚动、触底加载、配置写法与列布局 -->
 <template>
 	<div class="table-mobile">
 		<p class="table-mobile__tip">
@@ -81,6 +81,22 @@
 			<MTableColumn prop="date" label="日期" :min-width="240" />
 		</MTable>
 
+		<!-- 触底加载：每页 20 行，共 60 行；第 2 页首次失败，点提示重试 -->
+		<MTable
+			v-else-if="type === 'load'"
+			key="load"
+			:load-data="loadData"
+			:size="size"
+			:height="800"
+			primary-key="id"
+			divider
+		>
+			<MTableColumn prop="name" label="名称" :width="200" fixed="left" />
+			<MTableColumn prop="count" label="数量" :width="160" align="right" />
+			<MTableColumn prop="remark" label="备注" :width="480" :line="1" />
+			<MTableColumn prop="date" label="日期" :min-width="240" />
+		</MTable>
+
 		<!-- 树形：indent 为 750 稿，默认 32；长按整行后拖动排序 -->
 		<MTable
 			v-else-if="type === 'tree'"
@@ -153,6 +169,7 @@ import { MCheckbox } from '../../checkbox/index.m';
 const TYPES = [
 	{ label: '基础', value: 'basic' },
 	{ label: '虚拟滚动', value: 'virtual' },
+	{ label: '触底加载', value: 'load' },
 	{ label: '树形', value: 'tree' },
 	{ label: '展开 / 拖拽', value: 'expand' },
 	{ label: '列配置 / 列布局', value: 'columns' }
@@ -185,6 +202,16 @@ const treeRows = ref(buildRows(4).map(row => ({
 		children: buildRows(2, `${child.id}-`)
 	}))
 })));
+
+let isFailed = false;
+const loadData = async ({ page, loaded }) => {
+	await new Promise(resolve => setTimeout(resolve, 600));
+	if (page === 2 && !isFailed) {
+		isFailed = true;
+		throw new Error('第 2 页加载失败');
+	}
+	return { data: manyRows.value.slice(loaded, loaded + 20), finished: loaded + 20 >= 60 };
+};
 
 const getSummary = ({ data }) => {
 	const count = data.reduce((sum, row) => sum + row.count, 0);

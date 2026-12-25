@@ -990,8 +990,23 @@ $sizes: (
 		}
 	}
 
+	// 虚拟列表的状态提示：只在触底加载时显示，横向滚动时停在视区中间；空状态由表格自己的 empty 负责
 	.vc-recycle-list__scroll-state {
 		display: none;
+	}
+
+	@include modifier(remote) {
+		> .vc-table__body-wrapper > .vc-recycle-list .vc-recycle-list__scroll-state {
+			position: sticky;
+			left: 0;
+			display: block;
+			width: var(--vc-table-width);
+			color: $color-dark-extralight;
+
+			> .vc-recycle-list__empty {
+				display: none;
+			}
+		}
 	}
 
 	> div.vc-scroller-track {

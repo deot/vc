@@ -21,9 +21,11 @@ export class Layout {
 		// 表体是否出现纵向滚动：由 table.tsx 按表体 Scroller 实测的 scrollHeight / clientHeight 维护
 		scrollY: false,
 		bodyWidth: null as any,
+		// 表格的可视宽度（px）：加载提示按它居中，不随横向滚动移出视区
+		tableWidth: 0,
 		tableHeight: null as any,
 		headerHeight: 44, // Table Header Height
-		appendHeight: 0, // Append Slot Height
+		appendHeight: 0, // 表体滚动区之外的 append 高度，见 updateElsHeight
 		footerHeight: 44, // Table Footer Height
 		bodyHeight: null as any, // Table Height - Table Header Height
 		/**
@@ -61,14 +63,22 @@ export class Layout {
 		return [leftFixedLeafColumns.length, columns.length - rightFixedLeafColumns.length] as const;
 	});
 
+	// 是否触底加载（loadData）
+	remote = computed(() => typeof this.table.props.loadData === 'function');
+
 	/**
 	 * 规整后的 virtualized（与 draggable 同形）拆成两个布尔：模板里的字面量数组每次渲染都是新引用，布尔不变就不触发依赖方
-	 * 	- 行项：只在没有 height / max-height 时决定是否以外部视口虚拟化（有高度时表体本就是虚拟列表）
+	 * 	- 行项：只在没有 height / max-height 时决定是否以外部视口虚拟化（有高度时表体本就是虚拟列表）；触底加载时始终虚拟化
 	 * 	- 列项：横向虚拟化，见 updateColumnRange
 	 */
 	externalVirtualized = computed(() => {
 		const { height, maxHeight, virtualized } = this.table.props;
-		return !height && !maxHeight && parseBooleanPair(virtualized)[0];
+		return !height && !maxHeight && (this.remote.value || parseBooleanPair(virtualized)[0]);
+	});
+
+	// 表体是否为虚拟列表（RecycleList），否则为一次渲染完的普通列表（NormalList）
+	usesRecycleList = computed(() => {
+		return !!this.table.props.height || this.remote.value || this.externalVirtualized.value;
 	});
 
 	columnVirtualized = computed(() => parseBooleanPair(this.table.props.virtualized)[1]);
@@ -185,7 +195,9 @@ export class Layout {
 		const footerWrapper = table.footerWrapper.value;
 
 		const { showHeader } = this.table.props;
-		this.states.appendHeight = appendWrapper ? appendWrapper.offsetHeight : 0;
+		// 虚拟列表的 append 在滚动区之外（合计行之上），占用的高度从表体里扣除，否则会把合计行挤出表格；普通列表的 append 随内容滚动
+		const appendHeight = appendWrapper && this.usesRecycleList.value ? appendWrapper.offsetHeight : 0;
+		this.states.appendHeight = appendHeight;
 
 		if (showHeader && !headerWrapper) return;
 		const headerHeight = !showHeader ? 0 : headerWrapper.offsetHeight;
@@ -202,13 +214,14 @@ export class Layout {
 
 		// footerWrapper 中margin-top: -1px
 		if (this.states.height !== null) {
-			this.states.bodyHeight = tableHeight - headerHeight - footerHeight + (footerWrapper ? 1 : 0);
+			this.states.bodyHeight = tableHeight - headerHeight - appendHeight - footerHeight + (footerWrapper ? 1 : 0);
 		}
 	}
 
 	updateColumnsWidth() {
 		if (IS_SERVER) return;
 		const bodyWidth = this.table.vnode.el.clientWidth;
+		this.states.tableWidth = bodyWidth;
 		let bodyMinWidth = 0;
 
 		const flattenColumns = this.store.states.columns;

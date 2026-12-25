@@ -50,6 +50,7 @@ export class Selection {
 	clean() {
 		const { primaryKey } = this.store.table.props;
 		const { selection = [] } = this.store.states;
+		if (!selection.length) return;
 		let deleted: any;
 		if (primaryKey) {
 			deleted = [];
@@ -160,11 +161,13 @@ export class Selection {
 		let isAllSelected = true;
 		let selectedCount = 0;
 
+		// 逐行用 selection.includes 判断时，全选后的开销随行数的平方增长
+		const selected = new Set(this.store.states.selection.map(toRaw));
 		const temp = this.store.flatData.value;
 		for (let i = 0, j = temp.length; i < j; i++) {
 			const row = temp[i];
 			const isRowSelectable = selectable && selectable.call(null, row, i);
-			if (!this.isSelected(row)) {
+			if (!selected.has(toRaw(row))) {
 				if (!selectable || isRowSelectable) {
 					isAllSelected = false;
 					break;

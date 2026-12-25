@@ -197,14 +197,16 @@ export const TableBody = defineComponent({
 
 		return () => {
 			const externalVirtualized = table.store.layout.externalVirtualized.value;
-			if (table.props.height || externalVirtualized) {
+			if (table.store.layout.usesRecycleList.value) {
+				const loadData = table.loadData.value;
 				return (
 					<div class="vc-table__body-wrapper" {...listeners}>
 						<RecycleList
 							{...recycleListOptions.value}
 							ref={target}
 							data={states.list}
-							disabled={true}
+							disabled={!loadData}
+							loadData={loadData}
 							fill={!externalVirtualized}
 							scrollerOptions={scrollerOptions.value}
 							estimateSize={estimateSize.value}

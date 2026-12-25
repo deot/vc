@@ -42,12 +42,7 @@ export const usePropsSync = (props: Props, store: Store, options: Options) => {
 	watch(
 		() => [props.data, props.data.length],
 		() => {
-			store.setData(props.data);
-			// 数据晚于 currentRowValue 到达（如异步加载）时，按 currentRowValue 找回当前行
-			if (props.primaryKey && props.currentRowValue != null && !store.states.currentRow) {
-				store.row.setById(props.currentRowValue);
-			}
-			isReady.value && nextTick(updateLayout);
+			store.setData(props.data) && isReady.value && nextTick(updateLayout);
 		},
 		{ immediate: true }
 	);

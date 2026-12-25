@@ -28,6 +28,7 @@ import type { Props, emits } from '../table-props';
 import type { TableComponents, TableSheetOptions } from '../types';
 import { useHeightObserver } from './use-height-observer';
 import { useLazyTail } from './use-lazy-tail';
+import { useLoadData } from './use-load-data';
 import { usePropsSync } from './use-props-sync';
 import { useScrollSync } from './use-scroll-sync';
 import { useWheelForward } from './use-wheel-forward';
@@ -134,6 +135,7 @@ export const useTable = (
 			'vc-table--divider': props.border || props.divider,
 			'vc-table--scrollable-x': layout.states.scrollX,
 			'vc-table--scrollable-y': layout.states.scrollY,
+			'vc-table--remote': layout.remote.value,
 			'vc-table--enable-row-transition': (store.states.data || []).length !== 0 && (store.states.data || []).length < 100,
 			[`vc-table--${props.size}`]: true
 		};
@@ -142,9 +144,7 @@ export const useTable = (
 	const scroller = computed(() => {
 		return body.value?.target;
 	});
-	const usesRecycleList = computed(() => {
-		return !!props.height || layout.externalVirtualized.value;
-	});
+	const { usesRecycleList } = layout;
 
 	const bodyScroller = computed(() => {
 		return usesRecycleList.value
@@ -181,7 +181,7 @@ export const useTable = (
 	});
 
 	const bodyHeightStyle = computed(() => {
-		const { headerHeight, bodyHeight: $bodyHeight, footerHeight } = layout.states;
+		const { headerHeight, bodyHeight: $bodyHeight, appendHeight, footerHeight } = layout.states;
 		if (props.height) {
 			// 表体高度还没算出来，或算不出有效值（表格比表头 + 合计行还矮）时以表格高度为上限：
 			// 不设高度时虚拟列表会被内容撑开，把已构建的行全部渲染一遍（设置 rowHeight 时全部行一次构建完，行数多时首屏会卡住）
@@ -193,7 +193,7 @@ export const useTable = (
 			const maxHeight = parseHeight(props.maxHeight, store.states.unit);
 			if (maxHeight) {
 				return {
-					'max-height': (maxHeight - (footerHeight || 0) - (props.showHeader ? (headerHeight || 0) : 0)) + 'px'
+					'max-height': (maxHeight - appendHeight - (footerHeight || 0) - (props.showHeader ? (headerHeight || 0) : 0)) + 'px'
 				};
 			}
 		}
@@ -326,7 +326,7 @@ export const useTable = (
 	};
 
 	/**
-	 * 表头、合计行高度变化（header-line 随列宽 / 文案换行、合计行数增减、自定义内容变化等）：
+	 * 表头、合计行、append 高度变化（header-line 随列宽 / 文案换行、合计行数增减、自定义内容变化等）：
 	 * 表格根节点尺寸可能不变（如固定 height），须单独观察，重算表体高度并刷新滚动条与吸附。
 	 * 只处理高度，宽度变化由根节点的 handleResize 负责；不重算列宽，列宽与两者的高度无关，不会循环
 	 */
@@ -335,6 +335,8 @@ export const useTable = (
 	};
 	useHeightObserver(headerWrapper, handleSectionResize);
 	useHeightObserver(footerWrapper, handleSectionResize);
+	// 普通列表的 append 随内容滚动，不影响表体高度
+	useHeightObserver(computed(() => (usesRecycleList.value ? appendWrapper.value : null)), handleSectionResize);
 
 	// 在表头 / 底部 dock 上滚轮时转交给表体滚动；自行管理 Wheel 的挂载与卸载
 	useWheelForward({ headerWrapper, bottomWrapper, bodyScroller });
@@ -363,10 +365,18 @@ export const useTable = (
 	usePropsSync(props, store, { isReady, updateLayout });
 
 	// append 的延迟展示：记录并转发 load-change；普通表格挂载即推送行数，须在 data 同步进 store 之后
-	const { handleLoadChange, isTailHidden } = useLazyTail(props, store, usesRecycleList, emit, refreshAffix);
+	const { loadState, handleLoadChange, isTailHidden } = useLazyTail(props, store, usesRecycleList, emit, refreshAffix);
+
+	// 触底加载（loadData）
+	const { loadData, reset } = useLoadData(props, store, { scroller, isReady, updateLayout });
+
+	// 空状态：触底加载时等远程结束仍没有行才算空，首次加载中、加载失败由表体的加载提示表达
+	const isEmpty = computed(() => {
+		return store.states.data.length === 0 && (!layout.remote.value || loadState.value.isEnd);
+	});
 
 	// 表头 / 合计行横向跟随表体，并维护根节点 is-scrolling-* 类名
-	const { handleScrollX } = useScrollSync({ tableWrapper, headerWrapper, footerWrapper, bodyXWrapper, layout, props });
+	const { handleScrollX } = useScrollSync({ tableWrapper, headerWrapper, footerWrapper, bodyXWrapper, store });
 
 	// 拖拽排序：整行拖拽（draggable 第一项）与锚点拖拽（type="drag" 列的把手）
 	const blockDrag = useBlockDrag({
@@ -461,6 +471,8 @@ export const useTable = (
 		updateScrollY,
 		refreshLayout,
 		refreshAffix,
+		loadData,
+		reset,
 		toggleAllSelection,
 		setCurrentRow,
 		toggleRowSelection,
@@ -488,7 +500,10 @@ export const useTable = (
 			<div
 				ref={tableWrapper}
 				class={[classes.value, tableId, name]}
-				style={{ '--vc-table-columns': layout.templateColumns.value }}
+				style={{
+					'--vc-table-columns': layout.templateColumns.value,
+					'--vc-table-width': layout.remote.value ? `${layout.states.tableWidth}px` : void 0
+				}}
 				role={store.tree.isTree ? 'treegrid' : store.range.enabled ? 'grid' : 'table'}
 				aria-multiselectable={store.range.enabled || void 0}
 				// 横向虚拟化时只渲染部分列：给出总列数，格子带 aria-colindex（见 TableGrid）
@@ -529,7 +544,7 @@ export const useTable = (
 							onLoadChange={handleLoadChange}
 						>
 							{
-								props.data.length === 0 && (
+								isEmpty.value && (
 									<div class="vc-table__empty-placeholder" style={[bodyWidthStyle.value]} />
 								)
 							}
@@ -553,7 +568,7 @@ export const useTable = (
 								{
 									store.summary.rowCount.value > 0 && (
 										<div
-											vShow={props.data && props.data.length > 0}
+											vShow={store.states.data.length > 0}
 											ref={footerWrapper}
 											class="vc-table__footer-wrapper"
 										>
@@ -566,7 +581,7 @@ export const useTable = (
 					)
 				}
 				{
-					props.data.length === 0 && (
+					isEmpty.value && (
 						<div class="vc-table__empty-wrapper">
 							<Customer
 								tag="span"

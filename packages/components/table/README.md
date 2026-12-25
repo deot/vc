@@ -1696,6 +1696,7 @@ Window / Scroller
 
 | 配置 | 渲染路径 |
 | --- | --- |
+| 存在 `loadData` | 始终为 RecycleList，见「触底加载」 |
 | 存在 `height` | 现有固定高度 RecycleList；`virtualized` 不改变行为 |
 | 无 `height`、存在 `max-height` | 现有 maxHeight + NormalList；忽略 `virtualized` |
 | 无 `height`/`max-height`、`virtualized` 的行项为 `true` | 外部 viewport RecycleList |
@@ -1848,6 +1849,108 @@ onBeforeUnmount(() => {
 
 - [外部视口：Window / VC Scroller，前置内容—虚拟 Table—后置内容](./examples/virtualized.vue)
 - [500 条/页富单元格的性能对照（固定行高、bufferCount、滚动容器）](./examples/virtualized-performance.vue)
+
+### 触底加载
+
+`load-data` 在表体滚到底部时请求下一页，返回的行追加在 `data` 之后；参数与返回值同 [RecycleList](../recycle-list/README.md#loaddata-契约)。下例共 60 行、每页 20 行，第 2 页首次请求失败，点提示重试；点「数值」表头换排序后调用 `reset()` 从第 1 页重新加载。
+
+:::playground
+<!--
+<config lang="json5">
+{
+	previewInset: 16
+}
+</config>
+-->
+```vue
+<template>
+	<div class="table-demo">
+		<p class="table-demo__result">已加载 {{ loadState.loaded }} 行{{ loadState.isEnd ? '，没有更多' : '' }}</p>
+		<Table
+			ref="tableRef"
+			v-model:sort="sort"
+			:load-data="loadData"
+			:height="320"
+			primary-key="id"
+			@load-change="loadState = $event"
+			@sort-change="tableRef.reset()"
+		>
+			<TableColumn prop="name" label="名称" width="150" />
+			<TableColumn prop="value" label="数值" width="120" sortable />
+			<TableColumn prop="description" label="说明" min-width="200" />
+		</Table>
+	</div>
+</template>
+
+<script setup>
+import { ref } from 'vue';
+import { Table, TableColumn } from '@deot/vc';
+
+const TOTAL = 60;
+const tableRef = ref();
+const sort = ref({});
+const loadState = ref({ loaded: 0 });
+
+// 模拟后端：按条件排好序再分页
+const query = (start, size) => {
+	const direction = sort.value.order === 'descending' ? -1 : 1;
+	const all = Array.from({ length: TOTAL }, (_, index) => ({
+		id: index + 1,
+		name: `条目 ${index + 1}`,
+		value: (index * 37) % 61,
+		description: '滚到底部加载下一页'
+	}));
+	sort.value.order && all.sort((a, b) => (a.value - b.value) * direction);
+	return all.slice(start, start + size);
+};
+
+let isFailed = false;
+const loadData = async ({ page, loaded }) => {
+	await new Promise(resolve => setTimeout(resolve, 600));
+	if (page === 2 && !isFailed) {
+		isFailed = true;
+		throw new Error('加载失败');
+	}
+	const data = query(loaded, 20);
+	return { data, finished: loaded + data.length >= TOTAL };
+};
+</script>
+
+<style scoped>
+.table-demo {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}
+
+.table-demo__result {
+	margin: 0;
+}
+</style>
+```
+:::
+
+三种滚动方式都支持，传入 `load-data` 后表体始终是虚拟列表：
+
+| 配置 | 滚动与触底 |
+| --- | --- |
+| `height` | 表体滚动 |
+| `max-height` | 行少时随内容撑高，超过后表体滚动 |
+| 都不设置 | 由外层 VC Scroller、原生滚动祖先或 Window 滚动，不需要再设 `virtualized` |
+
+- `loadData({ page, loaded })`：`page` 从 1 开始；`loaded` 为已有的行数，树形表格为根行数。返回行数组或 `{ data, finished }`，不给 `finished` 时空页即结束。挂载时请求第 1 页，内容不足一屏时自动接着请求。
+- 行由表格保存，不绑定 `data` 也能使用；需要读写已加载的行时绑定 `v-model:data`，每次追加后发出完整的新数组。`data` 的初始值视为已加载的行。
+- 追加时选中项、当前行、展开状态、选中区域都保留。业务自己换成别的数组时，与不使用 `load-data` 时一样按新数据处理。
+- 排序、筛选由后端完成：条件变化后调用 `reset()`，清空并从第 1 页重新加载；`reset(true)` 保留旧的行直到第 1 页返回。`reset` 之前发出、之后才返回的请求作废。
+- 请求失败（`loadData` 抛出或返回被拒绝的 Promise）时，底部显示「加载失败，点击重试」，点击后重新请求同一页；错误照常向外抛出，可在 `loadData` 里自行提示或上报。
+- 提示的内容、触发距离经 `recycle-list-options` 设置：`renderLoading`、`renderError`（参数 `{ retry, mobile }`）、`renderComplete`、`threshold`。没有数据时显示表格自己的空状态。
+- `load-change` 的 `isEnd` 表示远程没有更多，配合 `lazy-tail` 可让 `append` 等全部加载完再出现。
+- 合计、表头全选、导出只包含已加载的行。没有高度时，表格后面的内容会被新加载的行往下推，建议等 `isEnd` 后再展示。
+- `load-data` 加载的是下一页根行，某一行的子行用 `load-expand`，两者可同时使用。
+
+完整示例：
+
+- [触底加载：height / max-height / Window / 外层 Scroller，失败重试、不足一屏、合并、树形](./examples/load-data.vue)
 
 ### 横向虚拟化
 
@@ -2603,11 +2706,12 @@ const handleSize = (value) => {
 
 | 属性 | 说明 | 类型 | 可选值 | 默认值 |
 | --- | --- | --- | --- | --- |
-| data | 显示的数据；拖拽排序时使用 `v-model:data` 接收新顺序 | `Array` | - | `[]` |
+| data | 显示的数据；拖拽排序、触底加载时使用 `v-model:data` 接收新的数组 | `Array` | - | `[]` |
 | height | `Table` 的高度，默认为自动高度。如果 `height` 为 `number` 类型，单位 px；如果 `height` 为 `string` 类型，则这个高度会设置为 `Table` 的 style.height 的值，Table 的高度会受控于外部样式。 | `string`、`number` | - | - |
 | maxHeight | `Table` 的最大高度 | `string`、`number` | - | - |
 | virtualized | 虚拟化，`[行, 列]`，`true` 等于 `[true, false]`。行：无 `height`/`max-height` 时启用外部 viewport 行虚拟化，存在 `height` 或 `max-height` 时不改变原有渲染路径；列：只渲染视区附近的非固定列（固定列始终渲染），与纵向的各模式都可叠加，见「横向虚拟化」 | `boolean`、`[boolean, boolean]` | - | `false` |
-| lazyTail | 延迟展示 `append` slot，直到数据全部进入虚拟列表；普通表格视为已到末尾，不影响合计行 | `boolean` | - | `false` |
+| loadData | 触底加载下一页根行，返回的行追加在 `data` 之后，见「触底加载」 | `(context: { page: number; loaded: number }) => any[] \| { data: any[]; finished?: boolean } \| Promise<any[] \| { data: any[]; finished?: boolean }>` | - | - |
+| lazyTail | 延迟展示 `append` slot，直到数据全部进入虚拟列表（`loadData` 时为远程全部加载完）；普通表格视为已到末尾，不影响合计行 | `boolean` | - | `false` |
 | stripe | 是否为斑马纹 `table` | `boolean` | - | `false` |
 | border | 是否带有纵向边框 | `boolean` | - | `false` |
 | size | `Table` 的尺寸：调整字号与单元格的上下内边距 | `string` | `large` 、 `medium` 、 `small` 、 `mini` | `medium` |
@@ -2616,7 +2720,7 @@ const handleSize = (value) => {
 | highlight | 是否要高亮当前行 | `boolean` | - | `false` |
 | currentRowValue | 当前行的`[id]/value`唯一值（树形表格含子行），只写属性 | `string`、 `number` | - | - |
 | rowHeight | 固定行高，数字及数字字符串按 px 解析；缺省由内容撑开。虚拟化表格（`height` 或 `virtualized`）设置后按行高直接算出每行尺寸，跳过隐藏测量并一次构建全部行，滚动不再逐批停顿；展开行的内容在渲染出来后按实际高度校正；运行时修改行高，未渲染的行也立即按新行高重排。也可以传函数 `({ row, rowIndex }) => string \| number \| undefined` 按行给出行高：返回 `undefined` 的行由内容撑开并照常测量（合并块里任一行没给出高度时整块照常测量）；函数在构建时对每行调用一次，引用变化时对已构建的行重新调用并只重排取值变了的行，建议传稳定的引用；函数内读取的数据变化不会重估未渲染的行（滚到时按实际高度校正），需要立即生效时换一个函数引用 | `string \| number \| Function` | - | - |
-| recycleListOptions | 透传给内部 [RecycleList](../recycle-list) 的属性，仅在走虚拟列表时（`height` 或 `virtualized`）生效，如 `bufferCount`（可见行前后多渲染的行数，快速滚动时减少露白）、`overscan`（默认 `50`；外部视口虚拟化快速滚动露白时可调大，见「快速滚动时的露白」）、`batchCount`（默认 `100`）、`threshold`。`data`、`store`、`disabled`、`fill`、`vertical`、`inverted`、`columns`、`gap`、`pullable`、`loadData`、`lazyTail`、`scrollerOptions`、`estimateSize`、`style`、`class` 与事件由 Table 控制，传入无效 | `object` | - | - |
+| recycleListOptions | 透传给内部 [RecycleList](../recycle-list) 的属性，仅在走虚拟列表时（`height`、`virtualized` 或 `loadData`）生效，如 `bufferCount`（可见行前后多渲染的行数，快速滚动时减少露白）、`overscan`（默认 `50`；外部视口虚拟化快速滚动露白时可调大，见「快速滚动时的露白」）、`batchCount`（默认 `100`）、`threshold`。`data`、`store`、`disabled`、`fill`、`vertical`、`inverted`、`columns`、`gap`、`pullable`、`loadData`、`lazyTail`、`scrollerOptions`、`estimateSize`、`style`、`class` 与事件由 Table 控制，传入无效 | `object` | - | - |
 | rowClass | 行的 `className`，仅作用于单行块对应的 `vc-table__tr`；存在 `getSpan` 合并时不生效，请用 `cell-class`。支持字符串或 `Function({ row, rowIndex })`。 | `string \| ((context: { row: any; rowIndex: number }) => string)` | - | - |
 | rowStyle | 行的 `style`，仅作用于单行块对应的 `vc-table__tr`；存在 `getSpan` 合并时不生效，请用 `cell-style`。支持对象或 `Function({ row, rowIndex })`。 | `CSSProperties \| ((context: { row: any; rowIndex: number }) => CSSProperties)` | - | - |
 | cellClass | 单元格的 `className` 的回调方法，也可以使用字符串为所有单元格设置一个固定的 `className`。 | `string \| ((context: { row: any; column: any; rowIndex: number; columnIndex: number }) => string)` | - | - |
@@ -2679,8 +2783,8 @@ const handleSize = (value) => {
 | update:sort | 排序交互后同步状态 | `(sort) => void` | `{ prop, order }` |
 | update:columnLayout | 列布局变化时触发：列增删、重排、显隐、固定，以及拖动列宽 | `(columnLayout) => void` | `{ key, label, prop, type, hidden, fixed, width }[]` |
 | sort-change | 当表格的排序条件发生变化的时候会触发该事件 | `({ prop, order }) => void 0` | `prop`：排序的列；`order`：排序方式 |
-| load-change | 加载状态变化（单向推送，无对应属性）；挂载即推送一次，之后每批行构建完成推送一次 | `({ isEnd, isLoading, isSilentRefresh, isEmpty, loaded }) => void 0` | `isEnd`：数据已全部进入虚拟列表（普通表格恒为 `true`）；`isEmpty`：已结束且无数据；`loaded`：已构建并完成布局的行数（合并单元格按行计，树形表格为展开后的可见行，普通表格为全部行数） |
-| update:data | 拖拽排序松手且顺序变化时触发（`v-model:data`）；树形表格在原地修改数据之后触发 | `(data: Array) => void 0` | `data`：新的数组，元素为外部数组中存放的原始行，行对象的引用不变；树形表格为原地修改后根数组的副本 |
+| load-change | 加载状态变化（单向推送，无对应属性）；挂载即推送一次，之后每批行构建完成推送一次 | `({ isEnd, isLoading, isSilentRefresh, isError, isEmpty, loaded }) => void 0` | `isEnd`：数据已全部进入虚拟列表（普通表格恒为 `true`），`loadData` 时为远程没有更多；`isError`：最近一次 `loadData` 失败，等待重试；`isEmpty`：已结束且无数据；`loaded`：已构建并完成布局的行数（合并单元格按行计，树形表格为展开后的可见行，普通表格为全部行数） |
+| update:data | 拖拽排序松手且顺序变化时触发（`v-model:data`），树形表格在原地修改数据之后触发；`loadData` 每次追加、`reset` 清空时触发 | `(data: Array) => void 0` | `data`：新的数组，元素为外部数组中存放的原始行，行对象的引用不变；树形表格为原地修改后根数组的副本 |
 | block-dragstart | 拖拽开始时触发（鼠标移动超过阈值，或触摸长按后） | `({ rows, rowIndex }) => void 0` | `rows`：被拖动块的行（普通表格长度为 1）；`rowIndex`：块首行的行号 |
 | block-drop | 松手且顺序变化时触发，在 `update:data` 之后 | `({ rows, targetRows, position, from, to, rawData }) => void 0` | `targetRows`：落点行（树形表格 `inner` 时为新的父行）；`position`：`before`、`after`，或 `inner`（仅树形表格）；`from` / `to`：移动前后的位置 `{ parent, index }`，`parent` 为 `null` 表示根级，`index` 非树形表格为块首行在 data 中的下标、树形表格为兄弟行中的下标；`rawData`：新的数组（同 `update:data`） |
 | block-dragend | 拖拽结束时触发，取消、顺序不变、不允许放置时也会触发 | `({ rows, rowIndex, dropped }) => void 0` | `dropped`：是否按新顺序放下 |
@@ -2701,6 +2805,7 @@ const handleSize = (value) => {
 | toggleAllSelection | 用于多选表格，切换所有行的选中状态 | - | `void` |
 | toggleRowExpansion | 用于可展开表格与树形表格，切换某一行的展开状态，如果使用了第二个参数，则是设置这一行展开与否（expanded 为 true 则展开） | `row`：要展开的行数据；`expanded`：设置该行是否展开 | `void` |
 | setCurrentRow | 用于单选表格，设定某一行为选中行，如果调用时不加参数，则会取消目前高亮行的选中状态。 | `row`：选中的行数据 | `void` |
+| reset | 传入 `loadData` 时，清空并从第 1 页重新加载；`silent` 为 `true` 时保留旧的行直到第 1 页返回 | `silent?: boolean`，默认 `false` | `Promise<void>` |
 | refreshLayout | 对 Table 进行重新布局，虚拟化表格（`height` 或 `virtualized`）会同时整体重新测量已构建的行。数据变化、尺寸变化会自动处理（内部的布局更新只刷新虚拟列表的视口），仅在无法自动观察的布局变化后调用 | - | `void` |
 | getSheet | 导出表格的标准结构，见[导出](#导出) | `options`：`{ scope?: 'visible' \| 'all' \| 'selected' \| 'range'; index?: boolean; formatter?: (context: { row, column, rowIndex, columnIndex, level, value, label }) => string \| number \| undefined }`；`scope` 缺省 `'visible'`，`index` 缺省 `false`；`formatter` 中 `rowIndex` 在 `visible` / `range` 下为渲染行（同 `cell-*` 事件），在 `all` / `selected` 下为全部展开后的行 | `{ columns: { prop, label, type, width, align }[]; header: string[][]; body: string[][]; footer: string[][]; merges: { rowIndex, columnIndex, rowspan, colspan }[] }` |
 | refreshAffix | 手动刷新表头/底部 dock 的吸附状态（`affix` 生效时）。Affix只有当滚动时才触发，wrapper/content高度变化需手动处理 | - | `void` |

@@ -17,6 +17,7 @@ import type {
 	TableGetSpan,
 	TableGetSummary,
 	TableHeaderEventPayload,
+	TableLoadData,
 	TableRange,
 	TableRangeChangePayload,
 	TableRangeCopyPayload,
@@ -145,7 +146,12 @@ export const props = {
 	},
 	// 行高：固定值，或按行给出的函数（返回 undefined 的行由内容撑开）；虚拟化时每行尺寸按它直接算出，跳过隐藏测量并一次构建全部行
 	rowHeight: [String, Number, Function] as PropType<TableRowHeight>,
-	// 透传给内部 RecycleList 的属性（仅 height 或 virtualized 走虚拟列表时生效），Table 自己要用的键被忽略
+	/**
+	 * 触底加载下一页根行，参数与返回值同 RecycleList 的 loadData；传入后表体始终是虚拟列表。
+	 * 新行追加在 data 之后并经 update:data 发出，不绑定 v-model:data 也生效；子行的懒加载见 loadExpand
+	 */
+	loadData: Function as PropType<TableLoadData>,
+	// 透传给内部 RecycleList 的属性（仅 height、virtualized 或 loadData 走虚拟列表时生效），Table 自己要用的键被忽略
 	recycleListOptions: Object as PropType<TableRecycleListOptions>,
 	// 列的宽度是否自撑开
 	fit: {

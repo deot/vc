@@ -176,6 +176,16 @@ export type TableGetSpan = (context: {
 }) => number[] | { rowspan?: number; colspan?: number } | undefined;
 
 /**
+ * 触底加载（loadData）的返回：行数组，或 { data, finished }；不给 finished 时空页即结束
+ */
+export type TableLoadDataResponse = any[] | { data: any[]; finished?: boolean };
+
+/**
+ * 触底加载下一页；page 从 1 开始，loaded 为已有的行数（树形表格为根行数）
+ */
+export type TableLoadData = (context: { page: number; loaded: number }) => TableLoadDataResponse | Promise<TableLoadDataResponse>;
+
+/**
  * getSheet 导出的范围：visible 当前可见行；all 含树形表格折叠的子行；selected 勾选的行；range 选中区域（行列都裁剪，不含合计行）
  */
 export type TableSheetScope = 'visible' | 'all' | 'selected' | 'range';

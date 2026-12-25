@@ -1,4 +1,4 @@
-import { computed } from 'vue';
+import { computed, toRaw } from 'vue';
 import { VcError } from '../../vc';
 import { BaseWatcher } from './base-watcher';
 import {
@@ -69,10 +69,39 @@ class Store extends BaseWatcher {
 		this.summary = new Summary(this);
 	}
 
+	/**
+	 * 表格自己写入 data 后，等待外部写回的行数，见 writeData；-1 表示没有待写回的
+	 */
+	private writtenLength = -1;
+
+	/**
+	 * 表格自己改写 data（触底加载、重置）并经 update:data 发出
+	 * @param data 新的 data（raw 数组）
+	 * @param isAppend 是否只在末尾追加：选中项、区域保留；否则按换了数据处理
+	 */
+	writeData(data: any[], isAppend: boolean) {
+		this.syncData(data, !isAppend);
+		this.writtenLength = data.length;
+		this.table.emit('update:data', data);
+	}
+
+	/**
+	 * 同步外部传入的 data
+	 * @param data 外部 data
+	 * @returns 是否需要更新布局；绑定 v-model:data 时写回的正是表格刚写入的数组，已经同步过，返回 false
+	 */
 	setData(data: any[]) {
+		const isWriteBack = this.writtenLength === data.length && toRaw(this.states.data) === toRaw(data);
+		this.writtenLength = -1;
+		if (isWriteBack) return false;
+
 		// 数据数组是否换了实例（原地增删时仍为同一实例）；拖拽排序后外部写回的新数组视为原地重排，保留选中项。
 		// 只在换了实例时识别：树形表格拖拽会先原地修改原数组，这次同步不能提前消耗待写回的记录
-		const dataInstanceChanged = this.states.data !== data && !this.drag.consume(data);
+		this.syncData(data, this.states.data !== data && !this.drag.consume(data));
+		return true;
+	}
+
+	private syncData(data: any[], dataInstanceChanged: boolean) {
 		// 换了数据实例：区域清空（首次到达的数据不算），随后的 updateList 一并发出
 		dataInstanceChanged && this.states.data.length && this.range.clear();
 		this.states.data = data;
@@ -84,6 +113,11 @@ class Store extends BaseWatcher {
 
 		// 当前行、选中项随数据同步
 		this.row.update();
+		// 数据晚于 currentRowValue 到达（如异步加载）时，按 currentRowValue 找回当前行
+		const { primaryKey, currentRowValue } = this.table.props;
+		if (primaryKey && currentRowValue != null && !this.states.currentRow) {
+			this.row.setById(currentRowValue);
+		}
 		if (!this.states.reserveSelection) {
 			if (dataInstanceChanged) {
 				this.selection.clear();

@@ -1,16 +1,14 @@
 import { ref, watch, onUpdated } from 'vue';
 import type { Ref } from 'vue';
 import { rAF } from '@deot/helper-utils';
-import type { Layout } from '../store/modules';
-import type { Props } from '../table-props';
+import type { Store } from '../store';
 
 type Options = {
 	tableWrapper: Ref<any>;
 	headerWrapper: Ref<any>;
 	footerWrapper: Ref<any>;
 	bodyXWrapper: Ref<any>;
-	layout: Layout;
-	props: Props;
+	store: Store;
 };
 
 /**
@@ -19,7 +17,8 @@ type Options = {
  * @returns 表体滚动时的处理函数
  */
 export const useScrollSync = (options: Options) => {
-	const { tableWrapper, headerWrapper, footerWrapper, bodyXWrapper, layout, props } = options;
+	const { tableWrapper, headerWrapper, footerWrapper, bodyXWrapper, store } = options;
+	const { layout } = store;
 	const scrollPosition = ref('left');
 
 	// 同步滚动：sticky 模式只剩一份 DOM，仅需保持 header / footer 横向滚动跟随 body
@@ -54,7 +53,7 @@ export const useScrollSync = (options: Options) => {
 	};
 
 	watch(
-		() => [scrollPosition.value, props.data?.length],
+		() => [scrollPosition.value, store.states.data.length],
 		() => rAF(applyScrollingClass),
 		{ immediate: true }
 	);
