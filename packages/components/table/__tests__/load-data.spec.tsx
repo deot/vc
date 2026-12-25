@@ -88,36 +88,6 @@ describe('Table loadData', () => {
 		expect(table.value.layout.usesRecycleList.value).toBe(true);
 	});
 
-	it.each([
-		['height', { height: 300 }],
-		['max-height', { height: void 0, maxHeight: 300 }]
-	])('leaves room for append with %s', async (_, props) => {
-		const origin = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight')!;
-		const client = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientHeight')!;
-		Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
-			configurable: true,
-			get(this: HTMLElement) {
-				return this.classList.contains('vc-table__append-wrapper') ? 50 : origin.get!.call(this);
-			}
-		});
-		Object.defineProperty(HTMLElement.prototype, 'clientHeight', {
-			configurable: true,
-			get(this: HTMLElement) {
-				return this.classList.contains('vc-table') ? 300 : client.get!.call(this);
-			}
-		});
-		const { pending, loadData } = createRequests();
-		const { wrapper } = await setup({ ...props, loadData, showHeader: false, lazyTail: true }, { slots: { append: () => <div /> } });
-		const getSize = () => {
-			const { height, maxHeight } = (wrapper.find('.vc-recycle-list').element as HTMLElement).style;
-			return height || maxHeight;
-		};
-		expect(getSize()).toBe('300px');
-		pending[0].resolve({ data: buildRows(2), finished: true });
-		await settle();
-		expect(getSize()).toBe('250px');
-	});
-
 	it('stays the same without loadData', async () => {
 		const { wrapper, table } = await setup({ height: void 0, maxHeight: 300, data: buildRows(2) });
 		expect(wrapper.findComponent({ name: 'vc-recycle-list' }).exists()).toBe(false);
@@ -267,6 +237,23 @@ describe('Table loadData', () => {
 		pending[1].resolve({ data: buildRows(1, 3), finished: true });
 		await settle();
 		expect(ids()).toEqual(['id__1', 'id__2', 'id__0', 'id__3']);
+	});
+
+	it('does not render append again while scrolling', async () => {
+		const append = vi.fn(() => <div class="tail" />);
+		const { wrapper } = await setup({ data: buildRows(100) }, { slots: { append } });
+		await settle();
+		const scroller = wrapper.find('.vc-recycle-list__wrapper').element;
+		const firstRow = () => wrapper.find('.vc-table__body-wrapper .vc-table__td').attributes('data-row');
+		const before = firstRow();
+		append.mockClear();
+		for (const y of [400, 800, 1200]) {
+			scroller.scrollTop = y;
+			scroller.dispatchEvent(new Event('scroll'));
+			await settle();
+		}
+		expect(firstRow()).not.toBe(before);
+		expect(append).not.toHaveBeenCalled();
 	});
 
 	it('defers append until the remote ends with lazyTail', async () => {

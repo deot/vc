@@ -25,7 +25,7 @@ export class Layout {
 		tableWidth: 0,
 		tableHeight: null as any,
 		headerHeight: 44, // Table Header Height
-		appendHeight: 0, // 表体滚动区之外的 append 高度，见 updateElsHeight
+		appendHeight: 0, // append 的高度：表格自身不使用，保留给经实例读取的代码
 		footerHeight: 44, // Table Footer Height
 		bodyHeight: null as any, // Table Height - Table Header Height
 		/**
@@ -195,9 +195,7 @@ export class Layout {
 		const footerWrapper = table.footerWrapper.value;
 
 		const { showHeader } = this.table.props;
-		// 虚拟列表的 append 在滚动区之外（合计行之上），占用的高度从表体里扣除，否则会把合计行挤出表格；普通列表的 append 随内容滚动
-		const appendHeight = appendWrapper && this.usesRecycleList.value ? appendWrapper.offsetHeight : 0;
-		this.states.appendHeight = appendHeight;
+		this.states.appendHeight = appendWrapper ? appendWrapper.offsetHeight : 0;
 
 		if (showHeader && !headerWrapper) return;
 		const headerHeight = !showHeader ? 0 : headerWrapper.offsetHeight;
@@ -214,7 +212,7 @@ export class Layout {
 
 		// footerWrapper 中margin-top: -1px
 		if (this.states.height !== null) {
-			this.states.bodyHeight = tableHeight - headerHeight - appendHeight - footerHeight + (footerWrapper ? 1 : 0);
+			this.states.bodyHeight = tableHeight - headerHeight - footerHeight + (footerWrapper ? 1 : 0);
 		}
 	}
 

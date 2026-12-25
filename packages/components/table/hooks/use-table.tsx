@@ -181,7 +181,7 @@ export const useTable = (
 	});
 
 	const bodyHeightStyle = computed(() => {
-		const { headerHeight, bodyHeight: $bodyHeight, appendHeight, footerHeight } = layout.states;
+		const { headerHeight, bodyHeight: $bodyHeight, footerHeight } = layout.states;
 		if (props.height) {
 			// 表体高度还没算出来，或算不出有效值（表格比表头 + 合计行还矮）时以表格高度为上限：
 			// 不设高度时虚拟列表会被内容撑开，把已构建的行全部渲染一遍（设置 rowHeight 时全部行一次构建完，行数多时首屏会卡住）
@@ -193,7 +193,7 @@ export const useTable = (
 			const maxHeight = parseHeight(props.maxHeight, store.states.unit);
 			if (maxHeight) {
 				return {
-					'max-height': (maxHeight - appendHeight - (footerHeight || 0) - (props.showHeader ? (headerHeight || 0) : 0)) + 'px'
+					'max-height': (maxHeight - (footerHeight || 0) - (props.showHeader ? (headerHeight || 0) : 0)) + 'px'
 				};
 			}
 		}
@@ -326,7 +326,7 @@ export const useTable = (
 	};
 
 	/**
-	 * 表头、合计行、append 高度变化（header-line 随列宽 / 文案换行、合计行数增减、自定义内容变化等）：
+	 * 表头、合计行高度变化（header-line 随列宽 / 文案换行、合计行数增减、自定义内容变化等）：
 	 * 表格根节点尺寸可能不变（如固定 height），须单独观察，重算表体高度并刷新滚动条与吸附。
 	 * 只处理高度，宽度变化由根节点的 handleResize 负责；不重算列宽，列宽与两者的高度无关，不会循环
 	 */
@@ -335,8 +335,6 @@ export const useTable = (
 	};
 	useHeightObserver(headerWrapper, handleSectionResize);
 	useHeightObserver(footerWrapper, handleSectionResize);
-	// 普通列表的 append 随内容滚动，不影响表体高度
-	useHeightObserver(computed(() => (usesRecycleList.value ? appendWrapper.value : null)), handleSectionResize);
 
 	// 在表头 / 底部 dock 上滚轮时转交给表体滚动；自行管理 Wheel 的挂载与卸载
 	useWheelForward({ headerWrapper, bottomWrapper, bodyScroller });

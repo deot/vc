@@ -3478,6 +3478,8 @@ describe('Additional source-path coverage', () => {
 		await flush();
 		// 单 DOM + sticky：append 仅渲染一份；不再出现 .vc-table__fixed* 容器
 		expect(wrapper.findAll('.my-append').length).toBe(1);
+		// 在滚动容器内、最后一行之后，随内容滚动
+		expect(wrapper.find('.vc-recycle-list__wrapper .vc-recycle-list__content ~ .vc-table__append-wrapper .my-append').exists()).toBe(true);
 		expect(wrapper.find('.vc-table__fixed').exists()).toBe(false);
 		expect(wrapper.find('.vc-table__fixed-right').exists()).toBe(false);
 		wrapper.unmount();

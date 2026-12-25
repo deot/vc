@@ -4,6 +4,7 @@ import { NormalList } from './normal-list';
 
 import { useStates } from '../store';
 import { parseHeight } from '../utils';
+import { Customer } from '../../customer';
 import { RECYCLE_LIST_RESERVED_KEYS } from '../table-props';
 import { getColumnLine } from '../table-column/table-column-config';
 import { useRowHover, resolveCellEl } from '../hooks/use-row-hover';
@@ -139,7 +140,7 @@ export const TableBody = defineComponent({
 				// 锚点就绪前不渲染，避免轨道先落在表体内
 				showBar: !fluid || !!barAnchor,
 				stopPropagation: true,
-				contentClass: 'vc-table__tbody',
+				contentClass: ['vc-table__tbody', { 'is-virtual': layout.usesRecycleList.value }],
 				contentStyle: {
 					width: layout.states.bodyWidth ? layout.states.bodyWidth + 'px' : ''
 				},
@@ -194,6 +195,12 @@ export const TableBody = defineComponent({
 		const renderers = {
 			default: ({ row }) => <TableBodyBlock store={row} />
 		};
+		// 空状态占位与 append 接在最后一行之后，随内容滚动，与普通列表一致。
+		// 经 Customer 渲染：虚拟列表每滚过一行都会重新渲染，append 的内容不随之更新
+		const listSlots = {
+			...renderers,
+			footer: () => <Customer render={slots.default} />
+		};
 
 		return () => {
 			const externalVirtualized = table.store.layout.externalVirtualized.value;
@@ -217,9 +224,8 @@ export const TableBody = defineComponent({
 								: undefined}
 							style={props.heightStyle}
 						>
-							{ renderers }
+							{ listSlots }
 						</RecycleList>
-						{slots.default?.()}
 					</div>
 				);
 			}

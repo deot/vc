@@ -1944,7 +1944,7 @@ const loadData = async ({ page, loaded }) => {
 - 排序、筛选由后端完成：条件变化后调用 `reset()`，清空并从第 1 页重新加载；`reset(true)` 保留旧的行直到第 1 页返回。`reset` 之前发出、之后才返回的请求作废。
 - 请求失败（`loadData` 抛出或返回被拒绝的 Promise）时，底部显示「加载失败，点击重试」，点击后重新请求同一页；错误照常向外抛出，可在 `loadData` 里自行提示或上报。
 - 提示的内容、触发距离经 `recycle-list-options` 设置：`renderLoading`、`renderError`（参数 `{ retry, mobile }`）、`renderComplete`、`threshold`。没有数据时显示表格自己的空状态。
-- `load-change` 的 `isEnd` 表示远程没有更多，配合 `lazy-tail` 可让 `append` 等全部加载完再出现。
+- `load-change` 的 `isEnd` 表示远程没有更多，配合 `lazy-tail` 可让 `append` 等全部加载完再出现。`append` 在底部提示之后。
 - 合计、表头全选、导出只包含已加载的行。没有高度时，表格后面的内容会被新加载的行往下推，建议等 `isEnd` 后再展示。
 - `load-data` 加载的是下一页根行，某一行的子行用 `load-expand`，两者可同时使用。
 
@@ -2451,7 +2451,7 @@ const handleExport = (scope) => {
 
 ### 空状态与尾部内容
 
-`empty` 插槽优先于 `empty-text`；`append` 插槽位于表体之后、合计行之前。空状态容器不接收指针事件，需要交互时可将操作按钮放在表格外。
+`empty` 插槽优先于 `empty-text`；`append` 插槽接在最后一行之后、合计行之前，表体有高度时随内容一起滚动；需要一直可见的内容放在表格外。空状态容器不接收指针事件，需要交互时可将操作按钮放在表格外。
 
 :::playground
 <!--
@@ -2817,7 +2817,7 @@ const handleSize = (value) => {
 | --- | --- | --- |
 | default | 声明 TableColumn | - |
 | empty | 自定义空状态，优先于 emptyText | - |
-| append | 表体之后、合计行之前的内容；lazyTail 控制延迟显示 | - |
+| append | 最后一行之后、合计行之前的内容，表体有高度时随内容滚动；lazyTail 控制延迟显示 | - |
 
 
 ### TableColumn 属性

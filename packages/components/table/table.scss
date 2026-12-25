@@ -990,6 +990,21 @@ $sizes: (
 		}
 	}
 
+	// 虚拟列表的滚动内容：依次为行、触底加载的状态提示、append；没有数据时占位撑满表体，append 停在底部，不与空状态的文字重叠
+	.vc-table__tbody.is-virtual {
+		display: flex;
+		min-height: 100%;
+		flex-direction: column;
+
+		> .vc-table__empty-placeholder {
+			flex: 1 0 auto;
+		}
+
+		> .vc-table__append-wrapper {
+			order: 1;
+		}
+	}
+
 	// 虚拟列表的状态提示：只在触底加载时显示，横向滚动时停在视区中间；空状态由表格自己的 empty 负责
 	.vc-recycle-list__scroll-state {
 		display: none;
