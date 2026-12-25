@@ -78,6 +78,7 @@ describe('LayoutTabs', () => {
 			<div onClick={onOuter}><LayoutTabs data={data} modelValue="c" onClose={onClose} onItemClick={onItemClick} /></div>
 		));
 		expect(wrapper.findAll('.vc-layout-tabs__close').length).toBe(3);
+		expect(wrapper.findAll('.vc-layout-tabs__close > .vc-layout-tabs__close-icon').length).toBe(3);
 		await getItem(wrapper, 2).find('.vc-layout-tabs__close').trigger('click');
 		// 后一项被禁用，继续向后找
 		expect(onClose).toHaveBeenCalledWith(expect.objectContaining({ items: [data[2]], value: 'e', source: 'trigger' }));

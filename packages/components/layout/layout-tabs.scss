@@ -155,6 +155,24 @@ $color-primary: varfix(color-primary, layout-tabs);
 		}
 	}
 
+	// 未选中时比文字浅，悬停关闭按钮时与文字同色
+	@include element(close-icon) {
+		width: unitfix(6);
+		height: unitfix(6);
+		fill: color-mix(in srgb, currentcolor 50%, transparent);
+		transition: fill .2s;
+
+		.is-active > .vc-layout-tabs__close > & {
+			fill: currentcolor;
+		}
+
+		@media (hover: hover) {
+			.vc-layout-tabs__close:hover > & {
+				fill: currentcolor;
+			}
+		}
+	}
+
 	@include element(extra) {
 		flex: none;
 	}
