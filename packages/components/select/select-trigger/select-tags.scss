@@ -62,15 +62,15 @@ $component-name: vc-select-tags;
 	@include element(list) {
 		display: flex;
 		flex-wrap: wrap;
-		padding: unitfix(4) unitfix(8);
+		padding: unitfix(8);
 		box-sizing: border-box;
 		align-content: flex-start;
 		align-items: flex-start;
+		gap: unitfix(4);
 
 		// 多行显示完整内容；带上 is-small，优先级高于尺寸规则，与样式的加载顺序无关
 		.vc-tag.is-small {
 			height: auto;
-			margin: unitfix(2) unitfix(4) unitfix(2) 0;
 			word-break: break-all;
 			white-space: normal;
 		}
