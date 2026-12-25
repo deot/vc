@@ -2227,6 +2227,39 @@ describe('index.ts', () => {
 			wrapper.unmount();
 		});
 
+		it('滚轮驱动：原生滚动的事件派发前先重新测量过（内容变高），仍然通知一次', async () => {
+			const scrollerRef = ref();
+			const onScroll = vi.fn();
+			const wrapper = mount(() => (
+				<Scroller ref={scrollerRef} wheel native={false} height={100} onScroll={onScroll}><div /></Scroller>
+			), { attachTo: document.body });
+			onTestFinished(() => wrapper.unmount());
+			await nextTick();
+			const { wrapper: el, scrollTo, refresh } = scrollerRef.value;
+
+			el.scrollTop = 50;
+			await refresh();
+			expect(scrollerRef.value.scrollTop).toBe(50);
+			expect(onScroll).toHaveBeenCalledTimes(0);
+			el.dispatchEvent(new Event('scroll'));
+			expect(onScroll).toHaveBeenCalledTimes(1);
+			expect(onScroll.mock.calls[0][0].target.scrollTop).toBe(50);
+
+			// 移走又移回，浏览器只派发一次事件：监听者可能已按中间的位置计算过，仍要通知
+			el.scrollTop = 500;
+			el.scrollTop = 50;
+			el.dispatchEvent(new Event('scroll'));
+			expect(onScroll).toHaveBeenCalledTimes(2);
+
+			// 自身写入时已经通知过，随后的 scroll 事件不重复通知，且只抵消一次
+			scrollTo({ y: 80 });
+			expect(onScroll).toHaveBeenCalledTimes(3);
+			el.dispatchEvent(new Event('scroll'));
+			expect(onScroll).toHaveBeenCalledTimes(3);
+			el.dispatchEvent(new Event('scroll'));
+			expect(onScroll).toHaveBeenCalledTimes(4);
+		});
+
 		it('滚动时不重新渲染内容', async () => {
 			const render = vi.fn();
 			const wrapper = mount(() => (

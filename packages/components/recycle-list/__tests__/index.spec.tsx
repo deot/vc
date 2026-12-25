@@ -221,14 +221,11 @@ describe('index.ts', () => {
 				</RecycleList>
 			));
 
-			await nextTick();
-			await nextTick();
-			await sleep(0);
-			await nextTick();
-
 			// 限定可见列，排除隐藏测量池中的副本（jsdom下尺寸恒为0，预测量项不会离开池）
-			const items = wrapper.findAll('.vc-recycle-list__column .row-item');
-			expect(items.length).toBe(3);
+			const findItems = () => wrapper.findAll('.vc-recycle-list__column .row-item');
+			// 隐藏池分片渲染，机器繁忙时要多等几轮
+			await vi.waitFor(() => expect(findItems().length).toBe(3));
+			const items = findItems();
 			expect(items[0].text()).toBe('id-0');
 			expect(items[2].text()).toBe('id-2');
 		});
@@ -2252,6 +2249,25 @@ describe('index.ts', () => {
 			const wrap = wrapper.find('.vc-recycle-list__wrapper');
 			expect(wrap.classes()).toContain('is-native');
 			expect(wrap.attributes('style') ?? '').toContain('height: 300px');
+		});
+
+		it('emits scroll once per scrollTo when the wheel drives the Scroller', async () => {
+			const listRef = ref();
+			const onScroll = vi.fn();
+			const wrapper = mount(() => (
+				<RecycleList ref={listRef} data={buildItems(3)} scrollerOptions={{ native: false, wheel: true } as any} onScroll={onScroll} />
+			), { attachTo: document.body });
+			await sleep(50);
+			onScroll.mockClear();
+
+			listRef.value.scrollTo({ x: 20, y: 120 });
+			const el = listRef.value.scroller.wrapper;
+			expect([el.scrollLeft, el.scrollTop]).toEqual([20, 120]);
+			expect(onScroll).toHaveBeenCalledTimes(1);
+			// 位置变化后浏览器派发的 scroll 不再重复通知
+			el.dispatchEvent(new Event('scroll'));
+			expect(onScroll).toHaveBeenCalledTimes(1);
+			wrapper.unmount();
 		});
 
 		it('scrolls the inner Scroller natively unless scrollerOptions.wheel=true', () => {

@@ -257,7 +257,7 @@ export const useRecycleList = (
 	/**
 	 * 滚动到指定位置
 	 * @param options 数字视为主轴位置；对象为 { x, y }，缺省轴归零
-	 * @param force 相同值也写入
+	 * @param force 外部滚动源：相同值也写入
 	 */
 	const scrollTo = (options: any, force?: boolean) => {
 		const target = { x: 0, y: 0 };
@@ -267,21 +267,17 @@ export const useRecycleList = (
 			Object.assign(target, options);
 		}
 
-		const el = wrapper.value;
-		if (!el) return;
+		if (!wrapper.value) return;
 
 		if (!viewport.external) {
-			(force || el.scrollLeft !== target.x) && (el.scrollLeft = target.x);
-			(force || el.scrollTop !== target.y) && (el.scrollTop = target.y);
+			// 只由 Scroller 写入：先直接写位置，它认不出随后的 scroll 事件是自己引起的，会重复通知
 			scroller.value.scrollTo(target);
 			return;
 		}
 
 		// 外部滚动源：交叉轴仍在内部 wrapper 上，主轴交给承载者
-		const cross = target[K.crossAxis];
-		(force || el[K.crossScrollAxis] !== cross) && (el[K.crossScrollAxis] = cross);
 		viewport.scrollTo(target[K.axis], force);
-		scroller.value.scrollTo({ [K.crossAxis]: cross });
+		scroller.value.scrollTo({ [K.crossAxis]: target[K.crossAxis] });
 	};
 
 	/**

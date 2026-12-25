@@ -14,7 +14,7 @@ import { bindWheel } from '../core/wheel';
 export const useWheel = (scroller: ReturnType<typeof useScrollerState>) => {
 	const instance = getCurrentInstance()!;
 	const props = instance.props as Props;
-	const { wrapper, scrollX, scrollY, isNative, state, handleScroll } = scroller;
+	const { wrapper, isNative, state, consumeWritten, handleScroll } = scroller;
 
 	const isWheel = computed(() => props.wheel && !isNative.value);
 	// 是否接管滚轮；滚轮驱动时还要模拟触摸
@@ -38,17 +38,12 @@ export const useWheel = (scroller: ReturnType<typeof useScrollerState>) => {
 
 	/**
 	 * 接管滚轮时，非wheel引起的滚动（聚焦、scrollIntoView、页内查找、触摸、直接写scrollTop等）也要同步位置，否则下次wheel会从旧位置跳回
-	 * 自身scrollTo写入后触发的scroll与记录值一致，跳过以免重复派发（容差1px兼容小数像素取整）
+	 * 自身scrollTo写入时已经通知，跳过随后的scroll以免重复派发
 	 */
 	const handleNativeScroll = () => {
-		const el = wrapper.value;
 		// 卸载后节点上排队的 scroll 仍会派发（如弹层关闭前刚滚动过）
-		if (!el) return;
-		if (
-			mode.value
-			&& Math.abs(el.scrollTop - scrollY.value) < 1
-			&& Math.abs(el.scrollLeft - scrollX.value) < 1
-		) return;
+		if (!wrapper.value) return;
+		if (consumeWritten() && mode.value) return;
 
 		handleScroll();
 	};

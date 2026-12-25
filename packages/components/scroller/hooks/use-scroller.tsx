@@ -165,6 +165,22 @@ export const useScrollerState = (props: Props, context: SetupContext<typeof emit
 		});
 	};
 
+	// scrollTo 写入并已通知、原生 scroll 事件还没派发的位置
+	let written: { x: number; y: number } | undefined;
+
+	/**
+	 * 原生 scroll 事件是否由自身的 scrollTo 引起（已经通知过）；每次写入只抵消一次事件
+	 * 不能只比较位置：重新测量会先记下新位置，移走又移回时位置也不变，跳过后监听者会停在旧位置
+	 * @returns 是否由自身写入引起（容差1px兼容小数像素取整）
+	 */
+	const consumeWritten = () => {
+		const position = written;
+		written = undefined;
+		return !!position
+			&& Math.abs(wrapper.value!.scrollTop - position.y) < 1
+			&& Math.abs(wrapper.value!.scrollLeft - position.x) < 1;
+	};
+
 	const scrollTo = (options?: ScrollerScrollToOptions) => {
 		stopMotion();
 		if (options?.duration && options.duration > 0 && wrapper.value) {
@@ -174,13 +190,14 @@ export const useScrollerState = (props: Props, context: SetupContext<typeof emit
 
 		refreshPosition(options);
 
-		if (options && typeof options.x !== 'undefined') {
-			wrapper.value!.scrollLeft = options.x;
+		const el = wrapper.value!;
+		const { scrollLeft, scrollTop } = el;
+		if (typeof options?.x !== 'undefined') el.scrollLeft = options.x;
+		if (typeof options?.y !== 'undefined') el.scrollTop = options.y;
+		// 位置没有变化时不会有 scroll 事件
+		if (el.scrollLeft !== scrollLeft || el.scrollTop !== scrollTop) {
+			written = { x: scrollX.value, y: scrollY.value };
 		}
-
-		if (options && typeof options.y !== 'undefined') {
-			wrapper.value!.scrollTop = options.y;
-		};
 
 		triggerScrollDelegate(options);
 	};
@@ -255,10 +272,7 @@ export const useScrollerState = (props: Props, context: SetupContext<typeof emit
 		wrapperStyle,
 		wrapperClass,
 		isNative,
-		scrollTo,
 
-		scrollX,
-		scrollY,
 		wrapperW,
 		wrapperH,
 		contentH,
@@ -269,7 +283,7 @@ export const useScrollerState = (props: Props, context: SetupContext<typeof emit
 		handleScroll,
 		handleBarChange: scrollTo,
 
-		refreshPosition
+		consumeWritten
 	};
 };
 
