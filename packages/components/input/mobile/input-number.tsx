@@ -36,7 +36,7 @@ export const MInputNumber = defineComponent({
 	slots: Object as Slots,
 	setup(props, context) {
 		const { slots, attrs } = context;
-		const { input, displayValue, listeners, plusDisabled, minusDisabled, handleStepper } = useInputNumber(props, context);
+		const { input, displayValue, limits, listeners, plusDisabled, minusDisabled, handleStepper } = useInputNumber(props, context);
 
 		return () => {
 			// 只读文字：直接输出 span（不再套一层输入框组件），内容同 Input，不带步进按钮
@@ -50,6 +50,7 @@ export const MInputNumber = defineComponent({
 					{
 						...inputProps
 					}
+					{...limits.value}
 					controllable={true}
 					modelValue={displayValue.value}
 					// 有步进按钮时为紧凑的步进器（is-stepper）；没有时与 MInput 的样式一致

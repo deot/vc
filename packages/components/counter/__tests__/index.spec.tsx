@@ -2,6 +2,7 @@
 
 import { Counter } from '@deot/vc-components';
 import { mount } from '@vue/test-utils';
+import { separate } from '../utils';
 import { defineComponent, h, nextTick, ref } from 'vue';
 import { vi } from 'vitest';
 
@@ -152,6 +153,14 @@ describe('index.ts', () => {
 
 		expect(wrapper.text()).toBe('1234');
 		wrapper.unmount();
+	});
+
+	it('separate groups every three digits and keeps special separators literal', () => {
+		expect(separate('', ',')).toBe('');
+		expect(separate('123', ',')).toBe('123');
+		expect(separate('1234', ',')).toBe('1,234');
+		expect(separate('1234567', '$&')).toBe('1$&234$&567');
+		expect(separate('1234567', '')).toBe('1234567');
 	});
 
 	// --- 默认 slot / render ---

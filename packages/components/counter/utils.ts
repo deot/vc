@@ -11,6 +11,16 @@ export const separated2value = (value: string | number, options: SeparatedOption
 	return parseFloat(num);
 };
 
+/**
+ * 整数部分按千分位分组（Counter / InputNumber 共用）
+ * @param integer 整数部分，可带开头的负号，不含小数
+ * @param separator 分隔符，空字符串时不分组
+ * @returns 分组后的文字
+ */
+export const separate = (integer: string, separator: string) => {
+	return separator ? integer.replace(/\B(?=(\d{3})+$)/g, () => separator) : integer;
+};
+
 type ValueOptions = {
 	precision: number;
 	decimal: string;
@@ -33,20 +43,7 @@ export const value2separated = (value: string | number, options: ValueOptions) =
 	const negative = (num < 0) ? '-' : '';
 
 	let [integer, decimal = ''] = `${Math.abs(num)}`.split('.');
-	let separated = integer;
-	if (options.separator) {
-		let v = '';
-		let j = 0;
-		const factor = 3;
-		for (let i = 0, len = separated.length; i < len; ++i) {
-			if (i !== 0 && (j % factor) === 0) {
-				v = options.separator + v;
-			}
-			j++;
-			v = separated[len - i - 1] + v;
-		}
-		separated = v;
-	}
+	let separated = separate(integer, options.separator);
 
 	const precision$ = options.zeroless ? Math.min(options.precision, decimal.length) : options.precision;
 	if (precision$) {

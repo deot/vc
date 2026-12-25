@@ -85,6 +85,7 @@
 			数字输入框，无步进按钮（与 MInput 一致：整行、白底、左对齐）
 		</div>
 		<MInputNumber v-model="count[4]" :step="false" clearable placeholder="请输入数量" />
+		<MInputNumber v-model="count[6]" :step="false" :precision="2" separator="," clearable placeholder="千分位" />
 
 		<div class="m-input-demo__title">
 			搜索框（有值时显示清空图标；聚焦时显示取消）
@@ -115,7 +116,7 @@ const account = ref('');
 const code = ref('');
 const amount = ref('');
 const form = reactive({ name: '', count: 1, amount: undefined });
-const count = ref([1, 0.5, 0, 2, 3, 4]);
+const count = ref([1, 0.5, 0, 2, 3, 4, 1234567.89]);
 const keyword = ref('');
 const styles = ref([
 	{ label: 'fill + square（默认）', theme: 'fill', shape: 'square', value: 1 },

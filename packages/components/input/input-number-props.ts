@@ -24,6 +24,12 @@ export const props = {
 		type: Number,
 		default: 0,
 	},
+	// 千分位分隔符，为空时不分组；只影响显示，值与事件参数不含分隔符。只能是一个字符，不能是小数点、负号、数字
+	separator: {
+		type: String,
+		default: '',
+		validator: (v: string) => /^[^\d.\-]?$/.test(v)
+	},
 
 	output: {
 		type: [Function, String],

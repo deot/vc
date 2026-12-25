@@ -651,3 +651,170 @@ describe('InputNumber before 拒绝 = 不步进', () => {
 		wrapper.unmount();
 	});
 });
+
+describe('InputNumber separator', () => {
+	const COMPONENTS = [InputNumber, MInputNumber];
+
+	const setup = (component: any, props: Record<string, any> = {}) => {
+		const wrapper = mount(component, { attachTo: document.body, props: { step: 0, separator: ',', ...props } });
+		onTestFinished(() => wrapper.unmount());
+		const input = wrapper.find('input');
+		const el = input.element as HTMLInputElement;
+		const last = () => (wrapper.emitted('update:modelValue') || []).at(-1)?.[0];
+
+		// 用 | 表示光标：type('1,2|34') 模拟浏览器改好文字、光标后派发的 input 事件
+		const type = async (text: string, inputType = 'insertText') => {
+			const caret = text.indexOf('|');
+			el.value = text.replace('|', '');
+			el.setSelectionRange(caret, caret);
+			await input.trigger('input', { inputType });
+		};
+		const view = () => `${el.value.slice(0, el.selectionStart!)}|${el.value.slice(el.selectionStart!)}`;
+		return { wrapper, input, el, last, type, view };
+	};
+
+	it.each(COMPONENTS)('粘贴小数：precision 为 0 时丢弃小数部分，手动输入的小数点只是忽略：$name', async (component) => {
+		const { el, last, type, view } = setup(component, { separator: '' });
+		await type('1234.56|', 'insertFromPaste');
+		expect(el.value).toBe('1234');
+		expect(last()).toBe(1234);
+
+		await type('12.|34');
+		expect(view()).toBe('12|34');
+		expect(last()).toBe(1234);
+	});
+
+	it.each(COMPONENTS)('边输入边分组，绑定值不含分隔符：$name', async (component) => {
+		const { el, last, type, view, wrapper } = setup(component, { precision: 2, min: -1e10 });
+		for (const [text, result] of [
+			['123|', '123|'],
+			['1234|', '1,234|'],
+			['1,2345|', '12,345|'],
+			['12,3456|', '123,456|'],
+			['123,4567|', '1,234,567|'],
+			['1,234,567.|', '1,234,567.|'],
+			['1,234,567.8912|', '1,234,567.89|'],
+			['-|', '-|'],
+			['-1234|', '-1,234|']
+		]) {
+			await type(text);
+			expect(view()).toBe(result);
+		}
+		expect(last()).toBe(-1234);
+		for (const name of ['separator', 'precision', 'output', 'nullvalue']) {
+			expect(el.hasAttribute(name)).toBe(false);
+		}
+
+		await wrapper.setProps({ output: 'string' });
+		await type('9876|');
+		expect(last()).toBe('9876');
+	});
+
+	it.each(COMPONENTS)('光标留在刚编辑的位置：$name', async (component) => {
+		const { last, type, view } = setup(component, { precision: 2 });
+		await type('1234567|');
+		await type('1,29|34,567');
+		expect(view()).toBe('12,9|34,567');
+		await type('12,|34,567', 'deleteContentBackward');
+		expect(view()).toBe('1,2|34,567');
+		// 非法字符：值不变，光标不跳到末尾
+		await type('1,2a|34,567');
+		expect(view()).toBe('1,2|34,567');
+		// 开头补 0
+		await type('.|');
+		expect(view()).toBe('0.|');
+		await type('。|');
+		expect(view()).toBe('0.|');
+		expect(last()).toBe(0);
+	});
+
+	it.each(COMPONENTS)('在分隔符旁删除时，删掉相邻的数字：$name', async (component) => {
+		const { last, type, view } = setup(component);
+		await type('1234567|');
+		// 1,234,|567 退格
+		await type('1,234|567', 'deleteContentBackward');
+		expect(view()).toBe('123|,567');
+		expect(last()).toBe(123567);
+		// 123|,567 Delete
+		await type('123|567', 'deleteContentForward');
+		expect(view()).toBe('12,3|67');
+		expect(last()).toBe(12367);
+		// 普通删除只删一个
+		await type('12,3|7', 'deleteContentForward');
+		expect(view()).toBe('1,23|7');
+	});
+
+	it.each(COMPONENTS)('粘贴带分隔符的文字：$name', async (component) => {
+		const { el, last, type } = setup(component, { precision: 2 });
+		await type('1,234,567.89|', 'insertFromPaste');
+		expect(el.value).toBe('1,234,567.89');
+		expect(last()).toBe(1234567.89);
+	});
+
+	it.each(COMPONENTS)('聚焦、失焦保留分组，blur 的值与聚焦时的值都不含分隔符：$name', async (component) => {
+		const { wrapper, el, input, type } = setup(component, { modelValue: 1234567, max: 5000 });
+		expect(el.value).toBe('1,234,567');
+		await input.trigger('focus');
+		expect(el.value).toBe('1,234,567');
+		await type('6000|');
+		await input.trigger('blur');
+		await Promise.resolve();
+		await wrapper.vm.$nextTick();
+		expect(el.value).toBe('5,000');
+		expect(wrapper.emitted('blur')![0].slice(1)).toEqual([5000, 1234567]);
+	});
+
+	it.each(COMPONENTS)('外部改值、步进、after 回滚都按分组显示：$name', async (component) => {
+		const onAfter = vi.fn(() => false);
+		const current = ref<any>(999);
+		const wrapper = mount(() => (<component v-model={current.value} separator="," {...{ onAfter }} />));
+		onTestFinished(() => wrapper.unmount());
+		const input = wrapper.find('input');
+		await wrapper.find(component === InputNumber ? '.vc-input-number__up' : '.vcm-input-number__plus').trigger('click');
+		expect(current.value).toBe(1000);
+		expect(input.element.value).toBe('1,000');
+
+		await input.trigger('focus');
+		await input.setValue('23456');
+		expect(input.element.value).toBe('23,456');
+		await input.trigger('blur');
+		expect(current.value).toBe(999);
+		expect(input.element.value).toBe('999');
+	});
+
+	it.each(COMPONENTS)('分隔符不占 maxlength：$name', async (component) => {
+		const { wrapper, el, type } = setup(component, { maxlength: 7 });
+		expect(el.maxLength).toBe(7);
+		await type('1234567|');
+		expect(el.value).toBe('1,234,567');
+		expect(el.maxLength).toBe(9);
+
+		await wrapper.setProps({ maxlength: 4, bytes: true });
+		expect(el.maxLength).toBe(10);
+		// 非 ASCII 的分隔符同样不占长度
+		await wrapper.setProps({ separator: '\u00a0' });
+		expect(el.maxLength).toBe(10);
+	});
+
+	it.each(COMPONENTS)('清空、非数字初始值、指数形式：$name', async (component) => {
+		const { wrapper, el, last } = setup(component, { modelValue: 1234, clearable: true });
+		await wrapper.find('[class*="icon-clear"]').trigger('mousedown');
+		expect(last()).toBe(NULL_VALUE);
+		expect(el.value).toBe('');
+
+		expect(setup(component, { modelValue: 'any' }).el.value).toBe('any');
+		expect(setup(component, { modelValue: 1e21 }).el.value).toBe('1e+21');
+	});
+
+	it.each(COMPONENTS)('自定义分隔符与 plaintext：$name', async (component) => {
+		const { type, view, last } = setup(component, { separator: ' ' });
+		await type('1 2345|');
+		expect(view()).toBe('12 345|');
+		expect(last()).toBe(12345);
+
+		const wrapper = mount(component as any, { props: { plaintext: true, modelValue: -1234.5, separator: ',' } });
+		onTestFinished(() => wrapper.unmount());
+		expect(wrapper.text()).toBe('-1,234.5');
+		expect(wrapper.attributes('separator')).toBeUndefined();
+	});
+});

@@ -5,6 +5,7 @@ import { useNativeEmitter } from './use-native-emitter';
 import { emits as inputEmits } from './use-input';
 import { useLocale } from '../locale';
 import { defineEvents, forwardEvents } from '../vc/events';
+import { separate } from '../counter/utils';
 
 export type Slots = SlotsType<{
 	prepend?: () => any;
@@ -36,6 +37,8 @@ export const useInputNumber = (props: Props, context: SetupContext<typeof emits,
 	const currentValue: Ref<Value> = ref('');
 	const isTyping = ref(false);
 
+	// 聚焦时的值（Input 记录的是分组后的文字）
+	let focusValue: Value;
 	let rollBackValue: Value;
 	let timer: any;
 
@@ -61,11 +64,25 @@ export const useInputNumber = (props: Props, context: SetupContext<typeof emits,
 		return props.disabled || (currentValue.value as number) <= props.min;
 	});
 
+	// 按千分位分组；非数字、指数形式及输入中的 '-' 原样返回
+	const format = (value: Value): Value => {
+		const matched = props.separator && /^(-?\d+)(\.\d*)?$/.exec(String(value));
+		return matched ? separate(matched[1], props.separator) + (matched[2] || '') : value;
+	};
+
 	// 当controllable为true是，由于input-number特殊性是允许输入，但失焦会显示modelValue
 	const displayValue = computed(() => {
-		return isTyping.value
+		return format(isTyping.value
 			? typingValue.value
-			: currentValue.value;
+			: currentValue.value);
+	});
+
+	// 传给 Input 的长度限制：分隔符不占长度。数字都是单字节字符，bytes 等同于长度乘 2，在这里换算后不再交给 Input
+	const limits = computed(() => {
+		const { maxlength, bytes, separator } = props;
+		if (!maxlength || !separator) return { maxlength, bytes };
+		const count = String(displayValue.value).split(separator).length - 1;
+		return { maxlength: maxlength * (bytes ? 2 : 1) + count, bytes: false };
 	});
 
 	const transformValue = (v: string | number) => {
@@ -161,19 +178,18 @@ export const useInputNumber = (props: Props, context: SetupContext<typeof emits,
 
 	const handleFocus = (e: FocusEvent) => {
 		typingValue.value = currentValue.value;
+		focusValue = currentValue.value;
 		emit('focus', e);
 	};
 
 	/**
-	 * 其他
-	 * 1. 无法实时边界值计算, 主要矛盾点考虑加入最小值是100, 无法删除到最小值以下
-	 * @param value ~
-	 * @param e ~
+	 * 只保留数字、开头的负号、第一个小数点（分隔符随之去掉），并按 precision 截断
+	 * @param value 输入框的文字
+	 * @param isPaste 是否为粘贴、拖入：不允许小数时，粘贴的小数部分整个丢弃，手动输入的小数点只是忽略
+	 * @returns 未分组的文字
 	 */
-	const handleInput = (value: string, e?: Event) => {
-		isTyping.value = true;
-
-		value = value.trim();
+	const sanitize = (value: string, isPaste: boolean) => {
+		value = value.trim().replace(/。/g, '.');
 		if (Number.isNaN(+value)) { // `[A-Za-z]` -> ''
 			let hasDoubleDot = false;
 			let hasDoubleDash = false;
@@ -200,18 +216,53 @@ export const useInputNumber = (props: Props, context: SetupContext<typeof emits,
 		if (value !== '') {
 			const regex = props.precision
 				? new RegExp(`(.*\\.[\\d]{${props.precision}})[\\d]+`)
-				: /(.*)\./;
+				: isPaste ? /(.*)\..*/ : /(.*)\./;
 			value = value
 				.replace(regex, '$1')
 				.replace(/^[0]{2,}/, '0') // 0002 -> 2,
 				.replace(/^\./, `0.`); // '.' -> '0.'
 		}
-
-		typingValue.value = value;
-		sync(transformValue(value), e);
+		return value;
 	};
 
-	const handleBlur = async (e: FocusEvent, _targetValue: string, focusValue: any) => {
+	// 输入时不校正边界：如最小值是 100 时，会无法删到 100 以下
+	const handleInput = (value: string, e?: Event) => {
+		const inputType = (e as InputEvent)?.inputType;
+		const isPaste = /^insertFrom(Paste|Drop)$/.test(inputType);
+		// 清空时是合成对象，没有光标；type="number" 时光标为 null
+		const el = e?.target as HTMLInputElement | undefined;
+		const caret = el?.selectionStart ?? value.length;
+		let head = value.slice(0, caret);
+		let tail = value.slice(caret);
+
+		// 只删掉了一个分隔符时，值没有变化、分隔符又会补回，改为删掉它旁边的数字
+		if (props.separator && displayValue.value === `${head}${props.separator}${tail}`) {
+			if (inputType === 'deleteContentBackward') {
+				head = head.slice(0, -1);
+			} else if (inputType === 'deleteContentForward') {
+				tail = tail.slice(1);
+			}
+		}
+
+		isTyping.value = true;
+		typingValue.value = sanitize(head + tail, isPaste);
+
+		// 立即写入并还原光标：等渲染时再写，光标会跳到末尾
+		const text = String(displayValue.value);
+		if (typeof el?.selectionStart === 'number' && el.value !== text) {
+			let rest = sanitize(head, isPaste).length;
+			let position = 0;
+			while (rest > 0 && position < text.length) {
+				text[position++] !== props.separator && rest--;
+			}
+			el.value = text;
+			el.setSelectionRange(position, position);
+		}
+
+		sync(transformValue(typingValue.value), e);
+	};
+
+	const handleBlur = async (e: FocusEvent) => {
 		isTyping.value = false;
 		const value = composeValue(typingValue.value as string, 'input');
 		const allow = await isAfterAllowChanged(e, value);
@@ -282,7 +333,13 @@ export const useInputNumber = (props: Props, context: SetupContext<typeof emits,
 
 		// 防止通过attrs挂在到Input组件上触发事件
 		'onChange': undefined,
-		'onUpdate:modelValue': undefined
+		'onUpdate:modelValue': undefined,
+
+		// 只由 InputNumber 使用，不落到原生 input 上
+		'precision': undefined,
+		'separator': undefined,
+		'output': undefined,
+		'nullValue': undefined
 	};
 
 	return {
@@ -291,6 +348,7 @@ export const useInputNumber = (props: Props, context: SetupContext<typeof emits,
 		plusDisabled,
 		minusDisabled,
 		displayValue,
+		limits,
 		handleStepper
 	};
 };

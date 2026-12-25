@@ -109,6 +109,62 @@ const handleTip = ({ type, message, tag }) => {
 ```
 :::
 
+### 千分位
+`separator` 设置千分位分隔符，边输入边分组，默认 `''` 不分组。分隔符只用于显示：`v-model` 与事件参数中的值不含分隔符，粘贴带分隔符的文字时会自动去掉，在分隔符旁删除时删掉相邻的数字。`plaintext` 同样按分组显示。
+
+:::playground
+<!--
+<config lang="json5">
+{
+	previewInset: 16
+}
+</config>
+-->
+```vue
+<template>
+	<div class="input-demo">
+		<InputNumber v-model="amount" separator="," :step="100" />
+		<InputNumber v-model="decimal" separator="," :precision="2" :step="false" clearable placeholder="两位小数">
+			<template #append>
+				<span class="input-demo__addon">元</span>
+			</template>
+		</InputNumber>
+		<InputNumber v-model="amount" separator=" " :step="false" placeholder="以空格分隔" />
+		<p class="input-demo__result">
+			只读文字：<InputNumber :model-value="amount" separator="," plaintext extra="-" />
+		</p>
+		<p class="input-demo__result">值：{{ amount }} / {{ decimal }}</p>
+	</div>
+</template>
+
+<script setup>
+import { ref } from 'vue';
+import { InputNumber } from '@deot/vc';
+
+const amount = ref(1234567);
+const decimal = ref(9876543.21);
+</script>
+
+<style scoped>
+.input-demo {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	width: 300px;
+	max-width: 100%;
+}
+
+.input-demo__addon {
+	padding-inline: 8px;
+}
+
+.input-demo__result {
+	margin: 0;
+}
+</style>
+```
+:::
+
 ### 数字输入框的回调
 `before` 在步进更新前调用，返回 `false` 或拒绝的 Promise 阻止本次更新；`after` 在失焦、回车或步进停止 500ms 后调用，返回 `false` 时回滚。`plus`、`minus` 覆盖默认的增减逻辑，跳过内部边界判断、`before` 和 `after`。
 
@@ -560,7 +616,7 @@ const handleInput = (value) => {
 
 - `prepend` / `append` 插槽的内容放在文字前后（如单位），`prepend` / `append` 属性是图标名，不渲染。
 - 没有值时只显示 `extra`（不带前后缀），未传时为空。
-- `InputNumber` / `MInputNumber` 同样支持：显示值本身（不按 `precision` 补零），不带步进按钮。
+- `InputNumber` / `MInputNumber` 同样支持：显示值本身（不按 `precision` 补零，设置了 `separator` 时按千分位分组），不带步进按钮。
 
 :::playground
 <!--
@@ -895,7 +951,8 @@ const handleCancel = () => {
 | max | 最大值 | `number` | - | `Number.MAX_SAFE_INTEGER` |
 | step | 步长；0 或 false 隐藏按钮，true 按 1 计算 | `number \| boolean` | - | `1` |
 | required | 失焦或回车归整空值时使用 min | `boolean` | - | `false` |
-| precision | 输入的小数位数上限 | `number` | - | `0` |
+| precision | 输入的小数位数上限；为 `0` 时忽略输入的小数点，粘贴的小数部分整个丢弃 | `number` | - | `0` |
+| separator | 千分位分隔符，空字符串不分组；只能是一个字符，不能是小数点、负号或数字 | `string` | - | `''` |
 | output | 输入、步进和归整时转换输出 | `string \| Function` | `'number'`、`'string'`、函数 | `'number'` |
 | nullValue | number 输出模式下空值或无效值的结果 | `number \| string \| object` | - | `undefined` |
 
@@ -907,6 +964,8 @@ const handleCancel = () => {
 | shape | 步进按钮的形状：`square` 方角；`circle` 圆形按钮、输入区透明 | `string` | `'square'`、`'circle'` | `'square'` |
 
 `output="string"` 的空值结果为 `''`。自定义 `output(value)` 接收字符串或数字，返回值作为输出。初始值不会自动归整，范围校正在失焦、回车和步进时执行。
+
+设置 `separator` 后，`maxlength` 仍只限制数字本身，分隔符不占长度；`indicator` 按显示的文字计数（含分隔符），上限随分隔符个数增加。原生 input 的值是分组后的文字，直接提交原生表单时需自行处理。需要文本类型的 input，`type="number"` 不能显示分隔符。分组会改写输入框的文字，改写后浏览器自带的撤销（⌘Z / Ctrl+Z）不起作用。
 
 ### InputNumber / MInputNumber 事件
 
