@@ -1,6 +1,7 @@
 import { computed, toRaw } from 'vue';
 import { VcError } from '../../vc';
 import { BaseWatcher } from './base-watcher';
+import { isSameRows } from './utils';
 import {
 	Block,
 	Column,
@@ -70,34 +71,64 @@ class Store extends BaseWatcher {
 	}
 
 	/**
-	 * 表格自己写入 data 后，等待外部写回的行数，见 writeData；-1 表示没有待写回的
+	 * 表格最近一次发出（update:data）的记录，用来识别外部的写回；
+	 * 写回或换了别的数据后清除，树形表格原地修改引起的同步不清除（写回可能晚于它）。
+	 * orders 为发出的数组，重排时还有重排之前的数组：外部不接受这次改动（如异步确认失败）时写回的是它；
+	 * length 为发出时的行数
 	 */
-	private writtenLength = -1;
+	private written: { orders: any[][]; length: number } | null = null;
 
 	/**
-	 * 表格自己改写 data（触底加载、重置）并经 update:data 发出
+	 * 表格自己改写 data（触底加载、重置、拖拽排序）并发出，不依赖外部写回
 	 * @param data 新的 data（raw 数组）
-	 * @param isAppend 是否只在末尾追加：选中项、区域保留；否则按换了数据处理
+	 * @param isKept 原有的行是否都还在（追加、重排）：选中项、区域保留；否则按换了数据处理
 	 */
-	writeData(data: any[], isAppend: boolean) {
-		this.syncData(data, !isAppend);
-		this.writtenLength = data.length;
+	writeData(data: any[], isKept: boolean) {
+		const current = toRaw(this.states.data);
+		// 只有重排才有"写回原来的顺序"；追加后外部传入较少的行，按新数据处理
+		const previous = isKept && current.length === data.length ? current : void 0;
+		this.syncData(data, !isKept);
+		this.emitData(data, previous);
+	}
+
+	/**
+	 * 发出 update:data 并记录，外部写回时据此识别
+	 * @param data 新的 data（raw 数组）
+	 * @param previous 重排之前的 data（raw 数组），追加与原地修改时没有
+	 */
+	emitData(data: any[], previous?: any[]) {
+		this.written = { orders: previous ? [data, previous] : [data], length: data.length };
 		this.table.emit('update:data', data);
+	}
+
+	/**
+	 * 是否为表格发出的数组（或重排之前的数组）的写回：同一个数组，或它的副本（逐项比较 raw 行）。
+	 * 树形表格的数据已原地修改，副本与普通的浅拷贝无法区分，按新数据处理
+	 * @param data 外部 data（raw 数组）
+	 * @returns 是否为写回
+	 */
+	private isWriteBack(data: any[]) {
+		return !!this.written?.orders.some((rows) => {
+			return data === rows || (!this.tree.isTree && isSameRows(data, rows));
+		});
 	}
 
 	/**
 	 * 同步外部传入的 data
 	 * @param data 外部 data
-	 * @returns 是否需要更新布局；绑定 v-model:data 时写回的正是表格刚写入的数组，已经同步过，返回 false
+	 * @returns 是否需要更新布局；写回的正是表格刚写入的数组时已经同步过，返回 false
 	 */
 	setData(data: any[]) {
-		const isWriteBack = this.writtenLength === data.length && toRaw(this.states.data) === toRaw(data);
-		this.writtenLength = -1;
-		if (isWriteBack) return false;
+		const { written } = this;
+		const source = toRaw(data);
+		const isWriteBack = this.isWriteBack(source);
+		// 数据数组是否换了实例（原地增删时仍为同一实例）
+		const dataInstanceChanged = !isWriteBack && this.states.data !== data;
+		if (isWriteBack || dataInstanceChanged) this.written = null;
+		// 行数不同：外部写回后又增删了行，仍要同步
+		if (isWriteBack && source === toRaw(this.states.data) && source.length === written!.length) return false;
 
-		// 数据数组是否换了实例（原地增删时仍为同一实例）；拖拽排序后外部写回的新数组视为原地重排，保留选中项。
-		// 只在换了实例时识别：树形表格拖拽会先原地修改原数组，这次同步不能提前消耗待写回的记录
-		this.syncData(data, this.states.data !== data && !this.drag.consume(data));
+		this.syncData(data, dataInstanceChanged);
 		return true;
 	}
 

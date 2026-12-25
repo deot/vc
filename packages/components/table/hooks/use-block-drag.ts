@@ -107,7 +107,7 @@ const HOVER_EXPAND = 600;
  * 拖拽排序（以块为单位），按下到结束的生命周期见 useDragDrop：
  * 	- 整行拖拽（draggable 第一项）从单元格任意位置按下，锚点拖拽从 `.vc-table__drag-handle`（type="drag" 列）按下；
  * 	- 激活后源块变暗，插入线标出落点，跟随行（块 grid 的克隆）随指针纵向移动，指针靠近边缘时自动滚动；
- * 	- 松手时顺序有变化则发出 update:data（新数组）与 block-drop，树形表格先原地修改；之后总会发出 block-dragend；
+ * 	- 松手时顺序有变化则先在表格内部生效（树形表格为原地修改），再发出 update:data（新数组）与 block-drop；之后总会发出 block-dragend；
  * 	- 插入线、跟随行均为命令式 DOM，拖动过程不触发表格重渲染。
  * @param options 表格 props、store、emit 与相关元素
  * @returns 根节点上的按下处理
@@ -505,7 +505,7 @@ export const useBlockDrag = (options: Options) => {
 	};
 
 	/**
-	 * 结束拖拽（激活过的）：移除跟随行与插入线，恢复变暗的块；commit 且允许放置时写回并发出事件
+	 * 结束拖拽（激活过的）：移除跟随行与插入线，恢复变暗的块；commit 且允许放置时改变顺序并发出事件
 	 * @param current 拖拽状态
 	 * @param session 拖拽会话
 	 * @param commit 是否按当前落点提交（Esc、失焦、数据变化等取消时为 false）
@@ -527,7 +527,6 @@ export const useBlockDrag = (options: Options) => {
 			// hover 按行号记录，重排后会指向别的行
 			store.row.setHoverIndex(null);
 			const rawData = store.drag.apply(block, move);
-			emit('update:data', rawData);
 			emit('block-drop', {
 				rows: payload.rows,
 				targetRows: drop.targetRows,

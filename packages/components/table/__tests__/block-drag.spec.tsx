@@ -590,6 +590,49 @@ describe('table/block-drag', () => {
 		wrapper.unmount();
 	});
 
+	it('不绑定 v-model:data：松手后立即生效；写回原来的顺序（异步确认失败）时行回到原位，选中项保留', async () => {
+		const data = ref(buildData(4));
+		const source = toRaw(data.value);
+		const updates: any[][] = [];
+		const onSelectionChange = vi.fn();
+		const tableRef = ref<any>();
+		const wrapper = mount(() => (
+			<Table
+				ref={tableRef}
+				data={data.value}
+				primaryKey="id"
+				draggable
+				onSelectionChange={onSelectionChange}
+				{...{ 'onUpdate:data': (v: any[]) => updates.push(v) }}
+			>
+				<TableColumn type="selection" />
+				<TableColumn label="名称" prop="name" />
+			</Table>
+		), { attachTo: document.body });
+		await flush();
+		const vm = tableRef.value;
+		vm.toggleRowSelection(vm.store.states.data[1], true);
+		await flush();
+		onSelectionChange.mockClear();
+
+		await dragTo(cellOf(wrapper, 0, 1).element, 0, rowY(3) + 10);
+		expect(names(wrapper)).toEqual(['name-1', 'name-2', 'name-3', 'name-0']);
+		expect(updates).toHaveLength(1);
+		// 不修改传入的数组
+		expect(source.map((row: any) => row.id)).toEqual(['id__0', 'id__1', 'id__2', 'id__3']);
+
+		// 接着拖：以当前显示的顺序为准
+		await dragTo(cellOf(wrapper, 0, 1).element, 0, rowY(1) + 10);
+		expect(names(wrapper)).toEqual(['name-2', 'name-1', 'name-3', 'name-0']);
+
+		data.value = [...updates[0]];
+		await flush();
+		expect(names(wrapper)).toEqual(['name-1', 'name-2', 'name-3', 'name-0']);
+		expect(vm.store.states.selection.map((row: any) => row.id)).toEqual(['id__1']);
+		expect(onSelectionChange).not.toHaveBeenCalled();
+		wrapper.unmount();
+	});
+
 	it('getSpan 合并块整体移动，落点只在块边界', async () => {
 		const data = ref(buildData(5));
 		const onDrop = vi.fn();
@@ -1072,6 +1115,22 @@ describe('table/block-drag', () => {
 			expect(names(wrapper)).toEqual(['r1-2-1', 'r1', 'r1-1', 'r1-2', 'r2', 'r3']);
 			// r1-2 现为第 3 行，不再显示展开图标
 			expect(expandIcon(3)).toBe(false);
+			wrapper.unmount();
+		});
+
+		it('移走全表最后一个子行后不再是树形：仍是原地修改，表格继续使用传入的数组', async () => {
+			const data = [{ id: 1, name: 'r1', children: [{ id: 11, name: 'r1-1' }] }, { id: 2, name: 'r2' }];
+			const updates: any[][] = [];
+			const tableRef = ref<any>();
+			const wrapper = await mountTree({ 'ref': tableRef, data, 'lazyTree': false, 'onUpdate:data': (v: any[]) => updates.push(v) });
+
+			// r1-1（第 1 行）拖到 r2（第 2 行，最后一行）的下方区域
+			await dragTo(cellOf(wrapper, 1, 1).element, 1, bottomOf(2));
+			await flush();
+			expect(ids(data)).toEqual([1, 2, 11]);
+			expect(names(wrapper)).toEqual(['r1', 'r2', 'r1-1']);
+			expect(updates.map(ids)).toEqual([[1, 2, 11]]);
+			expect(toRaw(tableRef.value.store.states.data)).toBe(data);
 			wrapper.unmount();
 		});
 

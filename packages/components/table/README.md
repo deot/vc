@@ -1347,12 +1347,12 @@ const handleDelete = (row) => {
 - 指针靠近表体上下边缘时自动滚动：设置了 `height`/`max-height` 时滚动表体，流式高度时滚动外层的滚动容器或窗口。
 - 触摸设备上，从把手按下可以直接拖动；整行拖拽需要长按约 300ms，长按前移动视为滚动。
 
-非树形表格的 `data` 由外部持有，Table 不会修改传入的数组（树形表格见下方「树形表格」）：
+非树形表格不会修改传入的数组（树形表格见下方「树形表格」）：
 
-- 松手且顺序变化时，先发出 `update:data`（新数组，行对象的引用不变），再发出 `block-drop`。使用 `v-model:data` 即可生效。
-- 需要异步确认或先调用接口时，不用 `v-model`，在 `block-drop` 里处理，成功后再写回 `rawData`；不写回则行回到原位。
-- 只传 `:data` 且不处理事件时，松手后行会回到原位。
-- 写回拖拽得到的新顺序（包括它的副本）时，选中项、当前行、展开状态都会保留；其它情况下传入新数组，仍按原有规则清空选中项。
+- 松手且顺序变化时，表格立即按新顺序显示，再依次发出 `update:data`（新数组，行对象的引用不变）与 `block-drop`。不绑定 `v-model:data` 也生效；需要拿到新顺序时绑定它。
+- 不允许的落点用 `allow-drop` 拦截，松手后行回到原位。
+- 需要先调用接口时，不用 `v-model`，在 `block-drop` 里处理：成功后写回 `rawData`；失败时把原来的顺序写回去（`rows.value = [...rows.value]`，要换成新的数组），行回到原位。
+- 写回拖拽得到的新顺序或拖拽前的顺序（包括它们的副本）时，选中项、当前行、展开状态都会保留；其它情况下传入新数组，仍按原有规则清空选中项。
 
 :::playground
 <!--
@@ -2748,7 +2748,7 @@ const handleSize = (value) => {
 | affix | 流式高度下（含 `virtualized` 外部虚拟化，未设置 `height`/`max-height`）表头吸顶、底部 dock（横向滚动条 + 合计行）吸底。`boolean` 同时作用于两端；`array` 为 `[top, bottom]`，每项可为 `boolean` 或 [Affix](../affix) 配置对象；`object` 同时作用于两端。没有合计行时 bottom 项只控制横向滚动条。设置了 `height`/`max-height` 时强制失效。 | `boolean \| object \| [boolean \| object, boolean \| object]` | - | `false` |
 | columns | 列配置：与 TableColumn 等价的配置写法，每项的字段与 TableColumn 的属性同名（含 `renderCell`、`renderHeader`、`renderExpand`），`children` 为分组表头的子列，`class` / `style` 落在列上；数组增删、重排、改字段都生效。与模板中的 TableColumn 同时使用时，配置的列在前 | `(TableColumnProps & { children?: [], class?: any; style?: any })[]` | - | `[]` |
 | columnLayout | `v-model`，列布局：全部叶子列的显隐、固定、列宽与顺序，每项为 `{ key, label, prop, type, hidden, fixed, width }`，按 `key`（`prop`，结构列为 `type`）匹配写回，可以保存后恢复；省略的字段不改，空数组恢复默认。列拖拽、拖动列宽后同样经此发出。见[列布局](#列布局) | `{ key: string; hidden?: boolean; fixed?: boolean \| string; width?: number }[]` | - | `[]` |
-| draggable | 拖拽排序，数组依次为 `[整行拖拽, 列拖拽]`，`true` 等于 `[true, false]`。整行拖拽按住行内任意位置拖动（开启 `range-selectable` 时只从把手列拖动；以块为单位，`get-span` 纵向合并的行整体移动），只从把手拖动时使用 `type="drag"` 的列（不受第一项影响）；新顺序经 `update:data` 发出，配合 `v-model:data` 使用；树形表格会先原地修改 `data`，同时配置 `get-span` 时不可拖拽。列拖拽按住表头拖动，新顺序在表格内部生效并经 `update:columnLayout` 发出。见[拖拽排序](#拖拽排序) | `boolean`、`[boolean, boolean]` | - | `false` |
+| draggable | 拖拽排序，数组依次为 `[整行拖拽, 列拖拽]`，`true` 等于 `[true, false]`。整行拖拽按住行内任意位置拖动（开启 `range-selectable` 时只从把手列拖动；以块为单位，`get-span` 纵向合并的行整体移动），只从把手拖动时使用 `type="drag"` 的列（不受第一项影响）；新顺序在表格内部生效并经 `update:data` 发出；树形表格会原地修改 `data`，同时配置 `get-span` 时不可拖拽。列拖拽按住表头拖动，新顺序在表格内部生效并经 `update:columnLayout` 发出。见[拖拽排序](#拖拽排序) | `boolean`、`[boolean, boolean]` | - | `false` |
 | allowDrag | 块 / 列能否被拖动；返回 `false` 时不能拖动（块的把手置灰，表头不显示 `move` 光标）。`type` 为 `'block'`（行）或 `'column'`（列）；行：`rows` 为块的行（普通表格长度为 1），`rowIndex` 为块首行的行号；列：`column` 为列（分组时为分组本身），`columnIndex` 为列（分组时为其第一个可见叶子）在可见叶子列中的下标 | `(payload: any) => boolean` | - | - |
 | allowDrop | 能否放到落点；返回 `false` 时插入线显示为不可放置，松手不生效。`type` 为 `'block'`（行）或 `'column'`（列）。行：`targetRows` 为落点行（树形表格 `inner` 时为新的父行）；`position` 为相对落点行的位置，`before`、`after`，或 `inner`（成为子行，仅树形表格）；`from` / `to` 为移动前后的位置 `{ parent, index }`，`parent` 为 `null` 表示根级。列：`targetColumn` 为落点列（与被拖列同一父级）；`position` 为 `before` 或 `after`；`from` / `to` 的 `parent` 为父分组，顶层为 `null`，`index` 为兄弟列（含隐藏列）中的下标 | `(payload: any) => boolean` | - | - |
 | rangeSelectable | 区域选择：按下单元格拖动框选，表头选列、序号列选行，键盘移动，Ctrl / Cmd + C 复制；与整行拖拽同时开启时整行拖拽只从把手列发起。见[区域选择](#区域选择)；`MTable` 不支持 | `boolean` | - | `false` |

@@ -147,7 +147,7 @@
 
 		<h2>5. :data + @block-drop：异步确认</h2>
 		<p class="drag-demo__tip">
-			不使用 v-model，松手后模拟请求 800ms，成功后再写回；开启「拒绝」时不写回，行回到原位。
+			松手后行立即到新位置，同时模拟请求 800ms，成功后再写回；开启「拒绝」时写回原来的顺序，行回到原位。
 		</p>
 		<div class="drag-demo__status">
 			<Button @click="reject = !reject">
@@ -306,6 +306,7 @@ const handleAsyncDrop = (e) => {
 	setTimeout(() => {
 		saving.value = false;
 		if (reject.value) {
+			asyncData.value = [...asyncData.value];
 			message.value = `已拒绝：${e.rows[0].name} 回到原位`;
 			return;
 		}

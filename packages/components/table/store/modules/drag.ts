@@ -7,11 +7,6 @@ import type { Store } from '../store';
 import type { TableColumnNode } from '../../table-column/table-column-node';
 import type { TableBlockDragPayload, TableColumnDragPayload, TableColumnDropPayload } from '../../types';
 
-// 两个数组的行（raw）逐项相同
-const isSameRows = (a: any[], b: any[]) => {
-	return a.length === b.length && a.every((row, i) => toRaw(row) === toRaw(b[i]));
-};
-
 /**
  * 落点位置：相对落点行之前 / 之后，或成为它的子行（仅树形表格）
  */
@@ -62,16 +57,12 @@ const isPlainColumn = (column: TableColumnNode) => column.states.type === 'defau
  * 拖拽排序（以块为单位）：
  * 	- 块即渲染 / 虚拟化的最小单位（见 Block），普通表格一行一块，getSpan 纵向合并的若干行为一块；
  * 	- 非树形表格的块对应 data 中连续的一段行，移动块即移动这段行；
- * 	  data 由外部持有（v-model:data），这里只计算新顺序，并记录最近一次发出的顺序，
- * 	  外部写回时 setData 据此识别为重排，保留选中等状态；
+ * 	  不修改外部传入的数组，新顺序由 Store#writeData 写入并发出，外部不写回也生效；
  * 	- 树形表格每行一块，被拖行连同子孙移到新的父行下（before / after / inner）；
  * 	- 列拖拽（draggable 第二项）：拖动表头在同一父级内调整列顺序，新顺序由 Column#move 在表格内部生效并经 update:columnLayout 发出。
  */
 export class Drag {
 	store: Store;
-
-	// 最近一次发出（update:data）的顺序，元素为 raw 行；写回命中后清除，未命中时保留到下一次发出
-	pending: any[] | null = null;
 
 	/**
 	 * 规整后的 draggable：[整行拖拽, 列拖拽]，true 只开启整行拖拽
@@ -238,63 +229,47 @@ export class Drag {
 	}
 
 	/**
-	 * 执行移动，返回新的 data（元素为 raw 行，即外部数组中存放的行），并记录为待写回的数组：
-	 * 	- 非树形表格不修改传入的数组，新数组中块的全部行移到新位置；
+	 * 执行移动并发出 update:data：
+	 * 	- 非树形表格不修改传入的数组，块的全部行移到新位置后得到新数组，由 Store#writeData 写入；
 	 * 	- 树形表格原地移动（与 Tree 组件一致）：被拖行连同子孙从原兄弟数组移到新父行的子行中，
-	 * 	  兄弟数组为根级 data、父行的 children 或懒加载得到的子行，均经响应式代理修改，表格随之更新；
-	 * 	  新父行没有子行时为它新建 children，并展开新父行，让移入的行可见；返回根数组的副本；
+	 * 	  兄弟数组为根级 data、父行的 children 或懒加载得到的子行，均经响应式代理修改，表格随之更新，只需发出根数组的副本；
+	 * 	  新父行没有子行时为它新建 children，并展开新父行，让移入的行可见；
 	 * 	  lazy-tree 下原父行由数据提供的子行被移空时，清除它的 hasChildren，否则会被当作尚未加载的懒加载节点（展开时重新加载）
 	 * @param block 拖动的块
 	 * @param move 移动
-	 * @returns 新的 data
+	 * @returns 新的 data（元素为 raw 行，即外部数组中存放的行）
 	 */
 	apply(block: any, move: TableMove) {
 		const { tree, states } = this.store;
 		const { from, to } = move;
-		let next: any[];
-		if (tree.isTree) {
-			const { childrenKey, hasChildrenKey } = tree.fields;
-			const siblings = tree.getSiblings(from.parent);
-			const [row] = siblings.splice(from.index, 1);
-			const { parent } = from;
-			// lazy-tree 下原父行由数据提供的子行被移空：清除 hasChildren，成为叶子行
-			if (
-				parent && !siblings.length && this.store.table.props.lazyTree
-				&& parent[hasChildrenKey] && !states.treeLazyChildren[tree.getKey(parent)]
-			) {
-				parent[hasChildrenKey] = false;
-			}
-			// 新父行还没有子行（叶子行）：为它新建 children
-			if (to.parent && !states.treeLazyChildren[tree.getKey(to.parent)] && !Array.isArray(to.parent[childrenKey])) {
-				to.parent[childrenKey] = [];
-			}
-			tree.getSiblings(to.parent).splice(to.index, 0, row);
-			to.parent && (states.treeExpanded[tree.getKey(to.parent)] = true);
-			next = toRaw(states.data).slice();
-		} else {
-			next = toRaw(states.data).slice();
+		if (!tree.isTree) {
+			const next = toRaw(states.data).slice();
 			next.splice(to.index, 0, ...next.splice(from.index, block.rows.length));
+			this.store.writeData(next, true);
+			this.store.scheduleLayout();
+			return next;
 		}
-		this.pending = next;
-		return next;
-	}
 
-	/**
-	 * 外部写回的 data 是否为最近一次发出的数组：
-	 * 	- 写回的正是发出的数组；
-	 * 	- 或是它的副本（逐项比较 raw 行），且当前 data 还不是这个顺序。
-	 * 	  当前 data 已是这个顺序时（树形表格已原地修改，或外部已在原数组上调整），副本与普通的浅拷贝无法区分，按新数据处理
-	 * @param data 新的 data
-	 * @returns 是否为拖拽后的重排
-	 */
-	consume(data: any[]) {
-		const { pending } = this;
-		if (!pending) return false;
-		const source = toRaw(data);
-		const hit = source === pending
-			|| (!isSameRows(toRaw(this.store.states.data), pending) && isSameRows(source, pending));
-		hit && (this.pending = null);
-		return hit;
+		const { childrenKey, hasChildrenKey } = tree.fields;
+		const siblings = tree.getSiblings(from.parent);
+		const [row] = siblings.splice(from.index, 1);
+		const { parent } = from;
+		// lazy-tree 下原父行由数据提供的子行被移空：清除 hasChildren，成为叶子行
+		if (
+			parent && !siblings.length && this.store.table.props.lazyTree
+			&& parent[hasChildrenKey] && !states.treeLazyChildren[tree.getKey(parent)]
+		) {
+			parent[hasChildrenKey] = false;
+		}
+		// 新父行还没有子行（叶子行）：为它新建 children
+		if (to.parent && !states.treeLazyChildren[tree.getKey(to.parent)] && !Array.isArray(to.parent[childrenKey])) {
+			to.parent[childrenKey] = [];
+		}
+		tree.getSiblings(to.parent).splice(to.index, 0, row);
+		to.parent && (states.treeExpanded[tree.getKey(to.parent)] = true);
+		const next = toRaw(states.data).slice();
+		this.store.emitData(next);
+		return next;
 	}
 
 	// ---------------------------------------------------------------------

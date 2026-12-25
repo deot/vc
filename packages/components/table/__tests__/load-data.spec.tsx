@@ -233,10 +233,26 @@ describe('Table loadData', () => {
 		pending[0].resolve(buildRows(3));
 		await settle();
 		const [first, , third] = store.states.list;
-		store.setData(store.drag.apply(first, store.drag.getMove(first, third, 'after')!));
+		store.drag.apply(first, store.drag.getMove(first, third, 'after')!);
 		pending[1].resolve({ data: buildRows(1, 3), finished: true });
 		await settle();
 		expect(ids()).toEqual(['id__1', 'id__2', 'id__0', 'id__3']);
+	});
+
+	it('treats a copy of the initial rows as new data after more rows are appended', async () => {
+		const { pending, loadData } = createRequests();
+		const data = ref<any[]>(buildRows(1));
+		const { store, table } = await setup(() => ({ data: data.value, loadData }));
+		pending[0].resolve({ data: buildRows(2, 1), finished: true });
+		await settle();
+		table.value.toggleRowSelection(store.states.data[0], true);
+		await settle();
+		expect(store.states.selection).toHaveLength(1);
+
+		data.value = [...data.value];
+		await settle();
+		expect(store.states.data).toHaveLength(1);
+		expect(store.states.selection).toEqual([]);
 	});
 
 	it('does not render append again while scrolling', async () => {

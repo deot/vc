@@ -276,7 +276,7 @@ export const props = {
 	/**
 	 * 拖拽排序：[整行拖拽, 列拖拽]，true 等于 [true, false]。
 	 * 整行拖拽按住行内任意位置拖动（以块为单位，getSpan 纵向合并的行整体移动），只从把手拖动时使用 type="drag" 的列（不受第一项影响），
-	 * 新顺序经 update:data 发出，配合 v-model:data 使用；列拖拽拖动表头，新顺序在表格内部生效并经 update:columnLayout 发出
+	 * 新顺序在表格内部生效并经 update:data 发出；列拖拽拖动表头，新顺序在表格内部生效并经 update:columnLayout 发出
 	 */
 	draggable: {
 		type: [Boolean, Array] as PropType<boolean | [boolean, boolean]>,
