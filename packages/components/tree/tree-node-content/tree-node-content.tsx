@@ -7,6 +7,8 @@ import { toPx, toRem } from '@deot/vc-shared';
 import type { TreeNode } from '../store';
 import { Customer } from '../../customer';
 import { Icon } from '../../icon';
+import { getLine } from './line';
+import type { TreeLine } from './line';
 import { props as treeNodeProps } from './tree-node-content-props';
 import type {
 	TreeCurrentChangePayload,
@@ -18,6 +20,22 @@ const COMPONENT_NAME = 'vc-tree-node';
 
 // 复选框上的点击不冒泡到行（行的点击会选中当前节点、按设置展开或勾选）
 const stopClick = withModifiers(() => {}, ['stop']);
+
+// 叶子节点没有图标，只为占位：用与 Icon 相同结构的静态元素，不为每片叶子建组件
+const renderIcon = (isLeaf: boolean) => {
+	return isLeaf
+		? (<i class="vc-icon"><svg xmlns="http://www.w3.org/2000/svg" /></i>)
+		: (<Icon type="triangle-up" />);
+};
+
+// 显示连接线（showLine）时：祖先的线 + 图标（父节点为方框加减号，由样式绘制；叶子为文件图标）
+// 自己这一级的线由展开图标的伪元素绘制（has-prev / has-next）
+const renderLineIcon = (isLeaf: boolean, line: TreeLine, toIndent: (distance: number) => string | number) => [
+	...line.ancestors.map(distance => (
+		<i key={distance} class="vc-tree-node__line" style={{ '--vc-tree-line-indent': toIndent(-distance) }} />
+	)),
+	isLeaf ? (<Icon type="file" />) : (<i class="vc-tree-node__switcher" />)
+];
 
 // 展开 / 收起动画的时长（ms），与 TransitionCollapse 的默认值一致
 const DURATION = 300;
@@ -217,7 +235,8 @@ export const TreeNodeContent = defineComponent({
 			const { store } = tree;
 			const { expanded, isLeaf, checked, indeterminate } = node.states;
 			const disabled = !!node.getter.disabled;
-			const { showCheckbox, renderNodeLabel } = tree.props;
+			const { showCheckbox, showLine, renderNodeLabel } = tree.props;
+			const line = showLine ? getLine(node) : void 0;
 			// 复选框不可勾选：禁用；单选时不可选；已选满时未勾选（含半选）的节点
 			const uncheckable = disabled
 				|| !store.isCheckable(node)
@@ -253,17 +272,13 @@ export const TreeNodeContent = defineComponent({
 									'is-expand': !isLeaf && expanded,
 									'is-leaf': isLeaf
 								},
+								line && { 'has-prev': line.prev, 'has-next': line.next },
 								// 从展开图标按下不发起拖拽
 								'vc-tree-node__expand-icon vc-drag-ignore'
 							]}
 							onClick={handleIconClick}
 						>
-							{
-								// 叶子节点的图标不可见（is-leaf 透明），只为占位：用与 Icon 相同结构的静态元素，不为每片叶子建组件
-								isLeaf
-									? (<i class="vc-icon"><svg xmlns="http://www.w3.org/2000/svg" /></i>)
-									: (<Icon type="triangle-up" />)
-							}
+							{ line ? renderLineIcon(isLeaf, line, distance => toLength(distance * tree.props.indent)) : renderIcon(isLeaf) }
 						</span>
 						{
 							showCheckbox && (

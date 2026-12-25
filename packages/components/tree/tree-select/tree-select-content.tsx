@@ -37,6 +37,11 @@ export const TreeSelectContent = defineComponent({
 			default: 'all'
 		},
 		renderNodeLabel: renderType,
+		// 连接线，见 Tree
+		showLine: {
+			type: Boolean,
+			default: false
+		},
 		searchValue: {
 			type: String,
 			default: ''
@@ -141,6 +146,7 @@ export const TreeSelectContent = defineComponent({
 						checkOnClickNode={single}
 						filterNode={filterNode}
 						virtualized={props.virtualized}
+						showLine={props.showLine}
 						emptyText={searching ? t('vc.TreeSelect.noMatch') : void 0}
 						renderNodeLabel={props.renderNodeLabel || renderLabel}
 						onChange={(_: any, data: any) => emit('change', _, data)}

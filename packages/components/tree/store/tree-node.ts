@@ -274,13 +274,15 @@ export class TreeNode {
 
 	/**
 	 * 按子节点数据建子节点
+	 * 	- 只有最后一次写入经过代理，整批只通知一次：逐个通知时，依赖 childNodes 的行越多越慢（显示连接线时为 O(n²)）
 	 * @param children 子节点数据（原始数据）
 	 * @param target 写入的数组：构造中的节点直接写原始数组，已有节点经过代理（Tree 的 rows 依赖它）
 	 * @param defaultProps 子节点的初始状态（如懒加载时继承的勾选）
 	 */
 	private createChildNodes(children: any[], target: TreeNode[], defaultProps: Partial<States> = {}) {
+		const raw = toRaw(target);
 		for (let i = 0, j = children.length; i < j; i++) {
-			target.push(new TreeNode({
+			(i === j - 1 ? target : raw).push(new TreeNode({
 				parentNode: this,
 				store: this.store,
 				states: { ...defaultProps, data: children[i] }

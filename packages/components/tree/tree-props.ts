@@ -143,6 +143,8 @@ export const props = {
 		type: Number,
 		default: 18
 	},
+	// 连接线：竖线连接同级节点；展开图标改为方框加减号，叶子节点为文件图标
+	showLine: Boolean,
 	iconClass: String,
 	keyValue: {
 		type: Object as PropType<Partial<TreeKeyValue>>,

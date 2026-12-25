@@ -145,6 +145,7 @@ export const TreeSelect = defineComponent({
 							data={props.data}
 							checkStrategy={props.checkStrategy}
 							renderNodeLabel={props.renderNodeLabel}
+							showLine={props.showLine}
 							searchValue={searchValue.value}
 							searchRegex={searchRegex.value}
 							remote={isRemote()}

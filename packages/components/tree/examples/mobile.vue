@@ -1,4 +1,4 @@
-<!-- 移动端：行高 / 缩进（750 稿）、多选、懒加载、筛选、虚拟化、长按拖拽；MTreeSelect -->
+<!-- 移动端：行高 / 缩进（750 稿）、多选、连接线、懒加载、筛选、虚拟化、长按拖拽；MTreeSelect -->
 <template>
 	<div class="tree-mobile">
 		<p class="tree-mobile__tip">
@@ -43,6 +43,15 @@
 				show-checkbox
 			/>
 		</template>
+
+		<!-- 连接线：竖线连接同级节点，展开图标为方框加减号 -->
+		<MTree
+			v-else-if="type === 'showLine'"
+			key="showLine"
+			:data="basicData"
+			show-line
+			default-expand-all
+		/>
 
 		<!-- 懒加载：展开时加载子节点，期间显示加载图标 -->
 		<MTree
@@ -153,6 +162,7 @@ import { MTree, MTreeSelect } from '../index.m';
 const TYPES = [
 	{ value: 'basic', label: '基础' },
 	{ value: 'checkbox', label: '多选' },
+	{ value: 'showLine', label: '连接线' },
 	{ value: 'lazy', label: '懒加载' },
 	{ value: 'filter', label: '筛选' },
 	{ value: 'virtualized', label: '大量数据' },

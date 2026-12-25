@@ -8,6 +8,7 @@ $color-dark-lightest: varfix(color-dark-lightest, tree);
 $color-dark-extralight: varfix(color-dark-extralight, tree);
 $color-primary: varfix(color-primary, tree);
 $color-primary-lighter: varfix(color-primary-lighter, tree);
+$border-color: varfix(border-color, tree);
 $background-color-lightest: varfix(background-color-lightest, tree);
 $background-color-primary-light: varfix(background-color-primary-light, tree);
 $box-shadow-floating: varfix(box-shadow-floating, tree);
@@ -16,6 +17,7 @@ $component-name: vc-tree;
 // 桌面端尺寸：行高 26px、字号 12px，展开图标 14px、四周内边距 5px；复选框、加载图标与文字间距 8px
 // 写成局部变量 --vc-tree-<键>（默认值为下表），MTree 在 .vcm-tree 上覆盖（mobile/style.scss）
 // - hover-background：悬停的底色；focus-background：键盘移动到该行时的底色（同悬停；鼠标点按后不显示，见 :focus-visible）
+// - line-color：连接线的颜色
 // - inset / gap / radius：底色左右、上下的留白与圆角（见 style/shared/_option.scss）；左右不留白，节点与外部内容对齐，TreeSelect 在弹层里留白
 $sizes: (
 	font-size: unitfix(12),
@@ -26,7 +28,8 @@ $sizes: (
 	loading-gap: unitfix(8),
 	empty-height: unitfix(60),
 	hover-background: option-hover-color(tree),
-	focus-background: option-hover-background(tree)
+	focus-background: option-hover-background(tree),
+	line-color: $border-color
 );
 
 @function v($key) {
@@ -132,7 +135,8 @@ $sizes: (
 		color: $color-dark-lightest;
 		cursor: pointer;
 
-		.vc-icon {
+		// 只有三角旋转：叶子的位置为空，显示连接线时为文件图标
+		&:not(.is-leaf) .vc-icon {
 			transform: rotate(90deg);
 			transition: transform 0.2s ease-in-out;
 		}
@@ -144,7 +148,6 @@ $sizes: (
 		}
 
 		&.is-leaf {
-			color: transparent;
 			cursor: default;
 		}
 	}
@@ -174,6 +177,93 @@ $sizes: (
 	@media (hover: hover) {
 		.vc-select-list:not(.is-scrolling) .vc-tree-node.is-current > .vc-tree-node__content:hover {
 			background-color: $background-color-primary-light;
+		}
+	}
+}
+
+// 连接线（showLine）：竖线把同级节点连起来，每行只画自己范围内的部分，虚拟列表回收行、展开动画裁剪时都不缺线
+.vc-tree--show-line {
+	// 行的上下留白（见 option-inset）是边框，线要越过它才能与相邻的行接上
+	$outside: calc(-1 * #{localfix(tree, gap, $option-gap)});
+
+	// 自己这一级的线与图标相距 2px
+	$beside-icon: calc(50% + #{v(icon-size)} / 2 + 2px);
+
+	// 不写 left：绝对定位的子元素默认在图标的左边，再移到图标的中心，随 icon-padding、icon-size 变化
+	// --vc-tree-line-indent 由脚本写在祖先的线上：到该级的缩进（负数）
+	@mixin line {
+		position: absolute;
+		top: $outside;
+		bottom: $outside;
+		width: 1px;
+		margin-left: calc(var(--vc-tree-line-indent, 0px) + #{v(icon-size)} / 2);
+		pointer-events: none;
+		background-color: v(line-color);
+	}
+
+	.vc-tree-node__line {
+		@include line;
+	}
+
+	.vc-tree-node__content > .vc-tree-node__expand-icon {
+		position: relative;
+		display: flex;
+		align-self: stretch;
+		align-items: center;
+
+		// 自己这一级的线：图标上方、下方
+		&.has-prev::before,
+		&.has-next::after {
+			@include line;
+
+			content: "";
+		}
+
+		&.has-prev::before {
+			bottom: $beside-icon;
+		}
+
+		&.has-next::after {
+			top: $beside-icon;
+		}
+	}
+
+	// 方框加减号：横线始终显示，竖线在展开后与横线重合；尺寸按 14 的图标换算
+	.vc-tree-node__switcher {
+		position: relative;
+		width: 1em;
+		height: 1em;
+		background-color: option-active-color(tree);
+		border-radius: 2px;
+
+		&::before,
+		&::after {
+			position: absolute;
+
+			@include position-center;
+
+			width: calc(6em / 14);
+			height: calc(2em / 14);
+			background-color: currentcolor;
+			content: "";
+		}
+
+		&::after {
+			transform: rotate(90deg);
+			transition: transform 0.2s ease-in-out;
+		}
+	}
+
+	.is-expand > .vc-tree-node__switcher::after {
+		transform: none;
+	}
+
+	// 拖拽的跟随行只有一行，不画线
+	.vc-tree__drag-ghost {
+		.vc-tree-node__line,
+		.vc-tree-node__expand-icon::before,
+		.vc-tree-node__expand-icon::after {
+			display: none;
 		}
 	}
 }

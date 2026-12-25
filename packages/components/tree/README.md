@@ -81,6 +81,56 @@ const handleExpandChange = ({ data: row, expanded }) => {
 ```
 :::
 
+### 连接线
+
+`showLine` 用竖线连接同级节点，层级较深时便于看出节点属于哪个父级。显示连接线时，展开图标改为方框加减号，叶子节点为文件图标。某一级的最后一个节点之后没有线；筛选后按可见的节点判断。`TreeSelect` 的树形模式同样支持，级联模式（`cascader`）不生效。
+
+:::playground
+<!--
+<config lang="json5">
+{
+	previewInset: 16
+}
+</config>
+-->
+```vue
+<template>
+	<div class="tree-demo">
+		<Checkbox v-model="isShowLine">显示连接线</Checkbox>
+		<Tree :data="data" :show-line="isShowLine" default-expand-all />
+	</div>
+</template>
+
+<script setup>
+import { ref } from 'vue';
+import { Checkbox, Tree } from '@deot/vc';
+
+const isShowLine = ref(true);
+const data = [
+	{
+		value: '1',
+		label: '分组 1',
+		children: [
+			{ value: '1-1', label: '分组 1-1', children: [{ value: '1-1-1', label: '条目 1-1-1' }, { value: '1-1-2', label: '条目 1-1-2' }] },
+			{ value: '1-2', label: '条目 1-2' }
+		]
+	},
+	{ value: '2', label: '条目 2' },
+	{ value: '3', label: '分组 3', children: [{ value: '3-1', label: '条目 3-1' }, { value: '3-2', label: '条目 3-2' }] }
+];
+</script>
+
+<style scoped>
+.tree-demo {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 16px;
+}
+</style>
+```
+:::
+
 ### 勾选、筛选与自定义标签
 
 `showCheckbox` 开启勾选，`v-model` 保存节点值。`checkStrategy` 决定勾选是否联动、以及 `v-model` 回填哪些节点：
@@ -1171,14 +1221,15 @@ TreeSelect 使用 `portal: true` 时，选项变量需设置在浮层祖先（�
 | --- | --- | --- |
 | color-contrast-light | 内部拖入节点文字（tree） | `#FFFFFF`（亮暗主题相同） |
 | color-dark-lighter | 树节点及级联选项文字（tree / tree-select）；级联搜索结果文字（select-paths） | 亮色：`#515151`；暗色：`#D9D9D9` |
-| color-dark-lightest | 展开图标（tree） | 亮色：`#64758B`；暗色：`#C9C9C9` |
+| color-dark-lightest | 展开图标，显示连接线时的加减号与文件图标（tree） | 亮色：`#64758B`；暗色：`#C9C9C9` |
 | color-dark-extralight | 空状态、加载、附加图标及级联禁用文字（tree / tree-select）；级联搜索结果的空状态与禁用文字（select-paths） | 亮色：`#909399`；暗色：`#B9B9B9` |
 | color-neutral-light | 级联列分隔线（tree-select） | 亮色：`#EDEFF1`；暗色：`#3B4354` |
 | color-primary | 拖拽落点及当前浏览的级联选项文字（tree / tree-select）；搜索命中的文字（select-highlight） | 亮色：`#456CF6`；暗色：`#6D8CFF` |
 | color-primary-lighter | 当前节点高亮背景（tree，`highlightCurrent`） | `rgba(45, 140, 240, 0.2)` |
 | background-color-lightest | 树背景及拖拽跟随行的背景（tree）；MTreeSelect 弹层面板背景（tree-select-panel） | 亮色：`#FFFFFF`；暗色：`#252B3A` |
+| border-color | 连接线（tree，`showLine`） | 亮色：`#D5D9E1`；暗色：`#4C566B` |
 | box-shadow-floating | 拖拽跟随行的阴影（tree） | 亮色：`0 4px 12px rgb(0 0 0 / 12%)`；暗色：`0 4px 12px rgb(0 0 0 / 32%)` |
-| color-neutral-deep | 树节点悬停及键盘焦点的底色（10%，tree）；TreeSelect 树节点高亮、级联选项悬停（10%）及当前浏览（16%）的底色（tree-select）；级联搜索结果高亮的底色（10%，select-paths） | `#86909C` |
+| color-neutral-deep | 树节点悬停及键盘焦点的底色（10%）、显示连接线时加减号的方框（16%，tree）；TreeSelect 树节点高亮、级联选项悬停（10%）及当前浏览（16%）的底色（tree-select）；级联搜索结果高亮的底色（10%，select-paths） | `#86909C` |
 | background-color-light | 移动端按下节点的底色（tree） | 亮色：`#F7F8FA`；暗色：`#2D3444` |
 
 ### 局部
@@ -1194,6 +1245,7 @@ Tree 的尺寸写成局部变量 `--vc-tree-<键>`，可以在树或它的祖先
 | checkbox-gap | 复选框与文字的间距 | `8px` |
 | loading-gap | 加载图标与文字的间距 | `8px` |
 | empty-height | 空状态的最小高度 | `60px` |
+| line-color | 连接线的颜色 | `border-color` |
 | hover-background | 悬停的底色 | `color-neutral-deep` 的 10% |
 | focus-background | 键盘聚焦行的底色（鼠标点按后不显示） | 同 `hover-background` |
 | inset | 底色左右的留白；为 0 时要带单位 | `0px`；TreeSelect 为 `6px` |
@@ -1231,6 +1283,7 @@ TreeSelect 的底色为 `--vc-tree-select-hover-background`（高亮，10%）、
 | loadData | 懒加载回调，返回子数据 | `(node: Node) => Promise<NodeData[]>` | - | - |
 | filterNode | `filter()` 的筛选回调 | `(value: any, data: NodeData, node: Node) => boolean` | - | - |
 | indent | 每级缩进，单位 px；`MTree` 为 750 稿长度，默认 `32` | `number` | - | `18` |
+| showLine | 显示连接线，见[连接线](#连接线) | `boolean` | - | `false` |
 | virtualized | 只渲染滚动容器可视范围附近的节点，用于大量数据；见[大量数据](#大量数据) | `boolean` | - | `false` |
 | draggable | 开启节点拖拽 | `boolean` | - | `false` |
 | allowDrag | 拖拽许可 | `({ node, data }) => boolean` | - | - |
@@ -1315,6 +1368,7 @@ TreeSelect 使用固定的 `value` / `label` / `children` / `disabled` 数据字
 | data | 节点数据 | `NodeData[]` | - | `[]` |
 | checkStrategy | 勾选联动与 `v-model` 回填方式，同 Tree | `string` | `all`、`parent`、`child`、`strict` | `'all'` |
 | renderNodeLabel | 自定义树节点 / 级联列标签；级联搜索结果使用路径文本 | `(props: { row: NodeData; store: Node }) => VNodeChild` | - | - |
+| showLine | 树形模式显示[连接线](#连接线)；级联模式不生效 | `boolean` | - | `false` |
 | max | 同 Select：`1` 为单选（没有复选框，点节点选中并关闭），大于 `1` 为多选、最多 `max` 项，`0` 为多选不限；多选时显示标签 | `number` | `>= 0` | `1` |
 | maxTags | 最多显示的标签数，`0` 或不传表示不限 | `number` | `>= 0` | - |
 | maxTagLines | 标签最多行数，`0` 表示不限 | `number` | `>= 0` | `1` |
@@ -1369,7 +1423,7 @@ TreeSelect 实例还暴露 `treeSelectId`、`isActive`、`multiple`、`current`�
 
 | 属性 | 说明 | 类型 | 可选值 | 默认值 |
 | --- | --- | --- | --- | --- |
-| modelValue / data / max / checkStrategy / separator / numerable / nullValue / renderNodeLabel / virtualized | 同 TreeSelect | - | - | 同 TreeSelect（`max` 为 `1`） |
+| modelValue / data / max / checkStrategy / separator / numerable / nullValue / renderNodeLabel / showLine / virtualized | 同 TreeSelect | - | - | 同 TreeSelect（`max` 为 `1`） |
 | clearable | 可清空，见上文 | `boolean` | - | `false` |
 | searchable | 树上方显示搜索框，按整条路径匹配（规则同桌面端），命中节点的祖先自动展开 | `boolean` | - | `false` |
 | searchPlaceholder | 搜索框的占位文字 | `string` | - | `''` |

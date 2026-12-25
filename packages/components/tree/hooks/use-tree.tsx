@@ -462,6 +462,7 @@ export const useTree = (
 				class={[
 					{
 						'vc-tree--highlight-current': props.highlightCurrent,
+						'vc-tree--show-line': props.showLine,
 						// 单选且没有复选框：选中的节点以主色标出（样式见 tree.scss）
 						'is-single': store.single && !props.showCheckbox
 					},

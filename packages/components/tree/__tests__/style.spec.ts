@@ -45,6 +45,14 @@ describe('Tree styles', () => {
 		expect(decls('.vc-tree-node:focus-visible > .vc-tree-node__content', 'background-color')[0]).toContain('--vc-tree-hover-background');
 	});
 
+	it('连接线：位置由图标大小得出，越过行的上下留白与相邻的行接上', () => {
+		const line = '.vc-tree--show-line .vc-tree-node__line';
+		expect(decls(line, 'margin-left')).toEqual([`calc(var(--vc-tree-line-indent, 0px) + ${local('icon-size', '14px')} / 2)`]);
+		expect(decls(line, 'background-color')[0]).toContain('var(--vc-tree-line-color, ');
+		expect(decls(line, 'top')).toEqual([`calc(-1 * ${local('gap', '1px')})`]);
+		expect(decls(line, 'bottom')).toEqual([`calc(-1 * ${local('gap', '1px')})`]);
+	});
+
 	it('悬停只在可悬停的设备上生效', () => {
 		const hovers: string[] = [];
 		css.walkRules(/:hover/, (rule) => {

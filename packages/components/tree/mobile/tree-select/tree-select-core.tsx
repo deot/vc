@@ -163,6 +163,7 @@ export const MTreeSelectCore = defineComponent({
 							max={props.max}
 							checkStrategy={props.checkStrategy}
 							renderNodeLabel={props.renderNodeLabel}
+							showLine={props.showLine}
 							searchValue={props.searchable ? keyword.value : ''}
 							searchRegex={regex.value}
 							virtualized={props.virtualized}

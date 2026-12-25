@@ -12,7 +12,7 @@ const popupKeys = [
 	'okText'
 ] as const;
 
-// 与桌面端同名同义：值的形状与转换、数据、勾选数量与回填方式、清空、搜索占位、节点文字、虚拟化、远程搜索
+// 与桌面端同名同义：值的形状与转换、数据、勾选数量与回填方式、清空、搜索占位、节点文字、连接线、虚拟化、远程搜索
 const treeSelectKeys = [
 	'modelValue',
 	'data',
@@ -25,6 +25,7 @@ const treeSelectKeys = [
 	'searchPlaceholder',
 	'searchMatch',
 	'renderNodeLabel',
+	'showLine',
 	'virtualized',
 	'loadData'
 ] as const;

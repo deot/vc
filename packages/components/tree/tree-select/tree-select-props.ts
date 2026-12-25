@@ -8,7 +8,9 @@ const treeKeys = [
 	'checkStrategy',
 	'data',
 	'max',
-	'renderNodeLabel'
+	'renderNodeLabel',
+	// 连接线（仅树形模式）
+	'showLine'
 ] as const;
 
 export const props = {
