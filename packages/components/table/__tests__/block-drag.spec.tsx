@@ -679,6 +679,50 @@ describe('table/block-drag', () => {
 		wrapper.unmount();
 	});
 
+	it('getSpan 按外部数据比较相邻行：写回（含异步写回）后按新顺序重新合并', async () => {
+		const groups = ['A', 'A', 'B', 'C'];
+		const data = ref(buildData(4).map((row, i) => ({ ...row, group: groups[i] })));
+		let write = (v: any[]) => { data.value = v; };
+		const getSpan = ({ columnIndex, rowIndex, row }: any) => {
+			if (columnIndex !== 0) return;
+			const rows = data.value;
+			if (rows[rowIndex - 1]?.group === row.group) return [0, 0];
+			return [rows[rowIndex + 1]?.group === row.group ? 2 : 1, 1];
+		};
+		const wrapper = mount(() => (
+			<Table
+				data={data.value}
+				primaryKey="id"
+				draggable
+				getSpan={getSpan}
+				{...{ 'onUpdate:data': (v: any[]) => write(v) }}
+			>
+				<TableColumn label="分组" prop="group" />
+				<TableColumn label="名称" prop="name" />
+			</Table>
+		), { attachTo: document.body });
+		await flush();
+		const spans = () => wrapper.findAll('.vc-table__body-wrapper [data-column="0"]').map((el) => {
+			return `${el.attributes('data-row')}:${el.text()}×${el.attributes('aria-rowspan') || 1}`;
+		});
+		expect(spans()).toEqual(['0:A×2', '2:B×1', '3:C×1']);
+
+		// A 组拖到 B 之后：同步写回
+		await dragTo(cellOf(wrapper, 0, 1).element, 0, rowY(2) + 10);
+		expect(names(wrapper)).toEqual(['name-2', 'name-0', 'name-1', 'name-3']);
+		expect(spans()).toEqual(['0:B×1', '1:A×2', '3:C×1']);
+
+		// A 组再拖到 C 之后：稍后写回副本
+		let resolve!: () => void;
+		write = (v) => { resolve = () => (data.value = [...v]); };
+		await dragTo(cellOf(wrapper, 1, 1).element, 1, rowY(3) + 10);
+		resolve();
+		await flush();
+		expect(names(wrapper)).toEqual(['name-2', 'name-3', 'name-0', 'name-1']);
+		expect(spans()).toEqual(['0:B×1', '1:C×1', '2:A×2']);
+		wrapper.unmount();
+	});
+
 	describe('树形表格', () => {
 		// 默认全部展开后的可见行：0 r1(0) / 1 r1-1(1) / 2 r1-2(1) / 3 r1-2-1(2) / 4 r2(0) / 5 r3(0，未加载的懒加载节点)
 		const buildTree = (): any[] => [

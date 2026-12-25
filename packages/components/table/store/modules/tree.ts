@@ -2,7 +2,7 @@ import { computed, watch, toRaw } from 'vue';
 import { isEmpty } from 'lodash-es';
 import { getRowValue } from '../../utils';
 import { VcError } from '../../../vc';
-import { createRawReader, createRowsTracker } from '../rows-tracker';
+import { createRawReader, createRowsTracker, trackArray } from '../rows-tracker';
 import type { Store } from '../store';
 import type { TableExpandChangePayload } from '../../types';
 
@@ -65,7 +65,11 @@ export class Tree {
 		const { primaryKey, lazyTree } = this.store.table.props;
 		const { childrenKey, hasChildrenKey } = this.fields;
 		const flat = { nodes: {}, rows: data, parents: new Map() };
-		if (!primaryKey) return flat;
+		if (!primaryKey) {
+			// 行数不变的原地重排、替换也要重建
+			trackArray(data);
+			return flat;
+		}
 
 		// 没有任何子行：不必逐行建立结构，按段依赖各行即可，追加数据时不重新收集已有的行
 		const readChildren = createRawReader(childrenKey);

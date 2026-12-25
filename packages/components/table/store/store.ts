@@ -116,7 +116,7 @@ class Store extends BaseWatcher {
 	/**
 	 * 同步外部传入的 data
 	 * @param data 外部 data
-	 * @returns 是否需要更新布局；写回的正是表格刚写入的数组时已经同步过，返回 false
+	 * @returns 是否需要更新布局；写回的正是表格刚写入的数组时已经同步过，返回 false（有 getSpan 时重新合并，仍需更新）
 	 */
 	setData(data: any[]) {
 		const { written } = this;
@@ -126,7 +126,12 @@ class Store extends BaseWatcher {
 		const dataInstanceChanged = !isWriteBack && this.states.data !== data;
 		if (isWriteBack || dataInstanceChanged) this.written = null;
 		// 行数不同：外部写回后又增删了行，仍要同步
-		if (isWriteBack && source === toRaw(this.states.data) && source.length === written!.length) return false;
+		if (isWriteBack && source === toRaw(this.states.data) && source.length === written!.length) {
+			// getSpan 常读取外部的数据（如比较上一行的分组），表格写入时那边还是旧的，写回后重新求值
+			if (!this.table.props.getSpan) return false;
+			this.updateList();
+			return true;
+		}
 
 		this.syncData(data, dataInstanceChanged);
 		return true;

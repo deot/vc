@@ -23,6 +23,14 @@ const createSegment = (rows: any[], read: (row: any) => void) => ({
 });
 
 /**
+ * 在 computed 里依赖数组本身：换行、增删、排序都能感知；首个元素即返回，不会逐行经过代理
+ * @param data 行数组（响应式）
+ */
+export const trackArray = (data: any[]) => {
+	data.some(() => true);
+};
+
+/**
  * 在 computed 里依赖每一行的若干字段，追加数据时不重新收集已有的行
  *
  * 遍历上万行时，开销几乎都在经响应式代理逐行收集依赖上。这里每段由各自的 computed 收集，行没变的段沿用原来的依赖。
@@ -34,8 +42,7 @@ export const createRowsTracker = (read: (row: any) => void) => {
 	let segments: Array<ReturnType<typeof createSegment>> = [];
 
 	return (data: any[]) => {
-		// 依赖整个数组：换行、增删、排序都能感知；首个元素即返回，不会逐行经过代理
-		data.some(() => true);
+		trackArray(data);
 
 		segments = chunk(toRaw(data), SEGMENT_SIZE).map((rows, i) => {
 			const previous = segments[i];

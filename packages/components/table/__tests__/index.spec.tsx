@@ -971,6 +971,21 @@ describe('Tree rows', () => {
 		wrapper.unmount();
 	});
 
+	it('syncs rows reordered or replaced in place without a primaryKey', async () => {
+		const data = ref([{ name: 'a' }, { name: 'b' }, { name: 'c' }]);
+		const { wrapper, names } = await setup({ primaryKey: void 0 }, data.value);
+		expect(names()).toEqual(['a', 'b', 'c']);
+
+		data.value.reverse();
+		await flush();
+		expect(names()).toEqual(['c', 'b', 'a']);
+
+		data.value.splice(1, 1, { name: 'd' });
+		await flush();
+		expect(names()).toEqual(['c', 'd', 'a']);
+		wrapper.unmount();
+	});
+
 	it('re-renders a cell after the row is edited in place', async () => {
 		const { wrapper, vm, names } = await setup({ defaultExpandAll: true });
 		vm().store.states.renderData[1].name = 'edited';

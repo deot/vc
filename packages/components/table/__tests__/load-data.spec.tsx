@@ -164,6 +164,30 @@ describe('Table loadData', () => {
 		expect(ids()).toEqual(['id__0', 'id__1', 'extra']);
 	});
 
+	it('merges appended rows when getSpan reads the rows written back by the caller', async () => {
+		const { pending, loadData } = createRequests();
+		const data = ref<any[]>([]);
+		const { wrapper } = await setup(() => ({
+			loadData,
+			'data': data.value,
+			'getSpan': ({ rowIndex, columnIndex }: any) => {
+				if (columnIndex !== 1) return;
+				return rowIndex % 2 ? [0, 0] : [Math.min(2, data.value.length - rowIndex), 1];
+			},
+			'onUpdate:data': (v: any[]) => (data.value = v)
+		}));
+		const spans = () => wrapper.findAll('.vc-table__body-wrapper .vc-recycle-list__column [data-column="1"]').map((el) => {
+			return `${el.attributes('data-row')}×${el.attributes('aria-rowspan') || 1}`;
+		});
+		pending[0].resolve(buildRows(3));
+		await settle();
+		expect(spans()).toEqual(['0×2', '2×1']);
+
+		pending[1].resolve({ data: buildRows(1, 3), finished: true });
+		await settle();
+		expect(spans()).toEqual(['0×2', '2×2']);
+	});
+
 	it('keeps the selected ranges and finds the current row that arrives later', async () => {
 		const { pending, loadData } = createRequests();
 		const { store } = await setup({ loadData, rangeSelectable: true, currentRowValue: 'id__3' });
