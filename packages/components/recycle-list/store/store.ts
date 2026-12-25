@@ -90,11 +90,7 @@ export class Store extends BaseWatcher {
 	 */
 	setData(data: any[]): boolean {
 		if (!this.local.setData(data)) return false;
-		this.nodes.rebuild(
-			this.local.builtBase,
-			this.local.buildCount,
-			index => this.local.originalData[index]
-		);
+		this.nodes.rebuild();
 		// 沿用尺寸的节点跟着数据项换了位置：立即按已知尺寸重排，等待新项测量期间它们也在正确的位置上
 		this.layout.refresh();
 		return true;

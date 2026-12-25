@@ -325,7 +325,25 @@ export class Nodes {
 	}
 
 	/**
+	 * 现有节点是否仍与数据一一对应：第 i 个节点承载的就是第 base + i 条数据，新数据只可能多在末尾
+	 * @returns 是否都没变
+	 */
+	private isAligned() {
+		const { builtBase, buildCount, originalData } = this.store.local;
+		const nodes = toRaw(this.store.states.rebuildData);
+		if (nodes.length > buildCount) return false;
+		// 逐个下标比较：every 会跳过数组里的空洞（尚未补齐的占位）
+		for (let i = 0; i < nodes.length; i++) {
+			const raw = nodes[i]?.raw;
+			if (raw?.index !== builtBase + i || raw.data !== toRaw(originalData[builtBase + i])) return false;
+		}
+		return true;
+	}
+
+	/**
 	 * setData 后按已构建区间重建节点，count 为 0 时得到空数组
+	 *
+	 * 在末尾追加时现有节点原样保留，只新建多出来的。其余情况整体重建：
 	 *
 	 * 节点跟着数据项走：与旧数组中引用相同（===）的数据项视为内容未变，认领原来承载它的节点，
 	 * 沿用尺寸与几何、不再重测，id 不变，渲染时只是移动位置；删除、插入、排序因此只需测量新出现的数据项。
@@ -334,22 +352,32 @@ export class Nodes {
 	 * 正在渲染的行原地换成新数据、不会先消失，行渲染出来（或内容变了）时再按实际尺寸校正。
 	 * 整页替换（如切换分页）因此不必重测已构建的行。旧节点也没有尺寸时才清空待测。
 	 * 原 Store.setData 的节点重建段；复用/新建的选择原 Store.reuseOrCreateNode（private），此处内联为 existing ? rebind : create
-	 * @param base 已构建区间在 originalData 中的起始下标
-	 * @param count 已构建条数
-	 * @param dataAt 按数据索引取行数据
 	 */
-	rebuild(base: number, count: number, dataAt: (index: number) => any) {
+	rebuild() {
+		const { states, local } = this.store;
+		const { builtBase: base, buildCount: count, originalData } = local;
+		const current = toRaw(states.rebuildData);
+		if (this.isAligned()) {
+			const created: RecycleListItemNodeRaw[] = [];
+			for (let index = base + current.length; index < base + count; index++) {
+				created.push(this.create(index, originalData[index]));
+			}
+			// 一次性替换数组只触发一次更新（同 prepend）
+			created.length && (states.rebuildData = current.concat(created));
+			return;
+		}
+
 		// 数据项（raw）-> 原来承载它的节点；raw.data 经响应式写入，存的就是 raw
 		const byData = new Map<any, RecycleListItemNodeRaw>();
 		const byIndex = new Map<number, RecycleListItemNodeRaw>();
-		toRaw(this.store.states.rebuildData).forEach((node) => {
+		current.forEach((node) => {
 			if (!node) return;
 			byIndex.set(node.raw.index, node);
 			!node.raw.isPlaceholder && !byData.has(node.raw.data) && byData.set(node.raw.data, node);
 		});
 
 		// 先认领：同一个数据项出现多次时只有第一次认领到原节点
-		const items = Array.from({ length: count }, (_, i) => dataAt(base + i));
+		const items = originalData.slice(base, base + count);
 		const claimed = new Set<RecycleListItemNodeRaw>();
 		const owners = items.map((data) => {
 			const node = data ? byData.get(toRaw(data)) : undefined;
@@ -359,7 +387,7 @@ export class Nodes {
 		});
 
 		this.clear();
-		this.store.states.rebuildData = items.map((data, i) => {
+		states.rebuildData = items.map((data, i) => {
 			const index = base + i;
 			const owner = owners[i];
 			// 尺寸为 0 的节点仍待测，交给下一次构建

@@ -2144,6 +2144,52 @@ describe('index.ts', () => {
 			expect(store.setData(data)).toBe(false);
 		});
 
+		it.each([
+			['one column', {}],
+			['two columns', { columns: 2 }],
+			['inverted', { inverted: true }],
+			['small batches', { batchCount: 4 }],
+			['lazily built', { batchCount: 4, estimateSize: void 0 }]
+		])('Store.setData matches a new store after each change: %s', (_, props: any) => {
+			const options = { estimateSize: ({ row }: any) => 20 + row.id, ...props };
+			const snapshot = (store: any) => ({
+				size: store.states.contentMaxSize,
+				nodes: store.states.rebuildData.map(({ raw }: any) => [raw.index, raw.data.id, raw.size, raw.position, raw.column]),
+				indexes: [...store.nodes.byIndex.keys()].sort((a: number, b: number) => a - b),
+				count: [store.nodes.real.size, store.nodes.pending.size, store.local.buildCount]
+			});
+			const items = buildItems(12, 2, 100);
+			let data = buildItems(6);
+			const store = new RecycleListStore(options);
+			store.setData(data);
+
+			const [repeated] = data;
+			[
+				// 追加、追加已有的数据项、内容不变的新数组
+				() => [...data, items[0], items[1]],
+				() => [...data, repeated],
+				() => [...data],
+				// 中间插入、头部插入、删除、替换末项并追加、倒序
+				() => [...data.slice(0, 2), items[2], ...data.slice(2)],
+				() => [items[3], ...data],
+				() => data.slice(0, -2),
+				() => [...data.slice(0, -1), items[4], items[5]],
+				() => [...data].reverse(),
+				() => [],
+				() => items.slice(6)
+			].forEach((next) => {
+				data = next();
+				store.setData(data);
+				// 按下标取节点，逐个核对数据项没有错位
+				store.states.rebuildData.forEach((node: any) => expect(node.raw.data).toBe(data[node.raw.index]));
+				// 已构建的进度会保留：新建的从相同的进度开始
+				const fresh = new RecycleListStore(options);
+				fresh.local.buildCount = store.local.buildCount;
+				fresh.setData(data);
+				expect(snapshot(store)).toEqual(snapshot(fresh));
+			});
+		});
+
 		it('batchCount controls local lazy build page size', () => {
 			const store = new RecycleListStore({ batchCount: 8 });
 			store.setData(buildItems(20));
@@ -3730,6 +3776,29 @@ describe('index.ts', () => {
 				triggerRendered(wrapper, 120);
 				await flushMicrotasks();
 				expect(states.rebuildData[20].raw.size).toBe(heightOf(120));
+				restore();
+			});
+
+			it('keeps the nodes and builds only the new items when rows are appended', async () => {
+				const { data, states, wrapper, measuredIds, restore } = await setup(30, 30, heightOf);
+				const source = toRaw(states.rebuildData);
+				const nodes = [...source];
+				measuredIds.length = 0;
+
+				data.value = [...data.value, ...buildItems(5, 2, 30)];
+				await flushMicrotasks();
+				const wrapEl = wrapper.find('.vc-recycle-list__wrapper').element as HTMLElement;
+				wrapEl.scrollTop = 1000;
+				wrapEl.dispatchEvent(new Event('scroll'));
+				await flushMicrotasks();
+				for (let i = 0; i < 40 && states.preData.length > 0; i++) await sleep(0);
+
+				expect(states.rebuildData.length).toBe(35);
+				// 数组与节点都是原来的，不整体重建
+				expect(toRaw(states.rebuildData)).toBe(source);
+				expect(source.slice(0, 30)).toEqual(nodes);
+				expect(measuredIds).toEqual([30, 31, 32, 33, 34]);
+				expectLaidOutByData(states);
 				restore();
 			});
 

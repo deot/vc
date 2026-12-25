@@ -1,3 +1,4 @@
+import { toRaw } from 'vue';
 import type { Store } from './store';
 
 /**
@@ -60,8 +61,8 @@ export class Local {
 		if (data === this.source) return false;
 		this.source = data;
 
-		// 断开外部引用，避免 toRaw(data) 共享同一数组
-		this.originalData = Array.from(data);
+		// 复制一份，不与外部共享同一数组；从原始数组复制，不逐项经过响应式代理
+		this.originalData = Array.from(toRaw(data));
 
 		this.total = data.length;
 		// 模拟分页，初始只构建一批；数据变更时保留已构建进度，避免深滚动后内容塌缩
