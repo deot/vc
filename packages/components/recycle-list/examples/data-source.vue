@@ -134,7 +134,7 @@ const handleAdd = (row) => {
 };
 dataSource.value = makeItems(Math.max(1, total - 5) * pageSize, 1, 'From dataSource');
 
-// 右上角的性能读数：切换对照项或增删数据后清零
+// 右下角的性能读数：切换对照项或增删数据后清零
 window.$perf?.observe();
 watch([controls, dataSource], () => window.$perf?.reset());
 onBeforeUnmount(() => window.$perf?.disconnect());

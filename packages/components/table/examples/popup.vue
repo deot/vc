@@ -50,7 +50,7 @@ const handleOpen = () => {
 	AnyModal.popup();
 };
 
-// 右上角的性能读数：每次打开弹层前清零
+// 右下角的性能读数：每次打开弹层前清零
 window.$perf?.observe();
 onBeforeUnmount(() => window.$perf?.disconnect());
 </script>

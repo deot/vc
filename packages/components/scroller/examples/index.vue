@@ -144,7 +144,7 @@ const scrollAxis = (to) => {
 	scroller.scrollTo({ x: to === 'start' ? 0 : scroller.scrollWidth - scroller.clientWidth, duration: 500 });
 };
 
-// 右上角的性能读数：切换对照项后清零
+// 右下角的性能读数：切换对照项后清零
 window.$perf?.observe();
 watch(controls, () => window.$perf?.reset());
 onBeforeUnmount(() => window.$perf?.disconnect());
@@ -158,9 +158,6 @@ onBeforeUnmount(() => window.$perf?.disconnect());
 		display: flex;
 		flex-wrap: wrap;
 		gap: 12px;
-
-		// 右上角留给主题与性能读数的按钮
-		padding-right: 220px;
 
 		.vc-select {
 			width: 240px;

@@ -2,7 +2,7 @@
 <template>
 	<div class="recycle-list-mobile">
 		<p class="recycle-list-mobile__tip">
-			数字 gap / estimateSize 为 750 稿长度，可用右上角的 rem 按钮切换 --vc-rem 观察缩放；overscan / threshold 仍为 px
+			数字 gap / estimateSize 为 750 稿长度，可用右下角齿轮里的 rem 切换 --vc-rem 观察缩放；overscan / threshold 仍为 px
 		</p>
 		<div class="recycle-list-mobile__types">
 			<MButton

@@ -128,7 +128,7 @@ const handleClick = (data) => {
 	dynamicSize.value = Math.floor(Math.random() * 20) + 20;
 };
 
-// 右上角的性能读数：切换对照项后清零
+// 右下角的性能读数：切换对照项后清零
 window.$perf?.observe();
 watch(controls, () => window.$perf?.reset());
 onBeforeUnmount(() => window.$perf?.disconnect());
@@ -145,9 +145,7 @@ onBeforeUnmount(() => window.$perf?.disconnect());
 		display: flex;
 		flex-wrap: wrap;
 		gap: 12px;
-
-		// 右上角留给主题与性能读数的按钮
-		padding: 12px 220px 12px 12px;
+		padding: 12px;
 		align-items: center;
 
 		.vc-select {

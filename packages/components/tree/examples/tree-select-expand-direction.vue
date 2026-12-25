@@ -65,7 +65,6 @@ watch(() => controls.depth, () => (value.value = []));
 .tree-select-expand-direction-demo__controls {
 	display: grid;
 	max-width: 720px;
-	margin-right: 220px;
 	grid-template-columns: repeat(3, 1fr);
 	gap: 12px;
 }

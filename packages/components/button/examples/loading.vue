@@ -163,9 +163,6 @@ onBeforeUnmount(() => {
 
 	&__controls {
 		display: flex;
-
-		// 右上角留给主题与性能读数的按钮
-		padding-right: 220px;
 		margin-bottom: 12px;
 		flex-wrap: wrap;
 		gap: 12px;

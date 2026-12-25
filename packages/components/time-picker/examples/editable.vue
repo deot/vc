@@ -80,11 +80,9 @@ watch(
 .time-editable-example {
 	padding: 40px;
 
-	// 右上角留给主题 / 变量 / 性能按钮
 	&__controls {
 		display: grid;
 		max-width: 720px;
-		margin-right: 220px;
 		grid-template-columns: repeat(2, 1fr);
 		gap: 12px;
 	}

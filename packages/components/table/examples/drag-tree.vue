@@ -198,7 +198,7 @@ const bigData = ref(Array.from({ length: 30 }).map((_, i) => node(
 	Array.from({ length: 30 }).map((__, j) => node(`分组 ${i + 1} - 条目 ${j + 1}`))
 )));
 
-// 右上角的性能读数
+// 右下角的性能读数
 window.$perf?.observe();
 onBeforeUnmount(() => window.$perf?.disconnect());
 </script>

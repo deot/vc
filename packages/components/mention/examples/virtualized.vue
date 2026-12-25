@@ -47,10 +47,8 @@ onBeforeUnmount(() => window.$perf?.disconnect());
 	flex-direction: column;
 	gap: 16px;
 
-	// 右上角留给主题 / 变量 / 性能按钮
 	&__controls {
 		display: grid;
-		margin-right: 220px;
 		grid-template-columns: repeat(2, 1fr);
 		gap: 12px;
 	}

@@ -105,7 +105,7 @@ const filteredData = computed(() => {
 	});
 });
 
-// 右上角的性能读数：筛选变化后清零
+// 右下角的性能读数：筛选变化后清零
 window.$perf?.observe();
 watch([typeFilter, statusFilter, groupFilter], () => window.$perf?.reset());
 onBeforeUnmount(() => window.$perf?.disconnect());

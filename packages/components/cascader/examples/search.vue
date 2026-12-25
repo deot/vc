@@ -73,11 +73,9 @@ const value = ref(['A', 'A-2', 'A-2-3']);
 .search-example {
 	padding: 40px;
 
-	// 右上角留给主题 / 变量 / 性能按钮
 	&__controls {
 		display: grid;
 		max-width: 720px;
-		margin-right: 220px;
 		grid-template-columns: repeat(3, 1fr);
 		gap: 12px;
 	}

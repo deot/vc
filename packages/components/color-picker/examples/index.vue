@@ -109,7 +109,6 @@ const hsvColor = ref('hsva(180, 65%, 20%, 0.5)');
 		display: flex;
 		flex-wrap: wrap;
 		gap: 8px;
-		max-width: calc(100% - 220px);
 
 		.vc-select {
 			width: 150px;

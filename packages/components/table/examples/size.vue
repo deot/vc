@@ -72,7 +72,7 @@ const dataSource = ref(
 	}))
 );
 
-// 右上角的性能读数：切换对照项后清零
+// 右下角的性能读数：切换对照项后清零
 window.$perf?.observe();
 watch(controls, () => window.$perf?.reset());
 onBeforeUnmount(() => window.$perf?.disconnect());

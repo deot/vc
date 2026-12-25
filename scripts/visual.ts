@@ -113,8 +113,8 @@ const capture = async (page: Page, url: string, name: string, delay: number) => 
 	await page.addStyleTag({
 		content: `
 			*, *::before, *::after { transition: none !important; animation: none !important; caret-color: transparent !important; }
-			/* packages/preload.ts 的调试按钮：性能读数每次不同 */
-			body > button { display: none !important; }
+			/* packages/preload.ts 的调试设置：性能读数每次不同；body > button 为旧提交里的写法 */
+			.demo-toolbar, body > button { display: none !important; }
 		`
 	});
 

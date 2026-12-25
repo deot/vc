@@ -1,6 +1,6 @@
 <template>
 	<div class="affix-mobile">
-		<p>offset 为 750 稿长度，可用右上角的 rem 按钮切换 --vc-rem 观察缩放</p>
+		<p>offset 为 750 稿长度，可用右下角齿轮里的 rem 切换 --vc-rem 观察缩放</p>
 		<MAffix v-model="topActive">
 			<MButton type="error">吸顶 offset 0{{ topActive ? '（吸附中）' : '' }}</MButton>
 		</MAffix>

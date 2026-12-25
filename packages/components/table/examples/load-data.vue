@@ -147,7 +147,7 @@ const getSpan = ({ rowIndex, columnIndex }) => {
 	return rowIndex % 3 ? [0, 0] : [Math.min(3, rows.value.length - rowIndex), 1];
 };
 
-// 右上角的性能读数：切换对照项后清零
+// 右下角的性能读数：切换对照项后清零
 window.$perf?.observe();
 watch(controls, () => {
 	rows.value = [];

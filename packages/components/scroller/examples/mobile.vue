@@ -1,6 +1,6 @@
 <template>
 	<div class="scroller-mobile">
-		<p>数字 height 为 750 稿长度，可用右上角的 rem 按钮切换 --vc-rem 观察缩放</p>
+		<p>数字 height 为 750 稿长度，可用右下角齿轮里的 rem 切换 --vc-rem 观察缩放</p>
 
 		<h3>默认：原生滚动条</h3>
 		<MScroller :height="400" class="scroller-mobile__box">

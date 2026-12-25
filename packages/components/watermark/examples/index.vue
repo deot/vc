@@ -22,7 +22,7 @@
 			<li>class / style 作用在水印层上，正文的颜色、字号不变；色块的 z-index 为 50，层级低于它时水印被色块盖住</li>
 			<li>容器未定位时会被写入 position: relative，水印离开后还原；满屏不改写容器</li>
 			<li>水印层被删除、被改样式或 class 后会重新生成</li>
-			<li>默认颜色来自 --vc-watermark-color：它在祖先元素上变化，或切换右上角的主题后，水印自动重绘（满屏时水印在 body 下，不受这里的祖先影响）</li>
+			<li>默认颜色来自 --vc-watermark-color：它在祖先元素上变化，或切换右下角齿轮里的主题后，水印自动重绘（满屏时水印在 body 下，不受这里的祖先影响）</li>
 		</ul>
 
 		<component :is="isSlot ? Watermark : 'div'" v-bind="isSlot ? binds : undefined">
@@ -185,9 +185,6 @@ const handleOpen = () => Modal.info({
 	}
 
 	&__controls {
-		// 右上角留给主题与性能读数的按钮
-		padding-right: 220px;
-
 		.vc-select {
 			width: 280px;
 		}

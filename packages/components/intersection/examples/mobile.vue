@@ -1,6 +1,6 @@
 <template>
 	<div class="v-intersection-mobile">
-		<p>offset 为 750 稿长度，可用右上角的 rem 按钮切换 --vc-rem 观察缩放</p>
+		<p>offset 为 750 稿长度，可用右下角齿轮里的 rem 切换 --vc-rem 观察缩放</p>
 		<p>页面：{{ states[0] ? '可见' : '不可见' }} · 容器：{{ states[1] ? '可见' : '不可见' }}</p>
 		<h3>MScroller 内，offset 200（提前 200 单位判定可见）</h3>
 		<MScroller height="400px" class="_box">

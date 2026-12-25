@@ -4,8 +4,8 @@
 		<ol class="virtualized-performance__steps">
 			<li>快速滚动：新行晚于画面出现会露白。「bufferCount」让可见行前后多渲染几行，中速滚动不再露白；甩得极快时仍可能短暂露白，单元格越轻越好（「文字」切到 JS 测量对比每行的挂载成本）</li>
 			<li>分批：「行高」固定时全部行一次构建，滚动不停顿；不固定时逐行测量、按批构建，每到第 100 / 200 / 300… 行会顶住停一下（看底部「已构建」）</li>
-			<li>切页：滚到底后切页，看右上角 longtask（切页时自动清零）。固定行高时不再测量；不固定时只重测视口附近的行，滚动位置保留</li>
-			<li>内存：DevTools 网络调成 Slow 4G，滚到底后连续点「下一页」，Memory 面板手动 GC 后看右上角 heap；「图片」切到不渲染作为对照</li>
+			<li>切页：滚到底后切页，看右下角 longtask（切页时自动清零）。固定行高时不再测量；不固定时只重测视口附近的行，滚动位置保留</li>
+			<li>内存：DevTools 网络调成 Slow 4G，滚到底后连续点「下一页」，Memory 面板手动 GC 后看右下角 heap；「图片」切到不渲染作为对照</li>
 			<li>「滚动容器」切换页面滚动与 VC Scroller 内滚动，以上各项在两种容器下表现一致</li>
 			<li>「前置内容」展开或收起会把表格在滚动容器里整体下推 / 上提 240px：之后无论是否继续滚动，行都应铺满表头与分页栏之间，不露白</li>
 		</ol>
@@ -227,7 +227,7 @@ const handlePageSizeChange = (size) => {
 	current.value = 1;
 };
 
-// 最长任务与 JS 堆由 preload 显示在右上角：setup 时开启（能记到首次挂载），切页时清零，只看这次切页的耗时
+// 最长任务与 JS 堆由 preload 显示在右下角：setup 时开启（能记到首次挂载），切页时清零，只看这次切页的耗时
 window.$perf?.observe();
 watch(rows, () => window.$perf?.reset());
 onBeforeUnmount(() => {

@@ -171,7 +171,7 @@ const handleAllowDrop = ({ type, column, targetColumn, position }) => {
 // 5. 行、列同时拖拽
 const bothData = ref(genData(5));
 
-// 右上角的性能读数
+// 右下角的性能读数
 window.$perf?.observe();
 onBeforeUnmount(() => window.$perf?.disconnect());
 </script>

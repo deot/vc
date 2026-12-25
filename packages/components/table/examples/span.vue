@@ -228,7 +228,7 @@ const makeData = () => {
 
 watch(() => dimensions.value, makeData, { deep: true });
 
-// 右上角的性能读数：维度变化后清零
+// 右下角的性能读数：维度变化后清零
 window.$perf?.observe();
 watch(matrixData, () => window.$perf?.reset());
 onBeforeUnmount(() => window.$perf?.disconnect());

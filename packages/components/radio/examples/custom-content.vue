@@ -53,7 +53,7 @@ const current = ref('a');
 
 <style lang="scss">
 .v-radio-custom-content {
-	padding: 20px 240px 20px 20px;
+	padding: 20px;
 	line-height: 22px;
 
 	&__tip {

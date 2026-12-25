@@ -144,7 +144,7 @@ const run = async () => {
 	results.value = list;
 };
 
-// 右上角的性能读数
+// 右下角的性能读数
 window.$perf?.observe();
 onBeforeUnmount(() => window.$perf?.disconnect());
 </script>

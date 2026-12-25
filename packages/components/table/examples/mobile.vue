@@ -2,7 +2,7 @@
 <template>
 	<div class="table-mobile">
 		<p class="table-mobile__tip">
-			数字 width / minWidth / height / rowHeight / indent 为 750 稿长度，可用右上角的 rem 按钮切换 --vc-rem 观察缩放；字符串（如 '120px'）不换算
+			数字 width / minWidth / height / rowHeight / indent 为 750 稿长度，可用右下角齿轮里的 rem 切换 --vc-rem 观察缩放；字符串（如 '120px'）不换算
 		</p>
 		<div class="table-mobile__types">
 			<MButton

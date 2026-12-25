@@ -75,7 +75,6 @@ const handleChange = (value, instance) => {
 		display: flex;
 		flex-wrap: wrap;
 		gap: 8px;
-		max-width: calc(100% - 220px);
 
 		.vc-select {
 			width: 150px;

@@ -2,7 +2,7 @@
 <template>
 	<div class="tree-mobile">
 		<p class="tree-mobile__tip">
-			数字 indent 为 750 稿长度（默认 32），可用右上角的 rem 按钮切换 --vc-rem 观察缩放
+			数字 indent 为 750 稿长度（默认 32），可用右下角齿轮里的 rem 切换 --vc-rem 观察缩放
 		</p>
 		<div class="tree-mobile__types">
 			<MButton

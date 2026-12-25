@@ -132,7 +132,7 @@ watch(
 	{ immediate: true }
 );
 
-// 内存测试：反复挂载 / 卸载，观察右上角的 heap 是否持续上涨
+// 内存测试：反复挂载 / 卸载，观察右下角的 heap 是否持续上涨
 let timer;
 const handleTestingStart = () => {
 	clearInterval(timer);
@@ -169,7 +169,7 @@ const handleLoadChange = (e) => {
 	console.log(e);
 };
 
-// 右上角的性能读数：切换对照项后清零
+// 右下角的性能读数：切换对照项后清零
 window.$perf?.observe();
 watch(controls, () => window.$perf?.reset());
 onBeforeUnmount(() => {
@@ -195,9 +195,6 @@ onBeforeUnmount(() => {
 		display: flex;
 		flex-wrap: wrap;
 		gap: 12px;
-
-		// 右上角留给主题与性能读数的按钮
-		padding-right: 220px;
 		align-items: center;
 
 		.vc-select {

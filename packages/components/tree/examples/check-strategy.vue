@@ -95,7 +95,7 @@ watch(
 </script>
 <style lang="scss">
 .v-tree-check-strategy {
-	padding: 20px 240px 20px 20px;
+	padding: 20px;
 	line-height: 22px;
 
 	&__tip {

@@ -228,9 +228,6 @@ onBeforeUnmount(() => {
 		flex-wrap: wrap;
 		gap: 12px;
 
-		// 右上角留给主题与性能读数的按钮
-		padding-right: 220px;
-
 		.vc-select {
 			width: 240px;
 		}

@@ -260,7 +260,7 @@ const expected7 = computed(() => ['A', ...(c7.group ? ['G1', 'G2'] : []), 'B']);
 
 const c8 = reactive({ c: false, columns: [] });
 // 按模板中的列顺序写回
-// 右上角的性能读数
+// 右下角的性能读数
 window.$perf?.observe();
 onBeforeUnmount(() => window.$perf?.disconnect());
 

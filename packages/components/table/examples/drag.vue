@@ -321,7 +321,7 @@ const expandData = ref(genData(40, 'e').map(item => ({ ...item, desc: `条目 ${
 // 7. 滚动容器
 const containerData = ref(genData(20, 'c'));
 
-// 右上角的性能读数
+// 右下角的性能读数
 window.$perf?.observe();
 onBeforeUnmount(() => window.$perf?.disconnect());
 </script>

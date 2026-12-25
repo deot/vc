@@ -179,7 +179,7 @@ const move = (index, step) => {
 	layout.value = list;
 };
 
-// 右上角的性能读数
+// 右下角的性能读数
 window.$perf?.observe();
 watch(controls, () => window.$perf?.reset());
 onBeforeUnmount(() => window.$perf?.disconnect());
@@ -192,10 +192,9 @@ onBeforeUnmount(() => window.$perf?.disconnect());
 	color: #080f20;
 	background: #fff;
 
-	// 右上角留给主题、性能等按钮
 	&__steps {
 		padding-left: 20px;
-		margin: 8px 220px 8px 0;
+		margin: 8px 0;
 		line-height: 22px;
 		color: #4e5969;
 	}

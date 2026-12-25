@@ -42,7 +42,7 @@ const current = ref('A');
 
 <style lang="scss">
 .v-select-custom-content {
-	padding: 20px 240px 20px 20px;
+	padding: 20px;
 	line-height: 22px;
 
 	&__tip {

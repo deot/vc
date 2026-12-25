@@ -30,7 +30,7 @@ import { RecycleList, RecycleListStore } from '..';
 
 const isActive = ref(true);
 
-// 右上角的性能读数：重新挂载后清零
+// 右下角的性能读数：重新挂载后清零
 window.$perf?.observe();
 watch(isActive, () => window.$perf?.reset());
 onBeforeUnmount(() => window.$perf?.disconnect());

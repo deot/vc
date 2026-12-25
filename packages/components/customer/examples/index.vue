@@ -37,7 +37,7 @@
 		<div class="v-customer__controls">
 			<Select v-model="mode" :data="MODES" label="渲染方式" />
 		</div>
-		<p>挂载耗时：{{ cost }}ms（切换时重新挂载；长任务与 JS 堆见右上角）</p>
+		<p>挂载耗时：{{ cost }}ms（切换时重新挂载；长任务与 JS 堆见右下角）</p>
 		<div :key="mode" class="v-customer__list">
 			<template v-if="mode === 'plain'">
 				<span v-for="i in COUNT" :key="i">条目 {{ i }}</span>
@@ -159,7 +159,7 @@ onBeforeUnmount(() => {
 
 <style lang="scss">
 .v-customer {
-	padding: 20px 240px 20px 20px;
+	padding: 20px;
 	line-height: 22px;
 
 	&__notes {

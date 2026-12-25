@@ -126,7 +126,6 @@ const readout = computed(() => {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 8px;
-	max-width: calc(100% - 220px);
 }
 
 .text-expand__readout {
