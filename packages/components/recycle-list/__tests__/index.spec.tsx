@@ -1928,6 +1928,16 @@ describe('index.ts', () => {
 			wrapper.unmount();
 		});
 
+		it('leaves the state block :empty when the render function returns nothing', async () => {
+			const wrapper = mount(() => (
+				<RecycleList data={buildItems(3)} renderComplete={() => null} />
+			), { attachTo: document.body });
+			// 样式按 :empty 去掉留白，块里不能有元素或文字
+			await vi.waitFor(() => expect(wrapper.find('.vc-recycle-list__complete').exists()).toBe(true));
+			expect(wrapper.find('.vc-recycle-list__complete').element.matches(':empty')).toBe(true);
+			wrapper.unmount();
+		});
+
 		it('renderComplete prop customizes complete rendering', async () => {
 			const wrapper = mount(() => (
 				<RecycleList

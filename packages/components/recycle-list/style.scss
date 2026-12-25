@@ -108,27 +108,26 @@ $sizes: (
 	}
 
 	// scroll-state
+	@include element((loading, complete, empty, error)) {
+		padding: v(state-padding) 0;
+
+		// 没有内容（如 renderComplete 返回 null）时不占位
+		&:empty {
+			display: none;
+		}
+	}
+
 	@include element(loading) {
 		display: flex;
-		padding: v(state-padding) 0;
 		justify-content: center;
+	}
+
+	@include element(error) {
+		text-align: center;
 	}
 
 	@include element(center) {
 		line-height: v(state-line-height);
-		text-align: center;
-	}
-
-	@include element(complete) {
-		padding: v(state-padding) 0;
-	}
-
-	@include element(empty) {
-		padding: v(state-padding) 0;
-	}
-
-	@include element(error) {
-		padding: v(state-padding) 0;
 		text-align: center;
 	}
 
@@ -196,8 +195,12 @@ $sizes: (
 
 		@include element(scroll-state) {
 			display: flex;
-			padding: 0 v(state-padding);
 			align-items: center;
+		}
+
+		// 留白随主轴改为左右
+		@include element((loading, complete, empty, error)) {
+			padding: 0 v(state-padding);
 		}
 	}	
 

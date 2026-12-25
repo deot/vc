@@ -1320,6 +1320,8 @@ const handleType = (value) => {
 
 `placeholder`、`loading`、`error`、`complete`、`empty` 插槽优先于对应的 `render*` 属性；属性优先于 `VcInstance.configure({ RecycleList: { renderEmpty, renderComplete, renderError, renderLoading, renderPlaceholder, renderRefresh } })` 全局配置。刷新提示通过 `renderRefresh` 定制，没有 `refresh` 插槽。默认空状态、完成状态及拉动提示随 locale 切换。
 
+不想显示某种提示时，让对应的渲染函数返回 `null`（如 `:render-complete="() => null"`），文字与留白都不占位；直接传 `null` 会沿用全局配置或默认内容。
+
 `render*` 与对应插槽的参数 `mobile` 标识当前是哪一端：`RecycleList` 为 `false`，`MRecycleList` 为 `true`。全局配置两端共用一份，需要区分时按它分支：
 
 ```js
