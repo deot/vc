@@ -128,7 +128,7 @@ export class Layout {
 
 	/**
 	 * 参与渲染的叶子列下标（升序），由 renderedSegments 展开。
-	 * 所有块共用这一个数组，内容不变时引用不变（Block#getCells 据此沿用已构建的 cells）
+	 * 所有块共用这一个数组，内容不变时引用不变，块不必重渲染
 	 */
 	renderedColumns = computed((previous?: number[]) => {
 		const segments = this.renderedSegments.value || [[0, this.store.states.columns.length - 1]];

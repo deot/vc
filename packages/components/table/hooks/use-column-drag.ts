@@ -218,7 +218,7 @@ export const useColumnDrag = (options: Options) => {
 		const cells = leaves
 			.flatMap(index => [
 				`[data-column="${index}"]`,
-				...[...block.getSpansCovering(index), ...block.getSpansCovering(index, summary.plan.value)]
+				...[...block.getSpansCovering(index), ...block.getSpansCovering(index, summary.blocks.value)]
 					.map(({ start, colspan }) => `[data-column="${start}"][aria-colspan="${colspan}"]`)
 			])
 			.map(attr => `${scope} .vc-table__td${attr}:not(${scope} .vc-table .vc-table__td)`);

@@ -294,7 +294,7 @@ export class Range {
 	}
 
 	/**
-	 * 按当前行列数与合并计划重新整理：钳到边界，整块越界的区域丢弃
+	 * 按当前行列数与合并重新整理：钳到边界，整块越界的区域丢弃
 	 * @param ranges 区域
 	 * @param anchor 最后一个区域的锚点
 	 * @param head 最后一个区域的另一端
@@ -323,7 +323,7 @@ export class Range {
 	}
 
 	/**
-	 * 行列数或合并计划变化后整理，有变化时发出（data、展开、列变化后调用）
+	 * 行列数或合并变化后整理，有变化时发出（data、展开、列变化后调用）
 	 */
 	sync() {
 		if (!this.store.isReady) return;
@@ -440,7 +440,7 @@ export class Range {
 		return sheet.getTexts(
 			targets.rows,
 			columnIndexes,
-			block.getMergePlan(),
+			block.list,
 			(rowIndex, columnIndex) => sheet.getCellText(renderData[rowIndex], rowIndex, columnIndex)
 		).texts;
 	}

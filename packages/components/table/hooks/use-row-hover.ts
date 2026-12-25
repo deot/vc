@@ -52,7 +52,7 @@ export const useRowHover = (table: TableProvide, getRoot: () => Nullable<HTMLEle
 	// 行所在的块：鼠标移入时已知；程序设置 hoverRowIndex 时按块的起始行查找（排除嵌套表格里同号的块；测量池里的块不带 data-row-start）
 	const findGrid = (rowIndex: number) => {
 		const root = getRoot();
-		const block = store.drag.getBlockByRowIndex(rowIndex);
+		const block = store.block.getBlockByRowIndex(rowIndex);
 		if (!root || !block) return null;
 		if (hint?.isConnected && Number(hint.dataset.rowStart) === block.rowStart) return hint;
 		return Array.from(root.querySelectorAll(`.vc-table__grid[data-row-start="${block.rowStart}"]`))
@@ -63,14 +63,14 @@ export const useRowHover = (table: TableProvide, getRoot: () => Nullable<HTMLEle
 		clear();
 		const grid = rowIndex == null ? null : findGrid(rowIndex);
 		if (!grid) return;
-		const anchors: { rowIndex: number; columnIndex: number }[] = store.block.getCoverAnchors(rowIndex!);
+		const merges = store.block.getMergesByRowIndex(rowIndex!);
 		// 单元格是 grid 的直接子节点：不会碰到单元格里嵌套表格的格子
 		Array.from(grid.children).forEach((el) => {
 			const row = Number((el as HTMLElement).dataset.row);
 			const column = Number((el as HTMLElement).dataset.column);
 			const name = row === rowIndex
 				? 'hover-row'
-				: anchors.some(anchor => anchor.rowIndex === row && anchor.columnIndex === column) && 'hover-related';
+				: merges.some(merge => merge.rowIndex === row && merge.columnIndex === column) && 'hover-related';
 			if (!name) return;
 			el.classList.add(name);
 			highlighted.push(el);

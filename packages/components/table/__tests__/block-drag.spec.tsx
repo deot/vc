@@ -186,7 +186,7 @@ describe('table/block-drag', () => {
 		wrapper.unmount();
 	});
 
-	it('Drag#getBlockByRowIndex 不订阅 list：把手在渲染中查找，list 整体替换不触发', async () => {
+	it('Block#getBlockByRowIndex 不订阅 list：把手在渲染中查找，list 整体替换不触发', async () => {
 		const tableRef = ref<any>();
 		const wrapper = mount(() => (
 			<Table ref={tableRef} data={buildData(3)} primaryKey="id">
@@ -200,14 +200,14 @@ describe('table/block-drag', () => {
 		const runs = vi.fn();
 		const runner = effect(() => {
 			runs();
-			store.drag.getBlockByRowIndex(1);
+			store.block.getBlockByRowIndex(1);
 		});
 		store.states.list = [...store.states.list];
 		expect(runs).toHaveBeenCalledTimes(1);
 		// 找到的块经响应式代理返回，仍按块追踪
-		expect(isReactive(store.drag.getBlockByRowIndex(1))).toBe(true);
-		expect(store.drag.getBlockByRowIndex(3)).toBeNull();
-		expect(store.drag.getBlockByRowIndex(-1)).toBeNull();
+		expect(isReactive(store.block.getBlockByRowIndex(1))).toBe(true);
+		expect(store.block.getBlockByRowIndex(3)).toBeNull();
+		expect(store.block.getBlockByRowIndex(-1)).toBeNull();
 		runner.effect.stop();
 		wrapper.unmount();
 	});

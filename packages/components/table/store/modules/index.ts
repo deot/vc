@@ -1,5 +1,5 @@
-export { Block, computeMergePlan, normalizeSpan, resolveCells } from './block';
-export type { MergeCell } from './block';
+export { Block, resolveMergeBlocks } from './block';
+export type { MergeBlock, TableBlock } from './block';
 export { Column, columnsToRowsEffect } from './column';
 export { Drag } from './drag';
 export type { TableDropPosition, TableMove } from './drag';

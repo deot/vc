@@ -1,18 +1,16 @@
 /** @jsxImportSource vue */
 
 import { defineComponent, inject, Fragment } from 'vue';
+import type { PropType } from 'vue';
 import { TableGrid } from '../table-grid';
 import { TableExpand } from './table-expand';
 import { getCellSticky, getRowValue, parseHeight } from '../utils';
 import { useMeasuring } from '../../measuring';
-import type { MergeCell } from '../store/modules';
+import type { TableBlock } from '../store/modules';
 import type { TableProvide } from '../types';
 import type { TableColumnStates } from '../table-column/table-column-node';
 
 type RowData = Record<string, unknown>;
-
-// 块内的行条目，见 Block#buildInitialList
-type BlockRow = { index: number; data: RowData; level?: number };
 
 // ---------------------------------------------------------------------
 // 样式与类名
@@ -59,9 +57,9 @@ const getInternalCellClass = (table: TableProvide, row: RowData, rowIndex: numbe
 	return classes;
 };
 
-const getAriaExpanded = (table: TableProvide, row: BlockRow, expanded: boolean) => {
+const getAriaExpanded = (table: TableProvide, row: RowData, expanded: boolean) => {
 	const { tree } = table.store;
-	const id = tree.isTree ? tree.getKey(row.data) : void 0;
+	const id = tree.isTree ? tree.getKey(row) : void 0;
 	if (id != null && tree.nodes[id]) return tree.isExpanded(id);
 	return table.store.states.expandColumn ? expanded : void 0;
 };
@@ -96,7 +94,7 @@ const getUserRowStyle = (table: TableProvide, row: RowData, rowIndex: number) =>
 export const TableBodyBlock = defineComponent({
 	name: 'vc-table-body-block',
 	props: {
-		store: { type: Object, required: true }
+		store: { type: Object as PropType<TableBlock>, required: true }
 	},
 	setup(props) {
 		const table = inject<TableProvide>('vc-table')!;
@@ -112,17 +110,16 @@ export const TableBodyBlock = defineComponent({
 			const maxColumnIndex = columns.length - 1;
 			const rowStart = block.rowStart;
 
-			// cells 由 store 懒构建（仅发生在可见块上）：合并块查合并计划，普通块合成 1×1
 			const layoutCells = table.store.block.getCells(block);
 
 			// 选中、展开、层级按行求值；用户 row-class/row-style 仅单行块挂 tr，合并块无效
+			// isTree 取自按 data 规整的结构，块随之订阅 data：在响应式之外改了行、再传入新数组时才会更新
 			const isTree = table.store.tree.isTree;
 			const { primaryKey, cellStyle, cellClass, rowHeight } = table.props;
 			const { layout, range } = table.store;
 			const { unit } = table.store.states;
-			const rowStates = rows.map((row: BlockRow) => {
-				const { data, index } = row;
-				const level = row.level || 0;
+			const rowStates = rows.map(({ data, level }, i) => {
+				const index = rowStart + i;
 				const expanded = !!expandColumn && table.store.expand.isExpanded(data);
 				return {
 					data,
@@ -134,10 +131,9 @@ export const TableBodyBlock = defineComponent({
 					class: getInternalCellClass(table, data, index, isTree ? level : null, expanded)
 				};
 			});
-			const singleRow = isSingleRow ? rows[0] : null;
 			const singleState = isSingleRow ? rowStates[0] : null;
 
-			const cells = layoutCells.reduce((pre: Record<string, unknown>[], cell: MergeCell) => {
+			const cells = layoutCells.reduce((pre: Record<string, unknown>[], cell) => {
 				const rowState = rowStates[cell.rowIndex - rowStart];
 				const columnNode = columns[cell.columnIndex];
 				if (!rowState || !columnNode) return pre;
@@ -192,7 +188,7 @@ export const TableBodyBlock = defineComponent({
 				<TableGrid
 					class={[
 						isSingleRow ? 'vc-table__tr' : 'vc-table__tr-group',
-						isSingleRow && getUserRowClass(table, singleRow!.data, singleRow!.index),
+						singleState && getUserRowClass(table, singleState.data, rowStart),
 						{
 							// 拖拽排序中被拖动的块（标记写在块上，拖拽开始 / 结束只有该块重渲染）
 							'is-dragging': !!block.dragging,
@@ -200,7 +196,7 @@ export const TableBodyBlock = defineComponent({
 							'is-draggable': table.store.drag.rowCursor.value
 						}
 					]}
-					style={isSingleRow ? getUserRowStyle(table, singleRow!.data, singleRow!.index) : null}
+					style={singleState ? getUserRowStyle(table, singleState.data, rowStart) : null}
 					data-row={isSingleRow ? rowStart : void 0}
 					// 块的起始行号：拖拽排序与悬停高亮按块命中（测量池里的块不带）
 					data-row-start={measuring ? void 0 : rowStart}
@@ -209,12 +205,12 @@ export const TableBodyBlock = defineComponent({
 					cellRole={isTree || range.enabled ? 'gridcell' : 'cell'}
 					// 无障碍：树形行的层级，以及可展开行的展开状态（树节点优先，其次为展开行）
 					aria-level={singleState && isTree ? singleState.level + 1 : void 0}
-					aria-expanded={singleRow ? getAriaExpanded(table, singleRow, singleState!.expanded) : void 0}
+					aria-expanded={singleState ? getAriaExpanded(table, singleState.data, singleState.expanded) : void 0}
 					columns={columns}
 					rowStart={rowStart}
 					// 行高是函数或有拖动调整过的行时逐行给出（合并块里各行可以不等高）
 					rowHeight={layout.rowHeightVaries.value
-						? rows.map((row: BlockRow) => layout.getRowHeight(row.data, row.index))
+						? rows.map((row, i) => layout.getRowHeight(row.data, rowStart + i))
 						// 单值时 rowHeight 不是函数（rowHeightVaries 已判定）
 						: (parseHeight(rowHeight as Exclude<typeof rowHeight, Function>, unit) ?? void 0)}
 					cells={cells}
@@ -223,16 +219,22 @@ export const TableBodyBlock = defineComponent({
 
 			// 展开行仅支持单行块（多行合并块内的展开行语义未定义，留作扩展点：
 			// 可用 colspan = 全列的附加 grid 行实现块内展开）
-			const renderExpand = isSingleRow ? expandColumn?.states.renderExpand : void 0;
-			const expandedRows = renderExpand
-				? rows.filter((_: BlockRow, index: number) => rowStates[index].expanded)
-				: [];
+			const renderExpand = singleState?.expanded ? expandColumn!.states.renderExpand : void 0;
 
 			// 根节点结构保持不变：展开 / 收起只增删展开内容，grid 原地更新，cell 不会被重建
 			return (
 				<Fragment>
 					{ grid }
-					{ renderExpand && expandedRows.length > 0 && <TableExpand rows={expandedRows} render={renderExpand} /> }
+					{
+						renderExpand && (
+							<TableExpand
+								key={`expand-${singleState!.key}`}
+								row={singleState!.data}
+								rowIndex={rowStart}
+								render={renderExpand}
+							/>
+						)
+					}
 				</Fragment>
 			);
 		};

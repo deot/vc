@@ -166,17 +166,15 @@ class Store extends BaseWatcher {
 	 * data 变化、树节点展开 / 收起 / 加载、树形数据原地增删后调用
 	 */
 	updateList() {
-		const tree = this.tree.flatten();
-		this.states.renderData = tree ? tree.data : this.states.data;
-		this.states.list = this.block.buildInitialList(this.states.renderData, tree?.levels);
-		this.block.rebuildMergeList();
+		this.states.renderData = this.tree.flatten()?.data || this.states.data;
+		this.block.rebuild();
 		// 行数、合并变了：区域钳到边界
 		this.range.sync();
 	}
 
 	updateColumns() {
 		this.column.update();
-		this.block.rebuildMergeList();
+		this.block.updateColumns();
 		// 列数、列序变了，列窗口的下标随之失效：先按已知列宽重算，列宽随后由布局更新校正
 		this.layout.updateColumnRange(true);
 		this.range.sync();

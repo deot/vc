@@ -7,7 +7,7 @@ import { nextTick, reactive, ref, toRaw } from 'vue';
 import { vi } from 'vitest';
 
 import { Store } from '../store/store';
-import { Layout, computeMergePlan, columnsToRowsEffect } from '../store/modules';
+import { Layout, resolveMergeBlocks, columnsToRowsEffect } from '../store/modules';
 import { useStates } from '../store/use-states';
 import {
 	getRowValue,
@@ -5779,10 +5779,9 @@ describe('TableGrid (getSpan 合并 + grid 表头)', () => {
 		document.body.innerHTML = '';
 	});
 
-	it('computeMergePlan: 切块 / spans / skip / 0 值 / 越界裁剪（cells 不预构建）', () => {
+	it('resolveMergeBlocks: 切块 / 块内的合并 / 0 值 / 越界裁剪', () => {
 		const data = buildData(5);
 		const columns = ['c0', 'c1', 'c2'].map(id => buildColumnNode({ id }));
-		const columnCount = columns.length;
 		// 第 0 列每 2 行合并；row0 的 c1+c2 横向合并；row4 c2 越界 rowspan
 		const getSpan = ({ rowIndex, columnIndex, column }: any) => {
 			expect(column.id).toBe(`c${columnIndex}`);
@@ -5792,48 +5791,38 @@ describe('TableGrid (getSpan 合并 + grid 表头)', () => {
 			if (rowIndex === 4 && columnIndex === 2) return [99, 1];
 			return [1, 1];
 		};
-		const plan = computeMergePlan(data, columns, getSpan);
+		// rows: [0,1] 合并、[2,3] 合并、[4] 单行；行号相对块的首行，被合并覆盖的格子不输出
+		expect(resolveMergeBlocks(data, columns, getSpan)).toEqual([
+			{
+				rowStart: 0,
+				rowCount: 2,
+				merges: [
+					{ rowOffset: 0, columnIndex: 0, rowspan: 2, colspan: 1 },
+					{ rowOffset: 0, columnIndex: 1, rowspan: 1, colspan: 2 }
+				]
+			},
+			{ rowStart: 2, rowCount: 2, merges: [{ rowOffset: 0, columnIndex: 0, rowspan: 2, colspan: 1 }] },
+			// 末行越界的 rowspan 裁剪为 1，等同没有合并
+			{ rowStart: 4, rowCount: 1, merges: null }
+		]);
 
-		// rows: [0,1] 合并、[2,3] 合并、[4] 单行
-		expect(plan.blocks.map((b: any) => [b.start, b.end])).toEqual([[0, 1], [2, 3], [4, 4]]);
-
-		// cells 不再预构建，块上仅有 hasMerge 标记
-		expect(plan.blocks.every((b: any) => !b.cells)).toBe(true);
-		expect(plan.blocks[0].hasMerge).toBe(true);
-		expect(plan.blocks[1].hasMerge).toBe(true);
-
-		// spans 仅含 anchor；skip 含被覆盖 / 归零剔除的格子
-		const spanAt = (r: number, c: number) => plan.spans!.get(r * columnCount + c);
-		expect(spanAt(0, 0)!.rowspan).toBe(2);
-		expect(plan.skip!.has(1 * columnCount + 0)).toBe(true);
-		expect(plan.skip!.has(0 * columnCount + 2)).toBe(true);
-		// colspan 合并
-		expect(spanAt(0, 1)!.colspan).toBe(2);
-
-		// 末行越界 rowspan 被裁剪为 1 -> 单行无合并 -> 无 hasMerge，渲染期合成 1×1
-		expect(plan.blocks[2].hasMerge).toBeFalsy();
-
-		// covers：rowspan 覆盖行 -> anchors（行 1 被 (0,0) 覆盖、行 3 被 (2,0) 覆盖）
-		expect(plan.covers).toBeTruthy();
-		expect(plan.covers!.get(1)).toEqual([{ rowIndex: 0, columnIndex: 0 }]);
-		expect(plan.covers!.get(3)).toEqual([{ rowIndex: 2, columnIndex: 0 }]);
-		expect(plan.covers!.get(0)).toBeUndefined();
+		// 不在合并里、跨度归零的格子
+		expect(resolveMergeBlocks(data.slice(0, 1), columns, ({ columnIndex }) => (columnIndex === 1 ? [0, 0] : [1, 1]))).toEqual([
+			{ rowStart: 0, rowCount: 1, merges: [{ rowOffset: 0, columnIndex: 1, rowspan: 0, colspan: 0 }] }
+		]);
 	});
 
-	it('computeMergePlan: 无合并快路径（零分配，每行一块，covers/spans/skip 为 null）', () => {
+	it('resolveMergeBlocks: 没有合并时每行一块，每格只求值一次', () => {
 		const data = buildData(3);
 		const columns = ['c0', 'c1'].map(id => buildColumnNode({ id }));
-		const getSpan = vi.fn(() => [1, 1]);
-		const plan = computeMergePlan(data, columns, getSpan);
+		const getSpan = vi.fn(() => [1, 1] as [number, number]);
+		const blocks = [0, 1, 2].map(rowStart => ({ rowStart, rowCount: 1, merges: null }));
+		expect(resolveMergeBlocks(data, columns, getSpan)).toEqual(blocks);
 		expect(getSpan).toHaveBeenCalledTimes(6);
-		expect(plan.blocks.map((b: any) => [b.start, b.end])).toEqual([[0, 0], [1, 1], [2, 2]]);
-		expect(plan.blocks.every((b: any) => !b.hasMerge)).toBe(true);
-		expect(plan.covers).toBe(null);
-		expect(plan.spans).toBe(null);
-		expect(plan.skip).toBe(null);
+		expect(resolveMergeBlocks(data, columns)).toEqual(blocks);
 	});
 
-	it('getSpan: toggling at runtime rebuilds blocks and clears stale cover anchors', async () => {
+	it('getSpan: toggling at runtime rebuilds blocks and clears stale merges', async () => {
 		const tableRef = ref<any>();
 		const getSpan = ref<any>(undefined);
 		// data 放在渲染函数外：切换 getSpan 引起的重渲染不能靠新的 data 引用顺带重建
@@ -5853,7 +5842,7 @@ describe('TableGrid (getSpan 合并 + grid 表头)', () => {
 		getSpan.value = spanFn;
 		await flush();
 		expect(store().states.list).toHaveLength(3);
-		expect(store().block.getCoverAnchors(1)).toEqual([{ rowIndex: 0, columnIndex: 0 }]);
+		expect(store().block.getMergesByRowIndex(1)).toEqual([{ rowIndex: 0, columnIndex: 0, rowspan: 2, colspan: 1 }]);
 		expect(wrapper.find('.vc-table__tr-group').exists()).toBe(true);
 
 		// 换成另一个函数引用（如模板内联函数每次渲染都是新引用）：不整表重建
@@ -5866,12 +5855,12 @@ describe('TableGrid (getSpan 合并 + grid 表头)', () => {
 		getSpan.value = undefined;
 		await flush();
 		expect(store().states.list).toHaveLength(4);
-		expect(store().block.getCoverAnchors(1)).toEqual([]);
+		expect(store().block.getMergesByRowIndex(1)).toEqual([]);
 		expect(wrapper.find('.vc-table__tr-group').exists()).toBe(false);
 		wrapper.unmount();
 	});
 
-	it('getSpan: 合并块走 grid 渲染（aria-rowspan / data-row / 缓存 / hasMerge）', async () => {
+	it('getSpan: 合并块走 grid 渲染（aria-rowspan / data-row / 不重复求值）', async () => {
 		const tableRef = ref<any>();
 		const data = buildData(4);
 		const getSpan = vi.fn(({ rowIndex, columnIndex }: any) => {
@@ -5899,7 +5888,7 @@ describe('TableGrid (getSpan 合并 + grid 表头)', () => {
 		const vm = tableRef.value!;
 		// rows[0,1] 合并为一块，rows[2,3] 单行块
 		expect(vm.store.states.list).toHaveLength(3);
-		expect(vm.store.states.list[0].hasMerge).toBe(true);
+		expect(vm.store.states.list[0].rows).toHaveLength(2);
 
 		// body 中存在多行合并块（tr-group）；anchor cell 带 aria-rowspan，覆盖格子不渲染
 		const layer = wrapper.find('.vc-table__body-wrapper .vc-table__tr-group');
@@ -5925,9 +5914,9 @@ describe('TableGrid (getSpan 合并 + grid 表头)', () => {
 		expect(onRowClick).toHaveBeenCalled();
 		expect(vm.store.states.currentRow.id).toBe('id__0');
 
-		// 缓存：data/columns/getSpan 未变时 updateColumns 不触发重复求值
+		// 列与 getSpan 未变时 updateColumns 不触发重复求值
 		const callsBefore = getSpan.mock.calls.length;
-		vm.store.block.rebuildMergeList();
+		vm.store.updateColumns();
 		expect(getSpan.mock.calls.length).toBe(callsBefore);
 
 		wrapper.unmount();
@@ -6124,16 +6113,14 @@ describe('TableGrid (getSpan 合并 + grid 表头)', () => {
 		const vm = tableRef.value!;
 		// 20 行两两合并 -> 10 个合并块
 		expect(vm.store.states.list).toHaveLength(10);
-		expect(vm.store.states.list.every((i: any) => i.hasMerge)).toBe(true);
-		// cells 不在虚拟化前全量构建
-		expect(vm.store.states.list.every((i: any) => !i.cells)).toBe(true);
+		expect(vm.store.states.list.every((i: any) => i.rows.length === 2)).toBe(true);
 		expect(wrapper.find('.vc-recycle-list').exists()).toBe(true);
 		expect(wrapper.find('.vc-table__tr-group').exists()).toBe(true);
 
 		wrapper.unmount();
 	});
 
-	it('getCells: 懒构建 + 记忆化（合并块按 spans/skip，普通块合成 1×1）', async () => {
+	it('getCells: 合并块剔除被覆盖的格子，其余合成 1×1', async () => {
 		const tableRef = ref<any>();
 		// 每两行合并第 0 列
 		const getSpan = ({ rowIndex, columnIndex }: any) => {
@@ -6153,23 +6140,21 @@ describe('TableGrid (getSpan 合并 + grid 表头)', () => {
 		const vm = tableRef.value!;
 		const list = vm.store.states.list;
 		expect(list).toHaveLength(3);
-		expect(list.every((i: any) => !i.cells)).toBe(true);
 
-		// 合并块：被覆盖格子剔除，anchor 带 rowspan；重复调用返回同一引用（记忆化）
+		// 合并块：被覆盖格子剔除，anchor 带 rowspan
 		const cells = vm.store.block.getCells(list[0]);
 		expect(cells).toHaveLength(3);
 		expect(cells.find((c: any) => c.rowIndex === 0 && c.columnIndex === 0).rowspan).toBe(2);
 		expect(cells.some((c: any) => c.rowIndex === 1 && c.columnIndex === 0)).toBe(false);
-		expect(vm.store.block.getCells(list[0])).toBe(cells);
 
-		// 渲染层消费懒构建结果：2 行 x 2 列 - 1 被覆盖 = 3 个 cell
+		// 渲染结果一致：2 行 x 2 列 - 1 被覆盖 = 3 个 cell
 		const layer = wrapper.find('.vc-table__body-wrapper .vc-table__tr-group');
 		expect(layer.findAll('.vc-table__td')).toHaveLength(3);
 
 		wrapper.unmount();
 	});
 
-	it('getCells: 无 getSpan 的普通块合成 1×1（plan 为 null）', async () => {
+	it('getCells: 无 getSpan 的普通块合成 1×1', async () => {
 		const tableRef = ref<any>();
 		const wrapper = mount(() => (
 			<Table ref={tableRef} data={buildData(2)} primaryKey="id">
@@ -6186,7 +6171,6 @@ describe('TableGrid (getSpan 合并 + grid 表头)', () => {
 			{ rowIndex: 1, columnIndex: 0, rowspan: 1, colspan: 1 },
 			{ rowIndex: 1, columnIndex: 1, rowspan: 1, colspan: 1 }
 		]);
-		expect(vm.store.block.getCells(list[1])).toBe(cells);
 
 		wrapper.unmount();
 	});
@@ -6266,7 +6250,7 @@ describe('Block reuse on setData', () => {
 		expect(after[0]).toBe(before[0]);
 		expect(after[1]).toBe(before[2]);
 		expect(after[3]).toBe(before[4]);
-		expect(after.map((block: any) => [block.rowStart, block.rows[0].index])).toEqual([[0, 0], [1, 1], [2, 2], [3, 3]]);
+		expect(after.map((block: any) => block.rowStart)).toEqual([0, 1, 2, 3]);
 		// 块对象引用不变，但已渲染的行仍要随序号更新
 		expect(rendered()).toEqual([['0', 'name-0'], ['1', 'name-2'], ['2', 'name-3'], ['3', 'name-4']]);
 
@@ -6303,6 +6287,19 @@ describe('Block reuse on setData', () => {
 		wrapper.unmount();
 	});
 
+	it('resets the level when a child row becomes a root row', async () => {
+		const child = { id: 'child', name: 'child' };
+		const { data, wrapper, blocks } = await setup({ primaryKey: 'id', defaultExpandAll: true });
+		data.value = [{ id: 'root', name: 'root', children: [child] }] as any;
+		await flush();
+		expect(blocks().map((block: any) => block.rows[0].level)).toEqual([0, 1]);
+
+		data.value = [child] as any;
+		await flush();
+		expect(blocks().map((block: any) => block.rows[0].level)).toEqual([0]);
+		wrapper.unmount();
+	});
+
 	it('keeps initial blocks for unmerged rows when getSpan regroups the list', async () => {
 		// 只合并第 0、1 行
 		const getSpan = ({ row, columnIndex }: any) => {
@@ -6314,7 +6311,7 @@ describe('Block reuse on setData', () => {
 		const { data, wrapper, blocks } = await setup({ primaryKey: 'id', getSpan });
 		const before = blocks();
 		expect(before).toHaveLength(4);
-		expect(before[0].hasMerge).toBe(true);
+		expect(before[0].rows).toHaveLength(2);
 
 		data.value = data.value.filter(row => row.id !== 'id__3');
 		await flush();

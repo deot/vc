@@ -46,7 +46,7 @@ export const useRangePaint = (options: Options) => {
 		const grids = root.querySelectorAll<HTMLElement>('.vc-table__tbody .vc-table__grid[data-row-start]');
 		return Array.from(grids).filter((grid) => {
 			if (grid.closest('.vc-table') !== root) return false;
-			const block = store.drag.getBlockByRowIndex(Number(grid.dataset.rowStart));
+			const block = store.block.getBlockByRowIndex(Number(grid.dataset.rowStart));
 			if (!block) return false;
 			const start = block.rowStart;
 			const end = start + block.rows.length - 1;

@@ -111,7 +111,7 @@ export const cellForced: Record<string, Partial<TableColumnStates>> = {
 			return column.label || '';
 		},
 		renderCell({ rowIndex, store }: TableColumnRenderData) {
-			const block = store.drag.getBlockByRowIndex(rowIndex);
+			const block = store.block.getBlockByRowIndex(rowIndex);
 			return (
 				<span class={['vc-table__drag-handle', { 'is-disabled': !block || !store.drag.canDrag(block) }]}>
 					<Icon type="drag" />

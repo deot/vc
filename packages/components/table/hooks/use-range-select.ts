@@ -424,7 +424,7 @@ export const useRangeSelect = (options: Options) => {
 			return true;
 		};
 		if (adjust() || !usesRecycleList.value) return;
-		const index = store.drag.getBlockIndexByRowIndex(top);
+		const index = store.block.getBlockIndexByRowIndex(top);
 		if (index < 0) return;
 		scroller.value?.scrollToIndex?.(index, { align: 'nearest' });
 		requestAnimationFrame(adjust);

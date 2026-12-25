@@ -159,7 +159,7 @@ export const useBlockDrag = (options: Options) => {
 
 	// 可见行的行数据与层级（树形表格每行一块）
 	const getRowAt = (index: number) => {
-		const block = store.drag.getBlockByRowIndex(index);
+		const block = store.block.getBlockByRowIndex(index);
 		return block ? { row: block.rows[0].data, level: block.rows[0].level || 0 } : null;
 	};
 
@@ -261,7 +261,7 @@ export const useBlockDrag = (options: Options) => {
 		if (!els.length) return null;
 		// 首个底边在指针之下的块；指针在所有块之下时取最后一块
 		const el = els[Math.min(Utils.bisectFirst(els.length, i => getBlockRect(els[i]).bottom > y), els.length - 1)];
-		const target = store.drag.getBlockByRowIndex(Number(el.dataset.rowStart));
+		const target = store.block.getBlockByRowIndex(Number(el.dataset.rowStart));
 		if (!target) return null;
 		const rect = getBlockRect(el);
 		if (session.tree) return hitTree(current.source, session.tree, el, rect, target.rowStart, x, y);
@@ -451,7 +451,7 @@ export const useBlockDrag = (options: Options) => {
 		if (tree) {
 			const level = block.rows[0].level || 0;
 			let next;
-			while ((next = store.drag.getBlockByRowIndex(block.rowStart + blocks.length)) && (next.rows[0].level || 0) > level) {
+			while ((next = store.block.getBlockByRowIndex(block.rowStart + blocks.length)) && (next.rows[0].level || 0) > level) {
 				blocks.push(next);
 			}
 			tree.start = block.rowStart;
@@ -558,7 +558,7 @@ export const useBlockDrag = (options: Options) => {
 			if (isInteractive(target, cell)) return null;
 		}
 
-		const block = store.drag.getBlockByRowIndex(Number(cell.dataset.row));
+		const block = store.block.getBlockByRowIndex(Number(cell.dataset.row));
 		if (!block || !store.drag.canDrag(block)) return null;
 		return { source: block, byHandle };
 	};

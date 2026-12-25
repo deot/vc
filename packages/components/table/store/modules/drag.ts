@@ -1,6 +1,5 @@
-import { computed, reactive, toRaw } from 'vue';
+import { computed, toRaw } from 'vue';
 import type { Nullable } from '@deot/helper-shared';
-import { Utils } from '@deot/vc-shared';
 import { flattenColumnNodes } from '../utils';
 import { parseBooleanPair } from '../../utils';
 import type { Store } from '../store';
@@ -106,30 +105,6 @@ export class Drag {
 	 */
 	getPayload(block: any): TableBlockDragPayload {
 		return { rows: this.getRows(block), rowIndex: block.rowStart };
-	}
-
-	/**
-	 * 按行号查找所属的块（states.list 按 rowStart 递增）
-	 *
-	 * 查找本身不建立响应式依赖：把手在渲染中调用，list 在每次 setData 时整体替换，不应让所有块随之重渲染；
-	 * 找到的块经响应式代理返回，之后读取它的行仍按块追踪
-	 * @param rowIndex 行号
-	 * @returns 块；不存在时为 null
-	 */
-	getBlockByRowIndex(rowIndex: number) {
-		const { list } = toRaw(this.store.states);
-		const block = list[this.getBlockIndexByRowIndex(rowIndex)];
-		return block && rowIndex < block.rowStart + block.rows.length ? reactive(block) : null;
-	}
-
-	/**
-	 * 行所在块的下标（起始行不超过 rowIndex 的最后一块）
-	 * @param rowIndex 渲染行号
-	 * @returns 下标；没有块时为 -1
-	 */
-	getBlockIndexByRowIndex(rowIndex: number) {
-		const { list } = toRaw(this.store.states);
-		return Utils.bisectLast(list.length, i => list[i].rowStart <= rowIndex);
 	}
 
 	/**

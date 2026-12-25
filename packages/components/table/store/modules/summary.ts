@@ -2,7 +2,7 @@ import { computed, isVNode, toRaw } from 'vue';
 import { get, isPlainObject, set } from 'lodash-es';
 import type { Store } from '../store';
 import { useLocale } from '../../../locale';
-import { computeMergePlan } from './block';
+import { resolveMergeBlocks } from './block';
 import { createRawReader, createRowsTracker } from '../rows-tracker';
 import type { TableSummaryRow } from '../../types';
 
@@ -92,13 +92,13 @@ export class Summary {
 	rowCount = computed(() => this.rows.value.length);
 
 	/**
-	 * 合并计划：与表体的 getSpan 同一套规则，行号为合计行自己的行号。
+	 * 合计行的块：与表体的 getSpan 同一套规则，行号为合计行自己的行号。
 	 * 没有 getSummarySpan 时每行一块，只取决于行数：合计的值变化时不重建，TableFooter 不必重渲染
 	 */
-	plan = computed(() => {
+	blocks = computed(() => {
 		const { getSummarySpan } = this.store.table.props;
-		if (!getSummarySpan) return computeMergePlan(new Array(this.rowCount.value), [], () => void 0);
-		return computeMergePlan(this.rows.value, this.store.states.columns, getSummarySpan);
+		if (!getSummarySpan) return resolveMergeBlocks(new Array(this.rowCount.value), []);
+		return resolveMergeBlocks(this.rows.value, this.store.states.columns, getSummarySpan);
 	});
 
 	constructor(store: Store) {

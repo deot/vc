@@ -1,7 +1,7 @@
 /**
  * 单元格描述（由调用方预处理好，getSpan 等业务求值在外部完成）。
  * 组件内部只认坐标 + span，不感知 row/column 业务对象；
- * 被覆盖（skip）的格子不传入即可，组件不渲染它们。
+ * 被覆盖的格子不传入即可，组件不渲染它们。
  */
 export interface TableGridCell {
 	// 唯一 key，缺省用 `${rowIndex}:${columnIndex}`

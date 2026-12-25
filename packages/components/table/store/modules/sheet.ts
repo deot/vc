@@ -1,9 +1,9 @@
 import { Comment, isVNode, toRaw } from 'vue';
 import { isPlainObject } from 'lodash-es';
-import type { Nullable } from '@deot/helper-shared';
 import { getPropByPath } from '@deot/helper-utils';
 import type { Store } from '../store';
-import { computeMergePlan } from './block';
+import { resolveMergeBlocks } from './block';
+import type { MergeBlock } from './block';
 import { getHeaderColumnStarts, getIndexNumber } from '../../utils';
 import type { TableSheet, TableSheetMerge, TableSheetOptions } from '../../types';
 
@@ -107,49 +107,42 @@ export class Sheet {
 	}
 
 	/**
-	 * 表体、合计行的文本与合并：合并块按给出的行列裁剪，文本取锚点格，被覆盖的格子为空；
-	 * 跨度归零剔除、又不在任何合并块里的格子（界面上不显示）为空
+	 * 表体、合计行的文本与合并：合并按给出的行列裁剪，文本取锚点格，被覆盖的格子为空；
+	 * 跨度归零剔除的格子（界面上不显示）为空
 	 * @param rowIndexes 行号（升序）
 	 * @param columnIndexes 列号（升序）
-	 * @param plan 合并计划（行号与 rowIndexes 同一套）；没有合并时为 null
+	 * @param blocks 块（行号与 rowIndexes 同一套）
 	 * @param getText 格子的文本
 	 * @returns 文本（按行），合并（行号从给出的第一行起算）
 	 */
 	getTexts(
 		rowIndexes: number[],
 		columnIndexes: number[],
-		plan: Nullable<ReturnType<typeof computeMergePlan>>,
+		blocks: MergeBlock[],
 		getText: (rowIndex: number, columnIndex: number) => string
 	) {
 		const merges: TableSheetMerge[] = [];
 		const texts: (string | undefined)[][] = rowIndexes.map(() => columnIndexes.map(() => void 0));
-		if (plan?.spans) {
-			const columnPositions = new Map(columnIndexes.map((columnIndex, position) => [columnIndex, position]));
-			const rowPositions = new Map(rowIndexes.map((rowIndex, position) => [rowIndex, position]));
-			this.store.block.forEachMerge((anchorRow, anchorColumn, rowspan, colspan) => {
-				const rows: number[] = [];
-				const cells: number[] = [];
-				for (let r = anchorRow; r < anchorRow + rowspan; r++) rowPositions.has(r) && rows.push(rowPositions.get(r)!);
-				for (let c = anchorColumn; c < anchorColumn + colspan; c++) columnPositions.has(c) && cells.push(columnPositions.get(c)!);
-				if (!rows.length || !cells.length) return;
-				rows.forEach(r => cells.forEach((c) => {
-					texts[r][c] = '';
-				}));
-				texts[rows[0]][cells[0]] = getText(anchorRow, anchorColumn);
-				(rows.length > 1 || cells.length > 1) && merges.push({
-					rowIndex: rows[0],
-					columnIndex: cells[0],
-					rowspan: rows.length,
-					colspan: cells.length
-				});
-			}, plan);
-			const count = this.store.states.columns.length;
-			plan.skip?.forEach((key: number) => {
-				const r = rowPositions.get(Math.floor(key / count));
-				const c = columnPositions.get(key % count);
-				r != null && c != null && texts[r][c] == null && (texts[r][c] = '');
+		const columnPositions = new Map(columnIndexes.map((columnIndex, position) => [columnIndex, position]));
+		const rowPositions = new Map(rowIndexes.map((rowIndex, position) => [rowIndex, position]));
+		this.store.block.forEachMerge((anchorRow, anchorColumn, rowspan, colspan) => {
+			const rows: number[] = [];
+			const cells: number[] = [];
+			for (let r = anchorRow; r < anchorRow + (rowspan || 1); r++) rowPositions.has(r) && rows.push(rowPositions.get(r)!);
+			for (let c = anchorColumn; c < anchorColumn + (colspan || 1); c++) columnPositions.has(c) && cells.push(columnPositions.get(c)!);
+			if (!rows.length || !cells.length) return;
+			rows.forEach(r => cells.forEach((c) => {
+				texts[r][c] = '';
+			}));
+			if (!rowspan) return;
+			texts[rows[0]][cells[0]] = getText(anchorRow, anchorColumn);
+			(rows.length > 1 || cells.length > 1) && merges.push({
+				rowIndex: rows[0],
+				columnIndex: cells[0],
+				rowspan: rows.length,
+				colspan: cells.length
 			});
-		}
+		}, blocks);
 		return {
 			texts: texts.map((cells, r) => cells.map((text, c) => text ?? getText(rowIndexes[r], columnIndexes[c]))),
 			merges
@@ -231,11 +224,9 @@ export class Sheet {
 			});
 			return typeof value === 'string' || typeof value === 'number' ? String(value) : label;
 		};
-		// 合并：渲染行用表体的合并计划，全部展开后的行按 getSpan 重新计算
-		const plan = rendered
-			? block.getMergePlan()
-			: typeof props.getSpan === 'function' && source.length ? computeMergePlan(source, columns, props.getSpan) : null;
-		const body = this.getTexts(rowIndexes, columnIndexes, plan, getText);
+		// 合并：渲染行用表体的块，全部展开后的行按 getSpan 重新切块
+		const blocks = rendered ? block.list : resolveMergeBlocks(source, columns, props.getSpan);
+		const body = this.getTexts(rowIndexes, columnIndexes, blocks, getText);
 		result.body = body.texts;
 		body.merges.forEach(merge => merges.push({ ...merge, rowIndex: offset + merge.rowIndex }));
 
@@ -244,7 +235,7 @@ export class Sheet {
 			const footer = this.getTexts(
 				summary.rows.value.map((_, rowIndex) => rowIndex),
 				columnIndexes,
-				summary.plan.value,
+				summary.blocks.value,
 				(rowIndex, columnIndex) => toCellText(summary.getValue(rowIndex, columnIndex, columnIndexes[0]))
 			);
 			result.footer = footer.texts;
