@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { h, nextTick, reactive, ref } from 'vue';
+import { computed, h, nextTick, reactive, ref } from 'vue';
 import { mount } from '@vue/test-utils';
 import { Table, TableColumn } from '@deot/vc-components';
 import { Resize } from '@deot/helper-resize';
@@ -82,6 +82,25 @@ describe('table summary', () => {
 			<TableColumn label="得分" prop="info.score">{() => '-'}</TableColumn>
 		]);
 		expect(getRows()).toEqual([['合计', '3', '2.25']]);
+		wrapper.unmount();
+	});
+
+	it('default sum: reads refs, nested paths and keys with a dot, and follows their changes', async () => {
+		const rows: any[] = [
+			{ 'id': 0, 'price': ref(1.5), 'info': { score: 1 }, 'a.b': 1 },
+			{ 'id': 1, 'price': computed(() => 2), 'info': ref({ score: ref(2) }), 'a.b': 2 },
+			{ id: 2, price: null, a: { b: 4 } }
+		];
+		const { wrapper, tableRef } = await mountTable({ data: rows }, () => ['price', 'info.score', 'a.b'].map(prop => (
+			<TableColumn label={prop} prop={prop}>{() => '-'}</TableColumn>
+		)));
+		const { sum } = tableRef.value.store.summary;
+		expect(sum.value).toEqual({ price: 3.5, info: { score: 3 }, a: { b: 7 } });
+
+		rows[0].price.value = 10;
+		rows[1].info.value.score = 5;
+		await flush();
+		expect(sum.value).toEqual({ price: 12, info: { score: 6 }, a: { b: 7 } });
 		wrapper.unmount();
 	});
 

@@ -1,25 +1,37 @@
-import { computed, isVNode } from 'vue';
+import { computed, isVNode, toRaw } from 'vue';
 import { get, isPlainObject, set } from 'lodash-es';
 import type { Store } from '../store';
 import { useLocale } from '../../../locale';
 import { computeMergePlan } from './block';
+import { createRawReader, createRowsTracker } from '../rows-tracker';
 import type { TableSummaryRow } from '../../types';
 
 /**
+ * 数字的小数位数
+ * @param value 数字
+ * @returns 小数位数
+ */
+const getDigits = (value: number) => {
+	// 多数列是整数，不必转成字符串
+	if (Number.isInteger(value)) return 0;
+	return (`${value}`.split('.')[1] || '').length;
+};
+
+/**
  * 一列的默认合计：对数字求和，保留出现过的最大小数位
- * @param data 数据
+ * @param data 数据（原始数组）
  * @param prop 列的 prop，支持 a.b 路径
  * @returns 合计，没有数字时为 undefined
  */
 const sumColumn = (data: any[], prop: string) => {
-	const isPath = prop.includes('.');
+	const readValue = createRawReader(prop);
 	let sum = 0;
 	let precision = -1;
 	data.forEach((item) => {
-		const value = Number(isPath ? get(item, prop) : item[prop]);
+		const value = Number(readValue(item));
 		if (isNaN(value)) return;
 		sum += value;
-		precision = Math.max(precision, (`${value}`.split('.')[1] || '').length);
+		precision = Math.max(precision, getDigits(value));
 	});
 	return precision < 0 ? void 0 : parseFloat(sum.toFixed(Math.min(precision, 20)));
 };
@@ -32,15 +44,25 @@ export class Summary {
 
 	t = useLocale().t;
 
+	private props = computed(() => {
+		return this.store.states.columns.map(({ states }) => states.prop).filter(Boolean) as string[];
+	});
+
+	private trackRows = createRowsTracker((row) => {
+		this.props.value.forEach(prop => (prop.includes('.') ? get(row, prop) : row[prop]));
+	});
+
 	/**
 	 * 各列的默认合计，结构与行数据相同（prop 为 a.b 时嵌套），没有数字的列不写入
 	 */
 	sum = computed<TableSummaryRow>(() => {
-		const { columns, data } = this.store.states;
+		const { data } = this.store.states;
+		const rows = toRaw(data);
 		const result = {};
-		columns.forEach(({ states: { prop } }) => {
-			const value = prop ? sumColumn(data, prop) : void 0;
-			value !== void 0 && set(result, prop!, value);
+		this.trackRows(data);
+		this.props.value.forEach((prop) => {
+			const value = sumColumn(rows, prop);
+			value !== void 0 && set(result, prop, value);
 		});
 		return result;
 	});

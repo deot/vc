@@ -45,13 +45,16 @@ export const computeMergePlan = (data: any[], columns: TableColumnNode[], getSpa
 	let reach: number[] | null = null;
 	let mergedRows: Set<number> | null = null;
 
+	// 行与列在循环外取出：逐格从响应式数组里读，行数乘列数次代理读取比 getSpan 本身还慢
+	const columnStates = columns.map(column => column.states);
 	for (let r = 0; r < rowCount; r++) {
+		const row = data[r];
 		for (let c = 0; c < columnCount; c++) {
 			const key = r * columnCount + c;
 			if (skip && skip.has(key)) continue;
 			const v = normalizeSpan(getSpan({
-				row: data[r],
-				column: columns[c].states,
+				row,
+				column: columnStates[c],
 				rowIndex: r,
 				columnIndex: c
 			}));
@@ -277,7 +280,8 @@ export class Block {
 			this._cache = { data, length: data.length, columnsKey, getSpan, plan };
 		}
 
-		const flatRows = list.reduce((pre: any[], block: any) => (pre.push(...block.rows), pre), []);
+		// 读原始数组：行条目只是换到新的块里，不必逐个经过响应式代理
+		const flatRows = toRaw(list).flatMap((block: any) => block.rows);
 		if (flatRows.length !== data.length) return;
 
 		this.store.states.list = plan.blocks.map((block: any) => {
@@ -286,7 +290,7 @@ export class Block {
 			// list 可能已是上一次重组的结果（如列变化时重组），按行条目找回初始块，而不是按下标取
 			if (!block.hasMerge && rows.length === 1) {
 				const initial = this._blocks.get(toRaw(rows[0].data));
-				if (initial && initial.rows[0] === toRaw(rows[0])) return initial;
+				if (initial?.rows[0] === rows[0]) return initial;
 			}
 			const id = primaryKey
 				? rows.map((row: any) => getRowValue(row.data, primaryKey)).join(',')

@@ -2,6 +2,7 @@ import { computed, watch, toRaw } from 'vue';
 import { isEmpty } from 'lodash-es';
 import { getRowValue } from '../../utils';
 import { VcError } from '../../../vc';
+import { createRawReader, createRowsTracker } from '../rows-tracker';
 import type { Store } from '../store';
 import type { TableExpandChangePayload } from '../../types';
 
@@ -38,6 +39,13 @@ type Normalized = {
 };
 
 /**
+ * 是否为非空的子行数组
+ * @param children 行的子行字段
+ * @returns 是否有子行
+ */
+const isFilled = (children: any) => Array.isArray(children) && children.length > 0;
+
+/**
  * 树形数据：
  * 	- 结构（节点、全部行）由 data 与懒加载结果派生，深度读取 children，嵌套数据的原地增删也能感知；
  * 	- 展开 / 加载状态按行值记录在 store.states，与结构分离，数据刷新后自然保留；
@@ -46,12 +54,26 @@ type Normalized = {
 export class Tree {
 	store: Store;
 
+	// 非树形表格依赖每一行的行值与子行：原地修改时仍要重建，加上子行后变为树形
+	private trackRows = createRowsTracker((row) => {
+		getRowValue(row, this.store.table.props.primaryKey);
+		isFilled(row[this.fields.childrenKey]);
+	});
+
 	normalized = computed<Normalized>(() => {
 		const { data, treeLazyChildren } = this.store.states;
 		const { primaryKey, lazyTree } = this.store.table.props;
-		if (!primaryKey) return { nodes: {}, rows: data, parents: new Map() };
-
 		const { childrenKey, hasChildrenKey } = this.fields;
+		const flat = { nodes: {}, rows: data, parents: new Map() };
+		if (!primaryKey) return flat;
+
+		// 没有任何子行：不必逐行建立结构，按段依赖各行即可，追加数据时不重新收集已有的行
+		const readChildren = createRawReader(childrenKey);
+		if (!lazyTree && isEmpty(treeLazyChildren) && !toRaw(data).some(row => isFilled(readChildren(row)))) {
+			this.trackRows(data);
+			return flat;
+		}
+
 		const nodes: Record<string, TreeNodeInfo> = {};
 		const rows: any[] = [];
 		const parents = new Map<object, any>();
@@ -65,7 +87,7 @@ export class Tree {
 
 				const loaded = treeLazyChildren[id];
 				const children = loaded || row[childrenKey];
-				const hasChildren = Array.isArray(children) && children.length > 0;
+				const hasChildren = isFilled(children);
 				const loadable = !hasChildren && !!lazyTree && !loaded && !!row[hasChildrenKey];
 				// 行值须在整棵树中唯一：重复出现的可展开行值（如子行与祖先同值）只记录首次，避免无限递归
 				if ((!hasChildren && !loadable) || nodes[id]) return;
