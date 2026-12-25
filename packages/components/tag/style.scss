@@ -1,225 +1,186 @@
 @use 'sass:map';
 @use '../style/helper' as *;
+@use '../style/shared/option' as *;
 
 $color-contrast-light: varfix(color-contrast-light, tag);
 $color-error: varfix(color-error, tag);
-$color-light-deep: varfix(color-light-deep, tag);
-$color-light-deepest: varfix(color-light-deepest, tag);
-$color-neutral-light: varfix(color-neutral-light, tag);
+$color-neutral-deep: varfix(color-neutral-deep, tag);
 $color-primary: varfix(color-primary, tag);
+$color-primary-lighter: varfix(color-primary-lighter, tag);
 $color-success: varfix(color-success, tag);
 $color-warning: varfix(color-warning, tag);
-$background-color-lightest: varfix(background-color-lightest, tag);
+$border-color: varfix(border-color, tag);
 $foreground-color: varfix(foreground-color, tag);
 
-// 桌面端尺寸；三种 type 高度不同：default 22 / border 24 / dot 28
-// 写成局部变量 --vc-tag-<键>（默认值为下表），MTag 在 .vcm-tag 上覆盖（mobile/style.scss）
-$sizes: (
-	height: 22px,
-	line-height: 22px,
-	margin: 2px 4px 2px 0,
-	font-size: 12px,
-	radius: 3px,
-	wrapper-padding: 0 8px,
-	close-size: 12px,
-	close-gap: 4px,
-	dot-size: 10px,
-	dot-gap: 6px,
-	border-height: 24px,
-	border-line-height: 24px,
-	border-close-gap: 18px,
-	dot-height: 28px,
-	dot-line-height: 28px,
-	dot-padding: 0 10px,
-	dot-close-gap: 12px
+// 预设颜色；自动取色（utils.ts 的 PALETTE）用后九种
+$colors: (
+	primary: $color-primary,
+	success: $color-success,
+	warning: $color-warning,
+	error: $color-error,
+	white: $color-contrast-light,
+	blue: localfix(tag, color-blue, #456CF6),
+	cyan: localfix(tag, color-cyan, #0B97A8),
+	green: localfix(tag, color-green, #54B675),
+	lime: localfix(tag, color-lime, #6A9A10),
+	yellow: localfix(tag, color-yellow, #B38600),
+	orange: localfix(tag, color-orange, #F3833A),
+	red: localfix(tag, color-red, #F53F3F),
+	pink: localfix(tag, color-pink, #E0479E),
+	purple: localfix(tag, color-purple, #8E51FF)
 );
 
-@function v($key) {
-	$value: map.get($sizes, $key);
+// 桌面端尺寸，写成局部变量 --vc-tag-<键>（默认值为下表），MTag 在 .vcm-tag 上覆盖（mobile/style.scss）
+// 随 size 变化的键写作 --vc-tag-<size>-<键>；行高等于高度，文字框才在正中
+$sizes: (
+	mini: (height: 20px, font-size: 12px, radius: 4px, padding: 0 6px),
+	small: (height: 22px, font-size: 12px, radius: 4px, padding: 0 8px),
+	medium: (height: 24px, font-size: 12px, radius: 6px, padding: 0 8px),
+	large: (height: 28px, font-size: 14px, radius: 6px, padding: 0 10px)
+);
 
-	@if not $value {
-		@return null;
-	}
-
-	@return localfix(tag, $key, $value);
+// 注册后，无效的颜色在计算时回退为中性灰，而不是让整条背景失效
+@property --vc-tag-color {
+	syntax: '<color>';
+	inherits: true;
+	initial-value: #86909C;
 }
 
+// 当前颜色按比例透出，放在任何底色上都成立（如禁用的 Select）
+@function tint($percent) {
+	@return color-mix(in srgb, var(--vc-tag-color) $percent, transparent);
+}
+
+// 每种颜色只设 --vc-tag-color，背景、文字与边框由它派生；
+// 颜色成对传入时，由内联的 --vc-tag-background、--vc-tag-text-color 直接指定
 @include block(vc-tag) {
-	position: relative;
+	--vc-tag-color: #{$color-neutral-deep};
+
 	display: inline-flex;
-	height: v(height);
-	margin: v(margin);
-	overflow: hidden;
-	font-size: v(font-size);
-	line-height: v(line-height);
-	color: $foreground-color;
-	cursor: pointer;
-	background: $color-light-deep;
-	border-radius: v(radius);
+	max-width: 100%;
+	color: localfix(tag, text-color, $foreground-color);
+	white-space: nowrap;
+	background: localfix(tag, background, tint(14%));
 	box-sizing: border-box;
 
-	@include common-border-1px('', $color-neutral-light, v(radius));
+	@each $size, $values in $sizes {
+		@include when($size) {
+			$height: localfix(tag, #{$size}-height, map.get($values, height));
 
-	// 标签根节点的伪元素用于边框，字符框占位放在 wrapper 上：首项可能是圆点，基线仍取文字
+			height: $height;
+			padding: localfix(tag, #{$size}-padding, map.get($values, padding));
+			font-size: localfix(tag, #{$size}-font-size, map.get($values, font-size));
+			line-height: $height;
+			border-radius: localfix(tag, #{$size}-radius, map.get($values, radius));
+		}
+	}
+
+	@each $name, $color in $colors {
+		@include when($name) {
+			--vc-tag-color: #{$color};
+		}
+	}
+
+	@include when(white) {
+		--vc-tag-text-color: #{$color-contrast-light};
+	}
+
+	// 文字向前景色靠拢：亮色下加深、暗色下提亮，保证与浅底的对比度
+	@include when(colored) {
+		color: localfix(tag, text-color, color-mix(in srgb, var(--vc-tag-color) 70%, $foreground-color));
+	}
+
+	@include when(fill) {
+		color: localfix(tag, text-color, $color-contrast-light);
+		background: localfix(tag, background, var(--vc-tag-color));
+	}
+
+	&.is-border,
+	&.is-dot {
+		background: localfix(tag, background, transparent);
+		box-shadow: inset 0 0 0 1px $border-color;
+	}
+
+	@include when(border) {
+		@include when(colored) {
+			box-shadow: inset 0 0 0 1px tint(45%);
+		}
+	}
+
+	@include when(dot) {
+		color: localfix(tag, text-color, $foreground-color);
+	}
+
+	@include when(checkable) {
+		cursor: pointer;
+		outline: none;
+		transition: background-color 0.2s;
+		user-select: none;
+		-webkit-tap-highlight-color: transparent;
+
+		&:focus-visible {
+			outline: 3px solid $color-primary-lighter;
+		}
+	}
+
+	@include when(unchecked) {
+		color: $foreground-color;
+		background: transparent;
+		box-shadow: inset 0 0 0 1px $border-color;
+
+		@media (hover: hover) {
+			&:hover {
+				background: option-hover-color(tag);
+			}
+		}
+	}
+
+	// 首项可能是圆点或图标，字符框占位使基线仍取文字
 	@include element(wrapper) {
 		display: flex;
-		padding: v(wrapper-padding);
+		min-width: 0;
 		align-items: center;
 
 		@include text-strut(0);
 	}
 
-	@include element(close) {
-		margin-left: v(close-gap);
-		font-size: v(close-size);
-		line-height: inherit;
+	@include element(label) {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	@include element(icon) {
+		flex: none;
+		margin-right: localfix(tag, icon-gap, 4px);
 	}
 
 	@include element(dot) {
-		position: relative;
-		display: flex;
-		width: v(dot-size);
-		height: v(dot-size);
-		margin-right: v(dot-gap);
-		background: $color-light-deepest;
+		width: localfix(tag, dot-size, 6px);
+		height: localfix(tag, dot-size, 6px);
+		margin-right: localfix(tag, dot-gap, 6px);
+		background: var(--vc-tag-color);
 		border-radius: 50%;
+		flex: none;
 	}
 
-	@include when(default) {
-		@include when(success) {
-			color: $color-contrast-light;
-			background: $color-success;
+	// 图标外留出悬停底色的位置，右侧用负边距抵消一部分内边距
+	@include element(close) {
+		width: localfix(tag, close-box, 14px);
+		height: localfix(tag, close-box, 14px);
+		margin-right: localfix(tag, close-offset, -4px);
+		margin-left: localfix(tag, close-gap, 4px);
+		font-size: localfix(tag, close-size, 12px);
+		cursor: pointer;
+		border-radius: localfix(tag, close-radius, 4px);
+		opacity: 0.65;
+		flex: none;
 
-			&::after, &::before {
-				border-color: $color-success;
+		@media (hover: hover) {
+			&:hover {
+				background: color-mix(in srgb, currentcolor 14%, transparent);
+				opacity: 1;
 			}
-		}
-
-		@include when(primary) {
-			color: $color-contrast-light;
-			background: $color-primary;
-
-			&::after, &::before {
-				border-color: $color-primary;
-			}
-		}
-
-		@include when(warning) {
-			color: $color-contrast-light;
-			background: $color-warning;
-
-			&::after, &::before {
-				border-color: $color-warning;
-			}
-		}
-
-		@include when(error) {
-			color: $color-contrast-light;
-			background: $color-error;
-
-			&::after, &::before {
-				border-color: $color-error;
-			}
-		}
-	}
-
-	@include when(border) {
-		height: v(border-height);
-		line-height: v(border-line-height);
-		background: $background-color-lightest;
-
-		@include when(success) {
-			color: $color-success;
-
-			&::after, &::before {
-				border-color: $color-success;
-			}
-		}
-
-		@include when(primary) {
-			color: $color-primary;
-
-			&::after, &::before {
-				border-color: $color-primary;
-			}
-		}
-
-		@include when(warning) {
-			color: $color-warning;
-
-			&::after, &::before {
-				border-color: $color-warning;
-			}
-		}
-
-		@include when(error) {
-			color: $color-error;
-
-			&::after, &::before {
-				border-color: $color-error;
-			}
-		}
-
-		@include when(white) {
-			color: $color-contrast-light;
-
-			&::after, &::before {
-				border-color: $color-contrast-light;
-			}
-		}
-
-		@include element(close) {
-			margin-left: v(border-close-gap) !important;
-		}
-	}
-
-	@include when(dot) {
-		height: v(dot-height);
-		padding: v(dot-padding);
-		line-height: v(dot-line-height);
-		background: $background-color-lightest;
-
-		@include when(success) {
-			@include element(dot) {
-				background: $color-success;
-			}
-		}
-
-		@include when(primary) {
-			@include element(dot) {
-				background: $color-primary;
-			}
-		}
-
-		@include when(warning) {
-			@include element(dot) {
-				background: $color-warning;
-			}
-		}
-
-		@include when(error) {
-			@include element(dot) {
-				background: $color-error;
-			}
-		}
-
-		@include when(white) {
-			@include element(dot) {
-				background: $color-contrast-light;
-			}
-		}
-
-		@include element(close) {
-			margin-left: v(dot-close-gap);
-		}
-	}
-
-	@include when(unchecked) {
-		color: $foreground-color !important;
-		background: $background-color-lightest !important;
-
-		&::after, &::before {
-			border-color: $background-color-lightest !important;
 		}
 	}
 }

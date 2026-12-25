@@ -154,7 +154,7 @@ export const SelectTags = defineComponent({
 		// 被截断的 tag：hover 展示完整内容
 		const handleTagEnter = (e: MouseEvent, item: SelectTag) => {
 			const el = e.currentTarget as HTMLElement;
-			const span = el.querySelector('.vc-tag__wrapper > span');
+			const span = el.querySelector('.vc-tag__label');
 			if (!span || span.scrollWidth <= span.clientWidth) return;
 			popover.open(el, {
 				portalClass: 'vc-select-tags__tip',
@@ -198,6 +198,7 @@ export const SelectTags = defineComponent({
 									return (
 										<Tag
 											key={item.key}
+											size="small"
 											closable={props.closable}
 											onClose={(event: MouseEvent) => handleListClose(event, item)}
 										>
@@ -263,6 +264,7 @@ export const SelectTags = defineComponent({
 							return (
 								<Tag
 									key={item.key}
+									size="small"
 									closable={props.closable}
 									style={index === count - 1 ? shrinkStyle : void 0}
 									onMouseenter={(e: MouseEvent) => handleTagEnter(e, item)}
@@ -277,9 +279,10 @@ export const SelectTags = defineComponent({
 						rest > 0 && (
 							<Tag
 								key="collapse"
+								size="small"
 								onMouseenter={handleCollapseEnter}
 							>
-								{ `+${rest}...` }
+								{ `+${rest}` }
 							</Tag>
 						)
 					}
@@ -302,13 +305,13 @@ export const SelectTags = defineComponent({
 								{
 									labels.value.map((label, index) => {
 										return (
-											<Tag key={index} closable={props.closable}>
+											<Tag key={index} size="small" closable={props.closable}>
 												{ label }
 											</Tag>
 										);
 									})
 								}
-								<Tag>{ `+${total.value}...` }</Tag>
+								<Tag size="small">{ `+${total.value}` }</Tag>
 							</div>
 						)
 					}

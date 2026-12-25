@@ -1,15 +1,17 @@
 /** @jsxImportSource vue */
 
-import { ref, computed, watch } from 'vue';
+import { ref, watch } from 'vue';
 import type { SetupContext } from 'vue';
 import { Icon } from '../icon';
 import type { Props } from './tag-props';
+import { resolveColor } from './utils';
+import type { ResolvedColor } from './utils';
 import { defineEvents } from '../vc/events';
 import type { DefaultSlots } from '../vc/slots';
 
 interface Events {
-	close: [e: MouseEvent, value: string | number | undefined];
-	change: [checked: boolean, value: string | number | undefined];
+	close: [e: MouseEvent, value: Props['value']];
+	change: [checked: boolean, value: Props['value']];
 }
 
 export const emits = defineEvents<Events>({ close: null, change: null });
@@ -31,26 +33,50 @@ export const useTag = (
 ) => {
 	const name = options.mobile ? 'vc-tag vcm-tag' : 'vc-tag';
 	const isChecked = ref(true);
-	const classes = computed(() => {
-		return {
-			[`is-${props.color}`]: true,
-			[`is-${props.type}`]: true,
-			[`is-unchecked`]: !isChecked.value
-		};
-	});
 
-	const handleClose = (e) => {
-		e.stopPropagation();
-		emit('close', e, props.value || undefined);
+	// 表格、Select 里会大量出现：用具名函数而不是 computed，颜色每次渲染只解析一次
+	const getClasses = ({ preset }: ResolvedColor) => [
+		name,
+		`is-${props.type}`,
+		`is-${props.size}`,
+		// default 与 type 的 is-default 同名，有颜色的由 is-colored 区分
+		preset && `is-${preset}`,
+		{
+			'is-colored': isChecked.value && preset !== 'default',
+			'is-checkable': props.checkable,
+			'is-unchecked': !isChecked.value
+		}
+	];
+
+	const getIcon = (color: ResolvedColor) => {
+		const { icon } = props;
+		if (!icon || typeof icon === 'string') return icon;
+		return (typeof icon === 'object' && icon[color.name]) || color.icon;
 	};
 
-	const handleCheck = (e: any) => {
-		if (!props.checkable) return;
+	const getLabel = (color: ResolvedColor) => {
+		const { label } = props;
+		return label && typeof label === 'object' ? label[color.name] : label;
+	};
+
+	const handleClose = (e: MouseEvent) => {
+		e.stopPropagation();
+		emit('close', e, props.value);
+	};
+
+	const handleCheck = (e: Event) => {
 		e.stopPropagation();
 
 		isChecked.value = !isChecked.value;
 
-		emit('change', isChecked.value, props.value || undefined);
+		emit('change', isChecked.value, props.value);
+	};
+
+	const handleKeydown = (e: KeyboardEvent) => {
+		// 插槽内容（如输入框）里的按键不处理
+		if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return;
+		e.preventDefault();
+		!e.repeat && handleCheck(e);
 	};
 
 	watch(
@@ -62,21 +88,22 @@ export const useTag = (
 	);
 
 	return () => {
+		const color = resolveColor(props);
+		const icon = getIcon(color);
+		const checkbox = props.checkable && {
+			'role': 'checkbox',
+			'aria-checked': isChecked.value,
+			'tabindex': 0,
+			'onClick': handleCheck,
+			'onKeydown': handleKeydown
+		};
 		return (
-			<div
-				class={[classes.value, name]}
-				onClick={handleCheck}
-			>
+			<div class={getClasses(color)} style={color.style} {...checkbox}>
 				<div class="vc-tag__wrapper">
-					{
-						props.type === 'dot' && (
-							<div>
-								<span class="vc-tag__dot" />
-							</div>
-						)
-					}
-					<span>
-						{ slots.default?.() }
+					{ props.type === 'dot' && (<i class="vc-tag__dot" />) }
+					{ icon && (<Icon type={icon as string} class="vc-tag__icon" />) }
+					<span class="vc-tag__label">
+						{ slots.default ? slots.default() : getLabel(color) }
 					</span>
 					{
 						props.closable && (

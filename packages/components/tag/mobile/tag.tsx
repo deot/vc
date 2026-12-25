@@ -6,7 +6,7 @@ import type { DefaultSlots } from '../../vc/slots';
 const COMPONENT_NAME = 'vcm-tag';
 
 /**
- * 移动端标签：尺寸随 --vc-rem 缩放（750 稿），三种 type 等高；属性、事件、插槽与 Tag 相同
+ * 移动端标签：尺寸随 --vc-rem 缩放（750 稿），同一 size 下各 type 等高；属性、事件、插槽与 Tag 相同
  */
 export const MTag = defineComponent({
 	name: COMPONENT_NAME,

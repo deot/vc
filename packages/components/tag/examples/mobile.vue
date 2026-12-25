@@ -1,25 +1,13 @@
 <template>
 	<div class="m-tag-demo">
-		<h3>default</h3>
-		<div class="m-tag-demo__row">
-			<MTag v-for="color in colors" :key="color" :color="color">
-				{{ color }}
-			</MTag>
-		</div>
-
-		<h3>border</h3>
-		<div class="m-tag-demo__row">
-			<MTag v-for="color in colors" :key="color" type="border" :color="color">
-				{{ color }}
-			</MTag>
-		</div>
-
-		<h3>dot</h3>
-		<div class="m-tag-demo__row">
-			<MTag v-for="color in colors" :key="color" type="dot" :color="color">
-				{{ color }}
-			</MTag>
-		</div>
+		<template v-for="type in types" :key="type">
+			<h3>{{ type }}</h3>
+			<div class="m-tag-demo__row">
+				<MTag v-for="color in colors" :key="color" :type="type" :color="color">
+					{{ color }}
+				</MTag>
+			</div>
+		</template>
 
 		<h3>closable</h3>
 		<div class="m-tag-demo__row">
@@ -54,6 +42,18 @@
 				选项 {{ index + 1 }}
 			</MTag>
 		</div>
+
+		<h3>size</h3>
+		<div class="m-tag-demo__row">
+			<MTag v-for="size in ['mini', 'small', 'medium', 'large']" :key="size" :size="size" color="primary" closable>
+				标签 {{ size }}
+			</MTag>
+		</div>
+
+		<h3>按值匹配</h3>
+		<div class="m-tag-demo__row">
+			<MTag v-for="value in [0, 1, 2]" :key="value" :value="value" :options="options" :label="label" />
+		</div>
 	</div>
 </template>
 
@@ -61,7 +61,10 @@
 import { ref } from 'vue';
 import { MTag } from '../index.m';
 
+const types = ['default', 'fill', 'border', 'dot'];
 const colors = ['default', 'primary', 'success', 'warning', 'error'];
+const options = { warning: [0], success: [1], error: [2] };
+const label = { warning: '待处理', success: '已通过', error: '已驳回' };
 const tags = ref(['标签一', '标签二', '标签三']);
 
 const handleClose = (e, value) => {
@@ -78,7 +81,7 @@ const handleClose = (e, value) => {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	row-gap: calc(var(--vc-rem) * 16);
+	gap: calc(var(--vc-rem) * 16);
 	margin-bottom: 16px;
 }
 </style>

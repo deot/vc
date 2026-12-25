@@ -14,27 +14,10 @@ $component-name: vc-select-tags;
 		flex-wrap: nowrap;
 	}
 
+	// 间距用外边距：测量层按外边距计算每个 tag 的外宽
 	.vc-tag {
 		flex: none;
-		max-width: 100%;
 		margin: unitfix(3) unitfix(4) unitfix(3) 0;
-
-		// 逐层允许收缩，文字才能出现省略号
-		.vc-tag__wrapper {
-			min-width: 0;
-		}
-
-		.vc-tag__wrapper > span {
-			min-width: 0;
-			overflow: hidden;
-			text-overflow: ellipsis;
-			white-space: nowrap;
-		}
-
-		.vc-tag__close {
-			flex: none;
-			margin-left: unitfix(5);
-		}
 	}
 
 	// 默认插槽（如内联的搜索输入框）：跟在 tag 之后，占满该行剩余的宽度
@@ -84,19 +67,12 @@ $component-name: vc-select-tags;
 		align-content: flex-start;
 		align-items: flex-start;
 
-		.vc-tag {
+		// 多行显示完整内容；带上 is-small，优先级高于尺寸规则，与样式的加载顺序无关
+		.vc-tag.is-small {
 			height: auto;
-			max-width: 100%;
 			margin: unitfix(2) unitfix(4) unitfix(2) 0;
-
-			.vc-tag__wrapper > span {
-				word-break: break-all;
-			}
-
-			.vc-tag__close {
-				flex: none;
-				margin-left: unitfix(5);
-			}
+			word-break: break-all;
+			white-space: normal;
 		}
 	}
 }

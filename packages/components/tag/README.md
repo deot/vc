@@ -1,17 +1,18 @@
 ## 标签（Tag）
 
-用于标记属性、分类和展示选择状态的小标签。
+用于标记属性、分类、状态和展示选择结果的小标签。
 
 移动端入口导出的 `MTag` 与 `Tag` 的属性、事件和插槽相同，尺寸按 750 稿随 `--vc-rem` 缩放，见 [移动端](#移动端)。
 
 ### 何时使用
 
 - 展示内容的属性或分类。
+- 展示状态，颜色与文案由值匹配得到。
 - 提供可选择或可移除的标签。
 
 ### 基础用法
 
-`type` 控制填充、边框或圆点样式，`color` 选择预设语义颜色。`color` 实际生成 `is-<color>` 类名，不会将任意 CSS 色值设置为背景。标签自带 `2px 4px 2px 0` 的外边距，demo 中的 `gap` 与之相加为 `8px`。
+`type` 控制浅底、实心、描边或圆点样式，`color` 选择颜色。标签没有外边距，间距由外层的 `gap` 决定。
 
 :::playground
 <!--
@@ -35,7 +36,7 @@
 <script setup>
 import { Tag } from '@deot/vc';
 
-const types = ['default', 'border', 'dot'];
+const types = ['default', 'fill', 'border', 'dot'];
 const colors = ['default', 'primary', 'success', 'warning', 'error'];
 </script>
 
@@ -46,12 +47,11 @@ const colors = ['default', 'primary', 'success', 'warning', 'error'];
 	gap: 16px;
 }
 
-/* 标签自带 2px 4px 2px 0 的外边距，合计间距 8px */
 .tag-demo__row {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: 4px;
+	gap: 8px;
 }
 </style>
 ```
@@ -96,7 +96,7 @@ import { ref } from 'vue';
 import { Button, Tag } from '@deot/vc';
 
 const initialTags = ['标签一', '标签二', '标签三'];
-const types = ['default', 'border', 'dot'];
+const types = ['default', 'fill', 'border', 'dot'];
 const tags = ref([...initialTags]);
 
 const handleClose = (event, value) => {
@@ -115,12 +115,11 @@ const handleReset = () => {
 	gap: 16px;
 }
 
-/* 标签自带 2px 4px 2px 0 的外边距，合计间距 8px */
 .tag-demo__row {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: 4px;
+	gap: 8px;
 }
 </style>
 ```
@@ -128,7 +127,7 @@ const handleReset = () => {
 
 ### 选择状态
 
-`checkable` 开启点击切换，`checked` 设置初始状态并在属性变化时同步内部状态。组件通过 `change` 返回切换结果，不提供 `v-model:checked`。
+`checkable` 开启点击切换，`checked` 设置初始状态并在属性变化时同步内部状态。组件通过 `change` 返回切换结果，不提供 `v-model:checked`。标签可用 Tab 聚焦，空格与回车切换。
 
 :::playground
 <!--
@@ -186,12 +185,11 @@ const handleChange = (checked, value) => {
 	gap: 16px;
 }
 
-/* 标签自带 2px 4px 2px 0 的外边距，合计间距 8px */
 .tag-demo__row {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: 4px;
+	gap: 8px;
 }
 
 .tag-demo__result {
@@ -201,9 +199,148 @@ const handleChange = (checked, value) => {
 ```
 :::
 
+### 尺寸
+
+`size` 有 `mini`、`small`、`medium`、`large` 四档，默认 `medium`；同一档下各种 `type` 等高。文字始终单行，超出可用宽度时省略。
+
+:::playground
+<!--
+<config lang="json5">
+{
+	previewInset: 16
+}
+</config>
+-->
+```vue
+<template>
+	<div class="tag-demo__row">
+		<Tag v-for="size in sizes" :key="size" :size="size" color="primary">{{ size }}</Tag>
+	</div>
+</template>
+
+<script setup>
+import { Tag } from '@deot/vc';
+
+const sizes = ['mini', 'small', 'medium', 'large'];
+</script>
+
+<style scoped>
+.tag-demo__row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+</style>
+```
+:::
+
+### 按值匹配
+
+`options` 由 `value` 得到颜色名称：`{ 名称: 值[] }`，或 `value => 名称`；匹配不到时为 `default`。`label`、`icon`、`color` 传对象时按这个名称选取，只传 `value` 就能得到颜色与文案。
+
+:::playground
+<!--
+<config lang="json5">
+{
+	previewInset: 16
+}
+</config>
+-->
+```vue
+<template>
+	<div class="tag-demo">
+		<div class="tag-demo__row">
+			<Tag v-for="value in [0, 1, 2]" :key="value" :value="value" :options="options" :label="label" />
+		</div>
+		<div class="tag-demo__row">
+			<Tag v-for="score in [30, 60, 90]" :key="score" :value="score" :options="getLevel" :label="`${score} 分`" />
+		</div>
+		<div class="tag-demo__row">
+			<!-- 同一编码始终得到同一颜色 -->
+			<Tag v-for="code in codes" :key="code" color="auto" :value="code" :label="code" />
+		</div>
+	</div>
+</template>
+
+<script setup>
+import { Tag } from '@deot/vc';
+
+const options = { warning: [0], success: [1], error: [2] };
+const label = { warning: '待处理', success: '已通过', error: '已驳回' };
+const getLevel = score => (score >= 80 ? 'success' : (score >= 60 ? 'warning' : 'error'));
+const codes = ['编码一', '编码二', '编码三', '编码四'];
+</script>
+
+<style scoped>
+.tag-demo {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}
+
+.tag-demo__row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+</style>
+```
+:::
+
+### 自定义颜色
+
+`color` 可以是任意 CSS 颜色，背景、文字与边框由它派生；也可以用 `[背景, 文字, 图标?]` 直接指定。`red`、`blue` 等与预设同名时使用预设。
+
+:::playground
+<!--
+<config lang="json5">
+{
+	previewInset: 16
+}
+</config>
+-->
+```vue
+<template>
+	<div class="tag-demo__row">
+		<Tag color="#d4380d">单个颜色</Tag>
+		<Tag type="fill" color="#d4380d">实心</Tag>
+		<Tag type="border" color="#d4380d">描边</Tag>
+		<Tag :color="['#222', '#ffd591']">背景与文字</Tag>
+	</div>
+</template>
+
+<script setup>
+import { Tag } from '@deot/vc';
+</script>
+
+<style scoped>
+.tag-demo__row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+</style>
+```
+:::
+
+应用自己的颜色名称在全局注册，`Tag` 与 `MTag` 共用。优先级：`color` > `Tag.colors` > 预设。
+
+```js
+import { VcInstance } from '@deot/vc';
+
+VcInstance.configure({
+	Tag: {
+		colors: { vip: '#b8860b', closed: ['#eee', '#999'] }
+	}
+});
+```
+
 ## 移动端
 
-`MTag` 的属性、事件、插槽、结构与 `Tag` 相同，根节点另有标记类 `.vcm-tag`，结构样式、颜色与主题参数共用。尺寸按 750 稿设计，写为 `calc(var(--vc-rem) * n)`，随 `--vc-rem` 缩放，三种 `type` 等高；底栏切换 `rem` 可查看不同屏宽下的效果。
+`MTag` 的属性、事件、插槽、结构与 `Tag` 相同，根节点另有标记类 `.vcm-tag`，结构样式、颜色与主题参数共用。尺寸按 750 稿设计，写为 `calc(var(--vc-rem) * n)`，随 `--vc-rem` 缩放；底栏切换 `rem` 可查看不同屏宽下的效果。
 
 :::playground
 <!--
@@ -252,7 +389,7 @@ const handleChange = (checked, value) => {
 import { ref } from 'vue';
 import { MTag } from '@deot/vc';
 
-const types = ['default', 'border', 'dot'];
+const types = ['default', 'fill', 'border', 'dot'];
 const colors = ['default', 'primary', 'success', 'warning', 'error'];
 const tags = ref(['标签一', '标签二', '标签三']);
 
@@ -269,12 +406,11 @@ const handleClose = (event, value) => {
 	padding-inline: calc(var(--vc-rem) * 32);
 }
 
-/* 标签自带右外边距 16，这里只补行间距 */
 .m-tag-demo__row {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	row-gap: calc(var(--vc-rem) * 16);
+	gap: calc(var(--vc-rem) * 16);
 }
 </style>
 ```
@@ -282,64 +418,54 @@ const handleClose = (event, value) => {
 
 尺寸如下（括号内为 375 宽下的 px）：
 
-| 项 | 值 |
-| --- | --- |
-| 高度、行高 | 40（20） |
-| 字号 | 24（12） |
-| 左右内边距 | 8（4） |
-| 圆角 | 6（3） |
-| 关闭图标 | 24（12），与文字间距 8（4） |
-| 圆点（`dot`） | 16（8），与文字间距 8（4） |
-| 右外边距 | 16（8） |
+| 项 | mini | small | medium | large |
+| --- | --- | --- | --- | --- |
+| 高度、行高 | 32（16） | 36（18） | 40（20） | 48（24） |
+| 字号 | 20（10） | 20（10） | 24（12） | 28（14） |
+| 左右内边距 | 8（4） | 8（4） | 12（6） | 16（8） |
+| 圆角 | 6（3） | 6（3） | 8（4） | 8（4） |
 
-边框保持 1px（高分屏 0.5px），不随 `--vc-rem` 缩放。
+边框保持 1px，不随 `--vc-rem` 缩放。
 
-两端的尺寸都写成局部变量 `--vc-tag-<键>`，桌面端的默认值为 px，移动端在 `.vcm-tag` 上覆盖，与样式的加载顺序无关。键为 `height`、`line-height`、`margin`、`font-size`、`radius`、`wrapper-padding`、`close-size`、`close-gap`、`dot-size`、`dot-gap`，以及 `type` 下的 `border-height`、`border-line-height`、`border-close-gap`、`dot-height`、`dot-line-height`、`dot-padding`、`dot-close-gap`。
+两端的尺寸都写成局部变量，桌面端的默认值为 px，移动端在 `.vcm-tag` 上覆盖，与样式的加载顺序无关，见 [局部](#局部)。
 
 ## 主题与局部覆盖
 
-全局参数通过 `--vc-<参数>` 配置，单个组件通过 `--vc-tag-<参数>` 覆盖。同一参数可能作用于多个状态；多命名空间时在使用位置中标明。
+全局参数通过 `--vc-<参数>` 配置，单个组件通过 `--vc-tag-<参数>` 覆盖。
 
-实心语义标签文字使用可覆盖的 color-contrast-light。
-
-默认标签背景与 Button default 普通态一致，使用 color-light-deep。
+每种颜色只对应一个色值，其余由它派生：浅底为 14% 透明度，文字为 70% 混入 foreground-color（亮色下加深、暗色下提亮），描边为 45% 透明度。
 
 ### 全局
 
 | 参数 | 使用位置 | 值 |
 | --- | --- | --- |
-| color-contrast-light | 实心语义标签文字及对应标记、边框 | `#FFFFFF`（亮暗主题相同） |
-| color-error | 错误标签背景、边框或文字 | `#F53F3F` |
-| color-light-deep | 默认标签背景 | 亮色：`#F3F4F6`；暗色：`#2D3444` |
-| color-light-deepest | 默认圆点 | 亮色：`#C0C4CC`；暗色：`#626C80` |
-| color-neutral-light | 默认标签边框 | 亮色：`#EDEFF1`；暗色：`#3B4354` |
-| color-primary | 主色标签背景、边框或文字 | 亮色：`#456CF6`；暗色：`#6D8CFF` |
-| color-success | 成功标签背景、边框或文字 | `#1DB88C` |
-| color-warning | 警告标签背景、边框或文字 | `#E6A23C` |
-| background-color-lightest | 边框、圆点及未选中标签背景 | 亮色：`#FFFFFF`；暗色：`#252B3A` |
-| foreground-color | 默认及未选中标签文字 | 亮色：`#080F20`；暗色：`#F8F8F8` |
+| border-color | 默认颜色的描边、圆点样式与未选中标签的描边 | 亮色：`#D5D9E1`；暗色：`#4C566B` |
+| color-contrast-light | 实心标签文字、`white` | `#FFFFFF`（亮暗主题相同） |
+| color-error | `error` | `#F53F3F` |
+| color-neutral-deep | 默认颜色：背景由它派生，也用于圆点与未选中标签悬停 | `#86909C` |
+| color-primary | `primary` | 亮色：`#456CF6`；暗色：`#6D8CFF` |
+| color-primary-lighter | 键盘聚焦时的轮廓 | `rgba(45, 140, 240, 0.2)` |
+| color-success | `success` | `#1DB88C` |
+| color-warning | `warning` | `#E6A23C` |
+| foreground-color | 默认、圆点样式与未选中标签的文字，其他文字的混入色 | 亮色：`#080F20`；暗色：`#F8F8F8` |
 
 ### 局部
 
-尺寸写成局部变量 `--vc-tag-<键>`，桌面端的默认值在括号内，设在标签或其祖先上；`MTag` 的取值见 [移动端](#移动端)：
+以下写作 `--vc-tag-<键>`，设在标签或其祖先上。`<size>` 为 `mini`、`small`、`medium`、`large`，括号内依次为桌面端的默认值：
 
 | 键 | 说明 |
 | --- | --- |
-| height | 高度（22px） |
-| line-height | 行高（22px） |
-| margin | 外边距（2px 4px 2px 0） |
-| font-size | 字号（12px） |
-| radius | 圆角（3px） |
-| wrapper-padding | 内容左右内边距（0 8px） |
-| close-size | 关闭图标尺寸（12px） |
-| close-gap | 关闭图标与文字的间距（4px） |
-| dot-size | 圆点尺寸（10px） |
-| dot-gap | 圆点与文字的间距（6px） |
-| border-height / border-line-height | `type="border"` 的高度与行高（24px） |
-| border-close-gap | `type="border"` 关闭图标与文字的间距（18px） |
-| dot-height / dot-line-height | `type="dot"` 的高度与行高（28px） |
-| dot-padding | `type="dot"` 的内边距（0 10px） |
-| dot-close-gap | `type="dot"` 关闭图标与文字的间距（12px） |
+| `<size>-height` | 高度与行高（20px / 22px / 24px / 28px） |
+| `<size>-font-size` | 字号（12px / 12px / 12px / 14px） |
+| `<size>-radius` | 圆角（4px / 4px / 6px / 6px） |
+| `<size>-padding` | 内边距（0 6px / 0 8px / 0 8px / 0 10px） |
+| icon-gap | 图标与文字的间距（4px） |
+| dot-size / dot-gap | 圆点尺寸（6px）、与文字的间距（6px） |
+| close-size / close-box | 关闭图标尺寸（12px）、悬停底色的边长（14px） |
+| close-gap / close-offset | 关闭图标与文字的间距（4px）、右侧外边距（-4px） |
+| close-radius | 关闭图标悬停底色的圆角（4px） |
+| color-blue 等 | 扩展颜色的色值，如 `--vc-tag-color-blue` |
+| background / text-color | 直接指定背景与文字颜色，未选中时不生效 |
 
 ## API
 
@@ -347,19 +473,25 @@ const handleClose = (event, value) => {
 
 | 属性 | 说明 | 类型 | 可选值 | 默认值 |
 | --- | --- | --- | --- | --- |
+| type | 标签样式：浅底、实心、描边、圆点 | `string` | `default`、`fill`、`border`、`dot` | `default` |
+| size | 尺寸 | `string` | `mini`、`small`、`medium`、`large` | `medium` |
+| color | 预设名、`auto`、CSS 颜色、`[背景, 文字, 图标?]`，或 `{ 名称: 以上任一种 }` | `string \| string[] \| object` | 预设名见下 | `default` |
+| value | 标签标识，随事件带回；也用于匹配 `options` 与 `auto` 取色 | `string \| number \| boolean` | - | - |
+| options | 由 `value` 得到颜色名称：`{ 名称: 值[] }`，或 `value => 名称`；`color` 直接指定名称时不生效 | `object \| Function` | - | - |
+| label | 文本，或 `{ 名称: 文本 }`；默认插槽优先 | `string \| number \| object` | - | - |
+| icon | 图标名，或 `{ 名称: 图标名 }`；为 `true` 时使用 `color` 中的图标 | `boolean \| string \| object` | - | `false` |
 | closable | 显示关闭图标 | `boolean` | - | `false` |
 | checkable | 是否允许点击切换选中状态 | `boolean` | - | `false` |
 | checked | 选中状态；属性变化时同步内部状态 | `boolean` | - | `true` |
-| type | 标签样式 | `string` | `default`、`border`、`dot` | `default` |
-| color | 颜色类名；自定义名称需要自行提供 CSS | `string` | `default`、`primary`、`success`、`warning`、`error`；`border` 和 `dot` 另支持 `white` | `default` |
-| value | 事件携带的标签标识 | `string \| number` | - | - |
+
+预设颜色：`default`、`primary`、`success`、`warning`、`error`、`white`，以及 `blue`、`cyan`、`green`、`lime`、`yellow`、`orange`、`red`、`pink`、`purple`。`white` 用于深色背景上的 `default`、`border`、`dot`。
 
 ### 事件
 
 | 事件名 | 说明 | 回调参数 | 参数说明 |
 | --- | --- | --- | --- |
-| close | 点击关闭图标时触发，不自动移除标签 | `(event: MouseEvent, value: string \| number \| undefined)` | `event` 为点击事件，`value` 为标签标识 |
-| change | 开启 `checkable` 后点击切换时触发 | `(checked: boolean, value: string \| number \| undefined)` | `checked` 为切换后的状态，`value` 为标签标识 |
+| close | 点击关闭图标时触发，不自动移除标签 | `(event: MouseEvent, value: string \| number \| boolean \| undefined)` | `event` 为点击事件，`value` 为标签标识 |
+| change | 开启 `checkable` 后点击切换时触发 | `(checked: boolean, value: string \| number \| boolean \| undefined)` | `checked` 为切换后的状态，`value` 为标签标识 |
 
 ### 插槽
 
@@ -369,6 +501,19 @@ const handleClose = (event, value) => {
 
 ### 行为说明
 
-- 当前实现会将 `value` 为 `0` 或空字符串的事件参数转为 `undefined`，需要定位标签时请使用非空字符串或非零数字。
+- 匹配 `options` 时数字与字符串视为相同（`1` 等于 `'1'`）；`undefined`、`null`、空字符串不参与匹配，显示为 `default`。
+- 无效的颜色退回中性灰。
 - 点击关闭图标会阻止事件冒泡：同时开启 `checkable` 时不会触发选择切换，也不会冒泡到父节点。
 - 开启 `checkable` 时，点击标签会阻止点击事件向父节点冒泡；未开启时不阻止。
+
+### 从 StatusTag 迁移
+
+`Tag` 覆盖 `@deot/vcc` 中 `StatusTag` 的用法，`options`、`label`、`icon`、`color` 的写法不变：
+
+| 原写法 | 现写法 |
+| --- | --- |
+| `<StatusTag type="auto" :value="code">` | `<Tag color="auto" :value="code">` |
+| `<StatusTag type="success">` | `<Tag color="success">` |
+| `<StatusTag type="pending">` | `<Tag color="warning">`，或在 `Tag.colors` 注册 `pending` |
+| `StatusTag.colors` | `Tag.colors` |
+| `ellipsis` | 去掉，始终省略 |

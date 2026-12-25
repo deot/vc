@@ -15,6 +15,7 @@ import type { UploadCallback, UploadEnhancer } from '../upload/types';
 import type { PickerEnhancer } from '../upload-picker/types';
 import type { SearchMatch } from '../select/utils';
 import type { DatePickerShortcuts } from '../date-picker/types';
+import type { TagColorValue } from '../tag/types';
 
 const nil = void 0;
 
@@ -75,6 +76,10 @@ export type Options = Partial<{
 	TableColumn: {
 		line?: number;
 		headerLine?: number;
+	};
+	// 应用自己的颜色名称，Tag 与 MTag 共用；与预设同名时覆盖预设
+	Tag: {
+		colors?: Record<string, TagColorValue>;
 	};
 	// 组件未传 provider 时使用，仍缺省为内置的 echartsProvider
 	Chart: {
@@ -163,6 +168,9 @@ export const defaults: ResolvedOptions = {
 	TableColumn: {
 		line: nil,
 		headerLine: nil
+	},
+	Tag: {
+		colors: nil
 	},
 	Theme: {
 		variables: VARIABLES

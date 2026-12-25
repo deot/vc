@@ -1738,9 +1738,9 @@ describe('TreeSelect interaction', () => {
 		await flush();
 
 		let tags = wrapper.findAll('.vc-tree-select__tags > .vc-tag');
-		expect(tags.map(i => i.text())).toEqual(['一级 3 / 二级 3-1 / 三级 3-1-1', '+1...']);
-		// 200 - '+2...'(50)
-		expect((tags[0].element as HTMLElement).style.maxWidth).toBe('150px');
+		expect(tags.map(i => i.text())).toEqual(['一级 3 / 二级 3-1 / 三级 3-1-1', '+1']);
+		// 200 - '+2'(20)
+		expect((tags[0].element as HTMLElement).style.maxWidth).toBe('180px');
 
 		await tags[0].find('.vc-tag__close').trigger('click');
 		await flush();

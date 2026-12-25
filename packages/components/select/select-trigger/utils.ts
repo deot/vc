@@ -15,7 +15,7 @@ export interface FitTagsOptions {
 	lines: number;
 
 	/**
-	 * 折叠 tag（+N...）的外宽
+	 * 折叠 tag（+N）的外宽
 	 */
 	plusWidth: number;
 

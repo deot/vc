@@ -550,6 +550,24 @@ VcInstance.configure({
 });
 ```
 
+### Tag 全局配置
+
+注册应用自己的颜色名称，`Tag` 与 `MTag` 共用；与预设同名时覆盖预设，组件的 `color` 优先。详见 [Tag](../tag/README.md)。
+
+| 配置项 | 具体作用 | 默认值 |
+| --- | --- | --- |
+| colors | `{ 名称: CSS 颜色 }`，或 `{ 名称: [背景, 文字, 图标?] }` | `undefined` |
+
+```js
+import { VcInstance } from '@deot/vc';
+
+VcInstance.configure({
+	Tag: {
+		colors: { vip: '#b8860b', closed: ['#eee', '#999'] }
+	}
+});
+```
+
 ### Upload 全局配置
 
 统一处理上传接口、鉴权、响应转换和错误文案，局部对应配置优先。以下回调采用当前对象参数形式。详见 [Upload](../upload/README.md)。

@@ -1,26 +1,32 @@
 @use '../../style/helper' as *;
 
-// 移动端尺寸（750 稿，随 --vc-rem 缩放）：三种 type 等高，375 宽下高 20px、字号 12px、左右内边距 4px
-// 圆角沿用桌面端的 3px 换算后缩放；关闭图标 12px（图形约 10px），与文字间距 4px（close-gap）；圆点 8px
+// 移动端尺寸（750 稿，随 --vc-rem 缩放）：默认的 medium 在 375 宽下高 20px、字号 12px
 // 结构与颜色沿用 ../style.scss，这里只覆盖尺寸的局部变量（与两端样式的加载顺序无关）
 @include block(vcm-tag) {
 	@include localvars(tag, (
-		height: remfix(40),
-		line-height: remfix(40),
-		margin: 0 remfix(16) 0 0,
-		font-size: remfix(24),
-		radius: remfix(6),
-		wrapper-padding: 0 remfix(8),
-		close-size: remfix(24),
-		close-gap: remfix(8),
-		dot-size: remfix(16),
+		mini-height: remfix(32),
+		mini-font-size: remfix(20),
+		mini-radius: remfix(6),
+		mini-padding: 0 remfix(8),
+		small-height: remfix(36),
+		small-font-size: remfix(20),
+		small-radius: remfix(6),
+		small-padding: 0 remfix(8),
+		medium-height: remfix(40),
+		medium-font-size: remfix(24),
+		medium-radius: remfix(8),
+		medium-padding: 0 remfix(12),
+		large-height: remfix(48),
+		large-font-size: remfix(28),
+		large-radius: remfix(8),
+		large-padding: 0 remfix(16),
+		icon-gap: remfix(8),
+		dot-size: remfix(12),
 		dot-gap: remfix(8),
-		border-height: remfix(40),
-		border-line-height: remfix(40),
-		border-close-gap: remfix(8),
-		dot-height: remfix(40),
-		dot-line-height: remfix(40),
-		dot-padding: 0,
-		dot-close-gap: remfix(8)
+		close-box: remfix(28),
+		close-size: remfix(24),
+		close-gap: remfix(4),
+		close-offset: remfix(-4),
+		close-radius: remfix(6)
 	));
 }

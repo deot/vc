@@ -1098,8 +1098,8 @@ describe('Select maxTagLines', () => {
 		), { attachTo: document.body });
 		await flush();
 
-		// New York(80) + London(60) + '+6...'(50) <= 200
-		expect(getTexts(wrapper)).toEqual(['New York', 'London', '+4...']);
+		// New York(80) + London(60) + '+6'(20) <= 200
+		expect(getTexts(wrapper)).toEqual(['New York', 'London', '+4']);
 		expect(wrapper.find('.vc-select-tags').classes()).toContain('is-nowrap');
 		// 测量层仅在待测量时渲染
 		expect(wrapper.find('.vc-select-tags__measure').exists()).toBe(false);
@@ -1118,8 +1118,8 @@ describe('Select maxTagLines', () => {
 
 		const tags = getTags(wrapper);
 		expect(tags.length).toBe(2);
-		expect((tags[0].element as HTMLElement).style.maxWidth).toBe('50px');
-		expect(tags[1].text()).toBe('+1...');
+		expect((tags[0].element as HTMLElement).style.maxWidth).toBe('80px');
+		expect(tags[1].text()).toBe('+1');
 
 		wrapper.unmount();
 	});
@@ -1150,7 +1150,8 @@ describe('Select maxTagLines', () => {
 		), { attachTo: document.body });
 		await flush();
 
-		expect(getTexts(wrapper)).toEqual(['New York', 'London', 'Sydney', '+3...']);
+		// 第二行：Sydney(60) + Ottawa(60) + '+6'(20) <= 150
+		expect(getTexts(wrapper)).toEqual(['New York', 'London', 'Sydney', 'Ottawa', '+2']);
 		expect(wrapper.find('.vc-select-tags').classes()).not.toContain('is-nowrap');
 
 		wrapper.unmount();
@@ -1163,7 +1164,7 @@ describe('Select maxTagLines', () => {
 		), { attachTo: document.body });
 		await flush();
 
-		expect(getTexts(wrapper)).toEqual(['New York', 'London', 'Sydney', 'Ottawa', '+2...']);
+		expect(getTexts(wrapper)).toEqual(['New York', 'London', 'Sydney', 'Ottawa', '+2']);
 		expect(wrapper.find('.vc-select-tags__measure').exists()).toBe(false);
 
 		wrapper.unmount();
@@ -1231,7 +1232,7 @@ describe('Select maxTagLines', () => {
 			<Select v-model={value.value} data={cityList} max={99} />
 		), { attachTo: document.body });
 		await flush();
-		expect(getTexts(wrapper)).toEqual(['New York', 'London', '+3...']);
+		expect(getTexts(wrapper)).toEqual(['New York', 'London', '+3']);
 
 		const getList = () => Array.from(
 			document.querySelectorAll('.vc-select-tags__popover .vc-select-tags__list .vc-tag')
@@ -1248,7 +1249,7 @@ describe('Select maxTagLines', () => {
 		(document.querySelector('.vc-select-tags__popover .vc-tag__close') as HTMLElement).click();
 		await flush();
 		expect(value.value).toEqual(['1', '2', '4', '5']);
-		expect(getTexts(wrapper)).toEqual(['New York', 'London', '+2...']);
+		expect(getTexts(wrapper)).toEqual(['New York', 'London', '+2']);
 		expect(getList()).toEqual(['Ottawa', 'Paris']);
 		// 折叠 tag 不被重建（否则弹层的 triggerElement 失效，重新定位时错位而关闭）
 		expect(getTags(wrapper)[2].element).toBe(collapse);
@@ -1315,7 +1316,7 @@ describe('Select maxTagLines', () => {
 			<Select v-model={value.value} data={cityList} max={99} />
 		), { attachTo: document.body });
 		await flush();
-		expect(getTexts(wrapper)).toEqual(['New York', 'London', '+2...']);
+		expect(getTexts(wrapper)).toEqual(['New York', 'London', '+2']);
 
 		await getTags(wrapper)[0].find('.vc-tag__close').trigger('click');
 		await flush();

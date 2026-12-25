@@ -19,7 +19,7 @@ type Scope<T> = Args<T>[0];
 
 describe('types', () => {
 	it('事件的参数', () => {
-		expectTypeOf<Args<Props<typeof Tag>['onClose']>>().toEqualTypeOf<[e: MouseEvent, value: string | number | undefined]>();
+		expectTypeOf<Args<Props<typeof Tag>['onClose']>>().toEqualTypeOf<[e: MouseEvent, value: string | number | boolean | undefined]>();
 		expectTypeOf<Args<Props<typeof Input>['onChange']>>().toEqualTypeOf<[value: string, e?: Event]>();
 		expectTypeOf<Args<Props<typeof Input>['onEnter']>>().toEqualTypeOf<[e: KeyboardEvent]>();
 		expectTypeOf<Args<Props<typeof InputNumber>['onChange']>>().toEqualTypeOf<[value: string | number, e?: Event]>();

@@ -1,6 +1,6 @@
 <template>
 	<div class="audit-stack">
-		<div v-for="type in ['default', 'border', 'dot']" :key="type" class="audit-sample" :data-state="type">
+		<div v-for="type in ['default', 'fill', 'border', 'dot']" :key="type" class="audit-sample" :data-state="type">
 			<div class="audit-sample__label">{{ type }}</div>
 			<div class="audit-row">
 				<Tag v-for="color in ['default', 'primary', 'success', 'warning', 'error']"

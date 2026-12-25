@@ -11,7 +11,7 @@
 			</Button>
 			<Select v-model="checkStrategy" :data="CHECK_STRATEGIES" label="checkStrategy" style="width: 280px;" />
 		</div>
-		<p>悬停 +N... 查看（并可移除）被折叠的标签；悬停被截断的标签查看完整内容</p>
+		<p>悬停 +N 查看（并可移除）被折叠的标签；悬停被截断的标签查看完整内容</p>
 
 		<div>
 			<p>maxTags = 4，默认单行：路径标签较长，放不下时按宽度减少，至少显示 1 个（必要时省略）</p>

@@ -49,14 +49,6 @@ $component-name: vc-date-picker;
 		}
 	}
 
-	@include element(tags) {
-		padding-left: 4px;
-
-		.vc-tag {
-			margin: 3px 4px 3px 0;
-		}
-	}
-
 	@include element(search) {
 		padding: 12px 8px;
 	}

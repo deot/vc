@@ -2183,7 +2183,7 @@ describe('Popover 嵌套弹层：子弹层挂在 body 下时的区域判断', ()
 	});
 
 	it('点击触发区内的 hover 子弹层（Popover.open）不关闭外层', async () => {
-		// 抽象自 Select：下拉打开时，在 +N... 标签列表（触发节点在 Select 内）里点 ×
+		// 抽象自 Select：下拉打开时，在 +N 标签列表（触发节点在 Select 内）里点 ×
 		const visible = ref(true);
 		const wrapper = mount(() => (
 			<Popover v-model={visible.value} trigger="click" content="outer" portalClass="outer-pop">
