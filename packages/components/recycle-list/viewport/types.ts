@@ -78,6 +78,10 @@ export type ViewportHandlers = {
 	 * 承载者的滚动锚定已关闭（见 registry），由组件把滚动位置同步平移，列表在视口中保持不动
 	 */
 	onDisplace: (delta: number) => void;
+	/**
+	 * 重新测量时发现列表由隐藏变为显示；在测量过程中调用，组件应异步处理
+	 */
+	onShow: () => void;
 };
 
 /**
@@ -123,11 +127,11 @@ export interface ScrollSource {
 	 */
 	readonly deferred: boolean;
 	/**
-	 * 自行测量的几何；DOM 未就绪时为 undefined，Viewport 据此返回空快照
+	 * 自行测量的几何；DOM 未就绪、外部滚动源下列表隐藏时为 undefined，Viewport 据此返回空快照
 	 */
 	bounds(): Bounds | undefined;
 	/**
-	 * 无条件写入主轴滚动位置；是否需要写由 Viewport 判断
+	 * 写入主轴滚动位置，不比较当前值（由 Viewport 判断）；外部滚动源下列表隐藏时不写
 	 * @param value 目标位置
 	 */
 	writeOffset(value: number): void;

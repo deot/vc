@@ -35,7 +35,7 @@ export class Viewport {
 
 	/**
 	 * 主轴几何快照：视口三项在此统一计算，其余由滚动源自行测量
-	 * @returns 快照；DOM 未就绪时为 undefined
+	 * @returns 快照；DOM 未就绪、外部滚动源下列表隐藏时为 undefined
 	 */
 	state(): ViewportState | undefined {
 		const bounds = this.source.bounds();

@@ -78,7 +78,8 @@ const mockVerticalGeometry = (
 		clientSize?: number;
 		// 函数形式用来模拟前置内容伸缩：列表根随之整体平移
 		listStart?: number | (() => number);
-		listSize?: number;
+		// 函数形式用来跟随列表内容增长
+		listSize?: number | (() => number);
 		contentStart?: () => number;
 		contentSize?: number;
 		// 祖先的 transform 缩放（如弹层的展开动画）：客户区中的距离与尺寸都乘上它，offsetHeight 不变
@@ -91,19 +92,23 @@ const mockVerticalGeometry = (
 		clientSize = 200,
 		listStart = 500,
 		listSize = 400,
-		contentSize = listSize,
+		contentSize,
 		scale = 1,
 		hidden = () => false
 	} = options;
 	const start = typeof listStart === 'function' ? listStart : () => listStart;
+	const size = typeof listSize === 'function' ? listSize : () => listSize;
 	const { contentStart = start } = options;
 	const restores = [
 		defineGetter(viewport, 'clientHeight', () => clientSize),
 		defineGetter(viewport, 'offsetHeight', () => clientSize),
 		defineGetter(viewport, 'scrollHeight', () => 4000),
 		setRect(viewport, () => rect(100, 0, 600, clientSize * scale)),
-		setRect(root, () => hidden() ? rect(0, 0, 0, 0) : rect(100 + (start() - viewport.scrollTop) * scale, 0, 600, listSize * scale)),
-		setRect(content, () => hidden() ? rect(0, 0, 0, 0) : rect(100 + (contentStart() - viewport.scrollTop) * scale, 0, 600, contentSize * scale))
+		setRect(root, () => hidden() ? rect(0, 0, 0, 0) : rect(100 + (start() - viewport.scrollTop) * scale, 0, 600, size() * scale)),
+		setRect(content, () => {
+			if (hidden()) return rect(0, 0, 0, 0);
+			return rect(100 + (contentStart() - viewport.scrollTop) * scale, 0, 600, (contentSize ?? size()) * scale);
+		})
 	];
 	return () => restores.forEach(restore => restore());
 };
@@ -1337,5 +1342,265 @@ describe('RecycleList fill=false: content before the list changes', () => {
 		expect(observerOf(page)).toBeTruthy();
 		wrapper.unmount();
 		expect(observerOf(page)).toBeUndefined();
+	});
+});
+
+describe('RecycleList fill=false: hidden lists sharing a carrier', () => {
+	const ITEM_SIZE = 40;
+	const PAGE_SIZE = 10;
+	const CLIENT_SIZE = 200;
+	// 收起方式：高度为 0 且裁切（TabsPane、Collapse）、display: none
+	const CLIPPED = 'height: 0; overflow: hidden;';
+	const NONE = 'display: none;';
+
+	// 一个承载者里的若干面板各放一个列表：面板叠在同一处，除 active 外都收起
+	// 收起的面板高度为 0，但其中列表的矩形仍然有效（display: none 时才为 0），与当前列表重叠
+	const setup = async (options: { hiddenStyle?: string; names?: string[]; active?: string; props?: any; finished?: number } = {}) => {
+		const { hiddenStyle = CLIPPED, names = ['a', 'b'], active: initial = 'a', props = {}, finished = 20 } = options;
+		const active = ref(initial);
+		const geometry = { listStart: 100 };
+		const lists: Record<string, any> = {};
+		const requests: Record<string, number> = {};
+		const renders: Record<string, number> = {};
+		const scrolls: Record<string, number> = {};
+		names.forEach((name) => {
+			requests[name] = 0;
+			renders[name] = 0;
+			scrolls[name] = 0;
+		});
+
+		const wrapper = mount(() => (
+			<div class="viewport" style="overflow-y: auto; height: 200px;">
+				<div class="page">
+					{names.map(name => (
+						<div key={name} class={`pane-${name}`} style={active.value === name ? '' : hiddenStyle}>
+							<RecycleList
+								ref={(v: any) => { lists[name] = v; }}
+								fill={false}
+								estimateSize={ITEM_SIZE}
+								overscan={0}
+								threshold={0}
+								loadData={async ({ page }: any) => {
+									requests[name]++;
+									await sleep(0);
+									return {
+										data: Array.from({ length: PAGE_SIZE }, (_, i) => ({ id: (page - 1) * PAGE_SIZE + i })),
+										finished: page >= finished
+									};
+								}}
+								onScroll={() => scrolls[name]++}
+								{...props}
+							>
+								{{ default: ({ row }: any) => {
+									renders[name]++;
+									return <div>{row.id}</div>;
+								} }}
+							</RecycleList>
+						</div>
+					))}
+				</div>
+			</div>
+		), { attachTo: document.body });
+
+		const viewport = wrapper.find('.viewport').element as HTMLElement;
+		const paneOf = (name: string) => wrapper.find(`.pane-${name}`).element as HTMLElement;
+		const sizeOf = (name: string) => lists[name].store.states.contentMaxSize;
+		const isNone = (name: string) => active.value !== name && hiddenStyle === NONE;
+		const restores = [
+			defineGetter(wrapper.find('.page').element, 'offsetHeight', () => 4000)
+		];
+		names.forEach((name) => {
+			const root = wrapper.find(`.pane-${name} .vc-recycle-list`).element as HTMLElement;
+			const content = wrapper.find(`.pane-${name} .vc-recycle-list__content`).element as HTMLElement;
+			restores.push(
+				defineGetter(paneOf(name), 'offsetHeight', () => active.value === name ? sizeOf(name) : 0),
+				defineGetter(root, 'offsetHeight', () => isNone(name) ? 0 : sizeOf(name)),
+				mockVerticalGeometry(viewport, root, content, {
+					clientSize: CLIENT_SIZE,
+					listStart: () => geometry.listStart,
+					listSize: () => sizeOf(name),
+					hidden: () => isNone(name)
+				})
+			);
+		});
+
+		const settle = async () => {
+			for (let i = 0; i < 8; i++) await flush();
+		};
+		// 祖先尺寸变化：共用模式下每个列表各有一个观察器
+		const resize = async (el: Element) => {
+			observers.filter(ro => ro.targets.has(el)).forEach(ro => ro.trigger(el));
+			await settle();
+		};
+		// 切换面板：进入与离开的面板尺寸变化
+		const activate = async (name: string) => {
+			const previous = active.value;
+			active.value = name;
+			await nextTick();
+			names.includes(previous) && await resize(paneOf(previous));
+			names.includes(name) && await resize(paneOf(name));
+		};
+		await settle();
+		// 每个列表都展示过一次，停在第一个
+		if (names.length > 1) {
+			await activate('b');
+			await activate('a');
+		}
+
+		return {
+			viewport,
+			paneOf,
+			lists,
+			requests,
+			renders,
+			scrolls,
+			geometry,
+			settle,
+			resizePage: () => resize(wrapper.find('.page').element),
+			scroll: async (value: number) => {
+				viewport.scrollTop = value;
+				viewport.dispatchEvent(new Event('scroll'));
+				await settle();
+			},
+			activate,
+			range: (name: string) => {
+				const { firstItemIndex, lastItemIndex } = lists[name].store.states;
+				return [firstItemIndex, lastItemIndex];
+			},
+			destroy: () => {
+				restores.reverse().forEach(restore => restore());
+				wrapper.unmount();
+			}
+		};
+	};
+
+	it.each([['clipped', CLIPPED], ['display: none', NONE]])('does not load, render or emit while hidden (%s)', async (_, hiddenStyle) => {
+		const { requests, renders, scrolls, scroll, range, destroy } = await setup({ hiddenStyle });
+		const requested = requests.b;
+		const visible = range('b');
+		renders.b = 0;
+		scrolls.b = 0;
+
+		// 逐屏滚到远超过 b 已加载内容的位置
+		for (let y = 100; y <= 1600; y += 100) await scroll(y);
+		expect(requests.a).toBeGreaterThan(requested);
+		expect(scrolls.a).toBeGreaterThan(0);
+		expect(requests.b).toBe(requested);
+		expect(renders.b).toBe(0);
+		expect(scrolls.b).toBe(0);
+		expect(range('b')).toEqual(visible);
+		destroy();
+	});
+
+	it('moves the carrier once when content before the overlapping lists changes', async () => {
+		const { viewport, geometry, scroll, resizePage, destroy } = await setup();
+		await scroll(300);
+
+		geometry.listStart += 60;
+		await resizePage();
+		expect(viewport.scrollTop).toBe(360);
+		destroy();
+	});
+
+	it('never writes the carrier position while hidden', async () => {
+		const { viewport, lists, scroll, settle, destroy } = await setup();
+		await scroll(300);
+
+		lists.b.scrollTo(0);
+		lists.b.scrollToIndex(5);
+		await lists.b.reset();
+		await settle();
+		expect(viewport.scrollTop).toBe(300);
+
+		// 当前列表不受影响
+		lists.a.scrollToIndex(5);
+		expect(viewport.scrollTop).toBe(100 + 5 * ITEM_SIZE);
+		destroy();
+	});
+
+	it('follows the carrier again when shown: range, loading and no compensation for shifts made while hidden', async () => {
+		const { viewport, geometry, requests, scroll, activate, resizePage, range, destroy } = await setup();
+		const requested = requests.b;
+		await scroll(300);
+		// b 隐藏期间前置内容变高：只由 a 补偿一次，b 显示后不再补偿
+		geometry.listStart += 60;
+		await resizePage();
+
+		// 显示后视口正好落在 b 的末尾，没有滚动事件也要按当前位置刷新并续载
+		await activate('b');
+		expect(viewport.scrollTop).toBe(360);
+		expect(range('b')[0]).toBeGreaterThan(0);
+		expect(requests.b).toBeGreaterThan(requested);
+		destroy();
+	});
+
+	it('locates an item right after being shown, before any resize callback', async () => {
+		const { viewport, paneOf, lists, scroll, destroy } = await setup();
+		await scroll(300);
+
+		// 直接改样式：观察器尚未回调
+		paneOf('b').removeAttribute('style');
+		lists.b.scrollToIndex(2);
+		expect(viewport.scrollTop).toBe(100 + 2 * ITEM_SIZE);
+		destroy();
+	});
+
+	it('accepts a response arriving while an inverted list is hidden and aligns it to the end when shown', async () => {
+		const { viewport, lists, requests, scroll, activate, settle, destroy } = await setup({
+			names: ['a'],
+			active: 'none',
+			props: { inverted: true },
+			finished: 1
+		});
+		expect(requests.a).toBe(1);
+		expect(lists.a.store.states.loaded).toBe(PAGE_SIZE);
+		expect(viewport.scrollTop).toBe(0);
+
+		await activate('a');
+		// 列表末端：100 + 400 - 200
+		const end = 100 + PAGE_SIZE * ITEM_SIZE - CLIENT_SIZE;
+		expect(viewport.scrollTop).toBe(end);
+
+		// 贴过底之后，隐藏期间 reset 的首批数据同样留到显示后贴底
+		await activate('none');
+		await scroll(150);
+		await lists.a.reset();
+		await settle();
+		expect(requests.a).toBe(2);
+		expect(viewport.scrollTop).toBe(150);
+		await activate('a');
+		expect(viewport.scrollTop).toBe(end);
+		destroy();
+	});
+
+	it('ignores the carrier while detached from the document (deactivated by KeepAlive)', async () => {
+		const { viewport, paneOf, lists, scrolls, scroll, destroy } = await setup();
+		await scroll(300);
+		paneOf('a').remove();
+		scrolls.a = 0;
+
+		await scroll(200);
+		lists.a.scrollTo(0);
+		expect(scrolls.a).toBe(0);
+		expect(viewport.scrollTop).toBe(200);
+		destroy();
+	});
+
+	it('treats an empty list in a clipping container as visible', async () => {
+		// 空列表把裁切的外框撑成 0 高：不是隐藏，仍按承载者处理
+		const listRef = ref<any>();
+		const wrapper = mount(() => (
+			<div class="viewport" style="overflow-y: auto; height: 200px;">
+				<div style="overflow: hidden;">
+					<RecycleList ref={listRef} fill={false} disabled />
+				</div>
+			</div>
+		), { attachTo: document.body });
+		await flush();
+		const viewport = wrapper.find('.viewport').element;
+		viewport.scrollTop = 50;
+		listRef.value.scrollTo(0);
+		expect(viewport.scrollTop).toBe(0);
+		wrapper.unmount();
 	});
 });

@@ -613,6 +613,30 @@ const handleViewport = () => {
 - 挂载、列表由隐藏变为可见以及 `fill`/方向变化会自动重新测量；列表自身交叉轴尺寸变化（如变宽）时只重测正在渲染的行，其余行沿用原尺寸、渲染出来时再校正；单行内容变化只校正该行，已渲染的其它行保持不动；外部 viewport 尺寸变化只刷新可见范围，不重新测量节点（节点尺寸只取决于列表自身的交叉轴）。列表之前的内容变高或变矮（展开筛选区、图片加载等）会自动跟随：外部容器每次滚动都按列表当前的位置计算可见范围；不滚动时，列表到外部容器之间任一层祖先的尺寸变化也会触发重算。只有不改变任何一层祖先尺寸的位移（`transform`、祖先定高，或列表与前置内容都直接放在原生滚动容器下）要到下一次滚动才跟上，需要立即生效时调用 `refreshViewport()`，它只刷新几何与已渲染的行。
 - 首次加载、本地数据分批构建、underfill、placeholder/loading/complete/empty 和 `disabled` 的行为与内部模式一致。
 
+### 多个列表共用一个滚动容器
+
+标签页里每个面板各放一个 `fill=false` 的列表，它们就共用外层的滚动容器；`loadData` 与数据留在各自的列表里，不需要统一登记：
+
+```vue
+<template>
+	<Scroller height="100%">
+		<header>前置内容</header>
+		<Tabs v-model="current" :bar-style="{ position: 'sticky', top: 0, zIndex: 1, background: 'var(--vc-background-color)' }">
+			<TabsPane value="a" label="列表 A">
+				<RecycleList :fill="false" :load-data="loadA" />
+			</TabsPane>
+			<TabsPane value="b" label="列表 B">
+				<RecycleList :fill="false" :load-data="loadB" />
+			</TabsPane>
+		</Tabs>
+	</Scroller>
+</template>
+```
+
+- 面板首次激活时才渲染并请求，切走后保留数据（`TabsPane` 的 `lazy`、`alive` 默认为 `true`）。
+- 列表隐藏时（自身或到外部容器之间的某层祖先为 `display: none`，或某层祖先主轴尺寸为 0 且裁切溢出，如未选中的标签面板、收起的折叠面板；以及被 `KeepAlive` 停用）不响应外部容器的滚动：不续载、不更新可见范围、不触发 `scroll`；`scrollTo`、`scrollToIndex`、`reset` 也不会移动外部容器。首屏数据照常加载，重新显示后按当前位置刷新。
+- 外部容器只有一个滚动位置，切换后停在哪里由使用方决定，写法见[完整示例](./examples/shared-scroll.vue)。
+
 ### Window 作为滚动源
 
 没有滚动祖先时，`fill=false` 使用 Window。此示例在独立页面（iframe）中预览，滚动的是预览页的 Window，不影响文档页面。
@@ -1030,6 +1054,7 @@ const store = new RecycleListStore({
 以上 Playground 保留各场景的最小交互；下面的源码示例提供更多组合选项和调试信息。
 
 - [外部视口：Window / VC Scroller / 横向原生容器，前置内容—RecycleList—后置内容](./examples/external.vue)
+- [多个列表共用一个滚动容器：吸顶标签栏，切换后回到上次的位置](./examples/shared-scroll.vue)
 - [inverted 上拉刷新](./examples/inverted-pullable.vue)
 - [预估尺寸](./examples/estimate-size.vue)
 

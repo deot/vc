@@ -15,6 +15,13 @@ import { registerViewport, invalidateViewport } from './registry';
 
 const SHARED = { shared: true };
 
+// 该方向上超出部分是否被裁切；overflow 两轴不同时为「x y」
+const isClipped = (overflow: string, axis: 'x' | 'y') => {
+	const [x, y = x] = overflow.split(' ');
+	const value = axis === 'y' ? y : x;
+	return !!value && value !== 'visible';
+};
+
 /**
  * 外部滚动源（fill=false）：主轴由最近的外部滚动祖先或 Window 承载
  *
@@ -24,6 +31,8 @@ const SHARED = { shared: true };
  *
  * 列表之前的内容变高或变矮（展开筛选区、图片加载等）会把列表整体推走，而列表与承载者的尺寸都不变：
  * 滚动时重新量一次即可跟上；不滚动时靠列表到承载者之间各层祖先的尺寸变化感知（见 observeAncestors）
+ *
+ * 共用承载者的列表可能处在收起的容器里（未选中的标签面板等，见 isHidden）：隐藏期间不提供几何、不写滚动位置
  */
 export class ExternalViewport implements ScrollSource {
 	readonly external = true;
@@ -38,12 +47,15 @@ export class ExternalViewport implements ScrollSource {
 	private handlers: ViewportHandlers;
 	private keys: DirectionKeys;
 
-	private cache: Bounds = { listStart: 0, listEnd: 0, contentStart: 0 };
+	// 列表隐藏时为 undefined
+	private cache: Bounds | undefined = { listStart: 0, listEnd: 0, contentStart: 0 };
 	private dirty = true;
 	// cache 是否来自一次真实测量；之前没有测量过就无从比较平移
 	private measured = false;
 	// 正在交给组件平移：平移写入的滚动可能同步触发滚动回调并重新测量（如承载者是 VC Scroller），这期间只更新缓存，不再按它平移
 	private displacing = false;
+	// 列表到承载者之间的各层祖先（由内到外，不含承载者；Window 承载时一直到文档根），绑定时确定
+	private ancestors: HTMLElement[] = [];
 	private unregister?: () => void;
 	private offScroll?: () => void;
 
@@ -87,6 +99,28 @@ export class ExternalViewport implements ScrollSource {
 	};
 
 	/**
+	 * 列表是否隐藏：已从文档移除（KeepAlive 失活）、自身或某层祖先为 display: none，
+	 * 或某层祖先的主轴尺寸为 0 且裁切超出部分（未选中的标签面板、收起的折叠面板）
+	 *
+	 * 最后一种情况下列表的矩形仍然有效，并与同一位置上正在展示的列表重叠，不能靠矩形判断；
+	 * 列表自身没有尺寸时（空列表）不看裁切：外框的 0 高是它撑出来的。
+	 * 只有尺寸为 0 的层才读取计算样式
+	 * @param root 列表根元素
+	 * @returns 是否隐藏
+	 */
+	private isHidden(root: HTMLElement) {
+		if (!root.isConnected) return true;
+		const { axis, offsetSize } = this.keys;
+		const hasSize = root[offsetSize] > 0;
+		const isCollapsed = (el: HTMLElement) => {
+			if (el[offsetSize]) return false;
+			const { display, overflow } = getComputedStyle(el);
+			return display === 'none' || (hasSize && isClipped(overflow, axis));
+		};
+		return isCollapsed(root) || this.ancestors.some(isCollapsed);
+	}
+
+	/**
 	 * 重新量列表根与 content 的位置
 	 *
 	 * listEnd 取"根元素底部"与"content 起点 + 内容总尺寸"的较大者：
@@ -95,14 +129,20 @@ export class ExternalViewport implements ScrollSource {
 	 * 与上一次测量相比列表起点变了，说明列表之前的内容变高或变矮、把列表整体推走（滚动不改变这个坐标）。
 	 * 视口起点原本落在列表里时交给组件同步平移滚动位置，与浏览器的滚动锚定一致；
 	 * 在这里统一判断而不是只在祖先尺寸回调里：滚动事件可能先于回调完成重新测量，平移就会被漏掉。
-	 * 列表没有尺寸时（隐藏，如弹层打开前）量得的位置都为 0，不作为比较的基准，否则显示后会被当成整体推走。
-	 * 共用承载者的多个列表互不重叠，只有视口起点所在的那个会平移。
-	 * 平移本身写入的滚动不再引起平移（见 displacing）：滚动不改变列表起点，重新测量出的差值只会来自测量本身的误差
+	 * 列表的矩形没有尺寸时（空列表、祖先正从 scale(0) 展开）量得的位置不可信，不作为比较的基准，否则之后会被当成整体推走。
+	 * 展示中的列表互不重叠，只有视口起点所在的那个会平移。
+	 * 平移本身写入的滚动不再引起平移（见 displacing）：滚动不改变列表起点，重新测量出的差值只会来自测量本身的误差。
+	 * 隐藏时不测量，也不清除失效标记：重新显示后的第一次读取就能得到新位置，不必等尺寸变化的回调
 	 */
 	private refreshBounds() {
 		if (!this.dirty) return;
 		const root = this.anchors.root();
 		if (!root) return;
+		if (this.isHidden(root)) {
+			this.cache = undefined;
+			return;
+		}
+		!this.cache && this.handlers.onShow();
 		const content = this.anchors.content();
 		// 承载者只量一次，换算根与 content 共用
 		const frame = this.carrier.frame;
@@ -137,7 +177,13 @@ export class ExternalViewport implements ScrollSource {
 		return this.cache;
 	}
 
+	/**
+	 * 隐藏时不写：承载者的位置属于正在展示的内容
+	 * @param value 目标位置
+	 */
 	writeOffset(value: number) {
+		const root = this.anchors.root();
+		if (root && this.isHidden(root)) return;
 		this.carrier.setMainOffset(value);
 	}
 
@@ -215,6 +261,7 @@ export class ExternalViewport implements ScrollSource {
 		const { onShift } = this.handlers;
 		const end = this.carrier.isWindow ? null : this.target;
 		for (let el = this.anchors.root()?.parentElement; el && el !== end; el = el.parentElement) {
+			this.ancestors.push(el);
 			Resize.on(el, onShift, SHARED);
 		}
 	}
@@ -246,6 +293,7 @@ export class ExternalViewport implements ScrollSource {
 			Resize.off(this.target as HTMLElement, onResize);
 		}
 		Resize.disconnect(onShift);
+		this.ancestors = [];
 		this.unregister?.();
 		this.unregister = undefined;
 		this.markDirty();

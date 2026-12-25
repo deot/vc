@@ -162,7 +162,8 @@ export const useRecycleList = (
 			onScroll: () => handleExternalScroll(),
 			onResize: () => handleViewportResize(),
 			onShift: () => handleViewportShift(),
-			onDisplace: delta => handleDisplace(delta)
+			onDisplace: delta => handleDisplace(delta),
+			onShow: () => handleViewportShow()
 		},
 		K
 	);
@@ -342,11 +343,13 @@ export const useRecycleList = (
 
 	/**
 	 * 外部滚动源 + inverted：把视口贴到列表尾部（首屏展示最新内容）
+	 * @returns 是否贴底了；列表隐藏时为 false，留到显示后再贴（见 handleViewportShow）
 	 */
 	const alignToListEnd = () => {
 		const state = viewport.state();
-		if (!state) return;
+		if (!state) return false;
 		viewport.scrollTo(Math.max(0, state.listEnd - state.clientSize));
+		return true;
 	};
 
 	// ---------------------------------------------------------------------
@@ -484,7 +487,6 @@ export const useRecycleList = (
 		) return;
 
 		const rebound = viewport.mark();
-		invertedAligned = true;
 		await nextTick();
 		if (
 			!isMounted.value
@@ -495,7 +497,7 @@ export const useRecycleList = (
 
 		viewport.invalidate();
 		lock();
-		alignToListEnd();
+		invertedAligned = alignToListEnd();
 		setVisibleItemRange();
 		unlock();
 	};
@@ -520,25 +522,22 @@ export const useRecycleList = (
 		lock();
 		const originalSize = options.originalSize ?? store.states.contentMaxSize;
 		const originalOffset = viewport.offset;
-		const originalContentStart = viewport.state()?.contentStart || 0;
+		const originalState = viewport.state();
 		await layoutRange(start, end, { reversed: options.reversed });
 		const delta = store.states.contentMaxSize - originalSize;
 
+		const state = viewport.state();
 		if (!viewport.external) {
 			viewport.scrollTo(delta + (options.offset?.() || 0));
-		} else {
-			const state = viewport.state()!;
-			// 首屏（原尺寸为 0）直接贴底；否则在原位置上叠加内容增量与 content 起点的平移
-			const target = originalSize === 0
-				? state.listEnd - state.clientSize
-				: (options.offset?.() ?? originalOffset)
-					+ delta
-					+ state.contentStart
-					- originalContentStart;
-			viewport.scrollTo(Math.max(0, target));
-			if (originalSize === 0 && hasRealNodes()) {
-				invertedAligned = true;
-			}
+		} else if (originalSize === 0) {
+			// 首屏直接贴底
+			invertedAligned = alignToListEnd() && hasRealNodes();
+		} else if (state && originalState) {
+			// 在原位置上叠加内容增量与 content 起点的平移；期间隐藏过则没有可比的位置，不动承载者
+			viewport.scrollTo(Math.max(
+				0,
+				(options.offset?.() ?? originalOffset) + delta + state.contentStart - originalState.contentStart
+			));
 		}
 		setVisibleItemRange();
 		unlock();
@@ -765,6 +764,8 @@ export const useRecycleList = (
 	 */
 	const handleScroll = (e: any) => {
 		if (store.scroll.currentLeaf !== leaf || isLocked()) return;
+		// 隐藏的列表不响应承载者的滚动：不加载、不广播、不触发 scroll
+		if (viewport.external && !viewport.state()) return;
 
 		isNearLoadEdge() && loadData();
 		setVisibleItemRange();
@@ -946,6 +947,19 @@ export const useRecycleList = (
 	const handleViewportShift = () => {
 		viewport.invalidate();
 		setVisibleItemRange();
+	};
+
+	/**
+	 * 列表在外部承载者里由隐藏变为显示（切换到所在的标签面板等）
+	 *
+	 * 隐藏期间没有跟随滚动，也没有贴底、续载：等本次测量与切换面板的流程结束后，按当前位置补上
+	 */
+	const handleViewportShow = async () => {
+		await nextTick();
+		await alignInvertedOnce();
+		if (!isMounted.value || props.fill) return;
+		syncVisibleRange();
+		isNearLoadEdge() && loadData();
 	};
 
 	/**
