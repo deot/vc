@@ -1,4 +1,4 @@
-<!-- animated（默认开启）：删除、插入、排序、过滤、展开后行滑到新的位置；连续操作从当时的位置继续 -->
+<!-- animated（默认开启）：删除、插入、排序、过滤、展开后行滑到新的位置，列换位、显隐时整列平移；连续操作从当时的位置继续 -->
 <template>
 	<div class="table-animated">
 		<div class="table-animated__controls">
@@ -12,16 +12,18 @@
 		</div>
 		<div class="table-animated__controls">
 			<Button v-for="item in ACTIONS" :key="item.label" @click="item.run">{{ item.label }}</Button>
-			<span>共 {{ data.length }} 行；拖动行首的图标可以换位</span>
+			<span>共 {{ data.length }} 行；拖动行首的图标、表头可以换位</span>
 		</div>
 		<Table
 			:key="`${controls.mode}-${controls.content}-${controls.count}`"
 			ref="tableRef"
+			v-model:column-layout="columnLayout"
 			v-model:sort="sort"
 			:data="data"
 			:animated="controls.animated === 'on'"
 			:height="controls.mode === 'height' ? 460 : void 0"
 			:virtualized="controls.mode === 'virtualized'"
+			:draggable="[false, true]"
 			primary-key="id"
 			border
 			@update:data="handleDataUpdate"
@@ -84,6 +86,7 @@ const createRow = (hasChildren) => {
 const source = ref([]);
 const sort = ref({});
 const isFiltered = ref(false);
+const columnLayout = ref([]);
 const tableRef = ref();
 let isAllExpanded = false;
 
@@ -91,6 +94,7 @@ const init = () => {
 	count = 0;
 	sort.value = {};
 	isFiltered.value = false;
+	columnLayout.value = [];
 	isAllExpanded = false;
 	source.value = Array.from({ length: controls.count }, (_, i) => createRow(controls.content === 'tree' && i % 2 === 0));
 };
@@ -128,7 +132,15 @@ const ACTIONS = [
 	},
 	{ label: '过滤 / 取消', run: () => (isFiltered.value = !isFiltered.value) },
 	{ label: '展开 / 收起第 1 行', run: () => tableRef.value.toggleRowExpansion(data.value[0]) },
-	{ label: '展开 / 收起前 200 行', run: toggleAll }
+	{ label: '展开 / 收起前 200 行', run: toggleAll },
+	{
+		label: '说明列移到最前',
+		run: () => (columnLayout.value = columnLayout.value.toSorted((a, b) => (b.key === 'note') - (a.key === 'note')))
+	},
+	{
+		label: '显示 / 隐藏数量列',
+		run: () => (columnLayout.value = columnLayout.value.map(item => (item.key === 'count' ? { ...item, hidden: !item.hidden } : item)))
+	}
 ];
 
 // 右下角的性能读数：切换对照项或数据变化后清零

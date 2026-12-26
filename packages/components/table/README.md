@@ -1654,7 +1654,7 @@ const handleDragend = ({ dropped }) => {
 
 ### 过渡动画
 
-`animated` 默认开启：增删、排序、筛选、展开收起、拖拽落下后，行从原处滑到新的位置，移除的行原地淡出，新增的行淡入。连续操作从当时的位置继续，途中可以照常滚动、点击。
+`animated` 默认开启：增删、排序、筛选、展开收起、拖拽落下后，行从原处滑到新的位置，移除的行原地淡出，新增的行淡入；列换位、显隐、固定变化时整列平移。连续操作从当时的位置继续，途中可以照常滚动、点击。
 
 :::playground
 <!--
@@ -1671,6 +1671,7 @@ const handleDragend = ({ dropped }) => {
 			<Button @click="handleInsert">插入到第 2 行</Button>
 			<Button @click="handleSort">按数量排序</Button>
 			<Button @click="handleRefetch">重新请求</Button>
+			<Button @click="isNoteFirst = !isNoteFirst">说明列换位</Button>
 			<Switch v-model="isAnimated" />
 			<span>animated</span>
 		</div>
@@ -1679,7 +1680,7 @@ const handleDragend = ({ dropped }) => {
 </template>
 
 <script setup>
-import { h, ref } from 'vue';
+import { computed, h, ref } from 'vue';
 import { Button, Switch, Table } from '@deot/vc';
 
 let id = 0;
@@ -1689,6 +1690,7 @@ const createRow = () => {
 };
 const rows = ref(Array.from({ length: 6 }, createRow));
 const isAnimated = ref(true);
+const isNoteFirst = ref(false);
 
 const handleInsert = () => (rows.value = rows.value.toSpliced(1, 0, createRow()));
 const handleSort = () => (rows.value = rows.value.toSorted((a, b) => a.count - b.count));
@@ -1696,12 +1698,18 @@ const handleSort = () => (rows.value = rows.value.toSorted((a, b) => a.count - b
 const handleRefetch = () => (rows.value = rows.value.slice(1).map(row => ({ ...row })));
 const handleDelete = row => (rows.value = rows.value.filter(item => item.id !== row.id));
 
-const columns = [
-	{ prop: 'name', label: '名称', width: 140 },
-	{ prop: 'count', label: '数量', width: 100 },
-	{ prop: 'note', label: '说明', width: 200 },
-	{ label: '操作', width: 100, renderCell: ({ row }) => h(Button, { type: 'text', onClick: () => handleDelete(row) }, () => '删除') }
-];
+const columns = computed(() => {
+	const list = [
+		{ prop: 'name', label: '名称', width: 140 },
+		{ prop: 'count', label: '数量', width: 100 },
+		{ prop: 'note', label: '说明', width: 200 }
+	];
+	isNoteFirst.value && list.unshift(list.pop());
+	return [
+		...list,
+		{ label: '操作', width: 100, renderCell: ({ row }) => h(Button, { type: 'text', onClick: () => handleDelete(row) }, () => '删除') }
+	];
+});
 </script>
 
 <style scoped>
@@ -1724,9 +1732,9 @@ const columns = [
 - 行按 `primaryKey` 对应；没有设置时按数据对象本身对应，**每次都返回新对象（如重新请求）又没有 `primaryKey` 时没有过渡**。
 - 只处理看得见的行，耗时不随数据量增长；从屏幕外移入、移出的行从表格边缘开始或结束。
 - 以下情况直接显示结果：首次加载与翻页（前后没有共同的行）、`loadData` 追加、表格不可见、系统开启了“减少动态效果”。
-- 拖拽途中与拖动调整行高时不播放，落下后才开始。
+- 拖拽途中与拖动调整列宽、行高时不播放，落下后才开始。
 
-- [增删、排序、筛选、展开的过渡（高度模式、内容、行数可切换）](./examples/animated.vue)
+- [增删、排序、筛选、展开、列换位的过渡（高度模式、内容、行数可切换）](./examples/animated.vue)
 
 ### 外部视口虚拟化
 
@@ -2841,7 +2849,7 @@ const handleSize = (value) => {
 | virtualized | 虚拟化，`[行, 列]`，`true` 等于 `[true, false]`。行：无 `height`/`max-height` 时启用外部 viewport 行虚拟化，存在 `height` 或 `max-height` 时不改变原有渲染路径；列：只渲染视区附近的非固定列（固定列始终渲染），与纵向的各模式都可叠加，见「横向虚拟化」 | `boolean`、`[boolean, boolean]` | - | `false` |
 | loadData | 触底加载下一页根行，返回的行追加在 `data` 之后，见「触底加载」 | `(context: { page: number; loaded: number }) => any[] \| { data: any[]; finished?: boolean } \| Promise<any[] \| { data: any[]; finished?: boolean }>` | - | - |
 | lazyTail | 延迟展示 `append` slot，直到数据全部进入虚拟列表（`loadData` 时为远程全部加载完）；普通表格视为已到末尾，不影响合计行 | `boolean` | - | `false` |
-| animated | 行的增删、移动是否带过渡，见[过渡动画](#过渡动画) | `boolean` | - | `true` |
+| animated | 行的增删、移动与列的换位、显隐是否带过渡，见[过渡动画](#过渡动画) | `boolean` | - | `true` |
 | stripe | 是否为斑马纹 `table` | `boolean` | - | `false` |
 | border | 是否带有纵向边框 | `boolean` | - | `false` |
 | size | `Table` 的尺寸：调整字号与单元格的上下内边距 | `string` | `large` 、 `medium` 、 `small` 、 `mini` | `medium` |
@@ -3043,9 +3051,9 @@ VcInstance.configure({
 <!--
 ## 变更说明
 
-### 行的过渡
+### 行与列的过渡
 
-- 增删、排序、筛选、展开收起、拖拽落下默认带过渡，不需要时设 `:animated="false"`。
+- 增删、排序、筛选、展开收起、拖拽落下与列变化默认带过渡，不需要时设 `:animated="false"`。
 
 ### 表头点击排序、勾选行底色
 

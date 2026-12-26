@@ -105,6 +105,31 @@ export const queryBlocks = (body: Element, root: Element) => {
 };
 
 /**
+ * 已渲染的表头单元格与它们的列；横向虚拟化时只有列窗口内的
+ * @param header 表头
+ * @param columns 列 id -> 列，不在其中的单元格被忽略
+ * @returns 按 DOM 顺序
+ */
+export const queryHeaderCells = <T extends TableColumnNode>(header: Nullable<Element>, columns: Map<string, T>) => {
+	const result: { column: T; cell: HTMLElement }[] = [];
+	header?.querySelectorAll<HTMLElement>('.vc-table__th').forEach((cell) => {
+		const id = Array.from(cell.classList).find(name => columns.has(name));
+		id && result.push({ column: columns.get(id)!, cell });
+	});
+	return result;
+};
+
+/**
+ * 表体的横向可见范围，不含滚动条
+ * @param body 表体
+ * @returns 左右边界（视口坐标）
+ */
+export const getBodyRange = (body: HTMLElement) => {
+	const { left } = body.getBoundingClientRect();
+	return { left, right: left + body.clientWidth };
+};
+
+/**
  * 表头单元格对应的列：单元格带列的 id 类名
  * @param columns 候选列
  * @param cell 表头单元格

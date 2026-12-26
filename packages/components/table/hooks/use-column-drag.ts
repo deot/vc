@@ -8,7 +8,7 @@ import type { TableColumnDropPosition, TableColumnMove } from '../store/modules/
 import type { TableColumnNode } from '../table-column/table-column-node';
 import type { TableColumnDragPayload, TableColumnDragEndPayload, TableColumnDropPayload } from '../types';
 import { X_KEYS, createGhost, createIndicator, getEdgeDelta, isInteractive, toRootOffset, useDragDrop } from '../../drag';
-import { findColumnByCell, resolveHeaderCell } from '../utils';
+import { findColumnByCell, getBodyRange, queryHeaderCells, resolveHeaderCell } from '../utils';
 import { ExternalCarrier } from '../../scroller/core/carrier';
 import type { DragDropState, RootOffset } from '../../drag';
 
@@ -19,6 +19,8 @@ type Options = {
 	headerWrapper: Ref<Nullable<HTMLElement>>;
 	bottomWrapper: Ref<Nullable<HTMLElement>>;
 	bodyXWrapper: Ref<Nullable<HTMLElement>>;
+	// 松手后被拖的列从跟随块的位置开始移动（见 useColumnMotion）
+	setMotionOrigin: (column: TableColumnNode, left: number) => void;
 };
 
 // 视口坐标下的横向范围
@@ -88,7 +90,7 @@ const UNBOUNDED: Range = { left: -Infinity, right: Infinity };
  * @returns 根节点上的按下处理
  */
 export const useColumnDrag = (options: Options) => {
-	const { store, emit, tableWrapper, headerWrapper, bottomWrapper, bodyXWrapper } = options;
+	const { store, emit, tableWrapper, headerWrapper, bottomWrapper, bodyXWrapper, setMotionOrigin } = options;
 
 	// ---------------------------------------------------------------------
 	// 几何
@@ -100,16 +102,6 @@ export const useColumnDrag = (options: Options) => {
 	 */
 	const getHeaderCell = (column: Nullable<TableColumnNode>) => {
 		return (column && headerWrapper.value?.querySelector<HTMLElement>(`.vc-table__th.${column.states.id}`)) || null;
-	};
-
-	/**
-	 * 表体的横向可见范围
-	 * @param body 表体
-	 * @returns 左右边界
-	 */
-	const getBodyRange = (body: HTMLElement): Range => {
-		const { left } = body.getBoundingClientRect();
-		return { left, right: left + body.clientWidth };
 	};
 
 	/**
@@ -134,19 +126,9 @@ export const useColumnDrag = (options: Options) => {
 	const getCandidates = (session: DragSession) => {
 		const rendered = store.layout.renderedColumns.value;
 		if (session.rendered === rendered) return session.candidates;
-		const candidates: Candidate[] = [];
-		headerWrapper.value?.querySelectorAll<HTMLElement>('.vc-table__th').forEach((cell) => {
-			for (const name of Array.from(cell.classList)) {
-				const column = session.targets.get(name);
-				if (column) {
-					candidates.push({ column, cell });
-					break;
-				}
-			}
-		});
 		session.rendered = rendered;
-		session.candidates = candidates;
-		return candidates;
+		session.candidates = queryHeaderCells(headerWrapper.value, session.targets);
+		return session.candidates;
 	};
 
 	/**
@@ -379,6 +361,7 @@ export const useColumnDrag = (options: Options) => {
 	const finish = (current: DragState, session: DragSession, commit: boolean) => {
 		const column = current.source;
 		const payload = store.drag.getColumnPayload(column);
+		const { left } = session.ghost.getBoundingClientRect();
 		session.ghost.remove();
 		session.indicator.remove();
 		session.style.remove();
@@ -390,6 +373,7 @@ export const useColumnDrag = (options: Options) => {
 		let dropped = false;
 		if (commit && drop?.allowed) {
 			const dropPayload = store.drag.getColumnDropPayload(column, drop.target, drop.position, drop.move);
+			setMotionOrigin(column, left);
 			// 内部生效并经 update:columnLayout 发出新的列布局
 			const columnLayout = store.column.move(drop.move);
 			emit('column-drop', { ...dropPayload, columnLayout } satisfies TableColumnDropPayload);

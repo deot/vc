@@ -34,6 +34,7 @@ import { useScrollSync } from './use-scroll-sync';
 import { useWheelForward } from './use-wheel-forward';
 import { useBlockDrag } from './use-block-drag';
 import { useColumnDrag } from './use-column-drag';
+import { useColumnMotion } from './use-column-motion';
 import { useResize } from './use-resize';
 import { useRangeSelect } from './use-range-select';
 import { useRangePaint } from './use-range-paint';
@@ -389,6 +390,9 @@ export const useTable = (
 		setMotionOrigin: (block, top) => body.value?.getMotion()?.setOrigin(block, top)
 	});
 
+	// 列换位、显隐、固定变化时整列平移（animated）
+	const columnMotion = useColumnMotion({ props, store, tableWrapper, headerWrapper, bottomWrapper, bodyXWrapper });
+
 	// 列拖拽（draggable 第二项）：拖动表头调整列顺序
 	const columnDrag = useColumnDrag({
 		store,
@@ -396,7 +400,8 @@ export const useTable = (
 		tableWrapper,
 		headerWrapper,
 		bottomWrapper,
-		bodyXWrapper
+		bodyXWrapper,
+		setMotionOrigin: columnMotion.setOrigin
 	});
 
 	// 拖动调整行高与列宽（resizable）：表体单元格的下缘、表头叶子单元格的右缘

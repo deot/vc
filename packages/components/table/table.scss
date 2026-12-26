@@ -565,8 +565,11 @@ $sizes: (
 		}
 	}
 
+	// 自成层叠上下文：单元格的层级只在各自内部排序，不与伪边框、滚动条比较。
+	// 由低到高：普通格 < 盖住其他列的格子（见 useColumnMotion）、选中区域 < 固定列
 	@include element((header-wrapper, body-wrapper, footer-wrapper)) {
 		width: 100%;
+		isolation: isolate;
 	}
 
 	@include element((header-wrapper, footer-wrapper)) {
@@ -618,7 +621,7 @@ $sizes: (
 	.vc-table__td {
 		&.is-fixed-left,
 		&.is-fixed-right {
-			z-index: 1;
+			z-index: 2;
 		}
 	}
 
@@ -644,11 +647,9 @@ $sizes: (
 		}
 	}
 
-	// 自成层叠上下文：下面的层级只在表体内部排序，不与表头、伪边框、滚动条比较
 	@include element(body-wrapper) {
 		position: relative;
 		overflow: hidden;
-		isolation: isolate;
 
 		// 移动中的行（animated）盖在其他行上面，含它们的固定列（最高为 3）
 		--vc-motion-z-index: 4;
@@ -939,6 +940,11 @@ $sizes: (
 		.vc-table__tbody .vc-table__td {
 			transition: var(--vc-table-td-transition);
 		}
+
+		// 盖住其他列时停用，否则前半程的底色是半透明的
+		.vc-table__tbody .vc-table__td[data-column-covering] {
+			transition: none;
+		}
 	}
 
 	// 合计行的悬停高亮。表体的行由 JS 加 hover-row / hover-related（见 use-row-hover）：
@@ -1063,4 +1069,14 @@ $sizes: (
 	> div.vc-scroller-track {
 		z-index: 5;
 	}
+}
+
+// 列换位、显隐时从其他列上面经过的单元格（见 useColumnMotion）。
+// 单元格平时是透明的，会透出下面的文字：沿用所在行的底色；权重最低，不影响斑马纹、悬停、固定列的底色与层级
+:where([data-column-covering]):is(.vc-table__th, .vc-table__td) {
+	z-index: 1;
+}
+
+:where([data-column-covering]).vc-table__td {
+	background-color: inherit;
 }

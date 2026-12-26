@@ -172,7 +172,7 @@ export const props = {
 	// 是否分割线
 	divider: Boolean,
 	primaryKey: [String, Function],
-	// 增删、排序、过滤、展开后，行从原处滑到新的位置，移除的淡出、新增的淡入。
+	// 增删、排序、过滤、展开后，行从原处滑到新的位置，移除的淡出、新增的淡入；换位、显隐的列同样过渡。
 	// 按 primaryKey 认行（没有设置时按行对象），整页换掉、触底加载时不播放
 	animated: {
 		type: Boolean,
