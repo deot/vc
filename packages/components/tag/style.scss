@@ -111,6 +111,12 @@ $sizes: (
 		color: localfix(tag, text-color, $foreground-color);
 	}
 
+	// 数字等宽，纵向排列时上下对齐
+	@include when(trend) {
+		font-weight: 500;
+		font-variant-numeric: tabular-nums;
+	}
+
 	@include when(checkable) {
 		cursor: pointer;
 		outline: none;

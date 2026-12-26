@@ -54,6 +54,14 @@
 		<div class="m-tag-demo__row">
 			<MTag v-for="value in [0, 1, 2]" :key="value" :value="value" :options="options" :label="label" />
 		</div>
+
+		<h3>trend</h3>
+		<div class="m-tag-demo__row">
+			<MTag :trend="0.033" label="+3.3%" />
+			<MTag :trend="-0.021" label="-2.1%" />
+			<MTag :trend="0" label="0.0%" />
+			<MTag :trend="0.033" :color="{ up: 'error', down: 'success' }" label="+3.3%" />
+		</div>
 	</div>
 </template>
 

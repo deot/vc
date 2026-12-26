@@ -91,6 +91,7 @@ export type Options = Partial<{
 		types?: Record<string, TableColumnTypeOptions>;
 	};
 	// 应用自己的颜色名称，Tag 与 MTag 共用；与预设同名时覆盖预设
+	// up、down、flat 为 trend 的颜色，缺省为 success、error、default（绿涨红跌）
 	Tag: {
 		colors?: Record<string, TagColorValue>;
 	};

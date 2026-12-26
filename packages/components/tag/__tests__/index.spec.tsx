@@ -332,6 +332,70 @@ describe('颜色与按值匹配', () => {
 		expect(mount(Tag, { props, slots: { default: () => '插槽' } }).text()).toBe('插槽');
 	});
 
+	it('trend: 数值按正负判断方向，也可直接指定；空值与无效值没有方向', () => {
+		const trend = (v: any) => resolveColor({ trend: v } as any).trend;
+		expect([0.1, 3, '2.5', 'up'].map(trend)).toEqual(['up', 'up', 'up', 'up']);
+		expect([-0.1, '-2.1', 'down'].map(trend)).toEqual(['down', 'down', 'down']);
+		expect([0, -0, '0', 'flat'].map(trend)).toEqual(['flat', 'flat', 'flat', 'flat']);
+		expect([void 0, null, '', NaN, '-', '3%'].map(trend)).toEqual(Array.from({ length: 6 }));
+	});
+
+	it('trend: 默认绿涨红跌，持平为灰色', () => {
+		const classes = (props: any) => mount(Tag, { props }).classes();
+		expect(classes({ trend: 1 })).toEqual(expect.arrayContaining(['is-trend', 'is-success', 'is-colored']));
+		expect(classes({ trend: -1 })).toEqual(expect.arrayContaining(['is-trend', 'is-error', 'is-colored']));
+		expect(classes({ trend: 0 })).toContain('is-trend');
+		expect(classes({ trend: 0 })).not.toContain('is-colored');
+		expect(classes({ trend: null })).not.toContain('is-trend');
+		expect(classes({})).not.toContain('is-trend');
+	});
+
+	it('trend: color 对象反转单个，Tag.colors 反转全部', () => {
+		const preset = (props: any) => resolveColor(props).preset;
+		const color = { up: 'error', down: 'success' };
+		expect([1, -1, 0].map(trend => preset({ trend, color }))).toEqual(['error', 'success', 'default']);
+
+		VcInstance.configure({ Tag: { colors: color } });
+		expect([1, -1, 0].map(trend => preset({ trend }))).toEqual(['error', 'success', 'default']);
+		expect(preset({ trend: 1, color: { up: 'success' } })).toBe('success');
+		expect(preset({ value: 1, options: { paid: [1] }, color: { paid: 'up' } })).toBe('error');
+	});
+
+	it('trend: 直接指定的 color 与 options 优先，箭头方向不变', () => {
+		const options = { warning: [1] };
+		expect(resolveColor({ trend: -1, color: 'primary' } as any)).toMatchObject({ preset: 'primary', trend: 'down' });
+		expect(resolveColor({ trend: -1, value: 1, options } as any)).toMatchObject({ preset: 'warning', trend: 'down' });
+		expect(resolveColor({ trend: -1, value: 2, options } as any)).toMatchObject({ preset: 'error', trend: 'down' });
+	});
+
+	it('Tag.colors: color 对象与 trend 默认颜色中的名称同样取应用的配置，互换时不绕回', () => {
+		VcInstance.configure({ Tag: { colors: { error: '#f00' } } });
+		expect(style({ color: 'error' })).toContain('--vc-tag-color: #f00');
+		expect(style({ trend: 1, color: { up: 'error' } })).toContain('--vc-tag-color: #f00');
+		expect(style({ trend: -1 })).toContain('--vc-tag-color: #f00');
+
+		VcInstance.configure({ Tag: { colors: { success: 'error', error: 'success' } } });
+		expect(resolveColor({ trend: 1 } as any).preset).toBe('error');
+		expect(resolveColor({ color: 'error' } as any).preset).toBe('success');
+	});
+
+	it('trend: 箭头可替换或隐藏，label / icon 按方向选取', () => {
+		[Tag, MTag].forEach((Component: any) => {
+			const icon = (props: any) => {
+				const wrapper = mount(Component, { props }).find('.vc-tag__icon');
+				return wrapper.exists() ? wrapper.findComponent(Icon).props('type') : void 0;
+			};
+			expect([1, -1, 0].map(trend => icon({ trend }))).toEqual(['arrow-up', 'arrow-down', void 0]);
+			expect(icon({ trend: 1, icon: false })).toBe(void 0);
+			expect(icon({ trend: 1, icon: true })).toBe('arrow-up');
+			expect(icon({ trend: 1, icon: 'star' })).toBe('star');
+			expect(icon({ trend: 1, icon: { up: 'trending-up' } })).toBe('trending-up');
+			expect(icon({ trend: -1, icon: { up: 'trending-up' } })).toBe('arrow-down');
+		});
+		const label = { up: '上涨', down: '下跌', flat: '持平' };
+		expect([1, -1, 0].map(trend => mount(Tag, { props: { trend, label } }).text())).toEqual(['上涨', '下跌', '持平']);
+	});
+
 	it('icon: 为 true 时使用 color 中的图标', () => {
 		const icon = (props: any) => mount(Tag, { props }).findComponent(Icon);
 		const color = ['#fff', '#f00', 'time'];

@@ -289,6 +289,77 @@ const codes = ['编码一', '编码二', '编码三', '编码四'];
 ```
 :::
 
+### 涨跌趋势
+
+`trend` 传数值时按正负判断方向，也可以直接写 `up`、`down`、`flat`。标签按方向显示箭头与颜色，默认绿涨红跌，持平为灰色、不显示箭头；文本由 `label` 或插槽给出，不会自动格式化。
+
+方向同时是颜色名称，`color`、`label`、`icon` 传对象时可按 `up`、`down`、`flat` 取值；`:icon="false"` 隐藏箭头。
+
+:::playground
+<!--
+<config lang="json5">
+{
+	previewInset: 16
+}
+</config>
+-->
+```vue
+<template>
+	<div class="tag-demo">
+		<div class="tag-demo__row">
+			<Tag v-for="item in data" :key="item.text" :trend="item.ratio" :label="item.text" />
+		</div>
+		<div class="tag-demo__row">
+			<!-- 红涨绿跌 -->
+			<Tag v-for="item in data" :key="item.text" :trend="item.ratio" :color="inverted" :label="item.text" />
+		</div>
+		<div class="tag-demo__row">
+			<Tag v-for="item in data" :key="item.text" :trend="item.ratio" :icon="icon" :label="item.text" />
+		</div>
+	</div>
+</template>
+
+<script setup>
+import { Tag } from '@deot/vc';
+
+const data = [
+	{ ratio: 0.033, text: '+3.3%' },
+	{ ratio: -0.021, text: '-2.1%' },
+	{ ratio: 0, text: '0.0%' }
+];
+const inverted = { up: 'error', down: 'success' };
+const icon = { up: 'trending-up', down: 'trending-down', flat: 'trending-flat' };
+</script>
+
+<style scoped>
+.tag-demo {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}
+
+.tag-demo__row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+</style>
+```
+:::
+
+整个应用使用红涨绿跌时，在全局配置（`configure` 会替换整个 `Tag`，与其他 `colors` 写在一起）：
+
+```js
+import { VcInstance } from '@deot/vc';
+
+VcInstance.configure({
+	Tag: {
+		colors: { up: 'error', down: 'success' }
+	}
+});
+```
+
 ### 自定义颜色
 
 `color` 可以是任意 CSS 颜色，背景、文字与边框由它派生；也可以用 `[背景, 文字, 图标?]` 直接指定。`red`、`blue` 等与预设同名时使用预设。
@@ -326,7 +397,7 @@ import { Tag } from '@deot/vc';
 ```
 :::
 
-应用自己的颜色名称在全局注册，`Tag` 与 `MTag` 共用。优先级：`color` > `Tag.colors` > 预设。
+`color` 是单个标签的颜色；`Tag.colors` 是应用注册的颜色名称，`Tag` 与 `MTag` 共用，每一项的写法与 `color` 相同。优先级：`color` > `Tag.colors` > 预设；`color` 对象中写的名称也会取 `Tag.colors` 的配置。
 
 ```js
 import { VcInstance } from '@deot/vc';
@@ -478,8 +549,9 @@ const handleClose = (event, value) => {
 | color | 预设名、`auto`、CSS 颜色、`[背景, 文字, 图标?]`，或 `{ 名称: 以上任一种 }` | `string \| string[] \| object` | 预设名见下 | `default` |
 | value | 标签标识，随事件带回；也用于匹配 `options` 与 `auto` 取色 | `string \| number \| boolean` | - | - |
 | options | 由 `value` 得到颜色名称：`{ 名称: 值[] }`，或 `value => 名称`；`color` 直接指定名称时不生效 | `object \| Function` | - | - |
+| trend | 涨跌方向：数值按正负判断，或直接指定；默认绿涨红跌，用 `color` 或 `Tag.colors` 的 `up`、`down`、`flat` 修改 | `number \| string` | 数值、`up`、`down`、`flat` | - |
 | label | 文本，或 `{ 名称: 文本 }`；默认插槽优先 | `string \| number \| object` | - | - |
-| icon | 图标名，或 `{ 名称: 图标名 }`；为 `true` 时使用 `color` 中的图标 | `boolean \| string \| object` | - | `false` |
+| icon | 图标名，或 `{ 名称: 图标名 }`；为 `true` 时使用 `color` 中的图标；有 `trend` 时缺省为箭头，`false` 不显示 | `boolean \| string \| object` | - | - |
 | closable | 显示关闭图标 | `boolean` | - | `false` |
 | checkable | 是否允许点击切换选中状态 | `boolean` | - | `false` |
 | checked | 选中状态；属性变化时同步内部状态 | `boolean` | - | `true` |
@@ -502,6 +574,8 @@ const handleClose = (event, value) => {
 ### 行为说明
 
 - 匹配 `options` 时数字与字符串视为相同（`1` 等于 `'1'`）；`undefined`、`null`、空字符串不参与匹配，显示为 `default`。
+- 颜色名称的优先级：直接指定的 `color` > `options` 匹配到的名称 > `trend` > `default`；颜色被覆盖时箭头方向不变。
+- `trend` 为 `undefined`、`null`、空字符串或无法转成数字的值（如 `'3%'`）时没有方向，显示为普通标签。
 - 无效的颜色退回中性灰。
 - 点击关闭图标会阻止事件冒泡：同时开启 `checkable` 时不会触发选择切换，也不会冒泡到父节点。
 - 开启 `checkable` 时，点击标签会阻止点击事件向父节点冒泡；未开启时不阻止。

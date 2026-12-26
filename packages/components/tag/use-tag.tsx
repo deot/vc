@@ -5,7 +5,7 @@ import type { SetupContext } from 'vue';
 import { Icon } from '../icon';
 import type { Props } from './tag-props';
 import { resolveColor } from './utils';
-import type { ResolvedColor } from './utils';
+import type { ResolvedColor, TagTrend } from './utils';
 import { defineEvents } from '../vc/events';
 import type { DefaultSlots } from '../vc/slots';
 
@@ -15,6 +15,9 @@ interface Events {
 }
 
 export const emits = defineEvents<Events>({ close: null, change: null });
+
+// 持平不显示箭头
+const TREND_ICONS: Partial<Record<TagTrend, string>> = { up: 'arrow-up', down: 'arrow-down' };
 
 /**
  * Tag 与 MTag 共用的状态与渲染
@@ -35,7 +38,7 @@ export const useTag = (
 	const isChecked = ref(true);
 
 	// 表格、Select 里会大量出现：用具名函数而不是 computed，颜色每次渲染只解析一次
-	const getClasses = ({ preset }: ResolvedColor) => [
+	const getClasses = ({ preset, trend }: ResolvedColor) => [
 		name,
 		`is-${props.type}`,
 		`is-${props.size}`,
@@ -43,6 +46,7 @@ export const useTag = (
 		preset && `is-${preset}`,
 		{
 			'is-colored': isChecked.value && preset !== 'default',
+			'is-trend': !!trend,
 			'is-checkable': props.checkable,
 			'is-unchecked': !isChecked.value
 		}
@@ -50,8 +54,10 @@ export const useTag = (
 
 	const getIcon = (color: ResolvedColor) => {
 		const { icon } = props;
-		if (!icon || typeof icon === 'string') return icon;
-		return (typeof icon === 'object' && icon[color.name]) || color.icon;
+		if (icon === false || typeof icon === 'string') return icon;
+		const arrow = color.trend && TREND_ICONS[color.trend];
+		if (!icon) return arrow;
+		return (icon !== true && icon[color.name]) || color.icon || arrow;
 	};
 
 	const getLabel = (color: ResolvedColor) => {
