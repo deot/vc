@@ -235,7 +235,8 @@ const data = computed(() => {
 const rows = computed(() => data.value.slice((current.value - 1) * pageSize.value, current.value * pageSize.value));
 const loaded = ref(0);
 
-const handleRemove = row => (source.value = source.value.filter(item => item !== row));
+// 插槽里的 row 是响应式代理，与 shallowRef 里的原始对象不相等，按 id 判断
+const handleRemove = row => (source.value = source.value.filter(item => item.id !== row.id));
 const handleRemoveFirst = () => {
 	const removed = rows.value.slice(0, 3);
 	source.value = source.value.filter(item => !removed.includes(item));
