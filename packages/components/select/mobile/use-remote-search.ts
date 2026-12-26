@@ -1,4 +1,4 @@
-import { getCurrentInstance, onBeforeUnmount, onMounted, shallowRef, watch } from 'vue';
+import { getCurrentInstance, onBeforeMount, onBeforeUnmount, shallowRef, watch } from 'vue';
 import type { Ref } from 'vue';
 import { useRemoteLoad } from '../hooks/use-remote-load';
 
@@ -40,7 +40,8 @@ export const useRemoteSearch = (props: RemoteSearchProps, keyword: Ref<string>) 
 	watch(keyword, () => isRemote() && load());
 	watch(() => props.data, () => (results.value = null));
 
-	onMounted(() => {
+	// 在第一次渲染之前发出：渲染时已是等待状态，不会先渲染一次空状态
+	onBeforeMount(() => {
 		if (!isRemote() || keyword.value) return;
 		const last = loadedKeywords.get(props.loadData!);
 		const stale = last === undefined ? !props.data?.length : !!last;
