@@ -27,10 +27,6 @@ $mask-background-color: color-mix(in srgb, #{$color-contrast-dark} 60%, transpar
 			cursor: no-drop;
 		}
 
-		&.is-move {
-			transition: all 0.5s;
-		}
-
 		&:hover {
 			@include element(mask) {
 				opacity: 1;

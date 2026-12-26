@@ -17,9 +17,5 @@ $component-name: vcm-sort-list;
 		&[draggable="false"] {
 			cursor: no-drop;
 		}
-
-		&.is-move {
-			transition: all 0.5s;
-		}
 	}
 }

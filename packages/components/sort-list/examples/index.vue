@@ -1,3 +1,4 @@
+<!-- 拖拽、悬停操作、原地增删与乱序：各项滑到新的位置，删除的淡出、新增的淡入；下方隐藏了操作遮罩 -->
 <template>
 	<div class="v-sort-list-example">
 		<div class="v-sort-list-example__panel">
@@ -15,6 +16,9 @@
 		<div class="v-sort-list-example__tools">
 			<Button @click="handleAdd">
 				添加
+			</Button>
+			<Button @click="handleInsert">
+				插入到第 2 个
 			</Button>
 			<Button @click="handleDel">
 				删除第一个
@@ -44,23 +48,19 @@ import { SortList } from '..';
 import { Button } from '../../button';
 
 let count = 0;
-const colors = ['#2f75ef', '#27ae60', '#f59f00', '#7c3aed', '#d9480f'];
-const dataSource = ref(Array.from({ length: 5 }, () => {
+const createRow = () => {
 	const id = count++;
-
-	return {
-		id,
-		label: `Item ${id}`
-	};
-}));
+	return { id, label: `条目 ${id}` };
+};
+const colors = ['#2f75ef', '#27ae60', '#f59f00', '#7c3aed', '#d9480f'];
+const dataSource = ref(Array.from({ length: 5 }, createRow));
 
 const handleAdd = () => {
-	const id = count++;
+	dataSource.value.push(createRow());
+};
 
-	dataSource.value.push({
-		id,
-		label: `Item ${id}`
-	});
+const handleInsert = () => {
+	dataSource.value.splice(1, 0, createRow());
 };
 
 const handleDel = () => {

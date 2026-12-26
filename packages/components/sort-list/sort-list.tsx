@@ -2,7 +2,6 @@
 
 import { defineComponent } from 'vue';
 import { props as sortListProps } from './sort-list-props';
-import { TransitionFade } from '../transition';
 import { useSortList, emits } from './use-sort-list';
 import type { Slots } from './use-sort-list';
 
@@ -17,6 +16,8 @@ export const SortList = defineComponent({
 		const { expose, slots } = context;
 		const {
 			currentValue,
+			renderRows,
+			getRowKey,
 			dragging,
 			getDraggable,
 			getSortList,
@@ -35,14 +36,14 @@ export const SortList = defineComponent({
 			const Tag = props.tag as any;
 
 			return (
-				<TransitionFade tag="div" class="vc-sort-list" group>
+				<div class="vc-sort-list">
 					{
-						currentValue.value.map((row, index) => {
+						renderRows(currentValue.value, (row, index) => {
 							const draggable = getDraggable(row);
 
 							return (
 								<Tag
-									key={row && typeof row === 'object' ? row[props.primaryKey] : row}
+									key={getRowKey(row)}
 									draggable={draggable}
 									class="vc-sort-list__item"
 									onDragstart={(e: DragEvent) => handleDragStart(e, row)}
@@ -76,7 +77,7 @@ export const SortList = defineComponent({
 							);
 						})
 					}
-				</TransitionFade>
+				</div>
 			);
 		};
 	}

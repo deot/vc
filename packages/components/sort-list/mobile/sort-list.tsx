@@ -1,7 +1,6 @@
 /** @jsxImportSource vue */
 
 import { defineComponent } from 'vue';
-import { TransitionFade } from '../../transition';
 import { props as sortListProps } from '../sort-list-props';
 import { useSortList, emits } from '../use-sort-list';
 import type { Slots } from '../use-sort-list';
@@ -17,6 +16,8 @@ export const MSortList = defineComponent({
 		const { expose, slots } = context;
 		const {
 			currentValue,
+			renderRows,
+			getRowKey,
 			getDraggable,
 			getSortList,
 			handleDragStart,
@@ -33,14 +34,14 @@ export const MSortList = defineComponent({
 			const Tag = props.tag as any;
 
 			return (
-				<TransitionFade tag="div" class="vcm-sort-list" group>
+				<div class="vcm-sort-list">
 					{
-						currentValue.value.map((row, index) => {
+						renderRows(currentValue.value, (row, index) => {
 							const draggable = getDraggable(row);
 
 							return (
 								<Tag
-									key={row && typeof row === 'object' ? row[props.primaryKey] : row}
+									key={getRowKey(row)}
 									draggable={draggable}
 									class="vcm-sort-list__item"
 									onTouchmove={(e: TouchEvent) => e.preventDefault()}
@@ -54,7 +55,7 @@ export const MSortList = defineComponent({
 							);
 						})
 					}
-				</TransitionFade>
+				</div>
 			);
 		};
 	}

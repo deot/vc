@@ -4,6 +4,7 @@ import { SortList, MSortList } from '@deot/vc-components';
 import { mount } from '@vue/test-utils';
 import { defineComponent, nextTick, provide, ref } from 'vue';
 import { describe, expect, it, vi } from 'vitest';
+import { mockListMotion } from '../../transition/__tests__/fixtures/motion';
 
 const createRows = () => {
 	return Array.from({ length: 5 }, (_, index) => ({
@@ -292,5 +293,65 @@ describe('index.ts', () => {
 		await nextTick();
 
 		expect(rows.value.map(row => row.id)).toEqual(['1', '0', '2', '3', '4']);
+	});
+
+	describe('换位、增删时的过渡', () => {
+		let motion: ReturnType<typeof mockListMotion>;
+		let wrapper: any;
+
+		beforeEach(() => {
+			motion = mockListMotion({ rows: '.vc-sort-list__item, .vcm-sort-list__item' });
+		});
+		afterEach(() => {
+			wrapper.unmount();
+			motion.restore();
+		});
+
+		it.each([['SortList', SortList], ['MSortList', MSortList]])('%s, 原地增删、整体替换', async (_, Component: any) => {
+			const rows = ref(createRows());
+			wrapper = mount(() => (
+				<Component modelValue={rows.value} mask={false}>
+					{({ row }: any) => row.id}
+				</Component>
+			), { attachTo: document.body });
+			expect(motion.calls).toHaveLength(0);
+
+			// 原地删除第一项
+			rows.value.shift();
+			await nextTick();
+			await nextTick();
+			expect(motion.find('0')!.keyframes[1]).toEqual({ opacity: 0 });
+			expect(motion.find('0')!.el.closest('[inert]')!.parentElement).toBe(wrapper.element);
+			expect(motion.find('1')!.keyframes[0].transform).toBe('translate(0px, 40px)');
+
+			motion.calls.length = 0;
+			rows.value.splice(1, 0, { id: '9', label: '' });
+			await nextTick();
+			await nextTick();
+			expect(motion.find('9')!.keyframes[0]).toEqual({ opacity: 0 });
+			expect(motion.find('2')!.keyframes[0].transform).toBe('translate(0px, -40px)');
+
+			motion.calls.length = 0;
+			rows.value = [...rows.value].reverse();
+			await nextTick();
+			await nextTick();
+			// 1 9 2 3 4 倒序，中间的 2 没有动
+			expect(motion.texts().sort()).toEqual(['1', '3', '4', '9']);
+		});
+
+		it('根元素不产生盒子时，离开的项放在父元素里', async () => {
+			const rows = ref(createRows());
+			wrapper = mount(() => (
+				<div class="outer">
+					<SortList modelValue={rows.value} mask={false} style="display: contents">
+						{({ row }) => row.id}
+					</SortList>
+				</div>
+			), { attachTo: document.body });
+			rows.value.pop();
+			await nextTick();
+			await nextTick();
+			expect(motion.find('4')!.el.closest('[inert]')!.parentElement).toBe(wrapper.element);
+		});
 	});
 });

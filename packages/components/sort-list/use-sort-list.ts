@@ -1,7 +1,9 @@
-import { inject, ref, watch } from 'vue';
+import { computed, inject, ref, watch } from 'vue';
 import type { SetupContext, SlotsType } from 'vue';
-import type { Props, SortListPrimaryKey, SortListRow } from './sort-list-props';
+import type { Props, SortListRow } from './sort-list-props';
 import { defineEvents } from '../vc/events';
+import { createRowKeyGetter } from '../vc/row-key';
+import { useVNodeListMotion } from '../transition/hooks/use-vnode-list-motion';
 
 export type Slots = SlotsType<{
 	default?: (e: { row: any; index: number }) => any;
@@ -29,16 +31,12 @@ export const useSortList = (props: Props, context: SetupContext<typeof emits, Sl
 	let draggingElement: HTMLElement | undefined;
 	let timer: ReturnType<typeof setTimeout> | undefined;
 
-	const getPrimaryValue = (row: SortListRow, key: SortListPrimaryKey) => {
-		if (row && typeof row === 'object' && key in row) {
-			return row[key];
-		}
-
-		return row;
-	};
+	const primaryKey = computed(() => String(props.primaryKey));
+	const toKey = computed(() => createRowKeyGetter(primaryKey.value));
+	const getRowKey = (row: SortListRow) => toKey.value(row);
 
 	const isSameRow = (source: SortListRow, target: SortListRow) => {
-		return getPrimaryValue(source, props.primaryKey) === getPrimaryValue(target, props.primaryKey);
+		return getRowKey(source) === getRowKey(target);
 	};
 
 	watch(
@@ -50,6 +48,12 @@ export const useSortList = (props: Props, context: SetupContext<typeof emits, Sl
 		},
 		{ immediate: true }
 	);
+
+	// 复制一份作为监听的来源：原地增删（push / splice）时也播放
+	const { renderRows } = useVNodeListMotion(() => [...currentValue.value], {
+		isEnabled: () => true,
+		getPrimaryKey: () => primaryKey.value
+	});
 
 	const sync = () => {
 		const value = currentValue.value;
@@ -102,7 +106,7 @@ export const useSortList = (props: Props, context: SetupContext<typeof emits, Sl
 	const handleDragStart = (e: DragEvent, row: SortListRow) => {
 		if (!getDraggable(row)) return;
 
-		e.dataTransfer?.setData('text/plain', String(getPrimaryValue(row, props.primaryKey)));
+		e.dataTransfer?.setData('text/plain', String(getRowKey(row)));
 		if (e.dataTransfer) {
 			e.dataTransfer.effectAllowed = 'move';
 		}
@@ -149,6 +153,8 @@ export const useSortList = (props: Props, context: SetupContext<typeof emits, Sl
 
 	return {
 		currentValue,
+		renderRows,
+		getRowKey,
 		dragging,
 		getDraggable,
 		getSortList,
