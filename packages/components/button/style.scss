@@ -23,7 +23,32 @@ $background-color-light: varfix(background-color-light, button);
 $background-color-lightest: varfix(background-color-lightest, button);
 $foreground-color: varfix(foreground-color, button);
 
-// 悬停与按下用同一套颜色：悬停只在能悬停的设备上生效（触屏点按后不残留），按下（:active）两端都生效
+// 填充的语义类型：悬停变浅，按下回到原色，由按下层加深；文字为白色，按下层、长按填充取文字色会变浅，改用黑色
+@mixin semantic-fill($color, $color-light) {
+	background-color: $color;
+	border-color: $color;
+
+	@media (hover: hover) {
+		&:hover {
+			background-color: $color-light;
+			border-color: $color-light;
+		}
+	}
+
+	&:active {
+		background-color: $color;
+		border-color: $color;
+	}
+
+	&:not(.is-solid) {
+		&::after,
+		> .vc-button__hold {
+			background-color: localfix(button, press-color, #000);
+		}
+	}
+}
+
+// 其余类型悬停与按下用同一套颜色：悬停只在能悬停的设备上生效（触屏点按后不残留），按下（:active）两端都生效
 @mixin hover {
 	@media (hover: hover) {
 		&:hover {
@@ -113,7 +138,7 @@ $sizes: (
 	)
 );
 
-// 尺寸写成局部变量 --vc-button-<档>-<键>（默认值为上表），MButton 在 .vcm-button / .vcm-button-group 上覆盖（mobile/style.scss）
+// 尺寸写成局部变量 --vc-button-<档>-<键>（默认值为上表），MButton 在 .vcm-button 上覆盖（mobile/style.scss）
 @function size($size, $key) {
 	$value: map.get(map.get($sizes, $size), $key);
 
@@ -122,6 +147,15 @@ $sizes: (
 	}
 
 	@return localfix(button, #{$size}-#{$key}, $value);
+}
+
+// 按下缩小到的比例，1 为不缩小
+$press-scale: localfix(button, press-scale, .97);
+
+// 按下层、长按填充相对按钮定位，用 z-index: -1 垫在按钮背景之上、文字之下；优先级为 0，不覆盖外部写在按钮上的 position
+:where(.vc-button) {
+	position: relative;
+	isolation: isolate;
 }
 
 // 加载图标、图标、文字横向排列并垂直居中；无论是否带图标、是否加载中都是同一套布局
@@ -138,7 +172,7 @@ $sizes: (
 	border: unitfix(1) solid transparent;
 	border-color: $color-light-deeper;
 	border-radius: size(medium, radius);
-	outline: 0 none !important;
+	outline: none;
 	box-sizing: size(medium, box-sizing);
 
 	/**
@@ -147,7 +181,8 @@ $sizes: (
 	transition: color .2s linear, 
 		background-color .2s linear,
 		border .2s linear,
-		box-shadow .2s linear;
+		box-shadow .2s linear,
+		scale .2s;
 	user-select: none;
 	align-items: center;
 	justify-content: center;
@@ -160,6 +195,69 @@ $sizes: (
 	// 字符框占位：按钮的基线取自它，与同一行的其它按钮一致，只有图标时同样适用；
 	// 按按钮的行高排版，内容区至少一行高，只有图标的按钮与文字按钮等高
 	@include text-strut;
+
+	// 按下层与长按填充：叠在按钮自身的颜色之上，外部改了背景色时同样有效
+	&::after,
+	> .vc-button__hold {
+		position: absolute;
+		z-index: -1;
+		pointer-events: none;
+		background-color: localfix(button, press-color, currentcolor);
+		border-radius: inherit;
+		inset: -1px;
+	}
+
+	&::after {
+		content: '';
+		opacity: 0;
+		transition: opacity .2s;
+	}
+
+	// 只在绘制时缩小，不改变占位，周边元素不动；用 scale 而不是 transform，与外部写的 transform 互不覆盖
+	&:active:not(.is-disabled, .is-loading) {
+		scale: $press-scale;
+
+		&::after {
+			opacity: localfix(button, press-opacity, .12);
+			transition-duration: .1s;
+		}
+
+		// 缩小后指针可能落到按钮外，松开时就没有 click：补一圈透明的可点区域（在内容之下，不挡住内容），
+		// 按缩小的比例放大回原来的大小，再多 2px
+		> :not(.vc-button__hold)::after {
+			position: absolute;
+			z-index: -1;
+			content: '';
+			inset: calc((1 - 1 / #{$press-scale}) * 50% - 2px);
+		}
+	}
+
+	&:focus-visible {
+		outline: 2px solid $color-primary;
+		outline-offset: 2px;
+	}
+
+	// 触屏长按时不弹出系统的链接预览（tag 为 a）、不选中文字：iOS 选中文字后，松手会补发一次没有松开事件的 pointerdown，
+	// 计时不会取消，变成没人按着也触发；Safari 只认带前缀的写法，这里直接写上，不依赖构建时补全
+	@include when(hold) {
+		-webkit-touch-callout: none;
+		-webkit-user-select: none; // stylelint-disable-line property-no-vendor-prefix
+	}
+
+	// 按住时从左到右填满（时长为 hold），松开后退回
+	> .vc-button__hold {
+		margin: 0;
+		opacity: .22;
+		transition: clip-path .2s;
+		clip-path: inset(0 100% 0 0);
+	}
+
+	@include when(holding) {
+		> .vc-button__hold {
+			transition: clip-path var(--vc-button-hold) linear;
+			clip-path: inset(0);
+		}
+	}
 
 	@include element(icon) {
 		display: inline-flex;
@@ -176,7 +274,10 @@ $sizes: (
 		border-radius: size(medium, circle-radius);
 	}
 
+	// 宽度大，按比例缩小的位移明显，不缩放
 	@include when(long) {
+		--vc-button-press-scale: 1;
+
 		width: 100%;
 	}
 
@@ -200,27 +301,6 @@ $sizes: (
 		}
 	}
 
-	@include when(primary) {
-		color: $color-contrast-light;
-		background-color: $color-primary;
-		border-color: $color-primary;
-
-		@include hover {
-			background-color: $color-primary-light;
-			border-color: $color-primary-light;
-		}
-
-		@include when(solid) {
-			color: $color-primary;
-			background-color: $background-color-lightest;
-
-			@include hover {
-				color: $color-primary-light;
-				border-color: $color-primary-light;
-			}
-		}
-	}
-
 	@include when(text) {
 		color: $color-primary;
 		background-color: transparent;
@@ -231,43 +311,27 @@ $sizes: (
 		}
 	}
 
-	@include when(success) {
-		color: $color-contrast-light;
-		background-color: $color-success;
-		border-color: $color-success;
+	@each $type, $colors in (
+		primary: ($color-primary, $color-primary-light),
+		success: ($color-success, $color-success-light),
+		error: ($color-error, $color-error-light),
+		warning: ($color-warning, $color-warning-light)
+	) {
+		@include when($type) {
+			color: $color-contrast-light;
 
-		@include hover {
-			background-color: $color-success-light;
-			border-color: $color-success-light;
+			@include semantic-fill($colors...);
+			@include semantic-solid($colors...);
 		}
-
-		@include semantic-solid($color-success, $color-success-light);
 	}
 
-	@include when(error) {
-		color: $color-contrast-light;
-		background-color: $color-error;
-		border-color: $color-error;
-
-		@include hover {
-			background-color: $color-error-light;
-			border-color: $color-error-light;
-		}
-
-		@include semantic-solid($color-error, $color-error-light);
+	// 边框之外同 solid（is-solid 一并加上）
+	@include when(dashed) {
+		border-style: dashed;
 	}
 
-	@include when(warning) {
-		color: $color-contrast-light;
-		background-color: $color-warning;
-		border-color: $color-warning;
-
-		@include hover {
-			background: $color-warning-light;
-			border-color: $color-warning-light;
-		}
-
-		@include semantic-solid($color-warning, $color-warning-light);
+	@include when(loading) {
+		cursor: default;
 	}
 
 	@include when(disabled) {
@@ -398,112 +462,91 @@ $sizes: (
 	}
 }
 
-// 按钮组：首尾圆角与组内按钮的尺寸一致（取 radius、circle-radius）
-@include block(vc-button-group) {
-	display: inline-block;
-	border-radius: size(medium, radius);
-
+// 减弱动态效果：不缩放、不过渡；长按填充表示进度，保留
+@media (prefers-reduced-motion: reduce) {
 	@include block(vc-button) {
-		position: relative;
-		display: flex;
-		float: left;
+		transition: none;
 
-		// 填充按钮之间留 1px 缝透出背景，作为分界；带边框的按钮叠边，避免边框叠成 2px
-		+ .vc-button {
-			margin-left: 1px;
+		&::after {
+			transition: none;
 		}
 
-		&.is-solid,
-		&.is-dashed {
-			+ .is-solid,
-			+ .is-dashed {
-				margin-left: -1px;
+		&:active:not(.is-disabled, .is-loading) {
+			scale: none;
+		}
+	}
+}
+
+// 按钮组内相邻按钮的连接：$margin 为排列方向上的外边距，$start / $end 为后一个 / 前一个按钮在连接处的两个角
+@mixin button-joint($margin, $start, $end) {
+	// 填充按钮之间留 1px 缝透出背景，作为分界；带边框的按钮叠边，避免边框叠成 2px
+	> * + * {
+		#{$margin}: 1px;
+	}
+
+	> :is(.is-solid, :has(> .is-solid)) + :is(.is-solid, :has(> .is-solid)) {
+		#{$margin}: -1px;
+	}
+
+	> :not(:first-child) {
+		&.vc-button,
+		> .vc-button {
+			@each $corner in $start {
+				border-#{$corner}-radius: 0;
 			}
-		}
-
-		&:not(:only-child) {
-			border-radius: 0;
-		}
-
-		&:first-child {
-			margin-left: 0;
-			border-bottom-left-radius: inherit;
-			border-top-left-radius: inherit;
-		}
-
-		&:last-child {
-			border-top-right-radius: inherit;
-			border-bottom-right-radius: inherit;
-		}
-
-		&:only-child {
-			border-radius: inherit;
-		}
-
-		// 层级只决定相邻按钮的边框谁在上面，触屏上残留也看不出：不限于能悬停的设备，按下时同样抬高
-		&:hover,
-		&:active {
-			z-index: 2;
 		}
 	}
 
-	@each $size in (small, mini) {
-		$size-map: map.get($sizes, $size);
-
-		@if $size-map {
-			@include when($size) {
-				border-radius: size($size, radius);
+	> :not(:last-child) {
+		&.vc-button,
+		> .vc-button {
+			@each $corner in $end {
+				border-#{$corner}-radius: 0;
 			}
 		}
+	}
+}
+
+// 按钮组：按钮保留自己的圆角，只去掉连接处的；按钮外可以有一层包裹（如 Dropdown，组成分裂按钮）
+@include block(vc-button-group) {
+	// 组内按钮相连，缩放会露出缝隙
+	--vc-button-press-scale: 1;
+
+	display: inline-flex;
+
+	> :has(> .vc-button) {
+		display: flex;
+
+		> .vc-button {
+			flex: auto;
+		}
+	}
+
+	&:not(.is-vertical) {
+		@include button-joint(margin-left, (top-left, bottom-left), (top-right, bottom-right));
 	}
 
 	@include when(vertical) {
-		@include block(vc-button) {
-			float: none;
-			width: 100%; // button 元素即使 display: block 也按内容收缩
+		flex-direction: column;
 
-			+ .vc-button {
-				margin-top: 1px;
-				margin-left: 0;
-			}
+		@include button-joint(margin-top, (top-left, top-right), (bottom-left, bottom-right));
+	}
 
-			&.is-solid,
-			&.is-dashed {
-				+ .is-solid,
-				+ .is-dashed {
-					margin-top: -1px;
-					margin-left: 0;
-				}
-			}
+	@include when(long) {
+		display: flex;
+		width: 100%;
 
-			&:first-child {
-				margin-top: 0;
-				border-top-right-radius: inherit;
-				border-bottom-left-radius: 0;
-			}
-
-			&:last-child {
-				border-top-right-radius: 0;
-				border-bottom-left-radius: inherit;
-			}
-
-			&:only-child {
-				border-radius: inherit;
-			}
+		&:not(.is-vertical) > * {
+			flex: 1;
 		}
 	}
 
-	@include when(circle) {
-		border-radius: size(medium, circle-radius);
-
-		@each $size in (large, small, mini) {
-			$size-map: map.get($sizes, $size);
-
-			@if $size-map {
-				@include when($size) {
-					border-radius: size($size, circle-radius);
-				}
-			}
+	// 层级只决定相邻按钮的边框、聚焦轮廓谁在上面，触屏上残留也看不出：不限于能悬停的设备，按下时同样抬高
+	.vc-button {
+		&:hover,
+		&:active,
+		&:focus-visible {
+			z-index: 2;
 		}
 	}
 }

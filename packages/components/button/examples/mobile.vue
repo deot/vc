@@ -66,6 +66,19 @@
 			</MButton>
 		</div>
 
+		<h3>长按确认（触发 {{ count }} 次）与虚线</h3>
+		<div class="m-button-demo__row">
+			<MButton type="error" :hold="1500" @click="count++">
+				按住 1.5 秒
+			</MButton>
+			<MButton dashed>
+				dashed
+			</MButton>
+			<MButton type="primary" loading>
+				loading
+			</MButton>
+		</div>
+
 		<h3>按钮组</h3>
 		<div class="m-button-demo__row">
 			<MButtonGroup v-for="size in sizes" :key="size" :size="size">
@@ -91,6 +104,17 @@
 			</MButtonGroup>
 		</div>
 
+		<div class="m-button-demo__row">
+			<MButtonGroup type="primary" size="large" long>
+				<MButton solid>
+					取消
+				</MButton>
+				<MButton>
+					确定
+				</MButton>
+			</MButtonGroup>
+		</div>
+
 		<h3>长按钮</h3>
 		<MButton type="primary" size="large" long>
 			提交
@@ -98,10 +122,12 @@
 	</div>
 </template>
 <script setup>
+import { ref } from 'vue';
 import { MButton, MButtonGroup } from '../index.m';
 
 const sizes = ['mini', 'small', 'medium', 'large'];
 
+const count = ref(0);
 const handleLoad = () => new Promise(resolve => setTimeout(resolve, 2000));
 </script>
 <style>

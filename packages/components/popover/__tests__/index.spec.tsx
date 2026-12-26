@@ -2501,7 +2501,7 @@ describe('Popover 渲染在组件树内（Teleport）', () => {
 		onTestFinished(() => wrapper.unmount());
 		await flush();
 
-		expect(values).toEqual([undefined, {}, {}, {}, { size: '', vertical: false, circle: false }, null, null, null]);
+		expect(values).toEqual([undefined, {}, {}, {}, {}, null, null, null]);
 	});
 
 	it('CheckboxGroup / ButtonGroup 内的浮层：里面的复选框、按钮不受外层的组影响', async () => {

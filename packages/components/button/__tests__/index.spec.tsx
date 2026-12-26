@@ -203,7 +203,7 @@ describe('index.ts', () => {
 	});
 
 	it.each(['small', 'medium', 'large'])('group inherits %s size', (size) => {
-		const wrapper = mount(() => <ButtonGroup size={size}><Button size="large" /></ButtonGroup>);
+		const wrapper = mount(() => <ButtonGroup size={size}><Button /></ButtonGroup>);
 
 		expect(wrapper.findComponent(Button).classes()).toContain(`is-${size}`);
 	});
@@ -292,8 +292,8 @@ describe('index.m.ts', () => {
 		expect(rule('.vcm-button.is-large')).toContain('height: calc(var(--vc-rem) * 88)');
 		expect(rule('.vcm-button.is-small')).toContain('height: calc(var(--vc-rem) * 64)');
 		expect(rule('.vcm-button.is-mini')).toContain('height: calc(var(--vc-rem) * 56)');
-		expect(rule('.vcm-button, .vcm-button-group')).toContain('--vc-button-medium-padding: 0 calc(var(--vc-rem) * 32)');
-		expect(rule('.vcm-button, .vcm-button-group')).toContain('--vc-button-mini-line-height: 1.2');
+		expect(rule('.vcm-button')).toContain('--vc-button-medium-padding: 0 calc(var(--vc-rem) * 32)');
+		expect(rule('.vcm-button')).toContain('--vc-button-mini-line-height: 1.2');
 		expect(css).not.toContain('.vc-button');
 	});
 
@@ -320,7 +320,7 @@ describe('pressed and hover', () => {
 		return list;
 	};
 
-	it('悬停只在能悬停的设备上生效，按下（:active）使用同一套颜色', () => {
+	it('悬停只在能悬停的设备上生效，按下（:active）两端都有颜色', () => {
 		const css = compile('style.scss');
 		const list = rules(css);
 		const hover = list.filter(it => it.selector.includes(':hover') && !it.selector.includes(':active'));

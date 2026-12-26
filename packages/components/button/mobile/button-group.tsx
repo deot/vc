@@ -6,7 +6,7 @@ import type { DefaultSlots } from '../../vc/slots';
 const COMPONENT_NAME = 'vcm-button-group';
 
 /**
- * 移动端按钮组：同 ButtonGroup，根节点另有标记类 vcm-button-group，首尾圆角与组内 MButton 的尺寸一致
+ * 移动端按钮组：同 ButtonGroup，根节点另有标记类 vcm-button-group，尺寸由组内的 MButton 决定
  */
 export const MButtonGroup = defineComponent({
 	name: COMPONENT_NAME,

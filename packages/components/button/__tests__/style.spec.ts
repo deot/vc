@@ -69,19 +69,19 @@ describe('Button semantic solid styles', () => {
 	});
 });
 
+const launch = new Launch();
+let page: Awaited<ReturnType<Launch['createPage']>>;
+
+beforeAll(async () => {
+	page = await launch.createPage();
+}, 30000);
+
+// 无头 Chrome 退出要 10s 左右，超过默认的 10s hook 超时
+afterAll(async () => {
+	await launch.browser.close();
+}, 30000);
+
 describe('ButtonGroup clipped viewport layout', () => {
-	const launch = new Launch();
-	let page: Awaited<ReturnType<Launch['createPage']>>;
-
-	beforeAll(async () => {
-		page = await launch.createPage();
-	}, 30000);
-
-	// 无头 Chrome 退出要 10s 左右，超过默认的 10s hook 超时
-	afterAll(async () => {
-		await launch.browser.close();
-	}, 30000);
-
 	describe.each([true, false].flatMap(solid => [
 		{ vertical: false, circle: false, count: 3 },
 		{ vertical: true, circle: false, count: 3 },
@@ -161,5 +161,103 @@ describe('ButtonGroup clipped viewport layout', () => {
 			await page.hover('.vc-button');
 			expect(await page.$eval('.vc-button', button => getComputedStyle(button).zIndex)).toBe('2');
 		});
+	});
+});
+
+const button = (text: string, classes = '', style = '') => (
+	`<button class="vc-button is-primary is-medium ${classes}" style="${style}"><span>${text}</span></button>`
+);
+
+describe('Button press', () => {
+	const render = (html: string) => page.setContent(`
+		<style>${css.toString()} body { margin: 20px; } .box { width: 260px; }</style>
+		<div class="box">${html}</div>
+	`);
+	const rect = (target: string): Promise<DOMRect> => page.$eval(target, el => el.getBoundingClientRect().toJSON());
+	// 直接跳到过渡的终点
+	const settle = () => page.evaluate(() => document.getAnimations().forEach(it => it.finish()));
+
+	it('缩小只在绘制时，同一行、换行后的元素与父容器都不动', async () => {
+		await render(`${button('Button')} ${button('Button')} ${button('Button')} ${button('Button')}<p>text</p>`);
+		const read = () => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.vc-button')].map((el, index) => {
+			const { left, top, width, height } = el.getBoundingClientRect();
+			// 第一个是被按下的按钮，只比较占位
+			return [el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight, ...(index ? [left, top, width, height] : [])];
+		}).concat([...document.querySelectorAll('.box, p')].map(el => Object.values(el.getBoundingClientRect().toJSON()))));
+		const before = await read();
+		const { left, top, width } = await rect('.vc-button');
+
+		expect(new Set(before.slice(0, 4).map(item => item[1])).size).toBe(2);
+		await page.mouse.move(left + 20, top + 16);
+		await page.mouse.down();
+		await settle();
+		expect((await rect('.vc-button')).width).toBeCloseTo(width * 0.97, 1);
+		expect(await read()).toEqual(before);
+		await page.mouse.up();
+	});
+
+	it.each([[60, 0.97], [240, 0.97], [240, 0.9]])('宽 %ipx、缩到 %f：按在四条边上再松开，都触发一次 click', async (width, scale) => {
+		await render(button('A', '', `width: ${width}px; --vc-button-press-scale: ${scale}`));
+		await page.evaluate(() => {
+			(window as any).count = 0;
+			document.querySelector('.vc-button')!.addEventListener('click', () => (window as any).count++);
+		});
+		const { left, top, height } = await rect('.vc-button');
+		const points = [[1, height / 2], [width - 1, height / 2], [width / 2, 1], [width / 2, height - 1]];
+		for (const [index, [x, y]] of points.entries()) {
+			await page.mouse.move(left + x, top + y);
+			await page.mouse.down();
+			await settle();
+			await page.mouse.up();
+			expect(await page.evaluate(() => (window as any).count)).toBe(index + 1);
+			// 回弹结束后再按下一条边
+			await settle();
+		}
+	});
+
+	it.each([
+		['long', button('A', 'is-long')],
+		['组内', `<div class="vc-button-group">${button('A')}${button('B')}</div>`],
+		['加载中', button('A', 'is-loading')],
+		['禁用', button('A', 'is-disabled')]
+	])('%s不缩放', async (_, html) => {
+		await render(html);
+		const { left, top, width } = await rect('.vc-button');
+		await page.mouse.move(left + 10, top + 10);
+		await page.mouse.down();
+		await settle();
+		expect((await rect('.vc-button')).width).toBe(width);
+		await page.mouse.up();
+	});
+
+	it('外部写的 position 不被覆盖', async () => {
+		await page.setContent(`<style>.custom { position: absolute; } ${css.toString()}</style>${button('A', 'custom')}`);
+		expect(await page.$eval('.vc-button', el => getComputedStyle(el).position)).toBe('absolute');
+	});
+});
+
+describe('ButtonGroup wrapped and long', () => {
+	const read = async (html: string) => {
+		await page.setContent(`<style>${css.toString()} * { box-sizing: border-box; } .box { width: 400px; }</style><div class="box">${html}</div>`);
+		return page.evaluate(() => [...document.querySelectorAll('.vc-button')].map((el) => {
+			const { left, right, width, height } = el.getBoundingClientRect();
+			return { left, right, width, height, radius: getComputedStyle(el).borderRadius };
+		}));
+	};
+	it.each([['', 1], ['is-solid', -1]] as const)('分裂按钮（%s）：包裹里的按钮同样连接', async (classes, gap) => {
+		const wrapped = `<div class="vc-popover" style="position: relative;">${button('A', classes)}</div>`;
+		const [first, last] = await read(`<div class="vc-button-group">${button('A', classes)}${wrapped}</div>`);
+
+		expect(first.radius).toBe('8px 0px 0px 8px');
+		expect(last.radius).toBe('0px 8px 8px 0px');
+		expect(last.left - first.right).toBe(gap);
+		expect(last.height).toBe(first.height);
+	});
+
+	it('long：撑满父元素并等分', async () => {
+		const items = await read(`<div class="vc-button-group is-long">${button('A')}${button('Button text')}</div>`);
+
+		expect(items[1].right - items[0].left).toBe(400);
+		expect(items[0].width).toBeCloseTo(items[1].width, 0);
 	});
 });
