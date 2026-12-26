@@ -381,6 +381,8 @@ export class Range {
 		const classes = ['is-range'];
 		marker && classes.push('is-range-row');
 		top && classes.push('is-range-top');
+		// 第一行的上边：外框不向外伸（会被滚动容器裁掉），见 table.scss
+		top && rowIndex === 0 && classes.push('is-range-first-row');
 		tail && classes.push('is-range-right');
 		end && classes.push('is-range-bottom');
 		// 最后一行的下边：外框不盖边线（与表格的伪边框重合），见 table.scss

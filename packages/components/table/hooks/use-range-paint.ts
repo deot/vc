@@ -14,6 +14,7 @@ const RANGE_CLASSES = [
 	'is-range-left',
 	'is-range-active',
 	'is-range-row',
+	'is-range-first-row',
 	'is-range-last-row',
 	'is-range-after-fixed'
 ];

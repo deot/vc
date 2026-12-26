@@ -61,11 +61,14 @@ const mountTable = async (rows: Row[], options: Record<string, any> = {}) => {
  */
 const getResult = (context: Awaited<ReturnType<typeof mountTable>>) => {
 	const { wrapper, data, columns, store, table } = context;
-	const attrs = ['data-row', 'data-column', 'aria-rowspan', 'aria-colspan', 'style'];
+	const attrs = ['data-row', 'data-column', 'aria-rowspan', 'aria-colspan'];
 	const positions = data.value.flatMap((_, rowIndex) => columns.value.map((__, columnIndex) => [rowIndex, columnIndex]));
 	return {
 		grids: wrapper.findAll('.vc-table__body-wrapper .vc-table__grid').map(el => [el.attributes('data-row-start'), el.attributes('role')]),
-		cells: wrapper.findAll('.vc-table__body-wrapper .vc-table__td').map(el => [...attrs.map(name => el.attributes(name)), el.text()]),
+		cells: wrapper.findAll('.vc-table__body-wrapper .vc-table__td').map((el) => {
+			const { gridRow, gridColumn } = (el.element as HTMLElement).style;
+			return [...attrs.map(name => el.attributes(name)), gridRow, gridColumn, el.text()];
+		}),
 		merges: positions.map(([rowIndex, columnIndex]) => store.block.getMergeAt(rowIndex, columnIndex)),
 		rowMerges: data.value.map((_, rowIndex) => store.block.getMergesByRowIndex(rowIndex)),
 		sheet: table.value.getSheet()

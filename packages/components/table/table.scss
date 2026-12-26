@@ -332,8 +332,8 @@ $sizes: (
 	// 整行拖拽（无把手列时）：整行 move 光标（行高拖拽区除外），触摸长按发起拖拽时不弹出系统菜单；
 	// 只作用于块根节点的直接单元格，不影响展开行里的嵌套表格
 	.vc-table__body-wrapper {
-		.vc-table__tr.is-draggable > .vc-table__td[data-column]:not(.is-resize-zone),
-		.vc-table__tr-group.is-draggable > .vc-table__td[data-column]:not(.is-resize-zone) {
+		.vc-table__tr.is-draggable > .vc-table__td:not(.is-resize-zone),
+		.vc-table__tr-group.is-draggable > .vc-table__td:not(.is-resize-zone) {
 			cursor: move;
 			-webkit-touch-callout: none;
 		}
@@ -729,7 +729,7 @@ $sizes: (
 
 		// 贴着表体外缘或左侧固定列的边不向外伸出，否则外框只剩一半宽：
 		// 上 / 左伸出的部分被滚动容器裁掉或被固定列盖住；下 / 右的边线与表格的伪边框（或合计行的上边框）重合，被它盖住
-		.vc-table__td.is-range[data-row="0"]::after {
+		.vc-table__td.is-range.is-range-first-row::after {
 			top: 0;
 		}
 

@@ -6109,6 +6109,33 @@ describe('TableGrid (getSpan 合并 + grid 表头)', () => {
 		w2.unmount();
 	});
 
+	it('TableGrid 单行且依次排满时不写位置，否则每一格都写', () => {
+		const getPlacements = (cells: any[], rowStart = 0) => {
+			const wrapper = mount(() => (
+				<TableGrid
+					columns={[buildColumnNode(), buildColumnNode(), buildColumnNode()]}
+					cells={cells.map(([rowIndex, columnIndex, rowspan, colspan]) => ({ rowIndex, columnIndex, rowspan, colspan })) as any}
+					rowStart={rowStart}
+				/>
+			));
+			const result = wrapper.findAll('[role="cell"]').map(({ element }) => {
+				const { gridRow, gridColumn } = (element as HTMLElement).style;
+				return [gridRow, gridColumn];
+			});
+			wrapper.unmount();
+			return result;
+		};
+		expect(getPlacements([[4, 0], [4, 1], [4, 2]], 4)).toEqual([['', ''], ['', ''], ['', '']]);
+		// 横向合并只写跨度
+		expect(getPlacements([[0, 0, 1, 2], [0, 2]])).toEqual([['', 'span 2'], ['', '']]);
+		// 中间有空位、有多行、不在第一行
+		expect(getPlacements([[0, 0], [0, 2]])).toEqual([['1 / span 1', '1 / span 1'], ['1 / span 1', '3 / span 1']]);
+		expect(getPlacements([[0, 0, 2], [0, 1], [1, 1]])).toEqual([
+			['1 / span 2', '1 / span 1'], ['1 / span 1', '2 / span 1'], ['2 / span 1', '2 / span 1']
+		]);
+		expect(getPlacements([[1, 0]])).toEqual([['2 / span 1', '1 / span 1']]);
+	});
+
 	it('表格内 TableGrid 消费表根 --vc-table-columns CSS 变量（单源模板）', async () => {
 		const wrapper = mount(() => (
 			<Table data={buildData(2)}>

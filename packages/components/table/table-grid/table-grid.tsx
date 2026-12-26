@@ -10,10 +10,27 @@ import type { TableProvide } from '../types';
 const COMPONENT_NAME = 'vc-table-grid';
 
 /**
+ * cells 是否正好从左到右排成一行，中间没有空位（合并掉的格子、横向虚拟化没有渲染的列）
+ * @param cells 单元格
+ * @param rowStart 起始行号
+ * @param columnCount 总列数
+ * @returns 是则不必逐格给出位置
+ */
+const isSequential = (cells: TableGridCell[], rowStart: number, columnCount: number) => {
+	let next = 0;
+	for (const { rowIndex, columnIndex, rowspan = 1, colspan = 1 } of cells) {
+		if (rowIndex !== rowStart || columnIndex !== next || rowspan > 1) return false;
+		next += colspan || 1;
+	}
+	return next <= columnCount;
+};
+
+/**
  * 基于 CSS Grid 的公共布局层，header（多级表头）与 body（getSpan 合并块）共用。
  * - 列宽模板单源：表格内消费表根的 `--vc-table-columns` CSS 变量（layout 统一产出，
  *   列宽变化只写表根一个节点）；独立使用时回退为按 columns 本地计算；
- * - cell 定位使用 grid-row/column-start + span，anchor cell 上输出 aria-rowspan/aria-colspan；
+ * - 单行且依次排满时（绝大多数行）由网格自动排布，cell 上不写位置：列换位时不必改写每一格，浏览器也就不必重算它们的样式；
+ *   其余（合并块、多级表头、横向虚拟化）使用 grid-row/column-start + span。anchor cell 上输出 aria-rowspan/aria-colspan；
  * - rowStart 为虚拟化扩展点：cells 的 rowIndex 为绝对行号，按 rowStart 平移映射 grid 行号，
  *   未来若 RecycleList 支持跨窗口 anchor，可直接以窗口起始行号作为 rowStart 渲染窗口内 cells。
  */
@@ -66,6 +83,8 @@ export const TableGrid = defineComponent({
 			const columnCount = props.columns.length;
 			// 横向虚拟化时只渲染部分列：格子带上列号（表格根节点带 aria-colcount）
 			const colIndexed = !!table?.store.layout.columnVirtualized.value;
+			const cells = props.cells as TableGridCell[];
+			const isAuto = isSequential(cells, props.rowStart, columnCount);
 			return (
 				<div
 					class="vc-table__grid"
@@ -76,7 +95,7 @@ export const TableGrid = defineComponent({
 					}}
 				>
 					{
-						(props.cells as TableGridCell[]).map((cell) => {
+						cells.map((cell) => {
 							const rowspan = cell.rowspan || 1;
 							const colspan = cell.colspan || 1;
 							return (
@@ -94,13 +113,17 @@ export const TableGrid = defineComponent({
 											'is-grid-last': cell.columnIndex + colspan >= columnCount
 										}
 									]}
-									style={[
-										cell.style,
-										{
-											gridRow: `${cell.rowIndex - props.rowStart + 1} / span ${rowspan}`,
-											gridColumn: `${cell.columnIndex + 1} / span ${colspan}`
-										}
-									]}
+									style={isAuto && colspan === 1
+										? cell.style
+										: [
+												cell.style,
+												isAuto
+													? { gridColumn: `span ${colspan}` }
+													: {
+															gridRow: `${cell.rowIndex - props.rowStart + 1} / span ${rowspan}`,
+															gridColumn: `${cell.columnIndex + 1} / span ${colspan}`
+														}
+											]}
 								>
 									{ cell.render?.(cell) }
 								</div>

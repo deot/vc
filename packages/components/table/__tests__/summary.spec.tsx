@@ -54,8 +54,8 @@ describe('table summary', () => {
 		const rows = wrapper.findAll('.vc-table__footer .vc-table__tr');
 		expect(rows[0].find('.is-follow').exists()).toBe(false);
 		expect(rows[1].findAll('.is-follow')).toHaveLength(4);
-		// 每行各自为一个 grid，都从第 1 行排起
-		rows.forEach(row => expect((row.find('.vc-table__td').element as HTMLElement).style.gridRow).toContain('1'));
+		// 每行各自为一个 grid，格子依次排满，不写位置
+		rows.forEach(row => expect((row.find('.vc-table__td').element as HTMLElement).style.gridRow).toBe(''));
 		wrapper.unmount();
 	});
 
@@ -241,9 +241,9 @@ describe('table summary', () => {
 			const { wrapper } = await mountTable({ getSummary, getSummarySpan });
 			expect(wrapper.findAll('.vc-table__footer .vc-table__tr')).toHaveLength(3);
 			expect(getCells(wrapper).slice(0, 3)).toEqual([
-				['本页', '1 / span 1', '1 / span 2'],
-				['4', '1 / span 1', '3 / span 1'],
-				['', '1 / span 1', '4 / span 1']
+				['本页', '', 'span 2'],
+				['4', '', ''],
+				['', '', '']
 			]);
 			const [context] = getSummarySpan.mock.calls.find(([v]: any) => v.rowIndex === 1 && v.columnIndex === 2)!;
 			expect(context.row.name).toBe('全部');
@@ -261,7 +261,7 @@ describe('table summary', () => {
 			expect(grids[0].findAll('.vc-table__td')).toHaveLength(7);
 			expect(getCells(wrapper)[3]).toEqual(['', '1 / span 2', '4 / span 1']);
 			expect(getCells(wrapper)[4]).toEqual(['全部', '2 / span 1', '1 / span 1']);
-			expect(getCells(wrapper)[7]).toEqual(['平均', '1 / span 1', '1 / span 1']);
+			expect(getCells(wrapper)[7]).toEqual(['平均', '', '']);
 			wrapper.unmount();
 		});
 

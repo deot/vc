@@ -517,7 +517,9 @@ describe('table range select: pointer', () => {
 		expect(getRange().ranges).toEqual([range([0, 0], [0, 0])]);
 		expect(changes).toHaveLength(1);
 		// 局部刷新：不等重渲染
-		expect(rangeClasses(start)).toEqual(['is-range', 'is-range-active', 'is-range-bottom', 'is-range-left', 'is-range-right', 'is-range-top']);
+		expect(rangeClasses(start)).toEqual([
+			'is-range', 'is-range-active', 'is-range-bottom', 'is-range-first-row', 'is-range-left', 'is-range-right', 'is-range-top'
+		]);
 		expect(start.getAttribute('aria-selected')).toBe('true');
 
 		const target = point(2, 1);
@@ -529,7 +531,7 @@ describe('table range select: pointer', () => {
 		expect(changes).toHaveLength(1);
 		expect(rangeClasses(cellOf(wrapper, 1, 1))).toEqual(['is-range', 'is-range-right']);
 		expect(rangeClasses(cellOf(wrapper, 2, 1))).toEqual(['is-range', 'is-range-bottom', 'is-range-right']);
-		expect(rangeClasses(start)).toEqual(['is-range', 'is-range-active', 'is-range-left', 'is-range-top']);
+		expect(rangeClasses(start)).toEqual(['is-range', 'is-range-active', 'is-range-first-row', 'is-range-left', 'is-range-top']);
 
 		// 往回拖：离开区域的格子去掉类名
 		await moveTo(point(1, 0).clientX, point(1, 0).clientY);
