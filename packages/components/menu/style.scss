@@ -385,17 +385,53 @@ $ease: .2s cubic-bezier(.34, .69, .1, 1);
 	}
 }
 
-// 多列时下级不一定在边缘，只有底色
-.vc-menu.is-columns:not(.is-flush) .vc-menu__list .vc-menu__list > .vc-menu__item > .vc-menu__row::before {
-	display: none;
-}
-
 // 展开动画期间会裁切：把下级的容器扩到菜单两侧的边缘，选中线随内容一起出现，不等动画结束
 .vc-menu:not(.is-popup, .is-flush) .vc-menu__item:is(.is-branch, .is-group) > :not(.vc-menu__row) {
 	padding-right: v(padding);
 	padding-left: v(padding);
 	margin-right: calc(#{v(padding)} * -1);
 	margin-left: calc(#{v(padding)} * -1);
+}
+
+// 多列：缩进与两侧的留白只在列表上写一次，剩余的宽度再分列，第一列仍与上级的文字对齐
+.vc-menu.is-columns .vc-menu__item {
+	.vc-menu__list,
+	&.is-group > .vc-menu__list {
+		padding-right: $edge;
+		padding-left: calc(var(--vc-menu-offset, 0px) + #{$edge});
+		margin-right: 0;
+		margin-left: 0;
+		column-gap: calc(#{v(gap)} / 2);
+	}
+
+	// 分支与分组独占一行，仍从菜单的边缘开始
+	.vc-menu__list > :is(.is-branch, .is-group) {
+		margin-right: calc(#{$edge} * -1);
+		margin-left: calc((var(--vc-menu-offset, 0px) + #{$edge}) * -1);
+	}
+
+	// 叶子不一定在边缘，只有底色，没有选中线；右侧留白收小，留给名称
+	.vc-menu__list > :not(.is-branch, .is-group) {
+		--vc-menu-offset: 0px;
+		--vc-menu-edge: 0px;
+
+		> .vc-menu__row {
+			border-radius: v(radius);
+
+			&::before {
+				display: none;
+			}
+
+			> .vc-menu__trigger {
+				padding-right: calc(#{v(item-padding)} / 4);
+			}
+		}
+
+		.vc-menu__badge {
+			margin-right: calc(#{v(item-padding)} / 4);
+			margin-left: calc(#{v(item-padding)} / 2);
+		}
+	}
 }
 
 // showLine：原地展开的下级左侧有引导线，行从它的右侧开始，选中线画在它上面；flush 的底色是整行的，不适用

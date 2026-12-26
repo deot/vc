@@ -699,6 +699,23 @@ describe('Menu', () => {
 		});
 	});
 
+	it('columns：收起后菜单为一列，弹出面板里仍是多列', async () => {
+		const menu = ref<any>();
+		const collapsed = ref(false);
+		const wrapper = mount(() => (<Menu ref={menu} data={createData()} columns={2} collapsed={collapsed.value} />), { attachTo: document.body });
+		const el = wrapper.element as HTMLElement;
+		expect(wrapper.classes()).toContain('is-columns');
+		expect(el.style.getPropertyValue('--vc-menu-columns')).toBe('2');
+		collapsed.value = true;
+		await nextTick();
+		expect(wrapper.classes()).not.toContain('is-columns');
+		expect(el.style.getPropertyValue('--vc-menu-columns')).toBe('');
+		menu.value.toggle('order');
+		await flush();
+		expect(getPanel()!.closest<HTMLElement>('.vc-menu.is-popup')!.style.getPropertyValue('--vc-menu-columns')).toBe('2');
+		wrapper.unmount();
+	});
+
 	it('divider 可经 keyValue 映射；showExtra 的类名在菜单与弹出面板的行尾上，MMenu 没有', async () => {
 		const data = [{ value: 'a', label: '甲' }, { value: 'b', label: '乙', line: true, children: [{ value: 'b1', label: '乙一' }] }];
 		const menu = ref<any>();

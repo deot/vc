@@ -432,7 +432,7 @@ const data = [
 | defaultExpandAll | 默认全部展开；后到的数据同样生效，手动收起过的保持收起。`accordion` 时无效 | `boolean` | - | `false` |
 | accordion | 同级只展开一个 | `boolean` | - | `false` |
 | collapsible | 为 `false` 时分支始终展开、标题不可点 | `boolean` | - | `true` |
-| columns | 分组下叶子的列数 | `number` | - | `1` |
+| columns | 分组下叶子的列数；收起后为一列，弹出面板里仍是多列 | `number` | - | `1` |
 | indent | 每级缩进（px）；第二级与第一级的文字对齐 | `number` | - | `16`（MMenu 为 `32`） |
 | flush | 底色贴到两侧边缘：没有四周留白、行间距与圆角 | `boolean` | - | `false` |
 | showLine | 原地展开的下级左侧显示引导线，标出所属的上级；`flush` 时不显示 | `boolean` | - | `false` |

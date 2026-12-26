@@ -472,6 +472,8 @@ export const useMenu = (
 	);
 
 	const columnsStyle = computed(() => (props.columns > 1 ? { '--vc-menu-columns': props.columns } : void 0));
+	// 收起后只有一列图标；弹出面板里仍是多列
+	const isColumns = computed(() => !!columnsStyle.value && !collapsed.value);
 
 	// 滚入所在的滚动容器，不滚动页面
 	const scrollToNode = (node?: MenuNode) => {
@@ -506,10 +508,10 @@ export const useMenu = (
 						'is-collapsed': collapsed.value,
 						'is-flush': props.flush,
 						'is-line': props.showLine,
-						'is-columns': props.columns > 1
+						'is-columns': isColumns.value
 					}
 				]}
-				style={columnsStyle.value}
+				style={isColumns.value ? columnsStyle.value : void 0}
 			>
 				<ul ref={list} class="vc-menu__list">
 					{tree.value.nodes.map(node => renderNode(node, 'root'))}
