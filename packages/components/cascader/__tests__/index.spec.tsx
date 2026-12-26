@@ -192,16 +192,15 @@ describe('Cascader interaction', () => {
 		const wrapper = mount(() => (
 			<Cascader v-model={value.value} />
 		), { attachTo: document.body });
+		// 断言失败时也卸载，不影响后续用例
+		onTestFinished(() => wrapper.unmount());
 		await nextTick();
 
 		await wrapper.trigger('click');
 		await flush();
 
-		const content = document.querySelector('.vc-cascader-columns__content');
-		expect(content).not.toBeNull();
-		expect(content?.children.length).toBe(0);
-
-		wrapper.unmount();
+		expect(document.querySelector('.vc-cascader-columns')).toBeNull();
+		expect(document.querySelector('.vc-select-empty')).not.toBeNull();
 	});
 
 	it('async set selected value: input label updates reactively', async () => {
@@ -1253,14 +1252,38 @@ describe('Cascader 搜索与键盘', () => {
 
 			typeInto(input.element as HTMLInputElement, 'zzz');
 			await flush();
-			expect(document.querySelector('.vc-select-paths__empty')!.textContent).toBe('暂无匹配数据');
+			expect(document.querySelector('.vc-select-empty')!.textContent).toBe('暂无匹配数据');
 			VcInstance.configure({ locale: enUS });
 			await nextTick();
-			expect(document.querySelector('.vc-select-paths__empty')!.textContent).toBe('No matching data');
+			expect(document.querySelector('.vc-select-empty')!.textContent).toBe('No matching data');
 		} finally {
 			wrapper.unmount();
 			VcInstance.configure({ locale });
 		}
+	});
+
+	it('没有数据时提示「暂无数据」，搜索时为「暂无匹配数据」；数据到达后显示各列', async () => {
+		const data = ref<any[]>([]);
+		const wrapper = mount(() => (<Cascader data={data.value} searchable />), { attachTo: document.body });
+		onTestFinished(() => wrapper.unmount());
+		await flush();
+		const input = wrapper.find('input');
+		await input.trigger('click');
+		await flush();
+		const getEmpty = () => document.querySelector('.vc-select-empty')?.textContent;
+		expect(getEmpty()).toBe('暂无数据');
+
+		typeInto(input.element as HTMLInputElement, 'zzz');
+		await flush();
+		expect(getEmpty()).toBe('暂无匹配数据');
+		typeInto(input.element as HTMLInputElement, '');
+		await flush();
+		expect(getEmpty()).toBe('暂无数据');
+
+		data.value = options;
+		await flush();
+		expect(getEmpty()).toBeUndefined();
+		expect(getCells(0).length).toBe(options.length);
 	});
 
 	it('searchable="popover"：触发器只读，搜索栏在弹层顶部并自动聚焦', async () => {

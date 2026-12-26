@@ -7,6 +7,7 @@ import { useLocale } from '../../locale';
 import { renderHighlight } from '../../select/select-search';
 import { createPathMatcher } from '../../select/utils';
 import type { SearchRegex, TreeData } from '../../select/utils';
+import { Spin } from '../../spin/index';
 import { Tree } from '../tree';
 import type { TreeNode } from '../store';
 import type { TreeCheckStrategy, TreeHighlightProvide } from '../types';
@@ -49,6 +50,11 @@ export const TreeSelectContent = defineComponent({
 		searchRegex: RegExp as PropType<SearchRegex>,
 		// 远程搜索时数据已由 loadData 过滤，本地仅高亮
 		remote: {
+			type: Boolean,
+			default: false
+		},
+		// 正在等待远程搜索的结果：没有数据时显示加载图标，不提示无数据（移动端留空，加载图标在搜索框内）
+		loading: {
 			type: Boolean,
 			default: false
 		},
@@ -119,6 +125,14 @@ export const TreeSelectContent = defineComponent({
 		// 移动端没有：点按后不残留高亮的底色
 		props.mobile || provide('vc-tree-highlight', { source: () => [props.searchValue, props.data] } satisfies TreeHighlightProvide);
 
+		// 位置同 Tree 的空状态文字
+		const renderLoading = () => (<span class="vc-tree__empty-text"><Spin size={16} /></span>);
+
+		const getEmptyText = () => {
+			if (props.loading) return props.mobile ? '' : renderLoading;
+			return isSearching() ? t('vc.TreeSelect.noMatch') : void 0;
+		};
+
 		expose({
 			move: (step: number) => treeRef.value?.move(step),
 			shift: (step: number) => treeRef.value?.shift(step),
@@ -128,7 +142,6 @@ export const TreeSelectContent = defineComponent({
 		});
 
 		return () => {
-			const searching = isSearching();
 			const single = props.max === 1;
 			const TreeComponent = props.tree as typeof Tree;
 			return (
@@ -147,7 +160,7 @@ export const TreeSelectContent = defineComponent({
 						filterNode={filterNode}
 						virtualized={props.virtualized}
 						showLine={props.showLine}
-						emptyText={searching ? t('vc.TreeSelect.noMatch') : void 0}
+						emptyText={getEmptyText()}
 						renderNodeLabel={props.renderNodeLabel || renderLabel}
 						onChange={(_: any, data: any) => emit('change', _, data)}
 						onCheck={(payload: any) => emit('select', payload)}

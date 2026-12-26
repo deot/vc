@@ -634,7 +634,7 @@ const handleCloseEvent = () => {
 
 ### 远程搜索
 
-`loadData(query, instance)` 必须返回 Promise，搜索输入经过 250ms 防抖后调用；未开启 `searchable` 时不会调用。调用方更新 `data`；Promise 的返回值不会自动成为选项。加载期间输入框后缀显示加载图标，本地文字过滤仍然生效，需要跳过本地过滤的结果可设置 `filterable: false`。打开下拉时，如果还没有数据，或当前数据是按某个关键词加载的，会立即以空关键词调用一次，用于加载默认数据；关闭下拉时只重置搜索词，不调用它；多选时选中后清空搜索词，会立即以空关键词调用一次。搜索结果里没有已选项时，输入框与标签沿用上次查到的文字。
+`loadData(query, instance)` 必须返回 Promise，搜索输入经过 250ms 防抖后调用；未开启 `searchable` 时不会调用。调用方更新 `data`；Promise 的返回值不会自动成为选项。加载期间输入框后缀显示加载图标；从输入到结果返回之间（含防抖）没有可显示的选项时，下拉里显示加载图标，不提示无数据；连续搜索时以最后一次请求返回为准。本地文字过滤仍然生效，需要跳过本地过滤的结果可设置 `filterable: false`。打开下拉时，如果还没有数据，或当前数据是按某个关键词加载的，会立即以空关键词调用一次，用于加载默认数据；关闭下拉时只重置搜索词，不调用它；多选时选中后清空搜索词，会立即以空关键词调用一次。搜索结果里没有已选项时，输入框与标签沿用上次查到的文字。
 
 下面用本地延迟模拟请求，不依赖在线接口。
 
@@ -801,7 +801,7 @@ const options = [
 - 多选（`max` 不为 `1`）总是由「确定」提交，`confirm` 为 `false` 时按 `'top'`。列表上方显示「已选 N/max」，选满后其余选项置灰；`max` 为 `0` 时不限数量。
 - `clearable`：有已选项时，列表上方显示「清空」（触发 `clear`）；`confirm` 为 `'bottom'` 时改为底部的「清空」按钮。不需要确认时清空即提交并关闭，否则只清空弹层内的值，由「确定」提交。没开 `clearable` 时，一项都没选不能确定。
 - `searchable`：列表上方显示搜索框，规则同桌面端，没有命中项的分组连同标题一起隐藏。
-- 远程搜索（`searchable` + `loadData`）：契约与时机同桌面端的[远程搜索](#远程搜索)——搜索词经 250ms 防抖调用 `loadData(keyword, instance)`，由调用方更新 `data`，加载期间搜索框右侧显示加载图标；打开时还没有数据、或数据是按某个关键词加载的，立即按空关键词加载一次。弹层打开期间 `data` 的变化同步到弹层。`MSelect.open` 没有触发区同步 `data`，`loadData` 的 Promise 解析为数组时直接作为这次的结果。结果里没有已选项时，文字沿用上次查到的。
+- 远程搜索（`searchable` + `loadData`）：契约与时机同桌面端的[远程搜索](#远程搜索)——搜索词经 250ms 防抖调用 `loadData(keyword, instance)`，由调用方更新 `data`，加载期间搜索框右侧显示加载图标，结果返回前不提示无数据；打开时还没有数据、或数据是按某个关键词加载的，立即按空关键词加载一次。弹层打开期间 `data` 的变化同步到弹层。`MSelect.open` 没有触发区同步 `data`，`loadData` 的 Promise 解析为数组时直接作为这次的结果。结果里没有已选项时，文字沿用上次查到的。
 - 选项的 `description` 显示在文字下方；`renderLabel` 或 `#label` 插槽自定义选项文字，如加上标签。默认插槽替换整个触发区，参数为 `{ label, value }`。
 - 打开时第一个已选项滚到列表中间；搜索词变化后列表回到顶部。
 - `virtualized`：只渲染列表可视范围附近的选项（基于 [MRecycleList](../recycle-list/README.md)），选项上千时打开与搜索不再随数量变慢；分组吸顶、定位到已选项等行为不变。默认不开启。
@@ -1050,7 +1050,7 @@ const handleOpen = async () => {
 
 ## 主题与局部覆盖
 
-全局参数通过 `--vc-<参数>` 配置，单个组件通过 `--vc-select-option-<参数>`、`--vc-select-all-<参数>`、`--vc-select-<参数>`、`--vc-select-option-group-<参数>`、`--vc-select-trigger-<参数>`、`--vc-select-highlight-<参数>` 覆盖；移动端视图使用 `--vc-select-view-<参数>`，见 [MSelectView 主题](#mselectview-主题)。同一参数可能作用于多个状态；多命名空间时在使用位置中标明。
+全局参数通过 `--vc-<参数>` 配置，单个组件通过 `--vc-select-option-<参数>`、`--vc-select-all-<参数>`、`--vc-select-<参数>`、`--vc-select-option-group-<参数>`、`--vc-select-trigger-<参数>`、`--vc-select-highlight-<参数>`、`--vc-select-empty-<参数>` 覆盖；移动端视图使用 `--vc-select-view-<参数>`，见 [MSelectView 主题](#mselectview-主题)。同一参数可能作用于多个状态；多命名空间时在使用位置中标明。
 
 `portal: true` 时，选项变量需设置在浮层祖先（例如 body）或通过 `portalClass` 为浮层配置，触发器上的局部变量不会自动传入浮层。
 
@@ -1060,7 +1060,7 @@ const handleOpen = async () => {
 | --- | --- | --- |
 | color-dark-light | 内联搜索时，下拉未打开状态下的已选文字（select-trigger） | 亮色：`#080F20`；暗色：`#E8E8E8` |
 | color-dark-lighter | 前置内容及选项文字（select / select-option） | 亮色：`#515151`；暗色：`#D9D9D9` |
-| color-dark-extralight | 附加图标、分组标题及禁用选项（select / select-option-group / select-option） | 亮色：`#909399`；暗色：`#B9B9B9` |
+| color-dark-extralight | 附加图标、分组标题、禁用选项及无数据提示（select / select-option-group / select-option / select-empty） | 亮色：`#909399`；暗色：`#B9B9B9` |
 | color-primary | 选中选项、全选文字及搜索命中的文字（select-option / select-all / select-highlight） | 亮色：`#456CF6`；暗色：`#6D8CFF` |
 | color-primary-light | 已全选状态文字（select-all） | `#4A96FF` |
 | background-color-light | 禁用输入区背景（select） | 亮色：`#F7F8FA`；暗色：`#2D3444` |
@@ -1102,6 +1102,7 @@ const handleOpen = async () => {
 | placeholder | 输入框占位文字，通过 attribute 传入；支持空字符串覆盖 | `string` | - | 当前语言的“请选择” |
 | loadData | 搜索回调，须返回 Promise，由调用方更新 data；调用时机见[远程搜索](#远程搜索) | `(query: string, instance: ComponentInternalInstance) => Promise<unknown>` | - | - |
 | label | 输入框前置文字；prepend 插槽优先。字符串按文本渲染，也可传渲染函数或 `{ type, value }`，见 [Customer](../customer/README.md) | `string \| number \| Function \| { type: string; value: any }` | - | - |
+| emptyText | 没有选项（无数据、搜不到）时下拉里的内容，`empty` 插槽优先；显式空字符串有效。字符串按文本渲染，也可传渲染函数或 `{ type, value }`，见 [Customer](../customer/README.md) | `string \| number \| Function \| { type: string; value: any }` | - | 无数据时为当前语言的“暂无数据”，搜不到时为“暂无匹配数据” |
 | extra | 单选 label 为空或无法匹配时显示的文字 | `string` | - | `''` |
 | plaintext | 只显示已选项的文字，不渲染输入框与下拉，没有样式、不能交互；见[只读文字](#只读文字) | `boolean` | - | `false` |
 | formatter | 根据已选项的文字生成显示内容：单选输入框的文字（需返回字符串）与 `plaintext` 的文字（可返回 VNode） | `(labels: string[], value) => any` | - | 以 `, ` 连接，跳过空文字 |
@@ -1139,6 +1140,7 @@ const handleOpen = async () => {
 | option | 整个选项，优先于 renderOption；自定义内容需绑定 store.click | `{ row, store: { checked, last, click } }` |
 | optionGroup | 分组标题，优先于 renderOptionGroup | `{ row, store: { group: true } }` |
 | label | 选项文字或分组标题，优先于 renderLabel | 选项：`{ row, store: { checked, last, click } }`；分组：`{ row, store: { group: true } }` |
+| empty | 没有选项（无数据、搜不到）时的内容，优先于 emptyText；等待远程搜索的结果时不显示 | - |
 
 插槽名为 `optionGroup`，在模板中使用 `#optionGroup`。默认插槽只在 data 为假值时执行，正常使用通过 data 提供选项；Option、OptionGroup 和 SelectAll 未从组件库公开入口导出。
 
@@ -1208,6 +1210,7 @@ const handleOpen = async () => {
 | --- | --- | --- |
 | default | 自定义可点击的触发内容，替代 MListItem | `{ label: string[], value }`，选中项的文字与当前绑定值 |
 | label | 自定义弹层中的选项文字，优先于 `renderLabel` | `{ label, row, index, selected }` |
+| empty | 弹层中没有选项时的内容，优先于 `emptyText` | - |
 
 ### MSelect 方法
 
@@ -1230,6 +1233,7 @@ const handleOpen = async () => {
 | searchMatch | 搜索关键词的分隔符，同 Select，读全局 `Select.searchMatch` | `{ and?: string \| string[]; or?: string \| string[] }` | - | `{ and: ' ', or: [',', '，'] }` |
 | loadData | 远程搜索回调，开启 `searchable` 时生效；由调用方更新 `data`，Promise 解析为数组时直接作为结果；时机见[移动端选择](#移动端选择) | `(keyword: string, instance: ComponentInternalInstance) => Promise<unknown>` | - | - |
 | renderLabel | 自定义选项文字；`label` 插槽优先 | `(options: { label, row, index: number, selected: boolean }) => VNodeChild` | - | - |
+| emptyText | 没有选项（无数据、搜不到）时的内容，同桌面端；`empty` 插槽优先 | `string \| number \| Function \| { type: string; value: any }` | - | 同桌面端 |
 | virtualized | 只渲染列表可视范围附近的选项，用于大量数据；见[移动端选择](#移动端选择) | `boolean` | - | `false` |
 | separator | 同桌面端 | `string` | - | `','` |
 | numerable | 同桌面端 | `boolean` | - | `false` |
@@ -1252,6 +1256,7 @@ const handleOpen = async () => {
 | 名称 | 说明 | 参数 |
 | --- | --- | --- |
 | label | 自定义选项文字 | `{ label, row, index, selected }` |
+| empty | 没有选项时的内容，优先于 `emptyText` | - |
 
 ### MSelectView 方法
 

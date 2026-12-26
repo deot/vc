@@ -431,7 +431,7 @@ const numberValue = ref('1,12');
 
 `searchable` 开启搜索，取值与 [Select](../select/README.md#搜索方式与键盘) 相同：默认在输入框内直接输入，已选路径以占位文字的形式保留；`searchable="popover"` 改为在浮层顶部显示搜索栏。使用默认插槽替换输入框后没有内联的输入位置，这时两种取值都使用浮层搜索栏。
 
-输入关键词后，浮层从级联列换成扁平的路径列表：路径上任意一级的文字命中即列出，关键词可以分别落在不同层级；关键词的分隔规则由 `searchMatch` 设置，见 [Select 搜索规则](../select/README.md#搜索规则)，全局键为 `Cascader.searchMatch`（MCascader 读同一个键）。默认只列出末级节点，`changeOnSelect` 时任意一级都可选。点击结果会写入整条路径、提交并关闭；没有匹配时显示 `vc.Cascader.noMatch`。关闭浮层会清空搜索词。
+输入关键词后，浮层从级联列换成扁平的路径列表：路径上任意一级的文字命中即列出，关键词可以分别落在不同层级；关键词的分隔规则由 `searchMatch` 设置，见 [Select 搜索规则](../select/README.md#搜索规则)，全局键为 `Cascader.searchMatch`（MCascader 读同一个键）。默认只列出末级节点，`changeOnSelect` 时任意一级都可选。点击结果会写入整条路径、提交并关闭；没有匹配时显示 `vc.Cascader.noMatch`；`data` 为空时显示 `vc.Cascader.emptyText`（MCascader 相同）。关闭浮层会清空搜索词。
 
 搜索只在已有的 `data` 内进行，不发起请求：`loadData` 仍然只用于加载子节点，尚未加载的节点搜不到，待加载子节点的节点也不会作为结果。
 
@@ -1052,7 +1052,7 @@ const handleOpen = async () => {
 
 ## 主题与局部覆盖
 
-全局参数通过 `--vc-<参数>` 配置，组件级覆盖使用 `--vc-cascader-column-<参数>`、`--vc-cascader-<参数>`，移动端视图使用 `--vc-cascader-view-<参数>`；搜索结果与搜索命中的文字使用 `--vc-select-paths-<参数>`、`--vc-select-highlight-<参数>`。局部参数仅提供组件级入口；表中括号标明对应命名空间。
+全局参数通过 `--vc-<参数>` 配置，组件级覆盖使用 `--vc-cascader-column-<参数>`、`--vc-cascader-<参数>`，移动端视图使用 `--vc-cascader-view-<参数>`；搜索结果、搜索命中的文字与空状态使用 `--vc-select-paths-<参数>`、`--vc-select-highlight-<参数>`、`--vc-select-empty-<参数>`。局部参数仅提供组件级入口；表中括号标明对应命名空间。
 
 内嵌或复用的 [spin](../spin/README.md#主题与局部覆盖)、[input](../input/README.md#主题与局部覆盖)、[popover](../popover/README.md#主题与局部覆盖)，以及移动端的 [tabs](../tabs/README.md#主题与局部覆盖)、[popup](../popup/README.md#主题与局部覆盖)、[picker](../picker/README.md#主题与局部覆盖)（工具栏） 使用各自的主题入口。
 
@@ -1061,11 +1061,11 @@ const handleOpen = async () => {
 | 参数 | 使用位置 | 值 |
 | --- | --- | --- |
 | color-dark-lighter | 级联选项文字（cascader-column）；搜索结果文字（select-paths）；移动端选项与已选层级的标签（cascader-view） | 亮色：`#515151`；暗色：`#D9D9D9` |
-| color-dark-extralight | 输入区附加图标（cascader）；`disabled` 选项文字（cascader-column）；搜索结果的空状态文字（select-paths） | 亮色：`#909399`；暗色：`#B9B9B9` |
+| color-dark-extralight | 输入区附加图标（cascader）；`disabled` 选项文字（cascader-column）；搜索结果的禁用文字（select-paths）；无数据与无搜索结果的提示（select-empty） | 亮色：`#909399`；暗色：`#B9B9B9` |
 | color-neutral-light | 级联列分隔线（cascader-column） | 亮色：`#EDEFF1`；暗色：`#3B4354` |
 | color-primary | 选中选项文字（cascader-column）；搜索结果中当前路径的文字（cascader）；搜索命中的文字（select-highlight） | 亮色：`#456CF6`；暗色：`#6D8CFF` |
 | color-neutral-deep | 选项悬停（10%）及当前浏览选项（16%）的底色（cascader-column）；搜索结果高亮的底色（10%，select-paths） | `#86909C` |
-| color-dark-extralight | 移动端待选一级的标签、「清空」、无搜索结果的提示（cascader-view） | 亮色：`#909399`；暗色：`#B9B9B9` |
+| color-dark-extralight | 移动端待选一级的标签、「清空」、无数据与无搜索结果的提示（cascader-view） | 亮色：`#909399`；暗色：`#B9B9B9` |
 | color-primary | 移动端选中项、标签下划线、搜索命中的文字（cascader-view） | 亮色：`#456CF6`；暗色：`#6D8CFF` |
 | foreground-color-inactive | 移动端禁用项（cascader-view） | 亮色：`#C0C4CC`；暗色：`#737D8C` |
 | background-color-light | 移动端选项按下时的背景（cascader-view） | 亮色：`#F7F8FA`；暗色：`#2D3444` |

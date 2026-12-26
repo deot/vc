@@ -6,7 +6,7 @@ import { Scroller } from '../../scroller/index';
 import { getMatchedPaths, SEARCH_PATH_SEPARATOR } from '../utils';
 import type { TreeData, SearchRegex, SelectPath } from '../utils';
 import { useNavigate } from '../hooks/use-navigate';
-import { LIST_MAX_HEIGHT, SelectList } from '../select-list';
+import { LIST_MAX_HEIGHT, SelectEmpty, SelectList } from '../select-list';
 import { renderHighlight } from './highlight';
 import './select-paths.scss';
 import { defineEvents } from '../../vc/events';
@@ -40,6 +40,8 @@ export const SelectPaths = defineComponent({
 		checked: Function as PropType<(data: SelectPath) => boolean>,
 		width: Number,
 		emptyText: String,
+		// 正在等待远程搜索的结果：没有结果时显示加载图标，不显示 emptyText
+		loading: Boolean,
 		// 只渲染视口附近的结果，见 SelectList
 		virtualized: Boolean
 	},
@@ -114,7 +116,7 @@ export const SelectPaths = defineComponent({
 										{{ default: renderItem, $stable: true }}
 									</SelectList>
 								)
-							: (<div class="vc-select-paths__empty">{ props.emptyText }</div>)
+							: (<SelectEmpty loading={props.loading} render={props.emptyText} />)
 					}
 				</Scroller>
 			);

@@ -1,0 +1,21 @@
+@use '../../style/helper' as *;
+
+$color-dark-extralight: varfix(color-dark-extralight, select-empty);
+
+@include block(vc-select-empty) {
+	display: flex;
+	min-height: unitfix(44); // 加载图标与一行文字等高，切换时弹层高度不变
+	padding: unitfix(8) unitfix(16);
+	font-size: unitfix(12);
+	line-height: unitfix(18);
+	color: $color-dark-extralight;
+	box-sizing: border-box;
+	align-items: center;
+	justify-content: center;
+
+	@include element(content) {
+		min-width: 0;
+		text-align: center;
+		flex: 1;
+	}
+}

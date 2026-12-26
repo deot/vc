@@ -881,7 +881,7 @@ const handleCloseEvent = () => {
 
 ### 远程搜索
 
-TreeSelect 的 `loadData(keyword, instance)` 用于搜索，不是 Tree 的懒加载回调，未开启 `searchable` 时不会调用。组件以 250ms 防抖调用它，等待期间输入框后缀显示加载图标；调用方需更新 `data`，Promise 的返回值不会自动成为数据源。启用后关闭本地过滤，仅保留匹配高亮。打开下拉时，如果还没有数据，或当前数据是按某个关键词加载的，会立即以空关键词调用一次，用于加载默认数据；关闭下拉时只重置搜索词，不调用它；多选时勾选后清空搜索词，会立即以空关键词调用一次。搜索结果里没有已选节点时，标签沿用上次查到的路径与文字，继续勾选也不会丢掉它们。
+TreeSelect 的 `loadData(keyword, instance)` 用于搜索，不是 Tree 的懒加载回调，未开启 `searchable` 时不会调用。组件以 250ms 防抖调用它，等待期间输入框后缀显示加载图标，没有数据时面板内也显示加载图标，不提示无数据；调用方需更新 `data`，Promise 的返回值不会自动成为数据源。启用后关闭本地过滤，仅保留匹配高亮。打开下拉时，如果还没有数据，或当前数据是按某个关键词加载的，会立即以空关键词调用一次，用于加载默认数据；关闭下拉时只重置搜索词，不调用它；多选时勾选后清空搜索词，会立即以空关键词调用一次。搜索结果里没有已选节点时，标签沿用上次查到的路径与文字，继续勾选也不会丢掉它们。
 
 :::playground
 <!--
@@ -1076,7 +1076,7 @@ const data = [
 - 弹层内的值在「确定」时提交，取消时丢弃；打开时已选节点及其祖先展开，第一个已选节点滚到列表中间（经 Tree 的 `scrollToNode`，`virtualized` 下同样可用）；搜索词变化后列表回到顶部。
 - `virtualized`：同 Tree，只渲染列表可视范围附近的节点（基于 MRecycleList），默认不开启。
 - 显示的文字同桌面端的标签：联动时为没有被其他已选节点包含的那一层的完整路径（各级以 ` / ` 连接），独立勾选时为节点自身的文字；`formatter` 可自定义，默认插槽替换整个触发区。
-- 远程搜索（`searchable` + `loadData`）：契约与时机同桌面端的[远程搜索](#远程搜索)，与 MSelect 相同——250ms 防抖、由调用方更新 `data`、加载期间搜索框右侧显示加载图标、打开时数据缺失或过期则按空关键词加载一次；只高亮不过滤，结果之外的已选值不受勾选影响，文字沿用上次查到的。弹层打开期间 `data` 的变化同步到弹层；`MTreeSelect.open` 时 `loadData` 的 Promise 解析为数组则直接作为结果。
+- 远程搜索（`searchable` + `loadData`）：契约与时机同桌面端的[远程搜索](#远程搜索)，与 MSelect 相同——250ms 防抖、由调用方更新 `data`、加载期间搜索框右侧显示加载图标（结果返回前不提示无数据）、打开时数据缺失或过期则按空关键词加载一次；只高亮不过滤，结果之外的已选值不受勾选影响，文字沿用上次查到的。弹层打开期间 `data` 的变化同步到弹层；`MTreeSelect.open` 时 `loadData` 的 Promise 解析为数组则直接作为结果。
 - 树的滚动区高度为局部变量 `--vc-tree-select-panel-height`（默认 750 稿 768）。
 
 :::playground
@@ -1209,7 +1209,7 @@ const handleOpen = async () => {
 
 ## 主题与局部覆盖
 
-全局参数通过 `--vc-<参数>` 配置，单个组件通过 `--vc-tree-<参数>`、`--vc-tree-select-<参数>` 覆盖；TreeSelect 的级联搜索结果与搜索命中的文字使用 `--vc-select-paths-<参数>`、`--vc-select-highlight-<参数>`。同一参数可能作用于多个状态；多命名空间时在使用位置中标明。
+全局参数通过 `--vc-<参数>` 配置，单个组件通过 `--vc-tree-<参数>`、`--vc-tree-select-<参数>` 覆盖；TreeSelect 的级联搜索结果与搜索命中的文字使用 `--vc-select-paths-<参数>`、`--vc-select-highlight-<参数>`，级联模式的空状态使用 `--vc-select-empty-<参数>`。同一参数可能作用于多个状态；多命名空间时在使用位置中标明。
 
 Tree 使用 tree，TreeSelect 的选项背景、级联面板及输入附加区使用 tree-select。内部拖入节点文字使用可覆盖的 color-contrast-light。TreeSelect 的树模式与级联模式使用同一组选项背景，级联搜索结果使用 select-paths，普通 Tree 的背景参数保持独立。
 
@@ -1222,7 +1222,7 @@ TreeSelect 使用 `portal: true` 时，选项变量需设置在浮层祖先（�
 | color-contrast-light | 内部拖入节点文字（tree） | `#FFFFFF`（亮暗主题相同） |
 | color-dark-lighter | 树节点及级联选项文字（tree / tree-select）；级联搜索结果文字（select-paths） | 亮色：`#515151`；暗色：`#D9D9D9` |
 | color-dark-lightest | 展开图标，显示连接线时的加减号与文件图标（tree） | 亮色：`#64758B`；暗色：`#C9C9C9` |
-| color-dark-extralight | 空状态、加载、附加图标及级联禁用文字（tree / tree-select）；级联搜索结果的空状态与禁用文字（select-paths） | 亮色：`#909399`；暗色：`#B9B9B9` |
+| color-dark-extralight | 空状态、加载、附加图标及禁用文字（tree / tree-select）；级联搜索结果的禁用文字（select-paths）；级联模式的空状态（select-empty） | 亮色：`#909399`；暗色：`#B9B9B9` |
 | color-neutral-light | 级联列分隔线（tree-select） | 亮色：`#EDEFF1`；暗色：`#3B4354` |
 | color-primary | 拖拽落点及当前浏览的级联选项文字（tree / tree-select）；搜索命中的文字（select-highlight） | 亮色：`#456CF6`；暗色：`#6D8CFF` |
 | color-primary-lighter | 当前节点高亮背景（tree，`highlightCurrent`） | `rgba(45, 140, 240, 0.2)` |

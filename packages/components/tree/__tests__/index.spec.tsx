@@ -179,7 +179,7 @@ describe('Tree locale', () => {
 		input.value = 'missing';
 		input.dispatchEvent(new Event('input', { bubbles: true }));
 		await flush();
-		const empty = () => document.querySelector(cascader ? '.vc-select-paths__empty' : '.vc-tree__empty-text')?.textContent;
+		const empty = () => document.querySelector(cascader ? '.vc-select-empty' : '.vc-tree__empty-text')?.textContent;
 		expect(empty()).toBe('暂无匹配数据');
 		VcInstance.configure({ locale: enUS });
 		await nextTick();
@@ -2657,7 +2657,7 @@ describe('TreeSelect searchable', () => {
 		expect(value.value).not.toContain('2-1-1');
 
 		await typeSearch('不存在');
-		expect(document.querySelector('.vc-select-paths__empty')?.textContent).toBe('暂无匹配数据');
+		expect(document.querySelector('.vc-select-empty')?.textContent).toBe('暂无匹配数据');
 
 		await typeSearch('');
 		expect(document.querySelector('.vc-select-paths')).toBeNull();

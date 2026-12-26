@@ -42,7 +42,7 @@ export const TreeSelect = defineComponent({
 			getColumn: () => content.value?.$el?.querySelector?.('.vc-cascader-column'),
 			getDepth: () => getTreeDepth(props.data as TreeData[])
 		});
-		const { its, isActive, searchValue, searchRegex, searchMode, isRemote, close, toggle } = select;
+		const { its, isActive, searchValue, searchRegex, searchMode, isRemote, isWaiting, close, toggle } = select;
 		const { currentValue, multiple, formatLabels, sync: syncValue, handleClear } = useSelectValue(props, context, { select });
 
 		const { currentValueGroups, displayTags, labels, remove, apply } = useTreeSelectValue(props, { currentValue, isRemote });
@@ -121,6 +121,8 @@ export const TreeSelect = defineComponent({
 		};
 
 		const renderContent = () => {
+			// 只在没有数据时需要；有数据时不读取等待状态，请求前后不重渲染
+			const loading = !props.data.length && isWaiting.value;
 			return props.cascader
 				? (
 						<TreeSelectContentCascader
@@ -131,6 +133,7 @@ export const TreeSelect = defineComponent({
 							renderNodeLabel={props.renderNodeLabel}
 							searchRegex={searchRegex.value}
 							remote={isRemote()}
+							loading={loading}
 							inverted={direction.isInverted.value}
 							virtualized={props.virtualized}
 							max={props.max}
@@ -149,6 +152,7 @@ export const TreeSelect = defineComponent({
 							searchValue={searchValue.value}
 							searchRegex={searchRegex.value}
 							remote={isRemote()}
+							loading={loading}
 							virtualized={props.virtualized}
 							max={props.max}
 							onChange={handleChange}

@@ -214,6 +214,28 @@ describe('MCascaderView', () => {
 		wrapper.unmount();
 	});
 
+	it('没有数据时提示「暂无数据」，搜索时为「暂无匹配数据」；数据到达后显示各级', async () => {
+		const data = ref<any[]>([]);
+		const wrapper = mount(() => (<MCascaderView data={data.value} searchable />), { attachTo: document.body });
+		await flush();
+		const getEmpty = () => Array.from(document.querySelectorAll('.vcm-cascader-view__empty')).map(i => i.textContent);
+		const input = document.querySelector('.vcm-cascader-view__search input') as HTMLInputElement;
+		const search = async (v: string) => {
+			input.value = v;
+			input.dispatchEvent(new Event('input'));
+			await flush();
+		};
+		expect(getEmpty()).toEqual(['暂无数据']);
+		await search('不存在');
+		expect(getEmpty()).toEqual(['暂无匹配数据']);
+		await search('');
+		data.value = createData();
+		await flush();
+		expect(getEmpty()).toEqual([]);
+		expect(document.querySelectorAll('.vcm-cascader-view__option').length).toBe(3);
+		wrapper.unmount();
+	});
+
 	it('clearable：有选中路径时标签栏右端显示清空，先 clear 再提交空值', async () => {
 		const value = ref<any>([1, 12]);
 		const calls: string[] = [];

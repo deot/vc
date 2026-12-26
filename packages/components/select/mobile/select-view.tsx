@@ -32,6 +32,7 @@ import { defineEvents } from '../../vc/events';
 
 export type Slots = SlotsType<{
 	label?: (e: OptionLabelSlotProps) => any;
+	empty?: () => any;
 }>;
 
 interface Events {
@@ -265,6 +266,14 @@ export const MSelectView = defineComponent({
 				: renderOption(row.item, index, row.index!);
 		};
 
+		const renderEmpty = () => (
+			<MCustomer
+				wrap
+				class="vcm-select-view__empty"
+				render={slots.empty || (props.emptyText ?? t(regex.value.highlight ? 'vc.Select.noMatch' : 'vc.Select.emptyText'))}
+			/>
+		);
+
 		// 有分组时常驻，内容由 updateSticky 写入
 		const renderSticky = () => groups.value.titles.length > 0 && (
 			<div ref={sticky} class="vcm-select-view__group is-sticky" aria-hidden="true" hidden />
@@ -317,8 +326,8 @@ export const MSelectView = defineComponent({
 												{{ default: renderRow, $stable: true }}
 											</SelectList>
 										)
-									// 远程搜索加载期间不提示无结果
-									: !remote.loading.value && (<div class="vcm-select-view__empty">{ t('vc.Select.noMatch') }</div>)
+									// 等待远程搜索的结果时（含防抖期间）留空，不提示无数据
+									: !remote.waiting.value && renderEmpty()
 							}
 						</div>
 						{ renderSticky() }

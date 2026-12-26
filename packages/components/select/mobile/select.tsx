@@ -18,6 +18,7 @@ import type { OptionLabelSlotProps } from '../utils';
 export type Slots = SlotsType<{
 	default?: (e: { label: string[]; value: any }) => any;
 	label?: (e: OptionLabelSlotProps) => any;
+	empty?: () => any;
 }>;
 
 interface Events {
@@ -85,8 +86,9 @@ export const MSelect = defineComponent({
 			if (props.disabled) return;
 			trigger.open({
 				...pick(props, coreKeys),
-				// 选项的 label 插槽在弹层中按 renderLabel 渲染
+				// 选项的 label、empty 插槽在弹层中按 renderLabel、emptyText 渲染
 				renderLabel: slots.label || props.renderLabel,
+				emptyText: slots.empty || props.emptyText,
 				modelValue: currentValue.value,
 				selectedLabels
 			});

@@ -319,6 +319,12 @@ export const MCascaderView = defineComponent({
 		// 当前路径的 key，与搜索结果的 key 比较
 		const pathKey = computed(() => path.value.join(','));
 
+		const renderEmpty = () => (
+			<div class="vcm-cascader-view__empty">
+				{ t(isSearching.value ? 'vc.Cascader.noMatch' : 'vc.Cascader.emptyText') }
+			</div>
+		);
+
 		const renderResults = () => {
 			const list = results.value;
 			const renderRow = ({ row, index }: { row: SelectPath & { key: string }; index: number }) => {
@@ -338,7 +344,7 @@ export const MCascaderView = defineComponent({
 					{
 						list.length
 							? renderList(list, renderRow, (v: any) => (resultsList.value = v))
-							: (<div class="vcm-cascader-view__empty">{ t('vc.Cascader.noMatch') }</div>)
+							: renderEmpty()
 					}
 				</div>
 			);
@@ -401,8 +407,12 @@ export const MCascaderView = defineComponent({
 						)
 					}
 					<div class={['vcm-cascader-view__body', { 'is-searching': isSearching.value }]}>
-						{ renderTabs() }
-						{ isSearching.value && renderResults() }
+						{
+							// 没有数据时没有层级可显示，只留列表区域
+							props.data.length
+								? [renderTabs(), isSearching.value && renderResults()]
+								: (<div class="vcm-cascader-view__options">{ renderEmpty() }</div>)
+						}
 					</div>
 				</div>
 			);

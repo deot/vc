@@ -35,11 +35,4 @@ $color-dark-extralight: varfix(color-dark-extralight, select-paths);
 		text-overflow: ellipsis;
 		flex: 1;
 	}
-
-	@include element(empty) {
-		padding: unitfix(13) 0;
-		font-size: unitfix(12);
-		color: $color-dark-extralight;
-		text-align: center;
-	}
 }

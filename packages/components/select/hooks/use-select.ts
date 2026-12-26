@@ -1,12 +1,13 @@
 import { computed, getCurrentInstance, inject, ref, watch } from 'vue';
 import type { SetupContext } from 'vue';
-import { camelCase, debounce, isEqualWith, upperFirst } from 'lodash-es';
+import { camelCase, isEqualWith, upperFirst } from 'lodash-es';
 import { useAttrs, useKeyboard } from '@deot/vc-hooks';
 import { VcError } from '../../vc/index';
 import { getSearchMatch, isMaxReached, isMultiple, toCurrentValue, toModelValue } from '../utils';
 import type { SearchMatchKey } from '../utils';
 import type { Props } from '../select-props';
 import type { Navigator } from './use-navigate';
+import { useRemoteLoad } from './use-remote-load';
 import { useSearchRegex } from './use-search-regex';
 import { defineEvents } from '../../vc/events';
 
@@ -70,7 +71,6 @@ export const useSelect = (props: SelectProps, context: SetupContext<typeof emits
 	const isActive = ref(false);
 	// 焦点在触发器内
 	const isFocus = ref(false);
-	const isLoading = ref(false);
 	const searchValue = ref('');
 	const searchRegex = useSearchRegex(() => searchValue.value, () => getSearchMatch(props.searchMatch, configKey));
 	// 有搜索词（只有空白、分隔符时不算）
@@ -88,22 +88,14 @@ export const useSelect = (props: SelectProps, context: SetupContext<typeof emits
 	// 远程搜索时，手上的数据是否对不上空关键词（是按某个关键词加载的）；还没加载过时为 undefined
 	let isStale: boolean | undefined;
 
-	/**
-	 * 默认防抖
-	 */
-	const loadData = debounce(function () {
+	const remoteLoad = useRemoteLoad(() => {
 		isStale = !!searchValue.value;
 		const promise = props.loadData?.(searchValue.value, instance);
-
-		if (promise && promise.then) {
-			isLoading.value = true;
-			promise.finally(() => {
-				isLoading.value = false;
-			});
-		} else {
+		if (!promise?.then) {
 			throw new VcError(name, 'loadData 返回值需要Promise');
 		}
-	}, 250, { leading: false });
+		return promise;
+	});
 
 	// 用户触发的打开（点击由 Popover 自身处理并通知）
 	const open = () => {
@@ -124,7 +116,7 @@ export const useSelect = (props: SelectProps, context: SetupContext<typeof emits
 		searchValue.value = v;
 		// 弹层关闭但输入框已聚焦时，输入即打开
 		v && open();
-		isRemote() && loadData();
+		isRemote() && remoteLoad.load();
 	};
 
 	// 关闭（点击外部 / 选中 / 清空 / close / toggle）后重置搜索词，下次打开恢复完整视图，见 listeners.onClose
@@ -132,10 +124,9 @@ export const useSelect = (props: SelectProps, context: SetupContext<typeof emits
 	// 	- 打开时数据对不上空关键词（见 isStale；还没加载过时看有没有数据），按空关键词立即加载一次；输入而打开时只按输入的关键词搜索
 	watch(isActive, (v) => {
 		if (!v) {
-			loadData.cancel();
+			remoteLoad.cancel();
 		} else if (isRemote() && !searchValue.value && (isStale ?? !props.data?.length)) {
-			loadData();
-			loadData.flush();
+			remoteLoad.run();
 		}
 	});
 
@@ -151,10 +142,7 @@ export const useSelect = (props: SelectProps, context: SetupContext<typeof emits
 	const clearSearch = () => {
 		if (!props.clearSearchOnSelect || !searchValue.value) return;
 		searchValue.value = '';
-		if (isRemote()) {
-			loadData();
-			loadData.flush();
-		}
+		isRemote() && remoteLoad.run();
 	};
 
 	/**
@@ -248,7 +236,7 @@ export const useSelect = (props: SelectProps, context: SetupContext<typeof emits
 			searchValue: isActive.value ? searchValue.value : '',
 			active: isActive.value,
 			focused: isFocus.value,
-			loading: isLoading.value,
+			loading: remoteLoad.loading.value,
 			onSearch: handleSearch
 		};
 	});
@@ -270,6 +258,8 @@ export const useSelect = (props: SelectProps, context: SetupContext<typeof emits
 		searchMode,
 		isSearching,
 		isRemote,
+		// 弹层内没有选项时据此显示加载图标；触发器的图标只看 loading
+		isWaiting: remoteLoad.waiting,
 		close,
 		toggle,
 		focus,

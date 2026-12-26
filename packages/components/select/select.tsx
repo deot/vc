@@ -11,7 +11,7 @@ import type { OptionOwner, OptionSlotProps, OptionGroupSlotProps } from './selec
 import { props as selectProps } from './select-props';
 import { SelectAll, SelectSearch } from './select-search';
 import { SelectTrigger } from './select-trigger';
-import { LIST_MAX_HEIGHT, SelectList } from './select-list';
+import { LIST_MAX_HEIGHT, SelectEmpty, SelectList } from './select-list';
 import type { SelectTag } from './select-trigger';
 import { useSelect, useSelectValue, useSelectedCache, emits } from './hooks/use-select';
 import { useNavigate } from './hooks/use-navigate';
@@ -24,6 +24,7 @@ export type Slots = SlotsType<{
 	option?: (e: OptionSlotProps) => any;
 	optionGroup?: (e: OptionGroupSlotProps) => any;
 	label?: (e: OptionSlotProps | OptionGroupSlotProps) => any;
+	empty?: () => any;
 }>;
 
 const COMPONENT_NAME = 'vc-select';
@@ -42,7 +43,7 @@ export const Select = defineComponent({
 		const selectId = ref(getUid('select'));
 
 		const select = useSelect(props, context, { name: 'select', navigator: () => navigate });
-		const { its, isActive, searchRegex, searchMode, isSearching, isRemote, close, toggle } = select;
+		const { its, isActive, searchRegex, searchMode, isSearching, isRemote, isWaiting, close, toggle } = select;
 		const { currentValue, multiple, isFull, formatLabels, sync: syncValue, handleClear } = useSelectValue(props, context, { select });
 
 		const source = computed(() => {
@@ -198,8 +199,18 @@ export const Select = defineComponent({
 			getRender: () => props
 		});
 
+		const renderEmpty = () => {
+			return (
+				<SelectEmpty
+					loading={isWaiting.value}
+					render={slots.empty || (props.emptyText ?? t(isSearching.value ? 'vc.Select.noMatch' : 'vc.Select.emptyText'))}
+				/>
+			);
+		};
+
 		const renderContent = () => {
 			if (!props.data) return slots?.default?.();
+			if (!rows.value.length) return renderEmpty();
 			return (
 				<SelectList
 					ref={navigate.setList}

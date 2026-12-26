@@ -3017,7 +3017,7 @@ describe('SelectPaths', () => {
 
 		data.value = [];
 		await flush();
-		expect(document.querySelector('.vc-select-paths__empty')!.textContent).toBe('暂无匹配数据');
+		expect(document.querySelector('.vc-select-empty')!.textContent).toBe('暂无匹配数据');
 
 		wrapper.unmount();
 	});

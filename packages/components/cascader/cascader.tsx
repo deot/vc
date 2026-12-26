@@ -313,34 +313,41 @@ export const Cascader = defineComponent({
 			return (<SelectSearch {...select.search.value} />);
 		};
 
+		const renderPaths = () => {
+			return (
+				<SelectPaths
+					ref={paths}
+					class="vc-cascader__paths"
+					data={props.data}
+					regex={searchRegex.value}
+					selectable={isSelectable}
+					checked={isChecked}
+					width={searchWidth.value}
+					virtualized={props.virtualized}
+					emptyText={t(isSearching.value ? 'vc.Cascader.noMatch' : 'vc.Cascader.emptyText')}
+					onSelect={handleSelect}
+				/>
+			);
+		};
+
+		const renderColumns = () => {
+			return (
+				<CascaderColumns
+					ref={columnsRef}
+					class="vc-cascader__columns"
+					data={rebuildData.value}
+					value={currentValue.value}
+					inverted={direction.isInverted.value}
+					virtualized={props.virtualized}
+					onMove={handleMove}
+					onClick={handleCellClick}
+				/>
+			);
+		};
+
 		const renderContent = () => {
-			return isSearching.value
-				? (
-						<SelectPaths
-							ref={paths}
-							class="vc-cascader__paths"
-							data={props.data}
-							regex={searchRegex.value}
-							selectable={isSelectable}
-							checked={isChecked}
-							width={searchWidth.value}
-							virtualized={props.virtualized}
-							emptyText={t('vc.Cascader.noMatch')}
-							onSelect={handleSelect}
-						/>
-					)
-				: (
-						<CascaderColumns
-							ref={columnsRef}
-							class="vc-cascader__columns"
-							data={rebuildData.value}
-							value={currentValue.value}
-							inverted={direction.isInverted.value}
-							virtualized={props.virtualized}
-							onMove={handleMove}
-							onClick={handleCellClick}
-						/>
-					);
+			// 没有数据时没有列可显示，由结果列表提示
+			return isSearching.value || !props.data.length ? renderPaths() : renderColumns();
 		};
 
 		return () => {

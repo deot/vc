@@ -48,6 +48,11 @@ export const TreeSelectContentCascader = defineComponent({
 			type: Boolean,
 			default: false
 		},
+		// 正在等待远程搜索的结果：没有数据时显示加载图标，不提示无数据
+		loading: {
+			type: Boolean,
+			default: false
+		},
 		// 向左展开，见 useColumnDirection
 		inverted: {
 			type: Boolean,
@@ -213,18 +218,21 @@ export const TreeSelectContentCascader = defineComponent({
 		expose(navigator);
 
 		return () => {
+			// 没有数据时没有列可显示，由结果列表提示
+			const showPaths = searching.value || !props.data.length;
 			return (
 				<div class="vc-tree-select__cascader">
 					{
-						searching.value && (
+						showPaths && (
 							<SelectPaths
 								ref={paths}
 								data={props.data}
 								regex={props.searchRegex}
 								remote={props.remote}
+								loading={props.loading}
 								width={searchWidth.value}
 								virtualized={props.virtualized}
-								emptyText={t('vc.TreeSelect.noMatch')}
+								emptyText={t(searching.value ? 'vc.TreeSelect.noMatch' : 'vc.Tree.emptyText')}
 								onSelect={handleSelect}
 							>
 								{{ prefix: store.single ? void 0 : renderPrefix }}
@@ -233,7 +241,7 @@ export const TreeSelectContentCascader = defineComponent({
 					}
 					<CascaderColumns
 						ref={columnsRef}
-						vShow={!searching.value}
+						vShow={!showPaths}
 						class="vc-tree-select__cascader-columns"
 						data={rebuildData.value}
 						value={currentValue.value}

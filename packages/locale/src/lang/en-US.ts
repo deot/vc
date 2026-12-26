@@ -13,6 +13,7 @@ export const enUS: Language = {
 		},
 		Cascader: {
 			placeholder: 'Please select',
+			emptyText: 'No data',
 			noMatch: 'No matching data',
 			clearText: 'Clear'
 		},
@@ -182,6 +183,7 @@ export const enUS: Language = {
 			placeholder: 'Please select',
 			selectAll: 'Select all',
 			deselectAll: 'Deselect all',
+			emptyText: 'No data',
 			noMatch: 'No matching data',
 			clearText: 'Clear',
 			selected: '{count} selected',

@@ -13,6 +13,7 @@ export const zhCN: Language = {
 		},
 		Cascader: {
 			placeholder: '请选择',
+			emptyText: '暂无数据',
 			noMatch: '暂无匹配数据',
 			clearText: '清空'
 		},
@@ -182,6 +183,7 @@ export const zhCN: Language = {
 			placeholder: '请选择',
 			selectAll: '全选',
 			deselectAll: '取消全选',
+			emptyText: '暂无数据',
 			noMatch: '暂无匹配数据',
 			clearText: '清空',
 			selected: '已选 {count}',
