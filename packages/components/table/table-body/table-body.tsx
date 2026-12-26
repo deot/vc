@@ -1,6 +1,5 @@
-import { defineComponent, ref, getCurrentInstance, computed, inject, camelize } from 'vue';
+import { defineComponent, ref, getCurrentInstance, computed, inject, camelize, watch, Fragment } from 'vue';
 import type { Nullable } from '@deot/helper-shared';
-import { NormalList } from './normal-list';
 
 import { useStates } from '../store';
 import { parseHeight } from '../utils';
@@ -10,7 +9,10 @@ import { getColumnLine } from '../table-column/table-column-config';
 import { useRowHover, resolveCellEl } from '../hooks/use-row-hover';
 import { useTextLineTooltip } from '../hooks/use-text-line-tooltip';
 import { TableBodyBlock } from './table-body-block';
+import type { TableBlock } from '../store/modules';
 import type { TableCellEventPayload, TableComponents } from '../types';
+import { useVNodeListMotion } from '../../transition/hooks/use-vnode-list-motion';
+import type { ListMotion } from '../../transition/hooks/use-list-motion';
 import { defineEvents } from '../../vc/events';
 import type { ScrollerScrollEvent } from '../../scroller/types';
 import type { RecycleListLoadState } from '../../recycle-list/store/base-watcher';
@@ -118,7 +120,6 @@ export const TableBody = defineComponent({
 			onMousemove: hover.track
 		};
 
-		expose({ target });
 		const layout = table.layout;
 
 		const scrollerOptions = computed(() => {
@@ -192,13 +193,34 @@ export const TableBody = defineComponent({
 			}, { batchCount: 100, overscan: 50 } as Record<string, unknown>);
 		});
 
-		const renderers = {
-			default: ({ row }) => <TableBodyBlock store={row} />
-		};
+		// ---------------------------------------------------------------------
+		// 行动画（animated）：虚拟滚动时由 RecycleList 处理，否则为 motion
+		// ---------------------------------------------------------------------
+		// 块的 id 是首行的 primaryKey；没有 primaryKey 时是行号，认不出同一行，改为按块本身认（块按首行的行对象复用）
+		const blockKey = computed(() => (table.props.primaryKey ? 'id' : void 0));
+		const { motion, renderRows } = useVNodeListMotion<TableBlock>(() => states.list, {
+			isEnabled: () => table.props.animated && !layout.usesRecycleList.value,
+			getPrimaryKey: () => blockKey.value,
+			// 高度由行撑开时随行数过渡
+			getFrame: getRoot
+		});
+		const getMotion = (): ListMotion | undefined => (layout.usesRecycleList.value ? target.value?.motion : motion);
+		// 展开行只改变行高、不改变列表：由这里通知
+		watch(
+			() => table.store.states.expandMap,
+			() => {
+				const current = getMotion();
+				current?.capture() && current.settle();
+			},
+			{ deep: true }
+		);
+
+		expose({ target, getMotion });
+
 		// 空状态占位与 append 接在最后一行之后，随内容滚动，与普通列表一致。
 		// 经 Customer 渲染：虚拟列表每滚过一行都会重新渲染，append 的内容不随之更新
 		const listSlots = {
-			...renderers,
+			default: ({ row }) => <TableBodyBlock store={row} />,
 			footer: () => <Customer render={slots.default} />
 		};
 
@@ -212,6 +234,8 @@ export const TableBody = defineComponent({
 							{...recycleListOptions.value}
 							ref={target}
 							data={states.list}
+							animated={table.props.animated}
+							primaryKey={blockKey.value}
 							disabled={!loadData}
 							loadData={loadData}
 							fill={!externalVirtualized}
@@ -240,9 +264,14 @@ export const TableBody = defineComponent({
 					onScroll={(e: any) => emit('scroll', e)}
 					{...listeners}
 				>
-					<NormalList data={states.list}>
-						{ renderers }
-					</NormalList>
+					{
+						// 直接渲染各块：grid 的行高由内容撑开、同一行的单元格高度天然一致，不用测高回写
+						renderRows(states.list, block => (
+							<Fragment key={block.id}>
+								<TableBodyBlock store={block} />
+							</Fragment>
+						))
+					}
 					{slots.default?.()}
 				</Scroller>
 			);

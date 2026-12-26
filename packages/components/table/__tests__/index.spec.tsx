@@ -1802,7 +1802,6 @@ describe('Table virtual + scroll', () => {
 		const externalList = external.findComponent({ name: 'vc-recycle-list' });
 		expect(externalList.exists()).toBe(true);
 		expect(externalList.props('fill')).toBe(false);
-		expect(external.findComponent({ name: 'vc-table-normal-list' }).exists()).toBe(false);
 		external.unmount();
 
 		const fixed = mountTable({ height: 200, virtualized: true });
@@ -1815,7 +1814,7 @@ describe('Table virtual + scroll', () => {
 		const maxHeight = mountTable({ maxHeight: 200, virtualized: true });
 		await flush();
 		expect(maxHeight.findComponent({ name: 'vc-recycle-list' }).exists()).toBe(false);
-		expect(maxHeight.findComponent({ name: 'vc-table-normal-list' }).exists()).toBe(true);
+		expect(maxHeight.findAll('.vc-table__body-wrapper .vc-table__tr')).toHaveLength(20);
 		maxHeight.unmount();
 
 		const fixedWins = mountTable({ height: 200, maxHeight: 400, virtualized: true });
@@ -1828,7 +1827,7 @@ describe('Table virtual + scroll', () => {
 		const normal = mountTable();
 		await flush();
 		expect(normal.findComponent({ name: 'vc-recycle-list' }).exists()).toBe(false);
-		expect(normal.findComponent({ name: 'vc-table-normal-list' }).exists()).toBe(true);
+		expect(normal.findAll('.vc-table__body-wrapper .vc-table__tr')).toHaveLength(20);
 		normal.unmount();
 	});
 
@@ -3119,7 +3118,7 @@ describe('Additional source-path coverage', () => {
 		wrapper.unmount();
 	});
 
-	it('NormalList: 直接渲染块（grid 行高自撑开，无 Resizer 测高回写）', async () => {
+	it('normal list: 直接渲染块（grid 行高自撑开，无 Resizer 测高回写）', async () => {
 		const data = buildData(2);
 		const wrapper = mount(() => (
 			<Table data={data}>
@@ -3127,10 +3126,9 @@ describe('Additional source-path coverage', () => {
 			</Table>
 		), { attachTo: document.body });
 		await flush();
-		const norm = wrapper.findComponent({ name: 'vc-table-normal-list' });
-		expect(norm.exists()).toBe(true);
+		expect(wrapper.findComponent({ name: 'vc-recycle-list' }).exists()).toBe(false);
 		// 不再包裹 Resizer
-		expect(norm.findAllComponents({ name: 'vc-resizer' })).toHaveLength(0);
+		expect(wrapper.findComponent({ name: 'vc-table-body' }).findAllComponents({ name: 'vc-resizer' })).toHaveLength(0);
 		// 每行一个 vc-table__tr（grid 容器）
 		expect(wrapper.findAll('.vc-table__body-wrapper .vc-table__tr')).toHaveLength(2);
 		wrapper.unmount();
@@ -4637,7 +4635,6 @@ describe('Layout unit', () => {
 		expect(vm.layout.states.height).toBe(null);
 		expect(vm.layout.states.bodyHeight).toBe(null);
 		expect(wrapper.findComponent({ name: 'vc-recycle-list' }).exists()).toBe(false);
-		expect(wrapper.findComponent({ name: 'vc-table-normal-list' }).exists()).toBe(true);
 		expect(wrapper.findAll('.vc-table__body-wrapper .vc-table__tr')).toHaveLength(5);
 
 		wrapper.unmount();

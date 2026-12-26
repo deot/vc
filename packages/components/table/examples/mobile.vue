@@ -1,4 +1,4 @@
-<!-- 移动端：750 稿列宽 / 高度、尺寸、固定列、多选、点表头排序、底部弹层筛选、点按提示、树形、虚拟滚动、触底加载、配置写法与列布局 -->
+<!-- 移动端：750 稿列宽 / 高度、尺寸、固定列、多选、点表头排序、底部弹层筛选、点按提示、删除、树形、虚拟滚动、触底加载、配置写法与列布局；行的增删与移动带过渡 -->
 <template>
 	<div class="table-mobile">
 		<p class="table-mobile__tip">
@@ -55,8 +55,8 @@
 			<MTableColumn prop="remark" label="备注（单行省略）" :width="320" :line="1" />
 			<MTableColumn prop="date" label="日期" :min-width="240" />
 			<MTableColumn label="操作" :width="120" fixed="right">
-				<template #default>
-					<span class="table-mobile__link">查看</span>
+				<template #default="{ row }">
+					<span class="table-mobile__link" @click="handleRemove(row)">删除</span>
 				</template>
 			</MTableColumn>
 		</MTable>
@@ -185,7 +185,7 @@ const sort = ref({});
 const buildRows = (length, prefix = '') => Array.from({ length }).map((_, index) => ({
 	id: `${prefix}${index + 1}`,
 	name: `条目 ${prefix}${index + 1}`,
-	count: (index * 37) % 500,
+	count: (index * 137) % 500,
 	status: STATUS[index % STATUS.length],
 	category: CATEGORY[index % CATEGORY.length],
 	remark: `这是第 ${index + 1} 条的备注，内容较长时按行数截断并省略`,
@@ -193,6 +193,7 @@ const buildRows = (length, prefix = '') => Array.from({ length }).map((_, index)
 }));
 
 const rows = ref(buildRows(12));
+const handleRemove = row => (rows.value = rows.value.filter(item => item.id !== row.id));
 const manyRows = ref(buildRows(2000));
 const dragRows = ref(buildRows(6));
 const treeRows = ref(buildRows(4).map(row => ({

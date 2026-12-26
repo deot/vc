@@ -385,7 +385,8 @@ export const useTable = (
 		headerWrapper,
 		bottomWrapper,
 		bodyXWrapper,
-		virtual: usesRecycleList
+		virtual: usesRecycleList,
+		setMotionOrigin: (block, top) => body.value?.getMotion()?.setOrigin(block, top)
 	});
 
 	// 列拖拽（draggable 第二项）：拖动表头调整列顺序

@@ -1,5 +1,6 @@
 import { get } from 'lodash-es';
 import { VcError } from '../vc/index';
+import { getRowKey } from '../vc/row-key';
 import { getOuterRange } from '../drag';
 import type { ExternalCarrier } from '../scroller/core/carrier';
 import type { Nullable } from '@deot/helper-shared';
@@ -94,6 +95,16 @@ export const resolveHeaderCell = (target: Nullable<Element>, root: Element) => {
 };
 
 /**
+ * 本表格已渲染的块根节点：按 DOM 顺序，排除嵌套表格；虚拟列表测量池里的块不带 data-row-start
+ * @param body 表体
+ * @param root 表格根节点
+ * @returns 块根节点
+ */
+export const queryBlocks = (body: Element, root: Element) => {
+	return Array.from(body.querySelectorAll<HTMLElement>('[data-row-start]')).filter(el => el.closest('.vc-table') === root);
+};
+
+/**
  * 表头单元格对应的列：单元格带列的 id 类名
  * @param columns 候选列
  * @param cell 表头单元格
@@ -180,19 +191,7 @@ export const getCellValue = (row: any, prop?: string) => {
  */
 export const getRowValue = (row: any, primaryKey: any) => {
 	if (!row) throw new VcError('table', 'row is required when get row identity');
-	if (typeof primaryKey === 'string') {
-		if (!primaryKey.includes('.')) {
-			return row[primaryKey];
-		}
-		const key = primaryKey.split('.');
-		let current = row;
-		for (let i = 0; i < key.length; i++) {
-			current = current[key[i]];
-		}
-		return current;
-	} else if (typeof primaryKey === 'function') {
-		return primaryKey.call(null, row);
-	}
+	if (typeof primaryKey === 'string' || typeof primaryKey === 'function') return getRowKey(row, primaryKey);
 };
 
 /**

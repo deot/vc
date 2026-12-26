@@ -76,7 +76,7 @@ export class Layout {
 		return !height && !maxHeight && (this.remote.value || parseBooleanPair(virtualized)[0]);
 	});
 
-	// 表体是否为虚拟列表（RecycleList），否则为一次渲染完的普通列表（NormalList）
+	// 表体是否为虚拟列表（RecycleList），否则为一次渲染完的普通列表
 	usesRecycleList = computed(() => {
 		return !!this.table.props.height || this.remote.value || this.externalVirtualized.value;
 	});

@@ -1652,6 +1652,82 @@ const handleDragend = ({ dropped }) => {
 - [树形表格拖拽：嵌套 / 懒加载 / 只允许同级 / 虚拟滚动](./examples/drag-tree.vue)
 - [列拖拽：v-model:column-layout / 固定列与横向滚动 / 多级表头 / allowDrag、allowDrop / 行列同时拖拽](./examples/drag-column.vue)
 
+### 过渡动画
+
+`animated` 默认开启：增删、排序、筛选、展开收起、拖拽落下后，行从原处滑到新的位置，移除的行原地淡出，新增的行淡入。连续操作从当时的位置继续，途中可以照常滚动、点击。
+
+:::playground
+<!--
+<config lang="json5">
+{
+	previewInset: 16
+}
+</config>
+-->
+```vue
+<template>
+	<div class="table-demo">
+		<div class="table-demo__row">
+			<Button @click="handleInsert">插入到第 2 行</Button>
+			<Button @click="handleSort">按数量排序</Button>
+			<Button @click="handleRefetch">重新请求</Button>
+			<Switch v-model="isAnimated" />
+			<span>animated</span>
+		</div>
+		<Table :data="rows" :columns="columns" :animated="isAnimated" primary-key="id" border />
+	</div>
+</template>
+
+<script setup>
+import { h, ref } from 'vue';
+import { Button, Switch, Table } from '@deot/vc';
+
+let id = 0;
+const createRow = () => {
+	id++;
+	return { id, name: `条目 ${id}`, count: (id * 37) % 100, note: `条目 ${id} 的说明` };
+};
+const rows = ref(Array.from({ length: 6 }, createRow));
+const isAnimated = ref(true);
+
+const handleInsert = () => (rows.value = rows.value.toSpliced(1, 0, createRow()));
+const handleSort = () => (rows.value = rows.value.toSorted((a, b) => a.count - b.count));
+// 对象全是新的，按 primaryKey 认出同一行
+const handleRefetch = () => (rows.value = rows.value.slice(1).map(row => ({ ...row })));
+const handleDelete = row => (rows.value = rows.value.filter(item => item.id !== row.id));
+
+const columns = [
+	{ prop: 'name', label: '名称', width: 140 },
+	{ prop: 'count', label: '数量', width: 100 },
+	{ prop: 'note', label: '说明', width: 200 },
+	{ label: '操作', width: 100, renderCell: ({ row }) => h(Button, { type: 'text', onClick: () => handleDelete(row) }, () => '删除') }
+];
+</script>
+
+<style scoped>
+.table-demo {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}
+
+.table-demo__row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+</style>
+```
+:::
+
+- 行按 `primaryKey` 对应；没有设置时按数据对象本身对应，**每次都返回新对象（如重新请求）又没有 `primaryKey` 时没有过渡**。
+- 只处理看得见的行，耗时不随数据量增长；从屏幕外移入、移出的行从表格边缘开始或结束。
+- 以下情况直接显示结果：首次加载与翻页（前后没有共同的行）、`loadData` 追加、表格不可见、系统开启了“减少动态效果”。
+- 拖拽途中与拖动调整行高时不播放，落下后才开始。
+
+- [增删、排序、筛选、展开的过渡（高度模式、内容、行数可切换）](./examples/animated.vue)
+
 ### 外部视口虚拟化
 
 当 Table 位于页面或已有 Scroller 的正常文档流中，又需要渲染大量数据时，可以在不设置 `height`/`max-height` 的前提下启用 `virtualized`；`recycle-list-options` 透传给内部虚拟列表，例如调大 `overscan`（见「快速滚动时的露白」）：
@@ -1750,9 +1826,9 @@ Window / Scroller
 | --- | --- |
 | 存在 `loadData` | 始终为 RecycleList，见「触底加载」 |
 | 存在 `height` | 现有固定高度 RecycleList；`virtualized` 不改变行为 |
-| 无 `height`、存在 `max-height` | 现有 maxHeight + NormalList；忽略 `virtualized` |
+| 无 `height`、存在 `max-height` | 一次渲染全部行，表体在 `max-height` 内滚动；忽略 `virtualized` |
 | 无 `height`/`max-height`、`virtualized` 的行项为 `true` | 外部 viewport RecycleList |
-| 无高度且行项为 `false` | 现有流式 NormalList |
+| 无高度且行项为 `false` | 一次渲染全部行，高度由内容撑开 |
 
 同时传入 `height` 和 `max-height` 时继续由 `height` 优先。
 
@@ -1900,7 +1976,7 @@ onBeforeUnmount(() => {
 完整示例：
 
 - [外部视口：Window / VC Scroller，前置内容—虚拟 Table—后置内容](./examples/virtualized.vue)
-- [500 条/页富单元格的性能对照（固定行高、bufferCount、滚动容器）](./examples/virtualized-performance.vue)
+- [富单元格的性能对照（最多 10 万行，固定行高、bufferCount、滚动容器、过渡动画）](./examples/virtualized-performance.vue)
 
 ### 触底加载
 
@@ -2570,7 +2646,7 @@ const handleToggle = () => {
 
 ## 移动端
 
-`MTable` 与 `Table` 结构相同，根节点另有标记类 `.vcm-table`（`.vc-table.vcm-table`），属性、事件、插槽和方法一致；`MTableColumn` 即 `TableColumn`。固定列、合并单元格、树形、展开行、虚拟滚动、合计行两端通用，不同之处见下文。数字长度按 750 稿，随 `--vc-rem` 缩放；底栏切换 `rem` 可查看不同屏宽下的效果。
+`MTable` 与 `Table` 结构相同，根节点另有标记类 `.vcm-table`（`.vc-table.vcm-table`），属性、事件、插槽和方法一致；`MTableColumn` 即 `TableColumn`。固定列、合并单元格、树形、展开行、虚拟滚动、过渡动画、合计行两端通用，不同之处见下文。数字长度按 750 稿，随 `--vc-rem` 缩放；底栏切换 `rem` 可查看不同屏宽下的效果。
 
 下例可切换 `size`，排序点整个表头单元格循环切换，`divider` 显示横向分割线，被截断的备注点按查看全文。
 
@@ -2765,6 +2841,7 @@ const handleSize = (value) => {
 | virtualized | 虚拟化，`[行, 列]`，`true` 等于 `[true, false]`。行：无 `height`/`max-height` 时启用外部 viewport 行虚拟化，存在 `height` 或 `max-height` 时不改变原有渲染路径；列：只渲染视区附近的非固定列（固定列始终渲染），与纵向的各模式都可叠加，见「横向虚拟化」 | `boolean`、`[boolean, boolean]` | - | `false` |
 | loadData | 触底加载下一页根行，返回的行追加在 `data` 之后，见「触底加载」 | `(context: { page: number; loaded: number }) => any[] \| { data: any[]; finished?: boolean } \| Promise<any[] \| { data: any[]; finished?: boolean }>` | - | - |
 | lazyTail | 延迟展示 `append` slot，直到数据全部进入虚拟列表（`loadData` 时为远程全部加载完）；普通表格视为已到末尾，不影响合计行 | `boolean` | - | `false` |
+| animated | 行的增删、移动是否带过渡，见[过渡动画](#过渡动画) | `boolean` | - | `true` |
 | stripe | 是否为斑马纹 `table` | `boolean` | - | `false` |
 | border | 是否带有纵向边框 | `boolean` | - | `false` |
 | size | `Table` 的尺寸：调整字号与单元格的上下内边距 | `string` | `large` 、 `medium` 、 `small` 、 `mini` | `medium` |
@@ -2773,7 +2850,7 @@ const handleSize = (value) => {
 | highlight | 是否要高亮当前行 | `boolean` | - | `false` |
 | currentRowValue | 当前行的`[id]/value`唯一值（树形表格含子行），只写属性 | `string`、 `number` | - | - |
 | rowHeight | 固定行高，数字及数字字符串按 px 解析；缺省由内容撑开。虚拟化表格（`height` 或 `virtualized`）设置后按行高直接算出每行尺寸，跳过隐藏测量并一次构建全部行，滚动不再逐批停顿；展开行的内容在渲染出来后按实际高度校正；运行时修改行高，未渲染的行也立即按新行高重排。也可以传函数 `({ row, rowIndex }) => string \| number \| undefined` 按行给出行高：返回 `undefined` 的行由内容撑开并照常测量（合并块里任一行没给出高度时整块照常测量）；函数在构建时对每行调用一次，引用变化时对已构建的行重新调用并只重排取值变了的行，建议传稳定的引用；函数内读取的数据变化不会重估未渲染的行（滚到时按实际高度校正），需要立即生效时换一个函数引用 | `string \| number \| Function` | - | - |
-| recycleListOptions | 透传给内部 [RecycleList](../recycle-list) 的属性，仅在走虚拟列表时（`height`、`virtualized` 或 `loadData`）生效，如 `bufferCount`（可见行前后多渲染的行数，快速滚动时减少露白）、`overscan`（默认 `50`；外部视口虚拟化快速滚动露白时可调大，见「快速滚动时的露白」）、`batchCount`（默认 `100`）、`threshold`。`data`、`store`、`disabled`、`fill`、`vertical`、`inverted`、`columns`、`gap`、`pullable`、`loadData`、`lazyTail`、`scrollerOptions`、`estimateSize`、`style`、`class` 与事件由 Table 控制，传入无效 | `object` | - | - |
+| recycleListOptions | 透传给内部 [RecycleList](../recycle-list) 的属性，仅在走虚拟列表时（`height`、`virtualized` 或 `loadData`）生效，如 `bufferCount`（可见行前后多渲染的行数，快速滚动时减少露白）、`overscan`（默认 `50`；外部视口虚拟化快速滚动露白时可调大，见「快速滚动时的露白」）、`batchCount`（默认 `100`）、`threshold`。`data`、`store`、`animated`、`primaryKey`、`disabled`、`fill`、`vertical`、`inverted`、`columns`、`gap`、`pullable`、`loadData`、`lazyTail`、`scrollerOptions`、`estimateSize`、`style`、`class` 与事件由 Table 控制，传入无效 | `object` | - | - |
 | rowClass | 行的 `className`，仅作用于单行块对应的 `vc-table__tr`；存在 `getSpan` 合并时不生效，请用 `cell-class`。支持字符串或 `Function({ row, rowIndex })`。 | `string \| ((context: { row: any; rowIndex: number }) => string)` | - | - |
 | rowStyle | 行的 `style`，仅作用于单行块对应的 `vc-table__tr`；存在 `getSpan` 合并时不生效，请用 `cell-style`。支持对象或 `Function({ row, rowIndex })`。 | `CSSProperties \| ((context: { row: any; rowIndex: number }) => CSSProperties)` | - | - |
 | cellClass | 单元格的 `className` 的回调方法，也可以使用字符串为所有单元格设置一个固定的 `className`。 | `string \| ((context: { row: any; column: any; rowIndex: number; columnIndex: number }) => string)` | - | - |
@@ -2782,7 +2859,7 @@ const handleSize = (value) => {
 | headerRowStyle | 表头 `vc-table__tr` 的 `style`，支持对象或 `Function()`（无参数）。 | `CSSProperties \| (() => CSSProperties)` | - | - |
 | headerCellClass | 表头单元格的 `className` 的回调方法，也可以使用字符串为所有表头单元格设置一个固定的 `className`。 | `string \| ((context: { row: any[]; column: any; rowIndex: number; columnIndex: number }) => string)` | - | - |
 | headerCellStyle | 表头单元格的 `style` 的回调方法，也可以使用一个固定的 `Object` 为所有表头单元格设置一样的 `Style`。 | `CSSProperties \| ((context: { row: any[]; column: any; rowIndex: number; columnIndex: number }) => CSSProperties)` | - | - |
-| primaryKey | 行数据的 Key，用来优化 Table 的渲染；在使用 reserve-selection 功能的情况下，该属性是必填的。类型为 string 时，支持多层访问：`user.info.id`，但不支持 `user.info[0].id`，此种情况请使用 `Function`。 | `string \| ((row: any) => string \| number)` | - | - |
+| primaryKey | 行数据的 Key，用来优化 Table 的渲染，并在数据换成新对象后认出同一行（见[过渡动画](#过渡动画)）；在使用 reserve-selection 功能的情况下，该属性是必填的。类型为 string 时，支持多层访问：`user.info.id`，但不支持 `user.info[0].id`，此种情况请使用 `Function`。 | `string \| ((row: any) => string \| number)` | - | - |
 | emptyText | 空状态文案，`empty` 插槽优先，未设置时取全局 [`renderEmpty`](../vc/README.md#空状态全局配置)；显式空字符串有效。字符串按文本渲染，也可传渲染函数或 `{ type, value }`，见 [Customer](../customer/README.md) | `string \| number \| Function \| { type: string; value: any }` | - | 当前语言的“暂无数据” |
 | defaultExpandAll | 是否默认展开所有行（展开行与树形节点）；仅作为未操作过的行的默认值 | `boolean` | - | false |
 | lazyTree | 树形数据的子节点是否懒加载，需配合 `load-expand` 使用；通过 `row` 的 `hasChildren` 标记可加载的节点 | `boolean` | - | `false` |
@@ -2965,6 +3042,10 @@ VcInstance.configure({
 
 <!--
 ## 变更说明
+
+### 行的过渡
+
+- 增删、排序、筛选、展开收起、拖拽落下默认带过渡，不需要时设 `:animated="false"`。
 
 ### 表头点击排序、勾选行底色
 

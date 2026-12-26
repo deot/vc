@@ -650,6 +650,9 @@ $sizes: (
 		overflow: hidden;
 		isolation: isolate;
 
+		// 移动中的行（animated）盖在其他行上面，含它们的固定列（最高为 3）
+		--vc-motion-z-index: 4;
+
 		// hover / highlight：内部行态统一挂 cell（双类保证盖过 sticky 列底色）
 		.vc-table__td.vc-table__td.hover-row,
 		.vc-table__td.vc-table__td.current-row {

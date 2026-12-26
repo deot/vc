@@ -31,7 +31,7 @@ export const TableExpand = defineComponent({
 		const table = inject<TableProvide>('vc-table')!;
 
 		return () => (
-			<div class="vc-table__tr is-expanded" data-row={props.rowIndex}>
+			<div class="vc-table__tr is-expanded" data-row={props.rowIndex} data-motion-part="">
 				<div class="vc-table__td vc-table__expanded-cell">
 					{ props.render({ row: props.row, rowIndex: props.rowIndex, store: table.store }) }
 				</div>

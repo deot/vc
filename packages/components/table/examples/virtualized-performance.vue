@@ -1,12 +1,13 @@
 <template>
 	<div class="virtualized-performance">
-		<h3>虚拟化 Table 性能：500 条/页 · 富单元格</h3>
+		<h3>虚拟化 Table 性能：富单元格</h3>
 		<ol class="virtualized-performance__steps">
 			<li>快速滚动：新行晚于画面出现会露白。「bufferCount」让可见行前后多渲染几行，中速滚动不再露白；甩得极快时仍可能短暂露白，单元格越轻越好（「文字」切到 JS 测量对比每行的挂载成本）</li>
 			<li>分批：「行高」固定时全部行一次构建，滚动不停顿；不固定时逐行测量、按批构建，每到第 100 / 200 / 300… 行会顶住停一下（看底部「已构建」）</li>
 			<li>切页：滚到底后切页，看右下角 longtask（切页时自动清零）。固定行高时不再测量；不固定时只重测视口附近的行，滚动位置保留</li>
 			<li>内存：DevTools 网络调成 Slow 4G，滚到底后连续点「下一页」，Memory 面板手动 GC 后看右下角 heap；「图片」切到不渲染作为对照</li>
 			<li>「滚动容器」切换页面滚动与 VC Scroller 内滚动，以上各项在两种容器下表现一致</li>
+			<li>综合能力：分页栏选 10000 或 100000 条/页，再点表头排序、删除、倒序，看行的过渡是否顺畅、右下角 longtask 有多长；「animated」切到 false 作为对照。这时「行高」请选固定，否则要逐行测量</li>
 			<li>「前置内容」展开或收起会把表格在滚动容器里整体下推 / 上提 240px：之后无论是否继续滚动，行都应铺满表头与分页栏之间，不露白</li>
 		</ol>
 		<div class="virtualized-performance__controls">
@@ -17,6 +18,9 @@
 				:data="item.data"
 				:label="item.label"
 			/>
+		</div>
+		<div class="virtualized-performance__controls">
+			<Button v-for="item in ACTIONS" :key="item.label" @click="item.run">{{ item.label }}</Button>
 		</div>
 		<component
 			:is="controls.container === 'scroller' ? Scroller : 'div'"
@@ -29,8 +33,10 @@
 			</Expand>
 			<Table
 				ref="tableRef"
+				v-model:sort="sort"
 				primary-key="id"
 				virtualized
+				:animated="controls.animated === 'on'"
 				:row-height="controls.rowMode === 'fixed' ? 96 : undefined"
 				:recycle-list-options="recycleListOptions"
 				:data="rows"
@@ -64,6 +70,8 @@
 					v-for="column in columns"
 					:key="column.label"
 					:label="column.label"
+					:prop="column.sort"
+					:sortable="!!column.sort"
 					:min-width="column.width"
 				>
 					<template #default="{ row }">
@@ -82,8 +90,8 @@
 					</template>
 				</TableColumn>
 				<TableColumn label="操作" fixed="right" :width="100">
-					<template #default>
-						<span class="link">详情</span>
+					<template #default="{ row }">
+						<span class="link" @click="handleRemove(row)">删除</span>
 					</template>
 				</TableColumn>
 			</Table>
@@ -92,9 +100,9 @@
 			<span>已构建 {{ loaded }} / {{ rows.length }}</span>
 			<Pagination
 				v-model:current="current"
-				:count="dataSource.length"
+				:count="data.length"
 				:page-size="pageSize"
-				:page-size-options="[100, 200, 500]"
+				:page-size-options="[100, 200, 500, 10000, 100000]"
 				show-count
 				show-sizer
 				@page-size-change="handlePageSizeChange"
@@ -104,8 +112,9 @@
 </template>
 
 <script setup>
-import { computed, h, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
+import { computed, h, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue';
 import { Table, TableColumn } from '..';
+import { Button } from '../../button';
 import { Pagination } from '../../pagination';
 import { Image } from '../../image';
 import { Text } from '../../text';
@@ -144,13 +153,13 @@ const genTableData = length => Array.from({ length }).map((_, index) => ({
 	status: ['进行中', '待处理', '已完成'][index % 3]
 }));
 
-// 多行信息列：text 为 true 的字段走 Ellipsis，其余直接输出
+// 多行信息列：text 为 true 的字段走 Ellipsis，其余直接输出；sort 为点表头排序的字段
 const columns = [
 	{ label: '来源', width: 220, text: true, fields: [['名称', 'org'], ['编号', 'orgCode'], ['等级', 'level']] },
 	{ label: '成员', width: 200, text: true, fields: [['成员 A', 'memberA'], ['成员 B', 'memberB'], ['序列号', 'serial']] },
 	{ label: '指标', width: 150, fields: [['指标 A', 'metricA'], ['指标 B', 'metricB'], ['指标 C', 'metricC']] },
-	{ label: '计数', width: 140, fields: [['计数 A', 'countA'], ['计数 B', 'countB'], ['计数 C', 'countC']] },
-	{ label: '周期', width: 140, fields: [['周期 A', 'periodA'], ['周期 B', 'periodB'], ['周期 C', 'periodC']] }
+	{ label: '计数', width: 140, sort: 'countA', fields: [['计数 A', 'countA'], ['计数 B', 'countB'], ['计数 C', 'countC']] },
+	{ label: '周期', width: 140, sort: 'periodA', fields: [['周期 A', 'periodA'], ['周期 B', 'periodB'], ['周期 C', 'periodC']] }
 ];
 
 // 对照项：每项一个 Select
@@ -169,13 +178,10 @@ const CONTROLS = [
 		data: [{ value: 'component', label: 'Image 组件' }, { value: 'native', label: '原生 img' }, { value: 'none', label: '不渲染' }]
 	},
 	// 与表格同在滚动容器里、位于表格之前；运行时切换，不重新挂载
-	{ key: 'front', label: '前置内容', data: [{ value: 'collapsed', label: '收起' }, { value: 'expanded', label: '展开（240px）' }] }
+	{ key: 'front', label: '前置内容', data: [{ value: 'collapsed', label: '收起' }, { value: 'expanded', label: '展开（240px）' }] },
+	{ key: 'animated', label: 'animated', data: [{ value: 'on', label: 'true（默认）' }, { value: 'off', label: 'false' }] }
 ];
-// 初值为各项的第一个选项，也可由 URL 参数给出（如 ?rowMode=auto&container=scroller）
-const query = new URLSearchParams(location.search);
-const controls = reactive(Object.fromEntries(CONTROLS.map(({ key, data }) => {
-	return [key, (data.find(item => String(item.value) === query.get(key)) || data[0]).value];
-})));
+const controls = reactive(Object.fromEntries(CONTROLS.map(({ key, data: options }) => [key, options[0].value])));
 const recycleListOptions = computed(() => ({ bufferCount: controls.bufferCount }));
 
 const tableRef = ref();
@@ -216,18 +222,35 @@ const Ellipsis = props => (controls.textMode === 'css'
 	: h(Text, { value: props.value, line: 1, ellipsis: controls.textMode === 'js' ? '...' : void 0 }));
 Ellipsis.props = ['value'];
 
-const dataSource = genTableData(10000);
+const source = shallowRef(genTableData(100000));
+const sort = ref({});
 const current = ref(1);
 const pageSize = ref(500);
-const rows = computed(() => dataSource.slice((current.value - 1) * pageSize.value, current.value * pageSize.value));
+// 排序由使用方处理
+const data = computed(() => {
+	const { prop, order } = sort.value;
+	if (!order) return source.value;
+	return source.value.toSorted((a, b) => (a[prop] - b[prop]) * (order === 'descending' ? -1 : 1));
+});
+const rows = computed(() => data.value.slice((current.value - 1) * pageSize.value, current.value * pageSize.value));
 const loaded = ref(0);
+
+const handleRemove = row => (source.value = source.value.filter(item => item !== row));
+const handleRemoveFirst = () => {
+	const removed = rows.value.slice(0, 3);
+	source.value = source.value.filter(item => !removed.includes(item));
+};
+const ACTIONS = [
+	{ label: '删除本页前 3 行', run: handleRemoveFirst },
+	{ label: '倒序', run: () => (source.value = source.value.toReversed()) }
+];
 
 const handlePageSizeChange = (size) => {
 	pageSize.value = size;
 	current.value = 1;
 };
 
-// 最长任务与 JS 堆由 preload 显示在右下角：setup 时开启（能记到首次挂载），切页时清零，只看这次切页的耗时
+// 最长任务与 JS 堆由 preload 显示在右下角：setup 时开启（能记到首次挂载），切页、排序、删除时清零，只看这一次的耗时
 window.$perf?.observe();
 watch(rows, () => window.$perf?.reset());
 onBeforeUnmount(() => {

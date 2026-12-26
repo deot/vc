@@ -4,11 +4,11 @@ import type { Nullable } from '@deot/helper-shared';
 import { Utils } from '@deot/vc-shared';
 import { ExternalCarrier } from '../../scroller/core/carrier';
 import type { Store } from '../store';
-import type { TableDropPosition, TableMove } from '../store/modules';
+import type { TableBlock, TableDropPosition, TableMove } from '../store/modules';
 import type { Props } from '../table-props';
 import type { TableBlockDragPayload, TableBlockDragEndPayload, TableBlockDropPayload } from '../types';
 import { clamp } from 'lodash-es';
-import { getBodyVisibleRect, resolveBodyCell } from '../utils';
+import { getBodyVisibleRect, queryBlocks, resolveBodyCell } from '../utils';
 import type { TableBodyVisibleRect } from '../utils';
 import {
 	Y_KEYS,
@@ -33,6 +33,8 @@ type Options = {
 	bodyXWrapper: Ref<Nullable<HTMLElement>>;
 	// 表体为虚拟列表（RecycleList）：滚动时块节点随之增删
 	virtual: Ref<boolean>;
+	// 松手后被拖的块从跟随块的位置开始移动（见 useListMotion）
+	setMotionOrigin: (block: TableBlock, top: number) => void;
 };
 
 // 命中的落点；顺序不变时 move 为 null
@@ -113,21 +115,15 @@ const HOVER_EXPAND = 600;
  * @returns 根节点上的按下处理
  */
 export const useBlockDrag = (options: Options) => {
-	const { props, store, emit, tableWrapper, headerWrapper, bottomWrapper, bodyXWrapper, virtual } = options;
+	const { props, store, emit, tableWrapper, headerWrapper, bottomWrapper, bodyXWrapper, virtual, setMotionOrigin } = options;
 
 	// ---------------------------------------------------------------------
 	// 几何
 	// ---------------------------------------------------------------------
-	/**
-	 * 本表格已渲染的块根节点（按 DOM 顺序，排除嵌套表格；虚拟列表测量池里的块不带 data-row-start）
-	 * @returns 块根节点
-	 */
 	const queryBlockEls = () => {
 		const body = bodyXWrapper.value;
 		const root = tableWrapper.value;
-		if (!body || !root) return [];
-		return Array.from(body.querySelectorAll<HTMLElement>('[data-row-start]'))
-			.filter(el => el.closest('.vc-table') === root);
+		return body && root ? queryBlocks(body, root) : [];
 	};
 
 	/**
@@ -513,6 +509,7 @@ export const useBlockDrag = (options: Options) => {
 	const finish = (current: DragState, session: DragSession, commit: boolean) => {
 		const block = current.source;
 		const payload = store.drag.getPayload(block);
+		const { top } = session.ghost.getBoundingClientRect();
 		session.ghost.remove();
 		session.indicator.remove();
 		session.hover.timer && clearTimeout(session.hover.timer);
@@ -526,6 +523,7 @@ export const useBlockDrag = (options: Options) => {
 			const { move } = drop;
 			// hover 按行号记录，重排后会指向别的行
 			store.row.setHoverIndex(null);
+			setMotionOrigin(block, top);
 			const rawData = store.drag.apply(block, move);
 			emit('block-drop', {
 				rows: payload.rows,
