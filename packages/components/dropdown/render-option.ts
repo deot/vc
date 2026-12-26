@@ -17,9 +17,9 @@ export const renderDropdownOption = (
 	handleClick?: (e: MouseEvent) => void,
 	renderContent?: () => any
 ) => {
-	const { value, label, icon, disabled, selected, divided, closable, style, attrs = {} } = option;
+	const { value, label, icon, disabled, selected, divider, closable, style, attrs = {} } = option;
 	const { onClick, ...rest } = attrs;
-	const own = { value, label, icon, disabled, selected, divided, closable, class: option.class, style };
+	const own = { value, label, icon, disabled, selected, divider, closable, class: option.class, style };
 	return h(
 		DropdownItem,
 		{

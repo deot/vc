@@ -24,7 +24,7 @@
 					<MDropdownMenu>
 						<MDropdownItem v-for="item in ranges" :key="item" :label="item" :selected="range === item" />
 						<MDropdownItem label="不可选" disabled />
-						<MDropdownItem label="清除" value="全部" divided />
+						<MDropdownItem label="清除" value="全部" divider />
 					</MDropdownMenu>
 				</template>
 			</MDropdown>

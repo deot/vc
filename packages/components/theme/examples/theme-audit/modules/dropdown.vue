@@ -6,7 +6,7 @@
 				<DropdownItem label="普通项" value="normal" :closable="false" />
 				<DropdownItem label="选中项" selected :closable="false" />
 				<DropdownItem label="禁用项" disabled />
-				<DropdownItem label="分组分隔项" divided />
+				<DropdownItem label="分组分隔项" divider />
 			</DropdownMenu>
 		</template>
 	</Dropdown>

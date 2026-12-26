@@ -13,7 +13,7 @@ $color-primary: varfix(color-primary, dropdown);
 // - disabled-color：禁用时触发区的文字；触发区自带颜色（如 Button）时不受影响
 // - menu-min-width / menu-padding：菜单最小宽度、上下留白；item-*：菜单项
 // - item-inset / item-gap / item-radius：菜单项底色四周的留白与圆角，见 style/shared/_option.scss
-// - divided-gap：divided 分割线与上、下两项的间距（另加各项自己的 item-gap）
+// - divider-gap：divider 分割线与上、下两项的间距（另加各项自己的 item-gap）
 // - item-icon-*：菜单项文字之前的图标
 $sizes: (
 	icon-size: unitfix(12),
@@ -32,7 +32,7 @@ $sizes: (
 	item-hover-background: option-hover-color(dropdown),
 	item-icon-size: unitfix(16),
 	item-icon-gap: unitfix(8),
-	divided-gap: unitfix(3)
+	divider-gap: unitfix(3)
 );
 
 @function v($key) {
@@ -127,13 +127,13 @@ $sizes: (
 	}
 
 	// 分割线在两项中间，与底色左右对齐
-	@include when(divided) {
-		margin-top: calc(#{v(divided-gap)} * 2);
+	@include when(divider) {
+		margin-top: calc(#{v(divider-gap)} * 2);
 
 		@include common-border-1px('top', $color-neutral-light);
 
 		&::before {
-			top: calc((#{v(divided-gap)} + #{localfix(dropdown-item, gap, $option-gap)}) * -1);
+			top: calc((#{v(divider-gap)} + #{localfix(dropdown-item, gap, $option-gap)}) * -1);
 		}
 	}
 }

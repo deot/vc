@@ -29,7 +29,7 @@ describe('Dropdown.open', () => {
 		const event = createEvent();
 		const data = [
 			{ value: 'copy', label: '复制', icon: 'link', custom: 1 },
-			{ value: 'del', label: () => h('b', '删除'), divided: true, class: 'custom', attrs: { 'data-tracking': 'del' } }
+			{ value: 'del', label: () => h('b', '删除'), divider: true, class: 'custom', attrs: { 'data-tracking': 'del' } }
 		];
 		Dropdown.open({ event, data, onClick, onClose, portalClass: 'from-user' });
 		await sleep(20);
@@ -42,7 +42,7 @@ describe('Dropdown.open', () => {
 		const items = getItems();
 		expect(items.map(it => it.textContent)).toEqual(['复制', '删除']);
 		expect(items[0].querySelector('.vc-dropdown-item__prefix .vc-icon')).not.toBe(null);
-		expect([...items[1].classList]).toEqual(expect.arrayContaining(['is-divided', 'custom']));
+		expect([...items[1].classList]).toEqual(expect.arrayContaining(['is-divider', 'custom']));
 		expect(items[1].dataset.tracking).toBe('del');
 
 		items[0].click();

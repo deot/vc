@@ -101,10 +101,10 @@ describe('DropdownItem', () => {
 		wrapper.unmount();
 	});
 
-	it('divided: 渲染 is-divided 类名', () => {
-		const wrapper = mount(() => (<DropdownItem divided />));
+	it('divider: 渲染 is-divider 类名', () => {
+		const wrapper = mount(() => (<DropdownItem divider />));
 
-		expect(wrapper.classes()).toContain('is-divided');
+		expect(wrapper.classes()).toContain('is-divider');
 		wrapper.unmount();
 	});
 
@@ -119,7 +119,7 @@ describe('DropdownItem', () => {
 		const wrapper = mount(() => (<DropdownItem />));
 
 		expect(wrapper.classes()).not.toContain('is-selected');
-		expect(wrapper.classes()).not.toContain('is-divided');
+		expect(wrapper.classes()).not.toContain('is-divider');
 		expect(wrapper.classes()).not.toContain('is-disabled');
 		wrapper.unmount();
 	});

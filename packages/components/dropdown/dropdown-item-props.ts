@@ -24,7 +24,7 @@ export const props = {
 		type: Boolean,
 		default: false
 	},
-	divided: {
+	divider: {
 		type: Boolean,
 		default: false
 	},

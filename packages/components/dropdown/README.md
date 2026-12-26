@@ -75,7 +75,7 @@ const handleReady = () => {
 
 ### 点击触发与菜单项状态
 
-`selected` 只控制选中样式，选中值由调用方维护。菜单项的 `disabled` 阻止菜单项事件和关闭；Dropdown 的 `disabled` 使触发区不响应操作；`:closable="false"` 允许连续选择。`divided` 添加上分割线，`arrow` 显示浮层的箭头，`caret` 在触发内容之后显示箭头（展开时翻转）。`v-model` 同步菜单的显隐，内部显隐操作时还会触发 `visible-change`。
+`selected` 只控制选中样式，选中值由调用方维护。菜单项的 `disabled` 阻止菜单项事件和关闭；Dropdown 的 `disabled` 使触发区不响应操作；`:closable="false"` 允许连续选择。`divider` 添加上分割线，`arrow` 显示浮层的箭头，`caret` 在触发内容之后显示箭头（展开时翻转）。`v-model` 同步菜单的显隐，内部显隐操作时还会触发 `visible-change`。
 
 :::playground
 <!--
@@ -102,7 +102,7 @@ const handleReady = () => {
 					<DropdownItem value="time" :selected="sort === 'time'" :closable="false" label="按时间排序" />
 					<DropdownItem value="name" :selected="sort === 'name'" :closable="false" label="按名称排序" />
 					<DropdownItem disabled label="无权限操作" />
-					<DropdownItem value="done" divided label="完成并关闭" />
+					<DropdownItem value="done" divider label="完成并关闭" />
 				</DropdownMenu>
 			</template>
 		</Dropdown>
@@ -356,7 +356,7 @@ const handleContextmenu = (event) => {
 		data: [
 			{ value: 'refresh', label: '刷新', icon: 'refresh' },
 			{ value: 'copy', label: '复制链接', icon: 'link', disabled: true },
-			{ value: 'delete', label: '删除', icon: 'delete', divided: true }
+			{ value: 'delete', label: '删除', icon: 'delete', divider: true }
 		],
 		onClick: ({ value }) => (action.value = value)
 	});
@@ -424,7 +424,7 @@ const handleContextmenu = (event) => {
 							:closable="false"
 							@click="handleToggle"
 						/>
-						<MDropdownItem label="不可用" disabled divided />
+						<MDropdownItem label="不可用" disabled divider />
 					</MDropdownMenu>
 				</template>
 				<template #footer>
@@ -499,7 +499,7 @@ const handleToggle = (value) => {
 | 菜单项 | 字号 32（16），行高 44（22），内边距 32（16），单行时高 108（54），与 `MList` 一致；占满面板宽度，超出省略 |
 | 选中项 | 文字为主色，右侧对勾 40（20）（`check` 图标，同 Select 选项） |
 | `caret` | 实心三角，字号 28（14），与文字间距 8（4），收起时 `color-neutral`；展开时与触发区文字一起变为主色 |
-| `divided` | 上方一条细线，没有间距；其余项之间不画线 |
+| `divider` | 上方一条细线，没有间距；其余项之间不画线 |
 
 按下菜单项时显示 `background-color-light` 底色（同 `MListItem`），不使用悬停样式。
 
@@ -547,7 +547,7 @@ const handleToggle = (value) => {
 | item-inset | 菜单项底色与菜单左右边缘的留白 | `6px` |
 | item-gap | 菜单项底色上下的留白，相邻两项之间为两倍 | `1px` |
 | item-radius | 菜单项底色的圆角 | `6px` |
-| divided-gap | `divided` 分割线与上下两项的间距（不含 `item-gap`） | `3px` |
+| divider-gap | `divider` 分割线与上下两项的间距（不含 `item-gap`） | `3px` |
 
 菜单项占满整行，留白由菜单项自己让出：`DropdownMenu` 里的其他内容占满菜单的宽度。
 
@@ -625,7 +625,7 @@ const handleToggle = (value) => {
 | disabled | 禁止点击，不触发菜单项事件或关闭 | `boolean` | - | `false` |
 | selected | 是否显示选中样式，不自动维护选择状态 | `boolean` | - | `false` |
 | closable | 点击后是否关闭所属 Dropdown | `boolean` | - | `true` |
-| divided | 是否显示上分割线 | `boolean` | - | `false` |
+| divider | 在该项上方显示分割线 | `boolean` | - | `false` |
 
 ### DropdownItem 事件
 

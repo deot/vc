@@ -44,7 +44,7 @@ export const useDropdownItem = (
 	const classes = computed(() => {
 		return {
 			'is-selected': props.selected,
-			'is-divided': props.divided,
+			'is-divider': props.divider,
 			'is-disabled': props.disabled
 		};
 	});

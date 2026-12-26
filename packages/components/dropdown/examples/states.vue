@@ -7,7 +7,7 @@
 					<DropdownItem value="time" :selected="sort === 'time'" :closable="false" label="按时间排序" />
 					<DropdownItem value="name" :selected="sort === 'name'" :closable="false" label="按名称排序" />
 					<DropdownItem disabled label="无权限操作" />
-					<DropdownItem value="done" divided label="完成并关闭" />
+					<DropdownItem value="done" divider label="完成并关闭" />
 				</DropdownMenu>
 			</template>
 		</Dropdown>

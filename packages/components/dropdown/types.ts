@@ -8,7 +8,7 @@ export interface DropdownOption {
 	icon?: ItemIcon;
 	disabled?: boolean;
 	selected?: boolean;
-	divided?: boolean;
+	divider?: boolean;
 	// 为 false 时点击后不关闭
 	closable?: boolean;
 	class?: any;
