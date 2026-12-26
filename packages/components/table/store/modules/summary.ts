@@ -4,6 +4,7 @@ import type { Store } from '../store';
 import { useLocale } from '../../../locale';
 import { resolveMergeBlocks } from './block';
 import { createRawReader, createRowsTracker } from '../rows-tracker';
+import { getCellValue } from '../../utils';
 import type { TableSummaryRow } from '../../types';
 
 /**
@@ -49,7 +50,7 @@ export class Summary {
 	});
 
 	private trackRows = createRowsTracker((row) => {
-		this.props.value.forEach(prop => (prop.includes('.') ? get(row, prop) : row[prop]));
+		this.props.value.forEach(prop => getCellValue(row, prop));
 	});
 
 	/**

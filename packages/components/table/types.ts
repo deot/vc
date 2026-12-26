@@ -24,6 +24,16 @@ export type TableColumnOption = ExtractPublicPropTypes<typeof tableColumnProps> 
 };
 
 /**
+ * 应用注册的列类型（VcInstance 的 TableColumn.types）：type 为该名称的列的缺省配置，列上的同名属性优先，class 为追加。
+ * 	- formatter 的文字参与复制、导出；renderCell 只用于界面，两者都有时界面取 renderCell；
+ * 	- 数字的 width / minWidth 在移动端按 750 稿换算，与列上的写法一致。
+ */
+export type TableColumnTypeOptions = Pick<
+	ExtractPublicPropTypes<typeof tableColumnProps>,
+	'width' | 'minWidth' | 'align' | 'headerAlign' | 'line' | 'formatter' | 'renderCell'
+> & { class?: string };
+
+/**
  * vc-table-column provide 的上下文（多级表头时子列消费）。
  */
 export interface TableColumnProvide {

@@ -1,3 +1,4 @@
+import { get } from 'lodash-es';
 import { VcError } from '../vc/index';
 import { getOuterRange } from '../drag';
 import type { ExternalCarrier } from '../scroller/core/carrier';
@@ -157,6 +158,18 @@ export const computeGridTemplateColumns = (columns: TableColumnNode[] = []) => {
 				: `${width}px`;
 		})
 		.join(' ');
+};
+
+/**
+ * 单元格的字段值：支持 a.b 路径，中间层缺失时为 undefined
+ * @param row 行数据
+ * @param prop 列的 prop
+ * @returns 字段值，没有 prop 时为 undefined
+ */
+export const getCellValue = (row: any, prop?: string) => {
+	if (!prop) return void 0;
+	// 每格都要取值：多数 prop 不是路径，直接读取
+	return prop.includes('.') || prop.includes('[') ? get(row, prop) : row?.[prop];
 };
 
 /**

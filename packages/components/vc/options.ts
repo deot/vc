@@ -15,6 +15,7 @@ import type { UploadCallback, UploadEnhancer } from '../upload/types';
 import type { PickerEnhancer } from '../upload-picker/types';
 import type { SearchMatch } from '../select/utils';
 import type { DatePickerShortcuts } from '../date-picker/types';
+import type { TableColumnTypeOptions } from '../table/types';
 import type { TagColorValue } from '../tag/types';
 
 const nil = void 0;
@@ -79,6 +80,8 @@ export type Options = Partial<{
 	TableColumn: {
 		line?: number;
 		headerLine?: number;
+		// 应用自己的列类型 { 类型名: 列的缺省配置 }，Table 与 MTable 共用；不能覆盖内置类型
+		types?: Record<string, TableColumnTypeOptions>;
 	};
 	// 应用自己的颜色名称，Tag 与 MTag 共用；与预设同名时覆盖预设
 	Tag: {
@@ -171,7 +174,8 @@ export const defaults: ResolvedOptions = {
 	},
 	TableColumn: {
 		line: nil,
-		headerLine: nil
+		headerLine: nil,
+		types: nil
 	},
 	Tag: {
 		colors: nil

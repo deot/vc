@@ -533,12 +533,13 @@ VcInstance.configure({
 
 ### TableColumn 全局配置
 
-统一设置默认文本行数，列上的值优先。详见 [Table](../table/README.md)。
+统一设置默认文本行数、注册列类型，`Table` 与 `MTable` 共用，列上的值优先。`configure()` 按顶层键整体替换，几项要一起传。详见 [Table](../table/README.md#自定义列类型)。
 
 | 配置项 | 具体作用 | 默认值 |
 | --- | --- | --- |
 | line | 设置单元格文本行数，`0` 表示不限行数 | `undefined`，组件回退为不限行数 |
 | headerLine | 设置表头文本行数，`0` 表示不限行数 | `undefined`，组件回退为 `1` |
+| types | 注册列类型 `{ 类型名: { width, minWidth, align, headerAlign, line, class, formatter, renderCell } }`，列上用 `type` 选择、`options` 传参数；内置类型不能覆盖 | `undefined` |
 
 ```js
 import { VcInstance } from '@deot/vc';
@@ -546,7 +547,13 @@ import { VcInstance } from '@deot/vc';
 VcInstance.configure({
 	TableColumn: {
 		line: 1,
-		headerLine: 2
+		headerLine: 2,
+		types: {
+			money: {
+				align: 'right',
+				formatter: ({ value, column }) => (value == null ? '' : `${value.toFixed(column.options?.digits ?? 2)} 元`)
+			}
+		}
 	}
 });
 ```

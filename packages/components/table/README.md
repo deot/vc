@@ -835,6 +835,56 @@ const columns = [
 
 完整示例：[配置写法：render 属性、多级表头、展开列、与模板混用、动态增删](./examples/columns-config.vue)
 
+### 自定义列类型
+
+金额、数字、图片、链接等反复出现的列，在 `VcInstance` 的 `TableColumn.types` 中注册一次，列上写 `type` 即可使用。`Table` 与 `MTable` 共用同一份配置，模板与 `columns` 两种写法都支持。组件不内置这些类型：单位、小数位、图片地址与跳转方式由应用决定。
+
+```js
+import { h } from 'vue';
+import { Image, VcInstance } from '@deot/vc';
+
+VcInstance.configure({
+	TableColumn: {
+		types: {
+			money: {
+				align: 'right',
+				minWidth: 120,
+				formatter: ({ value, column }) => {
+					if (value == null) return '';
+					return `${Number(value).toFixed(column.options?.digits ?? 2)} 元`;
+				}
+			},
+			image: {
+				width: 80,
+				renderCell: ({ value }) => value && h(Image, { src: value })
+			},
+			link: {
+				renderCell: ({ row, value, column }) => value && h('a', { onClick: () => column.options?.onClick?.({ row }) }, value)
+			}
+		}
+	}
+});
+```
+
+```html
+<TableColumn type="money" prop="price" label="金额" />
+<TableColumn type="money" prop="rate" label="单价" :options="{ digits: 4 }" />
+<!-- const linkOptions = { onClick: ({ row }) => handleView(row) } -->
+<TableColumn type="link" prop="name" label="名称" :options="linkOptions" />
+```
+
+- 类型可以设置 `width`、`minWidth`、`align`、`headerAlign`、`line`、`class`、`formatter`、`renderCell`，作为列的缺省值：列上的同名属性优先，`class` 与列上的合并。
+- `formatter` 返回的文字参与[复制](#区域选择)、[导出](#导出)；`renderCell` 只用于界面。返回图片、链接等 VNode 时用 `renderCell`，复制、导出取字段原值；需要别的文字时再加上 `formatter`。
+- 单元格依次取：默认插槽 → 列的 `renderCell` → 列的 `formatter` → 类型的 `renderCell` → 类型的 `formatter` → 字段值。
+- 回调的 `value` 是按 `prop` 取的字段值，字段为空时同样会调用，需自行处理；返回空值时显示 `placeholder`。`mobile` 为 `true` 时是 `MTable`。
+- `options` 是列传给类型的参数，结构由类型自己约定，从 `column.options` 读取。含函数时在 `<script>` 中定义：模板里的内联函数每次渲染都是新的，会让读取它的行一起重新渲染。
+- 数字的 `width`、`minWidth` 在 `MTable` 中为 750 稿长度，两端要用同一个 px 值时写成 `'120px'`。
+- `default`、`selection`、`index`、`expand`、`drag` 是内置类型，不能覆盖。没有注册的类型按普通列显示，开发环境会提示。
+- `getSheet` 返回的 `columns[].type` 为类型名，生成电子表格时可据此设置单元格格式。合计行不使用类型的 `formatter`，需要格式化时用 `get-summary`。
+- `configure()` 按顶层键整体替换，`line`、`headerLine` 要与 `types` 一起传，见[全局配置](#全局配置)。
+
+完整示例：[自定义列类型：number / money / image / link、options、复制与导出](./examples/column-type.vue)
+
 ### 筛选
 
 在列上设置 `filter-options` 后，表头显示筛选图标。表格只负责交互，选中的值通过 `onChange` / `onUpdate:modelValue` 交给外部，数据过滤由外部完成（与排序一致）。`filter-options` 会原样传给表头的筛选组件（`v-bind`），字段见下方 [filter-options](#filter-options)。
@@ -2824,7 +2874,8 @@ const handleSize = (value) => {
 
 | 属性 | 说明 | 类型 | 可选值 | 默认值 |
 | --- | --- | --- | --- | --- |
-| type | 对应列的类型。如果设置了 `selection` 则显示多选框；如果设置了 `index` 则显示该行的索引（从 1 开始计算）；如果设置了 `expand` 则显示为一个可展开的按钮；如果设置了 `drag` 则显示拖拽排序的把手（见[拖拽排序](#拖拽排序)） | `string` | `selection`、`index`、`expand`、`drag`、`default` | `default` |
+| type | 对应列的类型。如果设置了 `selection` 则显示多选框；如果设置了 `index` 则显示该行的索引（从 1 开始计算）；如果设置了 `expand` 则显示为一个可展开的按钮；如果设置了 `drag` 则显示拖拽排序的把手（见[拖拽排序](#拖拽排序)）；也可以是全局注册的类型（见[自定义列类型](#自定义列类型)） | `string` | `selection`、`index`、`expand`、`drag`、`default`，或注册的类型名 | `default` |
+| options | 传给[自定义列类型](#自定义列类型)的参数，渲染时从 `column.options` 读取 | `Object` | - | - |
 | index | 如果设置了 `type=index`，可以通过传递 `index` 属性来自定义索引 | `number \| ((rowIndex: number) => number)` | - | - |
 | label | 显示的标题 | `string` | - | - |
 | prop | 对应列内容的字段名 | `string` | - | - |
@@ -2833,11 +2884,11 @@ const handleSize = (value) => {
 | fixed | 列是否固定在左侧或者右侧，`true` 表示固定在左侧 | `string`, `boolean` | `true`, `left`, `right` | - |
 | hidden | 隐藏列：与 `v-if` 不同，列仍被收集，出现在[列布局](#列布局)中，可以再显示出来 | `boolean` | - | `false` |
 | renderHeader | 自定义表头，等同 `header` 插槽（同时存在时插槽优先） | `(context: { column: any; columnIndex: number; store: any }) => VNodeChild` | - | - |
-| renderCell | 自定义单元格，等同默认插槽（同时存在时插槽优先）；与插槽一样只用于界面，复制、导出取 `formatter` 或字段值 | `(context: { row: any; column: any; rowIndex: number; columnIndex: number; store: any; selected?: boolean; level?: number; treeNode?: object }) => VNodeChild` | - | - |
+| renderCell | 自定义单元格，等同默认插槽（同时存在时插槽优先）；与插槽一样只用于界面，复制、导出取 `formatter` 或字段值 | `(context: { row: any; value: any; column: any; rowIndex: number; columnIndex: number; store: any; mobile: boolean; selected?: boolean; level?: number; treeNode?: object }) => VNodeChild` | - | - |
 | renderExpand | 展开区内容（`type="expand"`），等同该列的默认插槽（同时存在时插槽优先） | `(context: { row: any; rowIndex: number; store: any }) => VNodeChild` | - | - |
 | resizable | 当前列允许调整宽度，还需 Table 的 `resizable` 开启列宽；selection/expand/drag 列不允许调整 | `boolean` | - | `true` |
-| formatter | 自定义单元格内容；参数与默认单元格插槽相同，无 `cellValue` 或 `$index` 字段 | `(context: { row: any; column: any; rowIndex: number; columnIndex: number; store: any; selected?: boolean; level?: number; treeNode?: object }) => VNodeChild` | - | - |
-| line | 默认单元格最多显示行数，截断时显示悬停提示；缺省读取全局 TableColumn.line，仍缺省则不限行 | `number` | `0` 表示不限行 | `undefined` |
+| formatter | 自定义单元格内容；参数与默认单元格插槽相同，`value` 为字段值。返回的文字按 `line` 截断，并参与复制、导出 | `(context: { row: any; value: any; column: any; rowIndex: number; columnIndex: number; store: any; mobile: boolean; selected?: boolean; level?: number; treeNode?: object }) => VNodeChild` | - | - |
+| line | 单元格文字（字段值或 `formatter` 返回的文字）最多显示行数，截断时显示悬停提示；取值顺序：列上的值 → 列类型的 `line` → 全局 `TableColumn.line` → 不限行。插槽、`render-cell` 与 `formatter` 返回的 VNode 不处理 | `number` | `0` 表示不限行 | `undefined` |
 | headerLine | 表头文本行数，超出省略并在 hover 时展示完整内容，`0` 为不限行数。取值顺序：列上的值 → 全局配置 `TableColumn.headerLine` → `1`。仅对 `label` 生效：`header` 插槽、`render-header` 及 `selection`/`index`/`expand` 列保持单行省略，高度由内容撑开 | `number` | - | `1` |
 | align | 对齐方式 | `string` | `left`、`center`、`right` | `left` |
 | headerAlign | 表头对齐，缺省跟随当前列 align | `string` | `left`、`center`、`right` | - |
@@ -2853,13 +2904,13 @@ const handleSize = (value) => {
 
 | 名称 | 说明 | 参数 |
 | --- | --- | --- |
-| default | 默认单元格内容；嵌套 TableColumn 时作为分组声明 | `{ row, column, rowIndex, columnIndex, store, selected, level, treeNode }`；treeNode 仅树形列提供，包含 `{ level, indent, expandable, expanded, loading }` |
+| default | 默认单元格内容；嵌套 TableColumn 时作为分组声明 | `{ row, value, column, rowIndex, columnIndex, store, mobile, selected, level, treeNode }`；value 为按 `prop` 取的字段值；mobile 表示是否为 `MTable`；treeNode 仅树形列提供，包含 `{ level, indent, expandable, expanded, loading }` |
 | default（type="expand"） | 展开区内容 | `{ row, rowIndex, store }` |
 | header | 自定义表头；`selection`、`index` 等特殊列同样生效 | `{ column, columnIndex, store }` |
 
 ### 全局配置
 
-`line` / `header-line` 未设置时取 `VcInstance` 上的 `TableColumn` 配置，列上的值优先。`configure()` 按顶层键整体替换，需要同时配置时一并传入：
+`line` / `header-line` 未设置时取 `VcInstance` 上的 `TableColumn` 配置，列上的值优先；`types` 注册[自定义列类型](#自定义列类型)。`configure()` 按顶层键整体替换，需要同时配置时一并传入：
 
 ```ts
 import { VcInstance } from '@deot/vc';
@@ -2867,7 +2918,10 @@ import { VcInstance } from '@deot/vc';
 VcInstance.configure({
 	TableColumn: {
 		line: 2,
-		headerLine: 2
+		headerLine: 2,
+		types: {
+			number: { align: 'right', formatter: ({ value }) => value?.toLocaleString() }
+		}
 	}
 });
 ```
@@ -2908,6 +2962,12 @@ VcInstance.configure({
 
 <!--
 ## 变更说明
+
+### formatter 与未注册的 type
+
+- `formatter` 返回字符串或数字时按 `line` 截断，此前只截断字段值；不需要截断的列设 `:line="0"`。
+- 内置类型以外的 `type` 按普通列处理：参与复制、导出、区域选择与列拖拽，可以作为树形列；此前这些功能会跳过该列。
+- `prop` 为 `a.b`、中间层缺失时显示 `placeholder`，此前会抛错。
 
 ### v-model:columns 改为 v-model:column-layout
 - `v-model:columns` / `update:columns` 改为 `v-model:column-layout` / `update:columnLayout`。

@@ -1,11 +1,11 @@
 /** @jsxImportSource vue */
 
-import { reactive, computed, watch, markRaw } from 'vue';
+import { reactive, computed, watch, markRaw, normalizeClass } from 'vue';
 import type { ComponentInternalInstance, CSSProperties, Slots, SetupContext, VNodeChild } from 'vue';
 import { hasOwn } from '@deot/helper-utils';
 import { merge } from 'lodash-es';
 import type { Nullable } from '@deot/helper-shared';
-import { cellStarts, cellForced, defaultRenderCell, defaultRenderHeader, treeCellPrefix } from './table-column-config';
+import { cellStarts, cellForced, defaultRenderCell, defaultRenderHeader, getColumnType, treeCellPrefix } from './table-column-config';
 import { parseWidth, parseMinWidth, scaleLength } from '../utils';
 import type { TableColumnProps } from './table-column-props';
 import type { CustomerData } from '../../customer/types';
@@ -23,7 +23,8 @@ export type TableColumnStates = {
 	key: string;
 	type: string;
 
-	// props 镜像（init 写入）
+	// props 镜像（init 写入），列上没有设置的取 type 注册的配置（TableColumn.types）
+	options?: Record<string, any>;
 	line?: number;
 	headerLine?: number;
 	label?: string;
@@ -74,6 +75,10 @@ export type TableColumnStates = {
  */
 export interface TableColumnRenderData {
 	row: Record<string, unknown>;
+	// 字段值：按列的 prop 取值，支持 a.b 路径，取不到时为 undefined
+	value?: any;
+	// 是否为移动端（MTable）
+	mobile?: boolean;
 	column: TableColumnStates;
 	rowIndex: number;
 	columnIndex: number;
@@ -99,8 +104,14 @@ const DERIVED_KEYS = ['realAlign', 'realHeaderAlign'] as const;
 // 需归一化（resolveWidth / resolveMinWidth）后再写入 states 的 props
 const WIDTH_KEYS = ['width', 'minWidth'];
 
+// 保持原引用的对象：外部改其中的字段（如 filterOptions.modelValue）才能同步，不参与 merge 的深拷贝
+const REF_KEYS = ['filterOptions', 'options'];
+
 // render 属性：由 applyRenders 包装（插槽优先，渲染时读取属性），不直接写入 states
 const RENDER_KEYS = ['renderHeader', 'renderCell', 'renderExpand'];
+
+// 可以由注册的列类型（TableColumn.types）给出缺省值的 props；class、renderCell 另行处理
+const TYPE_KEYS = ['width', 'minWidth', 'align', 'headerAlign', 'line', 'formatter'];
 
 // 缺省的最小列宽、特殊列（selection / expand / index / drag，见 cellStarts）的预设宽度：[桌面端 px, 移动端 750 稿]
 const MIN_WIDTH = [80, 160];
@@ -172,6 +183,8 @@ export class TableColumnNode {
 	instance!: ComponentInternalInstance;
 	// 组件的 props（init 时记下）：列布局恢复默认时按它还原
 	private props: Nullable<TableColumnProps> = null;
+	// type 注册的配置（TableColumn.types），内置类型为 undefined；props 不是响应式字段，init 之后才能读取
+	private preset = computed(() => getColumnType(this.props?.type));
 
 	constructor(options: Options) {
 		// 节点自身不做深层代理（states / childNodes 已各自 reactive），
@@ -190,8 +203,19 @@ export class TableColumnNode {
 	}
 
 	/**
+	 * 列的属性：没有设置时取 type 注册的配置
+	 * @param key 属性名
+	 * @returns 属性的值
+	 */
+	private getProp<K extends keyof TableColumnProps>(key: K): TableColumnProps[K] {
+		const value = this.props![key];
+		if (value != null || !TYPE_KEYS.includes(key)) return value;
+		return (this.preset.value as Partial<TableColumnProps> | undefined)?.[key] as TableColumnProps[K];
+	}
+
+	/**
 	 * 由组件 props 初始化 states，并绑定 props 监听
-	 * 	1) defaults + cellStarts + props 合并（merge 跳过 undefined，保留 cellStarts 的宽度等预设）
+	 * 	1) defaults + cellStarts + props（含 type 注册的配置，见 getProp）合并（merge 跳过 undefined，保留 cellStarts 的宽度等预设）
 	 * 	2) 特定类型的强制属性（cellForced）
 	 * 	3) 宽度归一化（width/minWidth/realWidth）
 	 * 	4) renderHeader / renderCell 包装
@@ -201,30 +225,34 @@ export class TableColumnNode {
 	 */
 	init(props: TableColumnProps, slots: Slots, attrs: SetupContext['attrs']) {
 		this.props = props;
+		const getClass = () => normalizeClass([attrs.class, this.preset.value?.class]);
 		const defaults: Partial<TableColumnStates> = {
 			colspan: 1,
 			rowspan: 1,
-			class: attrs.class as string,
+			class: getClass(),
 			style: attrs.style as CSSProperties,
 			...cellStarts[props.type],
 			id: this.states.id
 		};
 
 		const propsData = Object.keys(props).reduce((pre, key) => {
-			RENDER_KEYS.includes(key) || (pre[key] = props[key]);
+			if (RENDER_KEYS.includes(key) || REF_KEYS.includes(key)) return pre;
+			pre[key] = this.getProp(key as keyof TableColumnProps);
 			return pre;
 		}, {} as Partial<TableColumnStates>);
 
 		let column = merge(defaults, propsData);
-		// merge 会深拷贝对象：filterOptions 须保持原引用，外部改其中的 modelValue 等字段才能同步到表头
 		column.filterOptions = props.filterOptions;
+		column.options = props.options;
 
 		column = this.applyForcedProps(column);
-		column = this.applyWidth(column, props);
+		column = this.applyWidth(column);
 		column = this.applyRenders(column, props, slots);
 
 		assignStates(this.states, column);
 		this.registerWatchers(props);
+		// type 变化后换成新类型的 class
+		watch(() => this.preset.value?.class, () => { this.states.class = getClass(); });
 	}
 
 	/**
@@ -236,7 +264,7 @@ export class TableColumnNode {
 			// 宽度需归一化后写入，见下方；render 属性在渲染时读取
 			if (WIDTH_KEYS.includes(key) || RENDER_KEYS.includes(key)) return;
 			watch(
-				() => props[key as keyof TableColumnProps],
+				() => this.getProp(key as keyof TableColumnProps),
 				(v) => { (this.states as Record<string, unknown>)[key] = v; }
 			);
 		});
@@ -250,14 +278,14 @@ export class TableColumnNode {
 			this.table.store.column.syncMeta();
 		});
 		// 与 applyWidth 一致的归一化；换算单位（scale）变化时一并重算。拖动过的列宽随之作废，列布局中不再带 width
-		watch(() => resolveWidth(this.states.type, props.width, this.scale), (v) => {
+		watch(() => resolveWidth(this.states.type, this.getProp('width'), this.scale), (v) => {
 			this.states.width = v;
 			this.states.realWidth = v;
 			this.states.resized = false;
 			this.table.store.scheduleLayout(false);
 			this.table.store.column.syncMeta();
 		});
-		watch(() => resolveMinWidth(this.states.type, props.minWidth, this.scale), (v) => {
+		watch(() => resolveMinWidth(this.states.type, this.getProp('minWidth'), this.scale), (v) => {
 			this.states.minWidth = v;
 			this.table.store.scheduleLayout(false);
 		});
@@ -278,7 +306,7 @@ export class TableColumnNode {
 	 */
 	resetWidth() {
 		if (!this.props) return;
-		this.applyWidth(this.states, this.props);
+		this.applyWidth(this.states);
 		this.states.resized = false;
 	}
 
@@ -314,12 +342,12 @@ export class TableColumnNode {
 	/**
 	 * width / minWidth / realWidth 归一化
 	 * @param column ~
-	 * @param props ~
 	 * @returns ~
 	 */
-	private applyWidth(column: Partial<TableColumnStates>, props: TableColumnProps) {
-		column.width = resolveWidth(props.type, props.width, this.scale);
-		column.minWidth = resolveMinWidth(props.type, props.minWidth, this.scale);
+	private applyWidth(column: Partial<TableColumnStates>) {
+		const { type } = this.props!;
+		column.width = resolveWidth(type, this.getProp('width'), this.scale);
+		column.minWidth = resolveMinWidth(type, this.getProp('minWidth'), this.scale);
 
 		column.realWidth = typeof column.width === 'undefined' ? column.minWidth : column.width;
 		return column;
@@ -330,7 +358,8 @@ export class TableColumnNode {
 	 *   -> renderHeader: 渲染头部
 	 *   -> renderCell: 渲染单元格
 	 *   -> renderExpand: 展开行内容（type="expand"）
-	 * 依次取插槽、同名 render 属性、内置渲染（特殊列的 cellForced / 默认渲染）；属性在渲染时读取，变化后无需重新包装
+	 * 依次取插槽、同名 render 属性、内置渲染（特殊列的 cellForced / 默认渲染）；属性在渲染时读取，变化后无需重新包装。
+	 * 注册的列类型给出的 renderCell 排在列的 formatter 之后：列上写了 formatter 就由默认渲染输出它
 	 * @param column ~
 	 * @param props ~
 	 * @param slots ~
@@ -353,9 +382,14 @@ export class TableColumnNode {
 			return column;
 		}
 
-		const builtinCell = column.renderCell || defaultRenderCell;
+		const forcedCell = column.renderCell;
+		// 每列算一次，不在每格里重复判断；插槽不是响应式的，仍在渲染时读取
+		const renderer = computed(() => props.renderCell
+			|| forcedCell
+			|| (!props.formatter && this.preset.value?.renderCell)
+			|| defaultRenderCell);
 		column.renderCell = (data: TableColumnRenderData) => {
-			const children = (slots.default || props.renderCell || builtinCell)(data);
+			const children = (slots.default || renderer.value)(data);
 
 			// 树形列：缩进 + 展开图标（叶子行为占位，保持对齐）
 			const prefix = treeCellPrefix(data);

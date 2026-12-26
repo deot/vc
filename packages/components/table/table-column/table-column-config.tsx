@@ -1,13 +1,14 @@
 /** @jsxImportSource vue */
 
+import { toRaw } from 'vue';
 import type { VNodeChild } from 'vue';
-import { getPropByPath, hasOwn } from '@deot/helper-utils';
+import { hasOwn } from '@deot/helper-utils';
 import { toPx, toRem } from '@deot/vc-shared';
 import { Icon } from '../../icon';
-import { VcInstance } from '../../vc';
+import { VcError, VcInstance } from '../../vc';
 import type { TableColumnRenderData, TableColumnStates } from './table-column-node';
 import type { Store } from '../store/store';
-import type { TableProvide } from '../types';
+import type { TableColumnTypeOptions, TableProvide } from '../types';
 import { getIndexNumber } from '../utils';
 
 // Table 提供的上下文（即 provide('vc-table') 的内容）：渲染回调只拿得到 store
@@ -131,6 +132,32 @@ export const cellForced: Record<string, Partial<TableColumnStates>> = {
  */
 export const isPlainType = (type?: string) => !!type && !hasOwn(cellForced, type);
 
+// 提示过的类型名：同一名称只提示一次
+const warnedTypes = new Set<string>();
+
+const warnType = (type: string, message: string) => {
+	if (process.env.NODE_ENV !== 'development' || warnedTypes.has(type)) return;
+	warnedTypes.add(type);
+	new VcError('table', message);
+};
+
+/**
+ * 应用注册的列类型（VcInstance 的 TableColumn.types）；内置类型不能覆盖
+ * @param type 列的 type
+ * @returns 该类型的配置；内置类型与未注册的类型为 undefined
+ */
+export const getColumnType = (type?: string): TableColumnTypeOptions | undefined => {
+	if (!type) return;
+	const types = VcInstance.options.TableColumn?.types;
+	const registered = !!types && hasOwn(types, type);
+	if (type === 'default' || !isPlainType(type)) {
+		registered && warnType(type, `TableColumn.types 中的「${type}」是内置类型，不能覆盖，已忽略`);
+		return;
+	}
+	if (registered) return toRaw(types[type]);
+	warnType(type, `列类型「${type}」没有在 TableColumn.types 中注册，按普通列显示`);
+};
+
 // 列与全局均未设置时的行数：表体不截断，表头单行
 const LINE_DEFAULTS = {
 	line: void 0,
@@ -152,26 +179,15 @@ export const renderTextLine = (content: VNodeChild, line?: number) => {
 	return (<div class="vc-table__text-line" style={{ '-webkit-line-clamp': line || 'none' }}>{ content }</div>);
 };
 
-// Cell默认渲染value 或 formatter
+// Cell默认渲染 formatter 的结果或字段值；文字按 line 截断，formatter 返回的 VNode 原样渲染
 export const defaultRenderCell = (rowData: TableColumnRenderData) => {
-	const column = rowData.column;
-	const { prop, formatter } = column;
+	const { column } = rowData;
+	const { formatter } = column;
+	const value = formatter ? formatter(rowData) : rowData.value;
+	if (!value || (formatter && typeof value !== 'string' && typeof value !== 'number')) return value;
 
-	let value;
-	if (prop) {
-		value = getPropByPath(rowData.row, prop).v;
-	}
-
-	if (formatter) {
-		return formatter(rowData);
-	}
 	const line = getColumnLine(column, 'line');
-
-	if (line && value) {
-		return renderTextLine(value, line);
-	}
-
-	return value;
+	return line ? renderTextLine(value, line) : value;
 };
 
 // 表头默认渲染 label（header-line）

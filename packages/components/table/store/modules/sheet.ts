@@ -1,11 +1,10 @@
 import { Comment, isVNode, toRaw } from 'vue';
 import { isPlainObject } from 'lodash-es';
-import { getPropByPath } from '@deot/helper-utils';
 import { isPlainType } from '../../table-column/table-column-config';
 import type { Store } from '../store';
 import { resolveMergeBlocks } from './block';
 import type { MergeBlock } from './block';
-import { getHeaderColumnStarts, getIndexNumber } from '../../utils';
+import { getCellValue, getHeaderColumnStarts, getIndexNumber } from '../../utils';
 import type { TableSheet, TableSheetMerge, TableSheetOptions } from '../../types';
 
 /**
@@ -50,7 +49,7 @@ export class Sheet {
 	getCellValue(row: any, rowIndex: number, columnIndex: number) {
 		const column = this.store.states.columns[columnIndex].states;
 		if (column.type === 'index') return getIndexNumber((column as any).index, rowIndex);
-		return column.prop ? getPropByPath(row, column.prop).v : void 0;
+		return getCellValue(row, column.prop);
 	}
 
 	/**
@@ -63,10 +62,13 @@ export class Sheet {
 	getCellText(row: any, rowIndex: number, columnIndex: number) {
 		const column = this.store.states.columns[columnIndex].states;
 		const { formatter } = column;
+		const raw = this.getCellValue(row, rowIndex, columnIndex);
 		if (formatter && isPlainType(column.type)) {
 			const { selection } = this.store;
 			const value = formatter({
 				row,
+				value: raw,
+				mobile: this.store.table.exposed.mobile,
 				rowIndex,
 				column,
 				columnIndex,
@@ -78,7 +80,7 @@ export class Sheet {
 			} as any);
 			if (typeof value === 'string' || typeof value === 'number') return String(value);
 		}
-		return toCellText(this.getCellValue(row, rowIndex, columnIndex));
+		return toCellText(raw);
 	}
 
 	/**

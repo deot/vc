@@ -2,11 +2,16 @@ import type { ExtractPropTypes, PropType } from 'vue';
 import type { TableColumnStates } from './table-column-node';
 import type { TableFilterOptions } from '../table-header/table-filter';
 
+// 内置类型，或 VcInstance 的 TableColumn.types 中注册的名称（保留内置名称的补全）
+export type TableColumnType = 'default' | 'selection' | 'index' | 'expand' | 'drag' | (string & {});
+
 export const tableColumnProps = {
 	type: {
-		type: String,
+		type: String as PropType<TableColumnType>,
 		default: 'default'
 	},
+	// 传给列类型的参数，渲染时从 column.options 读取
+	options: Object as PropType<Record<string, any>>,
 	line: Number,
 	// 表头文本行数：不设 default，未设置时取全局配置，再兜底为 1
 	headerLine: Number,
