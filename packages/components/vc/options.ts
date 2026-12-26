@@ -2,7 +2,7 @@ import type { App, ComponentInternalInstance } from 'vue';
 import type { Language } from '@deot/vc-locale';
 import { zhCN } from '@deot/vc-locale';
 import { VARIABLES } from '../theme/constant';
-import type { CustomerData, CustomerRender } from '../customer/types';
+import type { CustomerData, CustomerRender, RenderEmpty } from '../customer/types';
 import type { DescriptionsOptions } from '../descriptions/types';
 import type { FilePreviewOptions } from '../file-preview/types';
 import type { ImageFormatter } from '../image/image-props';
@@ -25,11 +25,13 @@ export type Options = Partial<{
 	locale: Language;
 	// 写入 HTML 前的清洗：库内所有按 HTML 渲染的内容都会经过；instance.parent 是使用它的组件
 	sanitize: (data: { value: string; instance: ComponentInternalInstance }) => string;
-	// 以下两项由多个组件共用，移动端读同一份
+	// 以下三项由多个组件共用，移动端读同一份
 	// 搜索关键词的分隔符 { and, or }：Select、TreeSelect、Cascader、AutoComplete 未传 searchMatch 时使用
 	searchMatch: SearchMatch;
 	// searchable 为 true 时搜索框的位置：Select、TreeSelect、Cascader 桌面端使用，仍缺省为 'inline'
 	searchMode: SearchMode;
+	// 空状态的内容：Select、TreeSelect、Cascader、Tree、Table 没有 empty 插槽与 emptyText 时使用；返回 undefined 时为内置文案
+	renderEmpty: RenderEmpty;
 	Theme: {
 		variables: Record<string, string>;
 	};
@@ -133,6 +135,7 @@ export const defaults: ResolvedOptions = {
 	sanitize: nil,
 	searchMatch: nil,
 	searchMode: nil,
+	renderEmpty: nil,
 	AutoComplete: {
 		searchMatch: nil
 	},

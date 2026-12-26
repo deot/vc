@@ -3,6 +3,7 @@
 import { defineComponent, computed } from 'vue';
 import type { PropType } from 'vue';
 import { Scroller } from '../../scroller/index';
+import type { CustomerContent } from '../../customer/types';
 import { getMatchedPaths, SEARCH_PATH_SEPARATOR } from '../utils';
 import type { TreeData, SearchRegex, SelectPath } from '../utils';
 import { useNavigate } from '../hooks/use-navigate';
@@ -39,8 +40,9 @@ export const SelectPaths = defineComponent({
 		// 是否已选中
 		checked: Function as PropType<(data: SelectPath) => boolean>,
 		width: Number,
-		emptyText: String,
-		// 正在等待远程搜索的结果：没有结果时显示加载图标，不显示 emptyText
+		// 没有结果时的内容，见 useEmpty；只在没有结果且不在加载时调用
+		getEmpty: Function as PropType<() => CustomerContent>,
+		// 正在等待远程搜索的结果：没有结果时显示加载图标
 		loading: Boolean,
 		// 只渲染视口附近的结果，见 SelectList
 		virtualized: Boolean
@@ -116,7 +118,7 @@ export const SelectPaths = defineComponent({
 										{{ default: renderItem, $stable: true }}
 									</SelectList>
 								)
-							: (<SelectEmpty loading={props.loading} render={props.emptyText} />)
+							: (<SelectEmpty loading={props.loading} getEmpty={props.getEmpty} />)
 					}
 				</Scroller>
 			);

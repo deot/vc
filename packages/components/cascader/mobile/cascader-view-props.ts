@@ -10,6 +10,7 @@ const cascaderKeys = [
 	'changeOnSelect',
 	'checkStrategy',
 	'loadData',
+	'emptyText',
 	'searchPlaceholder',
 	'searchMatch',
 	'separator',

@@ -8,6 +8,7 @@ import { MIcon } from '../../icon/index.m';
 import { MSpin } from '../../spin/index.m';
 import { MInputSearch } from '../../input/index.m';
 import { MCustomer } from '../../customer/index.m';
+import { useEmpty } from '../../customer/use-empty';
 import { MRecycleList } from '../../recycle-list/index.m';
 import { useLocale } from '../../locale';
 import { findIndexByValue, getMatchedPaths, getSearchMatch } from '../../select/utils';
@@ -23,6 +24,7 @@ import { defineEvents } from '../../vc/events';
 
 export type Slots = SlotsType<{
 	label?: (e: OptionLabelSlotProps) => any;
+	empty?: () => any;
 }>;
 
 interface Events {
@@ -319,10 +321,18 @@ export const MCascaderView = defineComponent({
 		// 当前路径的 key，与搜索结果的 key 比较
 		const pathKey = computed(() => path.value.join(','));
 
+		const getEmpty = useEmpty(props, slots, {
+			name: 'Cascader',
+			mobile: true,
+			isSearching: () => isSearching.value
+		});
+
 		const renderEmpty = () => (
-			<div class="vcm-cascader-view__empty">
-				{ t(isSearching.value ? 'vc.Cascader.noMatch' : 'vc.Cascader.emptyText') }
-			</div>
+			<MCustomer
+				wrap
+				class="vcm-cascader-view__empty"
+				render={getEmpty()}
+			/>
 		);
 
 		const renderResults = () => {

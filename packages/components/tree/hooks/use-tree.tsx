@@ -17,7 +17,7 @@ import { TreeStore } from '../store/tree-store';
 import { toCurrentValue, toModelValue } from '../../select/utils';
 import { Checkbox as DesktopCheckbox } from '../../checkbox';
 import { Customer } from '../../customer';
-import { useLocale } from '../../locale';
+import { useEmpty } from '../../customer/use-empty';
 import { RecycleList as DesktopRecycleList } from '../../recycle-list/index';
 import { Spin as DesktopSpin } from '../../spin';
 import { SelectList } from '../../select/select-list';
@@ -65,8 +65,8 @@ export const useTree = (
 	const components: TreeComponents = { ...DESKTOP_COMPONENTS, ...options.components };
 	const name = mobile ? `${COMPONENT_NAME} vcm-tree` : COMPONENT_NAME;
 
-	const { t } = useLocale();
 	const instance = getCurrentInstance();
+	const getEmpty = useEmpty(props, slots, { name: 'Tree', mobile });
 	const store = new TreeStore({
 		data: props.data,
 		lazy: props.lazy,
@@ -492,7 +492,7 @@ export const useTree = (
 							<Customer
 								tag="span"
 								class="vc-tree__empty-text"
-								render={slots.empty || (props.emptyText ?? t('vc.Tree.emptyText'))}
+								render={getEmpty()}
 							/>
 						</div>
 					)

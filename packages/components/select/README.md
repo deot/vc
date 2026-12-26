@@ -1104,7 +1104,7 @@ const handleOpen = async () => {
 | placeholder | 输入框占位文字，通过 attribute 传入；支持空字符串覆盖 | `string` | - | 当前语言的“请选择” |
 | loadData | 搜索回调，须返回 Promise，由调用方更新 data；调用时机见[远程搜索](#远程搜索) | `(query: string, instance: ComponentInternalInstance) => Promise<unknown>` | - | - |
 | label | 输入框前置文字；prepend 插槽优先。字符串按文本渲染，也可传渲染函数或 `{ type, value }`，见 [Customer](../customer/README.md) | `string \| number \| Function \| { type: string; value: any }` | - | - |
-| emptyText | 没有选项（无数据、搜不到）时下拉里的内容，`empty` 插槽优先；显式空字符串有效。字符串按文本渲染，也可传渲染函数或 `{ type, value }`，见 [Customer](../customer/README.md) | `string \| number \| Function \| { type: string; value: any }` | - | 无数据时为当前语言的“暂无数据”，搜不到时为“暂无匹配数据” |
+| emptyText | 没有选项（无数据、搜不到）时下拉里的内容，`empty` 插槽优先，未设置时取全局 [`renderEmpty`](../vc/README.md#空状态全局配置)；显式空字符串有效。字符串按文本渲染，也可传渲染函数或 `{ type, value }`，见 [Customer](../customer/README.md) | `string \| number \| Function \| { type: string; value: any }` | - | 无数据时为当前语言的“暂无数据”，搜不到时为“暂无匹配数据” |
 | extra | 单选 label 为空或无法匹配时显示的文字 | `string` | - | `''` |
 | plaintext | 只显示已选项的文字，不渲染输入框与下拉，没有样式、不能交互；见[只读文字](#只读文字) | `boolean` | - | `false` |
 | formatter | 根据已选项的文字生成显示内容：单选输入框的文字（需返回字符串）与 `plaintext` 的文字（可返回 VNode） | `(labels: string[], value) => any` | - | 以 `, ` 连接，跳过空文字 |

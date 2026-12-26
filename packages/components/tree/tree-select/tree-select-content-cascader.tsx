@@ -2,12 +2,12 @@
 
 import { defineComponent, ref, computed, watch } from 'vue';
 import type { PropType } from 'vue';
-import { renderType } from '../../customer/customer-props';
+import { renderType, valueType } from '../../customer/customer-props';
+import { useEmpty } from '../../customer/use-empty';
 import { findIndexByValue } from '../../select/utils';
 import type { TreeData, TreeValue, SearchRegex } from '../../select/utils';
 import { Checkbox } from '../../checkbox/index';
 import { Customer } from '../../customer/index';
-import { useLocale } from '../../locale';
 import { TreeStore, KEY_VALUE } from '../store';
 import type { TreeCheckStrategy } from '../types';
 import { SelectPaths } from '../../select/select-search';
@@ -53,6 +53,8 @@ export const TreeSelectContentCascader = defineComponent({
 			type: Boolean,
 			default: false
 		},
+		// 没有内容时显示的内容，见 useEmpty；empty 插槽也由此传入
+		emptyText: valueType,
 		// 向左展开，见 useColumnDirection
 		inverted: {
 			type: Boolean,
@@ -72,7 +74,6 @@ export const TreeSelectContentCascader = defineComponent({
 	// select：一次有效的选择（单选时点已选中的项也算），TreeSelect 单选时据此关闭
 	emits,
 	setup(props, { emit, expose }) {
-		const { t } = useLocale();
 		const columnsRef = ref<any>();
 		// 勾选状态（父子联动）只需要树的 store，不渲染树：节点的状态是响应式的，列与搜索结果的复选框直接读取
 		const store = new TreeStore({
@@ -217,6 +218,11 @@ export const TreeSelectContentCascader = defineComponent({
 
 		expose(navigator);
 
+		const getEmpty = useEmpty(props, {}, {
+			name: 'TreeSelect',
+			isSearching: () => searching.value
+		});
+
 		return () => {
 			// 没有数据时没有列可显示，由结果列表提示
 			const showPaths = searching.value || !props.data.length;
@@ -232,7 +238,7 @@ export const TreeSelectContentCascader = defineComponent({
 								loading={props.loading}
 								width={searchWidth.value}
 								virtualized={props.virtualized}
-								emptyText={t(searching.value ? 'vc.TreeSelect.noMatch' : 'vc.Tree.emptyText')}
+								getEmpty={getEmpty}
 								onSelect={handleSelect}
 							>
 								{{ prefix: store.single ? void 0 : renderPrefix }}

@@ -1,8 +1,9 @@
 /** @jsxImportSource vue */
 
 import { defineComponent } from 'vue';
+import type { PropType } from 'vue';
 import { Customer } from '../../customer/index';
-import { valueType } from '../../customer/customer-props';
+import type { CustomerContent } from '../../customer/types';
 import { Spin } from '../../spin/index';
 import './select-empty.scss';
 
@@ -15,7 +16,8 @@ export const SelectEmpty = defineComponent({
 	name: COMPONENT_NAME,
 	props: {
 		loading: Boolean,
-		render: valueType
+		// 提示文字，见 useEmpty；加载中不调用
+		getEmpty: Function as PropType<() => CustomerContent>
 	},
 	setup(props) {
 		return () => {
@@ -24,7 +26,7 @@ export const SelectEmpty = defineComponent({
 					{
 						props.loading
 							? (<Spin size={16} />)
-							: (<Customer wrap class="vc-select-empty__content" render={props.render} />)
+							: (<Customer wrap class="vc-select-empty__content" render={props.getEmpty?.()} />)
 					}
 				</div>
 			);

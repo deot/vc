@@ -161,6 +161,7 @@ export const MTreeSelectCore = defineComponent({
 							data={data.value}
 							remote={remote.isRemote()}
 							loading={!data.value.length && remote.waiting.value}
+							emptyText={props.emptyText}
 							max={props.max}
 							checkStrategy={props.checkStrategy}
 							renderNodeLabel={props.renderNodeLabel}

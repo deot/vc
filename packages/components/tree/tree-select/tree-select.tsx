@@ -1,6 +1,7 @@
 /** @jsxImportSource vue */
 
 import { defineComponent, ref, computed, nextTick } from 'vue';
+import type { SlotsType } from 'vue';
 import { getUid } from '@deot/helper-utils';
 import { getTreeDepth } from '../../select/utils';
 import type { TreeData } from '../../select/utils';
@@ -18,6 +19,10 @@ import { useTreeSelectValue } from './use-tree-select-value';
 import type { TreeSelectDisplayTag } from './use-tree-select-value';
 import type { SelectTag } from '../../select/select-trigger/select-tags';
 
+export type Slots = SlotsType<{
+	empty?: () => any;
+}>;
+
 const COMPONENT_NAME = 'vc-tree-select';
 
 // 树：由 Popover 内置的 Scroller 限高滚动
@@ -27,8 +32,9 @@ export const TreeSelect = defineComponent({
 	name: COMPONENT_NAME,
 	props: treeSelectProps,
 	emits,
+	slots: Object as Slots,
 	setup(props, context) {
-		const { expose } = context;
+		const { slots, expose } = context;
 		const { t } = useLocale();
 		const treeSelectId = ref(getUid('tree-select'));
 
@@ -123,6 +129,7 @@ export const TreeSelect = defineComponent({
 		const renderContent = () => {
 			// 只在没有数据时需要；有数据时不读取等待状态，请求前后不重渲染
 			const loading = !props.data.length && isWaiting.value;
+			const emptyText = slots.empty || props.emptyText;
 			return props.cascader
 				? (
 						<TreeSelectContentCascader
@@ -134,6 +141,7 @@ export const TreeSelect = defineComponent({
 							searchRegex={searchRegex.value}
 							remote={isRemote()}
 							loading={loading}
+							emptyText={emptyText}
 							inverted={direction.isInverted.value}
 							virtualized={props.virtualized}
 							max={props.max}
@@ -153,6 +161,7 @@ export const TreeSelect = defineComponent({
 							searchRegex={searchRegex.value}
 							remote={isRemote()}
 							loading={loading}
+							emptyText={emptyText}
 							virtualized={props.virtualized}
 							max={props.max}
 							onChange={handleChange}

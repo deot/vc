@@ -16,6 +16,7 @@ import type { SelectTag } from './select-trigger';
 import { useSelect, useSelectValue, useSelectedCache, emits } from './hooks/use-select';
 import { useNavigate } from './hooks/use-navigate';
 import { useLocale } from '../locale';
+import { useEmpty } from '../customer/use-empty';
 
 export type Slots = SlotsType<{
 	// 未传 data 时放置 Option
@@ -199,14 +200,13 @@ export const Select = defineComponent({
 			getRender: () => props
 		});
 
-		const renderEmpty = () => {
-			return (
-				<SelectEmpty
-					loading={isWaiting.value}
-					render={slots.empty || (props.emptyText ?? t(isSearching.value ? 'vc.Select.noMatch' : 'vc.Select.emptyText'))}
-				/>
-			);
-		};
+		const getEmpty = useEmpty(props, slots, {
+			name: 'Select',
+			isSearching: () => isSearching.value
+		});
+
+		// getEmpty 每次新建：slots 不是响应式的，父级换了 empty 插槽时随之更新
+		const renderEmpty = () => (<SelectEmpty loading={isWaiting.value} getEmpty={() => getEmpty()} />);
 
 		const renderContent = () => {
 			if (!props.data) return slots?.default?.();

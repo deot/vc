@@ -15,6 +15,7 @@ import type { MCascaderSelectPayload } from './cascader-view';
 
 export type Slots = SlotsType<{
 	default?: (e: { label: string[]; value: any }) => any;
+	empty?: () => any;
 }>;
 
 interface Events {
@@ -66,6 +67,8 @@ export const MCascader = defineComponent({
 			if (props.disabled) return;
 			trigger.open({
 				...pick(props, coreKeys),
+				// empty 插槽在弹层中按 emptyText 渲染
+				emptyText: slots.empty || props.emptyText,
 				modelValue: currentValue.value
 			});
 		};

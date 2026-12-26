@@ -7,6 +7,7 @@ import { getSelectedData, getPathRows, toCascaderPath, toCascaderValue } from '.
 import { VcError } from '../vc/index';
 import { Popover } from '../popover/index';
 import { useLocale } from '../locale';
+import { useEmpty } from '../customer/use-empty';
 import { SelectTrigger } from '../select/select-trigger';
 import { SelectSearch, SelectPaths } from '../select/select-search';
 import { CascaderColumns } from './cascader-columns';
@@ -23,6 +24,7 @@ import { props as cascaderProps } from './cascader-props';
 
 export type Slots = SlotsType<{
 	default?: (e: { label: string[]; value: any[]; active: boolean }) => any;
+	empty?: () => any;
 }>;
 
 const COMPONENT_NAME = 'vc-cascader';
@@ -313,6 +315,11 @@ export const Cascader = defineComponent({
 			return (<SelectSearch {...select.search.value} />);
 		};
 
+		const getEmpty = useEmpty(props, slots, {
+			name: 'Cascader',
+			isSearching: () => isSearching.value
+		});
+
 		const renderPaths = () => {
 			return (
 				<SelectPaths
@@ -324,7 +331,8 @@ export const Cascader = defineComponent({
 					checked={isChecked}
 					width={searchWidth.value}
 					virtualized={props.virtualized}
-					emptyText={t(isSearching.value ? 'vc.Cascader.noMatch' : 'vc.Cascader.emptyText')}
+					// 每次新建：slots 不是响应式的，父级换了 empty 插槽时随之更新
+					getEmpty={() => getEmpty()}
 					onSelect={handleSelect}
 				/>
 			);

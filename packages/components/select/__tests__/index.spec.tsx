@@ -3041,7 +3041,7 @@ describe('SelectPaths', () => {
 	it('remote：数据已由调用方过滤，全部列出；没有结果时显示 emptyText', async () => {
 		const data = ref<any[]>(tree);
 		const wrapper = mount(() => (
-			<SelectPaths data={data.value} regex={/zzz/i} remote emptyText="暂无匹配数据" />
+			<SelectPaths data={data.value} regex={/zzz/i} remote getEmpty={() => '暂无匹配数据'} />
 		), { attachTo: document.body });
 		await flush();
 		expect(getItems().length).toBe(5);

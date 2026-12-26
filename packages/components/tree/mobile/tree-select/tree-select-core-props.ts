@@ -22,6 +22,7 @@ const treeSelectKeys = [
 	'numerable',
 	'nullValue',
 	'clearable',
+	'emptyText',
 	'searchPlaceholder',
 	'searchMatch',
 	'renderNodeLabel',

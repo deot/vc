@@ -1265,7 +1265,7 @@ TreeSelect 的底色为 `--vc-tree-select-hover-background`（高亮，10%）、
 | data | 层级数据，每个节点值必须全树唯一 | `NodeData[]` | - | `[]` |
 | modelValue | 勾选值，支持 `v-model`；建议使用数组 | `string \| number \| any[]` | - | `undefined` |
 | keyValue | 节点字段映射，见下表；替代旧文档的 `treeProps` / `nodeKey` | `Record<string, string>` | - | 见下表 |
-| emptyText | 空状态文案，`empty` 插槽优先；支持空字符串覆盖。字符串按文本渲染，也可传渲染函数或 `{ type, value }`，见 [Customer](../customer/README.md) | `string \| number \| Function \| { type: string; value: any }` | - | 当前语言的“暂无数据” |
+| emptyText | 空状态文案，`empty` 插槽优先，未设置时取全局 [`renderEmpty`](../vc/README.md#空状态全局配置)；支持空字符串覆盖。字符串按文本渲染，也可传渲染函数或 `{ type, value }`，见 [Customer](../customer/README.md) | `string \| number \| Function \| { type: string; value: any }` | - | 当前语言的“暂无数据” |
 | showCheckbox | 显示复选框 | `boolean` | - | `false` |
 | checkStrategy | 勾选联动与 `v-model` 回填方式，见上文“勾选、筛选与自定义标签” | `string` | `all`、`parent`、`child`、`strict` | `'all'` |
 | checkDescendants | 懒加载时，深度勾选可触发未加载子节点的加载 | `boolean` | - | `false` |
@@ -1381,6 +1381,7 @@ TreeSelect 使用固定的 `value` / `label` / `children` / `disabled` 数据字
 | searchable | 开启搜索：`'inline'` 在输入框内直接输入，`'popover'` 在面板顶部显示搜索栏；`true` 按全局的 [`searchMode`](../vc/README.md#搜索全局配置)，未配置时为 `'inline'` | `boolean \| 'inline' \| 'popover'` | - | `false` |
 | searchPlaceholder | 搜索时的占位文案：内联搜索为面板打开且未选中时输入框的占位，`popover` 为搜索栏的占位 | `string` | - | `''` |
 | searchMatch | 搜索关键词的分隔符：`and` 分开的词都要命中，`or` 分开的组命中任一即可；未传时读全局配置（`TreeSelect.searchMatch` → `searchMatch`），见 [Select 搜索规则](../select/README.md#搜索规则) | `{ and?: string \| string[]; or?: string \| string[] }` | - | `{ and: ' ', or: [',', '，'] }` |
+| emptyText | 没有内容（无数据、搜不到）时面板的内容，`empty` 插槽优先，未设置时取全局 [`renderEmpty`](../vc/README.md#空状态全局配置)；等待远程搜索的结果时不显示 | `string \| number \| Function \| { type: string; value: any }` | - | 当前语言的“暂无数据” / “暂无匹配数据” |
 | clearSearchOnSelect | 多选时勾选或取消一个节点后清空搜索词；`false` 时保留，可在同一批结果里继续勾选 | `boolean` | - | `true` |
 | loadData | 防抖搜索回调，需自行更新 `data`；调用时机见[远程搜索](#远程搜索) | `(keyword: string, instance: ComponentInternalInstance) => Promise<unknown>` | - | - |
 | cascader | 使用级联列面板 | `boolean` | - | `false` |
@@ -1419,6 +1420,12 @@ TreeSelect 使用固定的 `value` / `label` / `children` / `disabled` 数据字
 
 TreeSelect 实例还暴露 `treeSelectId`、`isActive`、`multiple`、`current`、`currentValueGroups`、`searchRegex`。通常使用 `v-model` 和上面的方法即可。Tree 与 TreeSelect 都没有消费调用方插槽，标签定制使用 `renderNodeLabel`。
 
+### TreeSelect 插槽
+
+| 名称 | 说明 | 参数 |
+| --- | --- | --- |
+| empty | 没有内容（无数据、搜不到）时的内容，优先于 `emptyText` | - |
+
 ### MTreeSelect 属性
 
 | 属性 | 说明 | 类型 | 可选值 | 默认值 |
@@ -1428,6 +1435,7 @@ TreeSelect 实例还暴露 `treeSelectId`、`isActive`、`multiple`、`current`�
 | searchable | 树上方显示搜索框，按整条路径匹配（规则同桌面端），命中节点的祖先自动展开 | `boolean` | - | `false` |
 | searchPlaceholder | 搜索框的占位文字 | `string` | - | `''` |
 | searchMatch | 搜索关键词的分隔符，同 TreeSelect，未传时读全局配置 | `{ and?: string \| string[]; or?: string \| string[] }` | - | `{ and: ' ', or: [',', '，'] }` |
+| emptyText | 没有内容（无数据、搜不到）时弹层中的内容，`empty` 插槽优先，未设置时取全局 [`renderEmpty`](../vc/README.md#空状态全局配置)；等待远程搜索的结果时不显示 | `string \| number \| Function \| { type: string; value: any }` | - | 当前语言的“暂无数据” / “暂无匹配数据” |
 | loadData | 远程搜索回调，开启 `searchable` 时生效，见上文 | `(keyword: string, instance: ComponentInternalInstance) => Promise<unknown>` | - | - |
 | label | 条目标签 | `string \| number \| Function \| { type: string; value: any }` | - | - |
 | labelWidth | 条目标签宽度，750 稿长度，传给 MListItem | `string \| number` | - | `''` |
@@ -1458,6 +1466,7 @@ TreeSelect 实例还暴露 `treeSelectId`、`isActive`、`multiple`、`current`�
 | 名称 | 说明 | 参数 / 返回值 |
 | --- | --- | --- |
 | default 插槽 | 自定义可点击的触发内容，替代 MListItem | `{ label: string[], value }`，显示的文字与当前绑定值 |
+| empty 插槽 | 弹层中没有内容（无数据、搜不到）时的内容，优先于 `emptyText` | - |
 | open 方法 | 直接打开弹层，通过 `onOk(value, labels)` 接收结果；兼容 `value` 作为初始值的别名，同时传入时以 `modelValue` 为准 | 参数为弹层的属性（上表中除触发区以外的）与 `onOk`、`onCancel()`、`onClear()`、`onVisibleChange(visible)`、`onClose()`；返回 Portal 实例，可 `await` 得到 `{ value, labels }`（同 `onOk`，取消时拒绝），可调用 `destroy()` |
 
 ### 主题与语言

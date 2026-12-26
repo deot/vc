@@ -1,8 +1,8 @@
 import type { Component, PropType } from 'vue';
-import type { CustomerRender, CustomerValue } from './types';
+import type { CustomerContent, CustomerRender, CustomerValue } from './types';
 
 // 各组件的标题、内容等属性共用：字符串 / 数字 / 渲染函数 / { type, value }
-export const valueType = [String, Number, Function, Object] as PropType<Exclude<CustomerValue, boolean>>;
+export const valueType = [String, Number, Function, Object] as PropType<CustomerContent>;
 
 // 同上，另外接受布尔值（视为没有内容）；String 在 Boolean 之前：空字符串不会被转成 true
 export const valueOrBooleanType = [String, Number, Boolean, Function, Object] as PropType<CustomerValue>;

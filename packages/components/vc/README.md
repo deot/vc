@@ -148,6 +148,7 @@ export const restoreLocale = () => VcInstance.configure({ locale: originalLocale
 | sanitize | 写入 HTML 前的清洗，返回清洗后的 HTML；组件库内所有按 HTML 渲染的内容都会经过 | `(data: { value: string; instance: object }) => string` | - | `undefined` |
 | searchMatch | 搜索关键词的分隔符，见[搜索全局配置](#搜索全局配置) | `{ and?: string \| string[]; or?: string \| string[] }` | - | `undefined`，按 `{ and: ' ', or: [',', '，'] }` |
 | searchMode | `searchable` 为 `true` 时搜索框的位置，见[搜索全局配置](#搜索全局配置) | `string` | `inline`、`popover` | `undefined`，按 `'inline'` |
+| renderEmpty | 空状态的内容，见[空状态全局配置](#空状态全局配置) | `(data: { name: string; type: string; mobile: boolean; instance: object }) => any` | - | `undefined`，显示内置文案 |
 
 小写开头的键由多个组件共用，大写开头的键（如 `Select`）只配置该组件。`Language` 由 `@deot/vc-locale` 导出。以下列出常用配置，每个代码块都是配置伪代码；其中的路由、资源库、鉴权、导出等业务依赖由应用提供。配置是否即时生效、局部覆盖规则及完整参数见对应组件文档。
 
@@ -222,6 +223,33 @@ VcInstance.configure({
 
 - `searchMode` 不会替没有写 `searchable` 的组件开启搜索；移动端的搜索框固定在列表上方，不受影响。
 - 组件键：`searchMatch` 支持 `Select`、`TreeSelect`、`Cascader`、`AutoComplete`，`searchMode` 支持前三个；移动端读同名的键。
+
+### 空状态全局配置
+
+统一 Select、TreeSelect、Cascader、Tree、Table 及其移动端没有内容时的显示。组件的 `empty` 插槽、`emptyText` 优先，都没有时才调用。
+
+```jsx
+import { VcInstance } from '@deot/vc';
+
+VcInstance.configure({
+	renderEmpty: ({ name }) => {
+		// 表格的空间大，适合放插图；其余沿用内置文案
+		if (name === 'Table') return (<img src="/empty.svg" alt="暂无数据" />);
+	}
+});
+```
+
+| 参数 | 说明 | 可选值 |
+| --- | --- | --- |
+| name | 组件名，不区分两端 | `Select`、`TreeSelect`、`Cascader`、`Tree`、`Table` |
+| type | `empty` 为没有数据；`noMatch` 为有搜索词但没有匹配的结果，只出现在 Select、TreeSelect、Cascader | `empty`、`noMatch` |
+| mobile | 是否为移动端组件 | `true`、`false` |
+| instance | 显示空状态的组件实例；移动端的选择组件为弹层内的视图 | - |
+
+- 返回 `undefined` 时显示内置文案，返回 `null` 时不显示内容；字符串按文本渲染，也可返回 VNode 或 `{ type, value }`。
+- 等待远程搜索的结果时不调用，仍显示加载状态。
+- 下拉弹层里一行文字高 44px，内容更高时弹层随之变高。Table 的空状态区域高度由 `--vc-table-empty-height` 决定，内容更高时需要调大；该区域不接收指针事件，操作按钮放在表格外。
+- RecycleList 使用自己的 `RecycleList.renderEmpty`，见下文。
 
 ### Chart 全局配置
 

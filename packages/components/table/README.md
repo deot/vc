@@ -2501,7 +2501,7 @@ const handleExport = (scope) => {
 
 ### 空状态与尾部内容
 
-`empty` 插槽优先于 `empty-text`；`append` 插槽接在最后一行之后、合计行之前，表体有高度时随内容一起滚动；需要一直可见的内容放在表格外。空状态容器不接收指针事件，需要交互时可将操作按钮放在表格外。
+`empty` 插槽优先于 `empty-text`，都没有时取全局 [`renderEmpty`](../vc/README.md#空状态全局配置)；`append` 插槽接在最后一行之后、合计行之前，表体有高度时随内容一起滚动；需要一直可见的内容放在表格外。空状态容器不接收指针事件，需要交互时可将操作按钮放在表格外。
 
 :::playground
 <!--
@@ -2780,7 +2780,7 @@ const handleSize = (value) => {
 | headerCellClass | 表头单元格的 `className` 的回调方法，也可以使用字符串为所有表头单元格设置一个固定的 `className`。 | `string \| ((context: { row: any[]; column: any; rowIndex: number; columnIndex: number }) => string)` | - | - |
 | headerCellStyle | 表头单元格的 `style` 的回调方法，也可以使用一个固定的 `Object` 为所有表头单元格设置一样的 `Style`。 | `CSSProperties \| ((context: { row: any[]; column: any; rowIndex: number; columnIndex: number }) => CSSProperties)` | - | - |
 | primaryKey | 行数据的 Key，用来优化 Table 的渲染；在使用 reserve-selection 功能的情况下，该属性是必填的。类型为 string 时，支持多层访问：`user.info.id`，但不支持 `user.info[0].id`，此种情况请使用 `Function`。 | `string \| ((row: any) => string \| number)` | - | - |
-| emptyText | 空状态文案，`empty` 插槽优先；显式空字符串有效。字符串按文本渲染，也可传渲染函数或 `{ type, value }`，见 [Customer](../customer/README.md) | `string \| number \| Function \| { type: string; value: any }` | - | 当前语言的“暂无数据” |
+| emptyText | 空状态文案，`empty` 插槽优先，未设置时取全局 [`renderEmpty`](../vc/README.md#空状态全局配置)；显式空字符串有效。字符串按文本渲染，也可传渲染函数或 `{ type, value }`，见 [Customer](../customer/README.md) | `string \| number \| Function \| { type: string; value: any }` | - | 当前语言的“暂无数据” |
 | defaultExpandAll | 是否默认展开所有行（展开行与树形节点）；仅作为未操作过的行的默认值 | `boolean` | - | false |
 | lazyTree | 树形数据的子节点是否懒加载，需配合 `load-expand` 使用；通过 `row` 的 `hasChildren` 标记可加载的节点 | `boolean` | - | `false` |
 | loadExpand | 懒加载子节点的方法，返回子行数组或 `Promise<Array>`；`treeNode` 为 `{ level, indent, expandable, expanded, loading }`，`level` 根为 `0` | `(row: any, treeNode: { level: number; indent: number; expandable: boolean; expanded: boolean; loading: boolean }) => any[] \| Promise<any[]>` | - | - |

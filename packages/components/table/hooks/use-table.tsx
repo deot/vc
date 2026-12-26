@@ -22,7 +22,7 @@ import { RecycleList as DesktopRecycleList } from '../../recycle-list';
 import { Scroller as DesktopScroller } from '../../scroller/scroller';
 import { Spin as DesktopSpin } from '../../spin';
 import { Customer } from '../../customer';
-import { useLocale } from '../../locale';
+import { useEmpty } from '../../customer/use-empty';
 
 import type { Props, emits } from '../table-props';
 import type { TableComponents, TableSheetOptions } from '../types';
@@ -86,8 +86,8 @@ export const useTable = (
 	const { Affix } = components;
 	const name = mobile ? `${COMPONENT_NAME} vcm-table` : COMPONENT_NAME;
 
-	const { t } = useLocale();
 	const instance = getCurrentInstance()!;
+	const getEmpty = useEmpty(props, slots, { name: 'Table', mobile });
 
 	const store = new Store({ table: instance, mobile });
 	const { layout } = store;
@@ -584,7 +584,7 @@ export const useTable = (
 							<Customer
 								tag="span"
 								class="vc-table__empty-text"
-								render={slots.empty || (props.emptyText ?? t('vc.Table.emptyText'))}
+								render={getEmpty()}
 							/>
 						</div>
 					)

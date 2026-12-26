@@ -2,8 +2,9 @@
 
 import { defineComponent, provide, ref, shallowRef, toRaw, watch } from 'vue';
 import type { Component, PropType } from 'vue';
-import { renderType } from '../../customer/customer-props';
-import { useLocale } from '../../locale';
+import { Customer } from '../../customer/index';
+import { renderType, valueType } from '../../customer/customer-props';
+import { useEmpty } from '../../customer/use-empty';
 import { renderHighlight } from '../../select/select-search';
 import { createPathMatcher } from '../../select/utils';
 import type { SearchRegex, TreeData } from '../../select/utils';
@@ -58,6 +59,8 @@ export const TreeSelectContent = defineComponent({
 			type: Boolean,
 			default: false
 		},
+		// 没有内容时显示的内容，见 useEmpty；empty 插槽也由此传入
+		emptyText: valueType,
 		// 只渲染视口附近的节点，见 Tree
 		virtualized: {
 			type: Boolean,
@@ -82,7 +85,6 @@ export const TreeSelectContent = defineComponent({
 	// select：一次有效的选择（单选时点已选中的节点也算），TreeSelect 单选时据此关闭
 	emits,
 	setup(props, { emit, expose }) {
-		const { t } = useLocale();
 		const treeRef = ref<any>(null);
 
 		// 有搜索词（只有空白、分隔符时不算），与 Select 一致
@@ -125,12 +127,16 @@ export const TreeSelectContent = defineComponent({
 		// 移动端没有：点按后不残留高亮的底色
 		props.mobile || provide('vc-tree-highlight', { source: () => [props.searchValue, props.data] } satisfies TreeHighlightProvide);
 
-		// 位置同 Tree 的空状态文字
-		const renderLoading = () => (<span class="vc-tree__empty-text"><Spin size={16} /></span>);
+		const getEmpty = useEmpty(props, {}, {
+			name: 'TreeSelect',
+			mobile: props.mobile,
+			isSearching
+		});
 
-		const getEmptyText = () => {
-			if (props.loading) return props.mobile ? '' : renderLoading;
-			return isSearching() ? t('vc.TreeSelect.noMatch') : void 0;
+		// 只在树为空时由 Tree 调用；函数的内容不包裹，位置沿用 Tree 的空状态文字
+		const renderEmpty = () => {
+			if (props.loading) return props.mobile ? null : (<span class="vc-tree__empty-text"><Spin size={16} /></span>);
+			return (<Customer tag="span" class="vc-tree__empty-text" render={getEmpty()} />);
 		};
 
 		expose({
@@ -160,7 +166,7 @@ export const TreeSelectContent = defineComponent({
 						filterNode={filterNode}
 						virtualized={props.virtualized}
 						showLine={props.showLine}
-						emptyText={getEmptyText()}
+						emptyText={renderEmpty}
 						renderNodeLabel={props.renderNodeLabel || renderLabel}
 						onChange={(_: any, data: any) => emit('change', _, data)}
 						onCheck={(payload: any) => emit('select', payload)}

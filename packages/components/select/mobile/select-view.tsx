@@ -6,8 +6,8 @@ import { MIcon } from '../../icon/index.m';
 import { MInputSearch } from '../../input/index.m';
 import { MSpin } from '../../spin/index.m';
 import { MCustomer } from '../../customer/index.m';
+import { useEmpty } from '../../customer/use-empty';
 import { MRecycleList } from '../../recycle-list/index.m';
-import { useLocale } from '../../locale';
 import {
 	flattenData,
 	getSearchMatch,
@@ -62,7 +62,6 @@ export const MSelectView = defineComponent({
 	emits,
 	slots: Object as Slots,
 	setup(props, { emit, slots, expose }) {
-		const { t } = useLocale();
 		const formItem = inject<any>('vc-form-item', {});
 
 		// 选中的值
@@ -266,11 +265,17 @@ export const MSelectView = defineComponent({
 				: renderOption(row.item, index, row.index!);
 		};
 
+		const getEmpty = useEmpty(props, slots, {
+			name: 'Select',
+			mobile: true,
+			isSearching: () => !!regex.value.highlight
+		});
+
 		const renderEmpty = () => (
 			<MCustomer
 				wrap
 				class="vcm-select-view__empty"
-				render={slots.empty || (props.emptyText ?? t(regex.value.highlight ? 'vc.Select.noMatch' : 'vc.Select.emptyText'))}
+				render={getEmpty()}
 			/>
 		);
 

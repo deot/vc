@@ -431,7 +431,7 @@ const numberValue = ref('1,12');
 
 `searchable` 开启搜索，取值与 [Select](../select/README.md#搜索方式与键盘) 相同：默认在输入框内直接输入，已选路径以占位文字的形式保留；`searchable="popover"` 改为在浮层顶部显示搜索栏；只写 `searchable` 时的方式可用全局的 [`searchMode`](../vc/README.md#搜索全局配置) 修改。使用默认插槽替换输入框后没有内联的输入位置，这时两种取值都使用浮层搜索栏。
 
-输入关键词后，浮层从级联列换成扁平的路径列表：路径上任意一级的文字命中即列出，关键词可以分别落在不同层级；关键词的分隔规则由 `searchMatch` 设置，见 [Select 搜索规则](../select/README.md#搜索规则)，未传时读全局配置（`Cascader.searchMatch` → `searchMatch`，MCascader 相同）。默认只列出末级节点，`changeOnSelect` 时任意一级都可选。点击结果会写入整条路径、提交并关闭；没有匹配时显示 `vc.Cascader.noMatch`；`data` 为空时显示 `vc.Cascader.emptyText`（MCascader 相同）。关闭浮层会清空搜索词。
+输入关键词后，浮层从级联列换成扁平的路径列表：路径上任意一级的文字命中即列出，关键词可以分别落在不同层级；关键词的分隔规则由 `searchMatch` 设置，见 [Select 搜索规则](../select/README.md#搜索规则)，未传时读全局配置（`Cascader.searchMatch` → `searchMatch`，MCascader 相同）。默认只列出末级节点，`changeOnSelect` 时任意一级都可选。点击结果会写入整条路径、提交并关闭；没有匹配时显示 `vc.Cascader.noMatch`；`data` 为空时显示 `vc.Cascader.emptyText`（MCascader 相同）；两处内容都可用 `emptyText`、`empty` 插槽替换。关闭浮层会清空搜索词。
 
 搜索只在已有的 `data` 内进行，不发起请求：`loadData` 仍然只用于加载子节点，尚未加载的节点搜不到，待加载子节点的节点也不会作为结果。
 
@@ -1092,6 +1092,7 @@ const handleOpen = async () => {
 | searchable | 开启搜索：`'inline'` 在输入框内直接输入，`'popover'` 在浮层顶部显示搜索栏，`true` 按全局的 [`searchMode`](../vc/README.md#搜索全局配置)，未配置时为 `'inline'`；见[搜索](#搜索) | `boolean \| 'inline' \| 'popover'` | - | `false` |
 | searchPlaceholder | 搜索时的占位文字：内联搜索为浮层打开且未选中时输入框的占位，`popover` 为搜索栏的占位 | `string` | - | `''` |
 | searchMatch | 搜索关键词的分隔符：`and` 分开的词都要命中，`or` 分开的组命中任一即可；未传时读全局配置，见[搜索](#搜索) | `{ and?: string \| string[]; or?: string \| string[] }` | - | `{ and: ' ', or: [',', '，'] }` |
+| emptyText | 没有内容（无数据、搜不到）时浮层中的内容，`empty` 插槽优先，未设置时取全局 [`renderEmpty`](../vc/README.md#空状态全局配置) | `string \| number \| Function \| { type: string; value: any }` | - | 当前语言的“暂无数据” / “暂无匹配数据” |
 | disabled | 禁止打开和清空 | `boolean` | - | `false` |
 | plaintext | 只显示路径文字，不渲染输入框与浮层，没有样式、不能交互；见[只读文字](#只读文字) | `boolean` | - | `false` |
 | clearable | 移入输入框时显示清除按钮 | `boolean` | - | `false` |
@@ -1128,6 +1129,7 @@ const handleOpen = async () => {
 | 名称 | 说明 | 参数 |
 | --- | --- | --- |
 | default | 替换整个默认输入框和清除按钮；开启搜索时改用浮层搜索栏 | `{ label: string[], value: (string \| number)[], active: boolean }`；`value` 为当前浏览路径，`active` 为展开状态 |
+| empty | 没有内容（无数据、搜不到）时的内容，优先于 `emptyText` | - |
 
 ### 数据格式与值转换
 
@@ -1181,6 +1183,7 @@ interface CascaderOption {
 | 名称 | 说明 | 参数 |
 | --- | --- | --- |
 | default | 自定义可点击的触发内容，替代 MListItem | `{ label: string[], value }`，路径文字与当前绑定值 |
+| empty | 没有内容（无数据、搜不到）时的内容，优先于 `emptyText` | - |
 
 ### MCascader 方法
 
@@ -1203,6 +1206,7 @@ interface CascaderOption {
 | searchable | 列表上方显示搜索框 | `boolean` | - | `false` |
 | searchPlaceholder | 搜索框的占位文字 | `string` | - | `''` |
 | searchMatch | 搜索关键词的分隔符，同 Cascader，未传时读全局配置 | `{ and?: string \| string[]; or?: string \| string[] }` | - | `{ and: ' ', or: [',', '，'] }` |
+| emptyText | 没有内容（无数据、搜不到）时列表的内容，`empty` 插槽优先，未设置时取全局 [`renderEmpty`](../vc/README.md#空状态全局配置) | `string \| number \| Function \| { type: string; value: any }` | - | 当前语言的“暂无数据” / “暂无匹配数据” |
 | placeholder | 待选那一级的标签文字 | `string` | - | 当前语言的 `vc.Cascader.placeholder` |
 | renderLabel | 自定义选项内容；`label` 插槽优先 | `(options: { label, row, index: number, selected: boolean }) => VNodeChild` | - | - |
 | virtualized | 每一级与搜索结果只渲染可视范围附近的项，用于大量数据 | `boolean` | - | `false` |
@@ -1225,6 +1229,7 @@ interface CascaderOption {
 | 名称 | 说明 | 参数 |
 | --- | --- | --- |
 | label | 自定义选项内容 | `{ label, row, index, selected }` |
+| empty | 没有内容（无数据、搜不到）时的内容，优先于 `emptyText` | - |
 
 ### 主题
 
