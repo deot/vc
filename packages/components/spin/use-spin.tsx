@@ -62,6 +62,7 @@ export const useSpin = (props: Props, context: SetupContext<{}, Slots>, options:
 					{
 						slots.loading?.() || (
 							<svg
+								class="vc-spin__icon"
 								xmlns="http://www.w3.org/2000/svg"
 								viewBox="0 0 32 32"
 								aria-hidden="true"

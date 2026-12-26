@@ -32,8 +32,12 @@ $color-light-deepest: varfix(color-light-deepest, spin);
 		width: 1em;
 		height: 1em;
 		overflow: hidden;
-		animation: vc-spin-circle 1s linear infinite;
 		fill: currentcolor;
+
+		// loading 插槽中的图标整体转动
+		&:not(.vc-spin__icon) {
+			animation: vc-spin-circle 1s linear infinite;
+		}
 	}
 
 	@include element(track) {
@@ -42,11 +46,15 @@ $color-light-deepest: varfix(color-light-deepest, spin);
 		stroke-width: localfix(spin, stroke-width, 2);
 	}
 
+	// 默认图标只转圆弧，底圈不动：图标常落在小数坐标上，整个 svg 转动时图层按像素对齐，图形与旋转中心可能错开不到 1px，
+	// 底圈看起来在晃；圆弧在 svg 坐标内绕圆心转，与底圈始终同心
 	@include element(arc) {
 		fill: none;
 		stroke: localfix(spin, color, $color-primary);
 		stroke-width: localfix(spin, stroke-width, 2);
 		stroke-linecap: round;
+		transform-origin: 16px 16px;
+		animation: vc-spin-circle 1s linear infinite;
 	}
 
 	@include element(tip) {
