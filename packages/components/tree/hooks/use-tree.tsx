@@ -1,8 +1,9 @@
 /** @jsxImportSource vue */
 
-import { provide, ref, computed, watch, getCurrentInstance, shallowReactive, inject, nextTick, onMounted } from 'vue';
+import { provide, ref, computed, watch, getCurrentInstance, inject, nextTick, onMounted, toRaw } from 'vue';
 import type { ComponentInternalInstance, SetupContext, SlotsType } from 'vue';
 import { isEqualWith } from 'lodash-es';
+import { getRawValue } from '../store/tree-node';
 import type { TreeNode } from '../store/tree-node';
 import type {
 	TreeCheckChangePayload,
@@ -23,7 +24,7 @@ import { Spin as DesktopSpin } from '../../spin';
 import { SelectList } from '../../select/select-list';
 import type { SelectListAlign, SelectListExposed } from '../../select/select-list';
 import { useNavigate } from '../../select/hooks/use-navigate';
-import { TreeNodeContent, collectVisibleNodes } from '../tree-node-content';
+import { TreeNodeContent } from '../tree-node-content';
 import { useDragNode } from './use-drag-node';
 import { useKeydown, isNodeEnabled, resolveShift } from './use-keydown';
 
@@ -34,6 +35,21 @@ export type Slots = SlotsType<{
 }>;
 
 const COMPONENT_NAME = 'vc-tree';
+
+/**
+ * 铺平的可见节点：没被过滤隐藏，展开的才下钻
+ * @param nodes 同级节点
+ * @param result 收集到这里
+ * @returns 节点列表
+ */
+const collectVisibleNodes = (nodes: TreeNode[], result: TreeNode[] = []) => {
+	for (const node of nodes) {
+		if (!node.states.visible) continue;
+		result.push(node);
+		node.states.expanded && collectVisibleNodes(node.childNodes, result);
+	}
+	return result;
+};
 
 const DESKTOP_COMPONENTS: TreeComponents = {
 	Checkbox: DesktopCheckbox,
@@ -97,14 +113,14 @@ export const useTree = (
 		indeterminate: node.states.indeterminate
 	} satisfies TreeCheckChangePayload);
 
-	// 正在展开 / 收起动画的节点，见 TreeNodeMotion
-	const motions = shallowReactive(new Map<TreeNode, 'expand' | 'collapse'>());
-
-	// 铺平的可见节点：逐行渲染；展开的节点才下钻，正在动画的节点的子孙在它的动画块里
-	const rows = computed(() => collectVisibleNodes(root.childNodes, motions));
+	const rows = computed(() => collectVisibleNodes(root.childNodes));
 	const list = ref<SelectListExposed>();
 
-	// 已渲染的行（含动画块里的）：节点 <-> 行组件实例 / 元素，供键盘、高亮与拖拽按节点找行
+	// 行的标识：节点的值，没有时为它的数据。拖放、setData 会为同一份数据新建节点，不能用节点本身
+	// 数据变化时逐个节点调用：都取原始对象，不为每份数据建响应式代理
+	const getRowKey = (node: TreeNode) => getRawValue(node) ?? toRaw(toRaw(node.states).data);
+
+	// 已渲染的行：节点 <-> 行组件实例 / 元素，供键盘、高亮与拖拽按节点找行
 	const rowInstances = new Map<TreeNode, ComponentInternalInstance>();
 	const rowNodes = new WeakMap<Element, TreeNode>();
 	const registerRow = (node: TreeNode, row: ComponentInternalInstance) => {
@@ -130,7 +146,15 @@ export const useTree = (
 	};
 
 	const rootEl = ref<HTMLElement | null>(null);
-	const drag = useDragNode({ props, store, emit, root: rootEl, getNodeAt, getElement });
+	const drag = useDragNode({
+		props,
+		store,
+		emit,
+		root: rootEl,
+		getNodeAt,
+		getElement,
+		setMotionOrigin: (node, top) => list.value?.setOrigin(node, top)
+	});
 
 	const isEmpty = computed(() => !rows.value.length);
 
@@ -247,7 +271,7 @@ export const useTree = (
 	};
 
 	/**
-	 * 滚动到节点：祖先未展开时先展开（无动画，不发 node-expand-change），等行列表更新后定位；虚拟列表中尚未渲染的行同样可用
+	 * 滚动到节点：祖先未展开时先展开（不发 node-expand-change），等行列表更新后定位；虚拟列表中尚未渲染的行同样可用
 	 * @param value 节点的值，或节点的数据
 	 * @param scrollOptions ~
 	 * @param scrollOptions.align start（默认）置顶；center 居中；nearest 已完整可见时不动，否则贴近离得近的一边
@@ -301,28 +325,21 @@ export const useTree = (
 	};
 
 	/**
-	 * 用户发起的展开 / 收起（点击图标或节点）：带动画；展开后 accordion 收起同级节点，再发出 node-expand-change
-	 * 	- 动画进行中再次点击：立即结束当前动画，按新的方向开始，快速连点不丢操作
+	 * 用户发起的展开 / 收起（点击图标或节点）：展开后 accordion 收起同级节点，再发出 node-expand-change
 	 * @param node ~
 	 * @param row 节点所在行的组件实例；虚拟列表中行未渲染时为 undefined
 	 */
 	const toggle = async (node: TreeNode, row = rowInstances.get(node)) => {
 		if (node.states.isLeaf) return;
-		motions.delete(node);
 		const toPayload = (expanded: boolean): TreeNodeExpandChangePayload => ({ node, data: node.states.data, expanded, instance: row });
 		if (node.states.expanded) {
 			emit('node-expand-change', toPayload(false));
-			motions.set(node, 'collapse');
 			node.collapse();
 			return;
 		}
-		// 先进入动画再展开：子孙直接出现在动画块里，不在铺平的列表里闪现
-		motions.set(node, 'expand');
 		// 懒加载的子节点会继承勾选状态，加载后才需要同步 v-model
 		const loads = node.shouldLoadData();
 		await node.expand();
-		// 加载失败等未能展开
-		!node.states.expanded && motions.get(node) === 'expand' && motions.delete(node);
 		loads && sync();
 		props.accordion && node.collapseSiblings();
 		emit('node-expand-change', toPayload(true));
@@ -395,16 +412,6 @@ export const useTree = (
 		index !== -1 && navigate!.hover(index);
 	};
 
-	const renderNode = (node: TreeNode) => {
-		return (
-			<TreeNodeContent
-				// 按节点对象（id）区分：拖放、setData 等重新创建节点时行重新挂载，行与节点的登记随之更新
-				key={node.id}
-				node={node}
-			/>
-		);
-	};
-
 	const updateKeyChildren = (key: any, data: any) => {
 		if (!store.keyValue.value) throw new Error('[Tree] keyValue.value is required in updateKeyChild');
 		store.updateChildren(key, data);
@@ -417,10 +424,8 @@ export const useTree = (
 		store,
 		emit,
 		instance: instance!,
-		motions,
 		toggle,
 		toggleCheck,
-		renderNode,
 		registerRow,
 		unregisterRow
 	} satisfies TreeProvide);
@@ -481,10 +486,16 @@ export const useTree = (
 					ref={list}
 					data={rows.value}
 					virtualized={props.virtualized}
+					animated={props.animated}
+					primaryKey={getRowKey}
 					mobile={mobile}
 					recycleList={components.RecycleList}
 				>
-					{{ default: ({ row }: { row: TreeNode }) => renderNode(row), $stable: true }}
+					{{
+						// 按节点对象（id）区分：拖放、setData 等重新创建节点时行重新挂载，行与节点的登记随之更新
+						default: ({ row }: { row: TreeNode }) => <TreeNodeContent key={row.id} node={row} />,
+						$stable: true
+					}}
 				</SelectList>
 				{
 					isEmpty.value && (

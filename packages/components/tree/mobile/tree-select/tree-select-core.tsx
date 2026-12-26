@@ -169,6 +169,7 @@ export const MTreeSelectCore = defineComponent({
 							searchValue={props.searchable ? keyword.value : ''}
 							searchRegex={regex.value}
 							virtualized={props.virtualized}
+							animated={props.animated}
 							onChange={handleChange}
 							onSelect={handleSelect}
 						/>

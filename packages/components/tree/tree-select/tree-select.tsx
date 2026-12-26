@@ -163,6 +163,7 @@ export const TreeSelect = defineComponent({
 							loading={loading}
 							emptyText={emptyText}
 							virtualized={props.virtualized}
+							animated={props.animated}
 							max={props.max}
 							onChange={handleChange}
 							onSelect={handleSelect}

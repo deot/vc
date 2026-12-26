@@ -128,7 +128,7 @@ describe('Tree showLine', () => {
 		wrapper.unmount();
 	});
 
-	it('展开动画块内的行与懒加载的子节点同样有线', async () => {
+	it('懒加载的子节点同样有线', async () => {
 		const wrapper = mount(Tree, {
 			attachTo: document.body,
 			props: {
@@ -140,13 +140,11 @@ describe('Tree showLine', () => {
 		});
 		await wrapper.find('.vc-tree-node__expand-icon').trigger('click');
 		await sleep(20);
-		expect(read(wrapper.find('.vc-tree-node__motion').element)).toEqual([
+		expect(read(wrapper.element).map(it => it[0])).toEqual(['a', 'a-1', 'a-2', 'b']);
+		expect(read(wrapper.element).slice(1, 3)).toEqual([
 			['a-1', ['-18px'], false, true],
 			['a-2', ['-18px'], true, false]
 		]);
-		await sleep(400);
-		expect(wrapper.find('.vc-tree-node__motion').exists()).toBe(false);
-		expect(read(wrapper.element).map(it => it[0])).toEqual(['a', 'a-1', 'a-2', 'b']);
 		wrapper.unmount();
 	});
 

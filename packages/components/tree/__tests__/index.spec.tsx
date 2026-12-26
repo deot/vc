@@ -740,10 +740,7 @@ describe('Tree 逐行渲染与展开动画', () => {
 		},
 		{ value: 'p2', label: 'P2', children: [{ value: 'c3', label: 'C3' }] }
 	];
-	// 列表的行（不含动画块里的）
 	const rowsOf = (wrapper: any) => Array.from(wrapper.element.querySelectorAll(':scope > .vc-select-list > .vc-tree-node'))
-		.map((el: any) => el.querySelector(':scope > .vc-tree-node__content').textContent);
-	const motionOf = (wrapper: any) => Array.from(wrapper.element.querySelectorAll('.vc-tree-node__motion > .vc-tree-node'))
 		.map((el: any) => el.querySelector(':scope > .vc-tree-node__content').textContent);
 	const iconOf = (wrapper: any, label: string) => {
 		const row = Array.from(wrapper.element.querySelectorAll('.vc-tree-node'))
@@ -762,30 +759,22 @@ describe('Tree 逐行渲染与展开动画', () => {
 		wrapper.unmount();
 	});
 
-	it('展开 / 收起：过渡期间子孙在节点的动画块里，结束后回到列表；过渡中再次点击立即反向', async () => {
+	it('展开 / 收起：子孙立即出现、消失，快速连点不丢操作', async () => {
 		const wrapper = mountTree({ data: treeData() });
 		await flush();
 		expect(rowsOf(wrapper)).toEqual(['P1', 'P2']);
 
 		iconOf(wrapper, 'P1').click();
 		await flush();
-		expect(rowsOf(wrapper)).toEqual(['P1', 'P2']);
-		expect(motionOf(wrapper)).toEqual(['C1', 'C2']);
-		await sleep(400);
-		await flush();
-		expect(motionOf(wrapper)).toEqual([]);
 		expect(rowsOf(wrapper)).toEqual(['P1', 'C1', 'C2', 'P2']);
-
-		// 收起：子孙移到动画块，从高度过渡到 0
 		iconOf(wrapper, 'P1').click();
 		await flush();
 		expect(rowsOf(wrapper)).toEqual(['P1', 'P2']);
-		expect(motionOf(wrapper)).toEqual(['C1', 'C2']);
-		// 过渡中再次点击：反向展开
+
 		iconOf(wrapper, 'P1').click();
 		await flush();
-		expect(motionOf(wrapper)).toEqual(['C1', 'C2']);
-		await sleep(400);
+		iconOf(wrapper, 'P1').click();
+		iconOf(wrapper, 'P1').click();
 		await flush();
 		expect(rowsOf(wrapper)).toEqual(['P1', 'C1', 'C2', 'P2']);
 		wrapper.unmount();

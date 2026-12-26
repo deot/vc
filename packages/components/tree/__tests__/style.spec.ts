@@ -91,7 +91,8 @@ describe('MTree styles', () => {
 	it('文字单行省略；聚焦底色沿用桌面端；按下的反馈优先于当前节点的底色', () => {
 		expect(declsFor(css, '.vcm-tree .vc-tree-node__label', 'text-overflow')).toEqual(['ellipsis']);
 		expect(declsFor(css, '.vcm-tree .vc-tree-node:focus-visible > .vc-tree-node__content', 'background-color')).toEqual([]);
-		expect(declsFor(css, '.vcm-tree.vc-tree .vc-tree-node:is(.is-focusable, [aria-expanded]) > .vc-tree-node__content:active', 'background-color').length).toBe(1);
+		const pressed = '.vcm-tree.vc-tree .vc-tree-node:is(.is-focusable, [aria-expanded]) > .vc-tree-node__content:active';
+		expect(declsFor(css, pressed, 'background-color').length).toBe(1);
 	});
 
 	it('不重复桌面端的结构规则：子元素一律写桌面端类名', () => {

@@ -1,6 +1,5 @@
-import { TreeNodeContent, collectVisibleNodes } from './tree-node-content.tsx';
+import { TreeNodeContent } from './tree-node-content.tsx';
 
 export {
-	TreeNodeContent,
-	collectVisibleNodes
+	TreeNodeContent
 };

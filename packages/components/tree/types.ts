@@ -1,4 +1,4 @@
-import type { ComponentInternalInstance, VNode, WatchSource } from 'vue';
+import type { ComponentInternalInstance, WatchSource } from 'vue';
 import type { Props } from './tree-props';
 import type { TreeStore, TreeNode } from './store';
 import type { Checkbox } from '../checkbox';
@@ -22,14 +22,10 @@ export interface TreeProvide {
 	store: TreeStore;
 	instance: ComponentInternalInstance;
 	emit: any;
-	// 正在展开 / 收起动画的节点
-	motions: Map<TreeNode, 'expand' | 'collapse'>;
-	// 用户发起的展开 / 收起（带动画、accordion、node-expand-change）
+	// 用户发起的展开 / 收起（accordion、node-expand-change）
 	toggle: (node: TreeNode, instance?: ComponentInternalInstance) => Promise<void>;
 	// 切换勾选：联动后发出 check 并同步 v-model
 	toggleCheck: (node: TreeNode, checked?: boolean) => Promise<void>;
-	// 渲染一行（铺平的列表与动画块共用）
-	renderNode: (node: TreeNode) => VNode;
 	// 行挂载 / 卸载时登记，供按节点找行
 	registerRow: (node: TreeNode, row: ComponentInternalInstance) => void;
 	unregisterRow: (node: TreeNode, row: ComponentInternalInstance) => void;

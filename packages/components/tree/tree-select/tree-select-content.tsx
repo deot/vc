@@ -66,6 +66,11 @@ export const TreeSelectContent = defineComponent({
 			type: Boolean,
 			default: false
 		},
+		// 节点移动时的过渡，见 Tree
+		animated: {
+			type: Boolean,
+			default: true
+		},
 		// 见 TreeSelect 的 max：为 1 时没有复选框，点节点选中
 		max: {
 			type: Number,
@@ -165,6 +170,7 @@ export const TreeSelectContent = defineComponent({
 						checkOnClickNode={single}
 						filterNode={filterNode}
 						virtualized={props.virtualized}
+						animated={props.animated}
 						showLine={props.showLine}
 						emptyText={renderEmpty}
 						renderNodeLabel={props.renderNodeLabel || renderLabel}

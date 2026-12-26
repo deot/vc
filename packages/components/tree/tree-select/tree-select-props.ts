@@ -9,8 +9,9 @@ const treeKeys = [
 	'data',
 	'max',
 	'renderNodeLabel',
-	// 连接线（仅树形模式）
-	'showLine'
+	// 连接线、节点移动时的过渡（仅树形模式）
+	'showLine',
+	'animated'
 ] as const;
 
 export const props = {

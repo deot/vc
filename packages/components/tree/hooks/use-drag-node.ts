@@ -82,6 +82,8 @@ type DragOptions = {
 	// 元素所在的行及其节点 / 节点所在的行
 	getNodeAt: (target: EventTarget | null) => { row: Element; node: TreeNode } | undefined;
 	getElement: (node: TreeNode) => Element | undefined;
+	// 松手后被拖的节点从跟随元素的位置开始移动（见 useListMotion）
+	setMotionOrigin: (node: TreeNode, top: number) => void;
 };
 
 // 能否放到目标节点的各个区域
@@ -128,7 +130,7 @@ type DragState = DragDropState<TreeNode, DragSession>;
  * @returns handleMousedown / handleTouchstart：绑在根节点上
  */
 export const useDragNode = (options: DragOptions) => {
-	const { props, store, emit, root, getNodeAt, getElement } = options;
+	const { props, store, emit, root, getNodeAt, getElement, setMotionOrigin } = options;
 
 	const toggleRootClass = (name: string, value: boolean) => root.value?.classList.toggle(name, value);
 
@@ -288,6 +290,7 @@ export const useDragNode = (options: DragOptions) => {
 	};
 
 	const finish = (current: DragState, session: DragSession, commit: boolean) => {
+		const { top } = session.ghost.getBoundingClientRect();
 		session.ghost.remove();
 		session.indicator.remove();
 		session.dropEl?.classList.remove('is-drop-inner');
@@ -299,6 +302,7 @@ export const useDragNode = (options: DragOptions) => {
 		const move = dropNode && position ? getMove(node, dropNode, position, session.from) : null;
 
 		if (move && dropNode) {
+			setMotionOrigin(node, top);
 			const copy = { data: node.states.data };
 			node.remove();
 			const newNode = position === 'before'

@@ -9,6 +9,9 @@ import { RecycleList } from '../../recycle-list/index';
 import { isScrollOf, useScrollIdle } from '../../scroller/core/scroll-idle';
 import { resolveListCarrier, scrollIntoScroller } from './scroll';
 import { getPortalElement } from '../../portal/utils';
+import { useVNodeListMotion } from '../../transition/hooks/use-vnode-list-motion';
+import type { ListMotion } from '../../transition/hooks/use-list-motion';
+import type { PrimaryKey } from '../../vc/row-key';
 import './select-list.scss';
 import { defineEvents } from '../../vc/events';
 
@@ -33,6 +36,7 @@ export interface SelectListExposed {
 	scrollTo: (offset: number) => void;
 	getRowOffset: (index: number) => number | undefined;
 	getScrollLine: () => number;
+	setOrigin: (row: unknown, top: number) => void;
 }
 
 /**
@@ -47,6 +51,7 @@ export interface SelectListExposed {
  * 	- 滚动期间根节点带 is-scrolling：各行的 :hover 样式据此暂停，行从静止的指针下经过时不逐行闪；停下 SCROLL_IDLE 后移除，
  * 	  浏览器按指针位置恢复 :hover。类名直接写在节点上，不触发渲染
  * 	- 插槽在本组件渲染时调用，依赖由本组件收集：调用方传入插槽时标记 $stable，父级重渲染时列表不必跟着重渲染（大量行时代价可观）
+ * 	- animated（Tree 使用，默认关闭）：行增删、移动时过渡，行按 primaryKey 认
  * 	- 移动端（内部属性 mobile / recycleList，由 MTree 等传入）：虚拟列表换成 MRecycleList，它的 estimateSize 是 750 稿长度，
  * 	  实测的行高（px）按 1 个单位的 px 换算后再交给它
  */
@@ -58,6 +63,9 @@ export const SelectList = defineComponent({
 			default: () => []
 		},
 		virtualized: Boolean,
+		animated: Boolean,
+		// 行的标识，省略时为行数据本身
+		primaryKey: [String, Function] as PropType<PrimaryKey>,
 		// 内部使用：移动端
 		mobile: Boolean,
 		// 内部使用：虚拟化时的列表组件，默认桌面端的 RecycleList
@@ -193,8 +201,6 @@ export const SelectList = defineComponent({
 			onEnd: () => root.value?.classList.remove('is-scrolling')
 		});
 
-		expose({ scrollToIndex, highlight, scrollTo, getRowOffset, getScrollLine } satisfies SelectListExposed);
-
 		const track = (index: number, el: Element) => {
 			const old = indexes.get(el);
 			old !== undefined && old !== index && rows.get(old) === el && rows.delete(old);
@@ -213,7 +219,7 @@ export const SelectList = defineComponent({
 		/**
 		 * RecycleList 按实际尺寸校正了行：取已渲染行高度的中位数作为其余行的预估值
 		 * 	- 预估值不对时，未渲染的行按它排布，滚动条长度与远处的定位都有偏差；调用方难以给准（主题、自定义渲染、复选框等前缀）
-		 * 	- 取中位数：个别行变高（如树正在展开的行带着动画块）或少数行较矮（如分组标题）时不影响其余行的估计
+		 * 	- 取中位数：个别行较高或较矮（如分组标题）时不影响其余行的估计
 		 * 	- 只在高度变化时更新，一般只发生一次；预估值变化时 RecycleList 保持首个可见项不动，刚定位到的行不会被推走
 		 */
 		const handleRowResize = () => {
@@ -227,6 +233,21 @@ export const SelectList = defineComponent({
 			const height = heights[heights.length >> 1];
 			measured.value !== height && (measured.value = height);
 		};
+
+		const { motion, renderRows } = useVNodeListMotion(() => props.data, {
+			isEnabled: () => props.animated && !props.virtualized,
+			// 离开的行放在根节点之外：根节点的子元素按位置对应下标
+			getContainer: () => root.value?.parentElement,
+			getPrimaryKey: () => props.primaryKey,
+			getFrame: () => root.value
+		});
+		// 指定某一行从哪里开始移动（拖拽落下），见 useListMotion
+		const setOrigin = (row: unknown, top: number) => {
+			const target: ListMotion | undefined = props.virtualized ? recycleList?.motion : motion;
+			target?.setOrigin(row, top);
+		};
+
+		expose({ scrollToIndex, highlight, scrollTo, getRowOffset, getScrollLine, setOrigin } satisfies SelectListExposed);
 
 		const renderRow = (row: unknown, index: number) => {
 			return slots.default?.({ row, index }).find(isVNode) || null;
@@ -254,13 +275,15 @@ export const SelectList = defineComponent({
 										fill={false}
 										disabled
 										data={props.data}
+										animated={props.animated}
+										primaryKey={props.primaryKey}
 										estimateSize={getEstimateSize()}
 										onRow-resize={handleRowResize}
 									>
 										{{ default: ({ row, index }: any) => renderTrackedRow(row, index) }}
 									</List>
 								)
-							: props.data.map(renderRow)
+							: renderRows(props.data, renderRow)
 					}
 				</div>
 			);

@@ -28,6 +28,7 @@ const treeSelectKeys = [
 	'renderNodeLabel',
 	'showLine',
 	'virtualized',
+	'animated',
 	'loadData'
 ] as const;
 

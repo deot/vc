@@ -43,6 +43,11 @@ $sizes: (
 	cursor: default;
 	background: $background-color-lightest;
 
+	// 移动中的行（animated）会经过进入、离开的行；行平时是透明的，补上底色
+	[data-vc-moving] {
+		background-color: $background-color-lightest;
+	}
+
 	@include element(empty-block) {
 		position: relative;
 		width: 100%;
@@ -167,11 +172,6 @@ $sizes: (
 		font-size: unitfix(14);
 		color: $color-dark-extralight;
 	}
-
-	// 展开 / 收起的动画块：子孙在其中渲染，高度由脚本过渡（见 TreeNodeMotion）
-	@include element(motion) {
-		overflow: hidden;
-	}
 }
 
 // 单选且没有复选框（max 为 1）：选中的节点以主色标出，同 Select 的已选项
@@ -191,7 +191,7 @@ $sizes: (
 	}
 }
 
-// 连接线（showLine）：竖线把同级节点连起来，每行只画自己范围内的部分，虚拟列表回收行、展开动画裁剪时都不缺线
+// 连接线（showLine）：竖线把同级节点连起来，每行只画自己范围内的部分，虚拟列表回收行、行移动时都不缺线
 .vc-tree--show-line {
 	// 行的上下留白（见 option-inset）是边框，线要越过它才能与相邻的行接上
 	$outside: calc(-1 * #{localfix(tree, gap, $option-gap)});

@@ -8,7 +8,7 @@
 
 ### 基础用法
 
-每个节点提供全树唯一的 `value` 和显示用的 `label`，通过 `children` 组织子节点。点击标签会设置当前节点，默认也会展开或收起（带高度过渡，过渡中再次点击立即反向）；`accordion` 使同级节点互斥展开。可见节点逐行渲染（行是同级元素，层级由缩进与 `aria-level` 表达），收起的子孙不渲染。
+每个节点提供全树唯一的 `value` 和显示用的 `label`，通过 `children` 组织子节点。点击标签会设置当前节点，默认也会展开或收起（带过渡，过渡中再次点击立即反向，见[过渡动画](#过渡动画)）；`accordion` 使同级节点互斥展开。可见节点逐行渲染（行是同级元素，层级由缩进与 `aria-level` 表达），收起的子孙不渲染。
 
 `expandedValues` 指定要展开的节点，`autoExpandParent`（默认开启）同时展开它们的祖先；`currentNodeValue` 设置初始的当前节点，`highlightCurrent` 高亮它。点击节点触发 `node-click`，当前节点变化触发 `current-change`，点击展开 / 收起触发 `node-expand-change`。
 
@@ -610,7 +610,7 @@ const handleDragend = ({ dropped }) => {
 
 ### 大量数据
 
-`virtualized` 开启后只渲染滚动容器可视范围附近的节点（基于 [RecycleList](../recycle-list/README.md)），节点很多、展开很深时挂载、展开与滚动的耗时不随节点数增长。树沿用所在的滚动容器：最近的外层 Scroller 或可滚动的祖先（在 TreeSelect 里即浮层），没有时为页面，因此需要放在有固定高度的滚动容器里，或者让页面本身滚动。展开动画、键盘、勾选、筛选与拖拽的行为不变；拖到滚动容器边缘时自动滚动。`scrollToNode` 滚动到节点，尚未渲染的节点同样可用。
+`virtualized` 开启后只渲染滚动容器可视范围附近的节点（基于 [RecycleList](../recycle-list/README.md)），节点很多、展开很深时挂载、展开与滚动的耗时不随节点数增长。树沿用所在的滚动容器：最近的外层 Scroller 或可滚动的祖先（在 TreeSelect 里即浮层），没有时为页面，因此需要放在有固定高度的滚动容器里，或者让页面本身滚动。过渡动画、键盘、勾选、筛选与拖拽的行为不变；拖到滚动容器边缘时自动滚动。`scrollToNode` 滚动到节点，尚未渲染的节点同样可用。
 
 :::playground
 <!--
@@ -671,6 +671,86 @@ const handleScroll = () => {
 
 - 行高按渲染出来的行估计，各行等高时滚动条长度与定位从一开始就准确；自定义标签使行高不一致时，未渲染的部分按已渲染的估计，滚动到时校正。
 - 浏览器的页内查找只能找到已渲染的节点。
+
+### 过渡动画
+
+`animated` 默认开启：展开收起（点击、`expandedValues`、`accordion`）、筛选、增删节点、拖拽落下时，节点从原处滑到新的位置，收起与移除的淡出，展开与新增的淡入；连续操作从当时的位置继续。
+
+:::playground
+<!--
+<config lang="json5">
+{
+	previewInset: 16
+}
+</config>
+-->
+```vue
+<template>
+	<div class="tree-demo">
+		<div class="tree-demo__row">
+			<Button @click="handleInsert">插入分组</Button>
+			<Button @click="handleRemove">移除第一个分组</Button>
+			<Button @click="handleFilter">筛选 / 取消</Button>
+			<Switch v-model="isAnimated" />
+			<span>animated</span>
+		</div>
+		<Tree
+			ref="tree"
+			:data="data"
+			:animated="isAnimated"
+			:expanded-values="[1]"
+			:filter-node="(value, row) => row.label.includes(value)"
+			draggable
+		/>
+	</div>
+</template>
+
+<script setup>
+import { ref } from 'vue';
+import { Button, Switch, Tree } from '@deot/vc';
+
+let count = 0;
+const createGroup = () => {
+	count++;
+	return {
+		value: count,
+		label: `分组 ${count}`,
+		children: Array.from({ length: 3 }, (_, i) => ({ value: `${count}-${i + 1}`, label: `条目 ${count}-${i + 1}` }))
+	};
+};
+const tree = ref();
+const data = ref(Array.from({ length: 4 }, createGroup));
+const isAnimated = ref(true);
+let isFiltered = false;
+
+const handleInsert = () => (data.value = data.value.toSpliced(1, 0, createGroup()));
+const handleRemove = () => (data.value = data.value.slice(1));
+const handleFilter = () => {
+	isFiltered = !isFiltered;
+	tree.value.filter(isFiltered ? '2' : '');
+};
+</script>
+
+<style scoped>
+.tree-demo {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}
+
+.tree-demo__row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+</style>
+```
+:::
+
+- 节点按 `value` 对应，`data` 整体换成新对象时同样有过渡。
+- 只处理看得见的节点，耗时不随节点数增长；前后没有共同的节点（首次有数据、整体换掉）、拖拽途中自动展开、系统开启了“减少动态效果”时直接显示结果。
+- 更多组合见[过渡动画示例](./examples/animated.vue)。
 
 ### 树选择与级联搜索
 
@@ -986,7 +1066,7 @@ const data = [
 
 ## 移动端
 
-`MTree` 与 `Tree` 结构相同，根节点另有标记类 `.vcm-tree`（`.vc-tree.vcm-tree`），属性、事件和方法一致；展开动画、勾选联动、`max`、筛选、懒加载、虚拟化、拖拽与键盘两端通用。尺寸按 750 稿设计，写为 `calc(var(--vc-rem) * n)`，随 `--vc-rem` 缩放，底栏切换 `rem` 可查看不同屏宽下的效果。树选择见下方 [MTreeSelect](#mtreeselect)。
+`MTree` 与 `Tree` 结构相同，根节点另有标记类 `.vcm-tree`（`.vc-tree.vcm-tree`），属性、事件和方法一致；过渡动画、勾选联动、`max`、筛选、懒加载、虚拟化、拖拽与键盘两端通用。尺寸按 750 稿设计，写为 `calc(var(--vc-rem) * n)`，随 `--vc-rem` 缩放，底栏切换 `rem` 可查看不同屏宽下的效果。树选择见下方 [MTreeSelect](#mtreeselect)。
 
 ### MTree
 
@@ -1285,6 +1365,7 @@ TreeSelect 的底色为 `--vc-tree-select-hover-background`（高亮，10%）、
 | indent | 每级缩进，单位 px；`MTree` 为 750 稿长度，默认 `32` | `number` | - | `18` |
 | showLine | 显示连接线，见[连接线](#连接线) | `boolean` | - | `false` |
 | virtualized | 只渲染滚动容器可视范围附近的节点，用于大量数据；见[大量数据](#大量数据) | `boolean` | - | `false` |
+| animated | 节点的展开收起、增删、移动是否带过渡，见[过渡动画](#过渡动画) | `boolean` | - | `true` |
 | draggable | 开启节点拖拽 | `boolean` | - | `false` |
 | allowDrag | 拖拽许可 | `({ node, data }) => boolean` | - | - |
 | allowDrop | 落点许可，参数见“拖拽节点” | `({ node, data, targetNode, position, from, to }) => boolean` | - | - |
@@ -1335,7 +1416,7 @@ TreeSelect 的底色为 `--vc-tree-select-hover-background`（高亮，10%）、
 | getNode | 按值、原始数据或节点对象查找 | `(data: Value \| NodeData \| Node)` | `Node \| null` |
 | getNodeKey | 读取节点的值字段 | `(node: Node)` | `Value` |
 | getNodePath | 读取从根级到目标的原始数据路径 | `(data: Value \| NodeData \| Node)` | `NodeData[]`，找不到时为 `[]` |
-| scrollToNode | 滚动到节点，祖先未展开时先展开（无动画，不触发 `node-expand-change`）；`virtualized` 下尚未渲染的节点同样可用。`align` 为 `start` 时节点已完整可见则不动，否则置顶；`center` 总是居中；`nearest` 已完整可见则不动，否则贴近离得近的一边 | `(data: Value \| NodeData \| Node, options?: { align?: 'start' \| 'center' \| 'nearest' })`，`align` 默认 `'start'` | `Promise<void>` |
+| scrollToNode | 滚动到节点，祖先未展开时先展开（不触发 `node-expand-change`）；`virtualized` 下尚未渲染的节点同样可用。`align` 为 `start` 时节点已完整可见则不动，否则置顶；`center` 总是居中；`nearest` 已完整可见则不动，否则贴近离得近的一边 | `(data: Value \| NodeData \| Node, options?: { align?: 'start' \| 'center' \| 'nearest' })`，`align` 默认 `'start'` | `Promise<void>` |
 | getCheckedNodes | 读取勾选节点，可只取叶节点或包含半选节点 | `(leafOnly = false, includeHalfChecked = false)` | `Node[]` |
 | getCheckedValues | 读取勾选值 | `(leafOnly = false)` | `Value[]` |
 | getHalfCheckedNodes | 读取半选节点 | - | `Node[]` |
@@ -1386,6 +1467,7 @@ TreeSelect 使用固定的 `value` / `label` / `children` / `disabled` 数据字
 | loadData | 防抖搜索回调，需自行更新 `data`；调用时机见[远程搜索](#远程搜索) | `(keyword: string, instance: ComponentInternalInstance) => Promise<unknown>` | - | - |
 | cascader | 使用级联列面板 | `boolean` | - | `false` |
 | virtualized | 只渲染可视范围附近的节点：树形模式同 Tree 的[大量数据](#大量数据)；级联模式各列与搜索结果同 Cascader 的[大量数据](../cascader/README.md#大量数据)，列宽固定 | `boolean` | - | `false` |
+| animated | 节点的展开收起、增删、移动是否带过渡（仅树形模式），见[过渡动画](#过渡动画) | `boolean` | - | `true` |
 | expandDirection | 级联列的展开方向（仅 `cascader`）：`left` 向左展开，`auto` 右侧放不下时朝空间更大的一侧 | `string` | `right`、`left`、`auto` | `'right'` |
 | autoWidth | 面板按内容计算宽度 | `boolean` | - | 未指定时跟随 `cascader` |
 | portal | 下拉挂到 body；`false` 挂在组件根节点内，可能被祖先 overflow 裁剪 | `boolean` | - | `true` |
@@ -1430,7 +1512,7 @@ TreeSelect 实例还暴露 `treeSelectId`、`isActive`、`multiple`、`current`�
 
 | 属性 | 说明 | 类型 | 可选值 | 默认值 |
 | --- | --- | --- | --- | --- |
-| modelValue / data / max / checkStrategy / separator / numerable / nullValue / renderNodeLabel / showLine / virtualized | 同 TreeSelect | - | - | 同 TreeSelect（`max` 为 `1`） |
+| modelValue / data / max / checkStrategy / separator / numerable / nullValue / renderNodeLabel / showLine / virtualized / animated | 同 TreeSelect | - | - | 同 TreeSelect（`max` 为 `1`） |
 | clearable | 可清空，见上文 | `boolean` | - | `false` |
 | searchable | 树上方显示搜索框，按整条路径匹配（规则同桌面端），命中节点的祖先自动展开 | `boolean` | - | `false` |
 | searchPlaceholder | 搜索框的占位文字 | `string` | - | `''` |

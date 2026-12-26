@@ -1,4 +1,4 @@
-<!-- 移动端：行高 / 缩进（750 稿）、多选、连接线、懒加载、筛选、虚拟化、长按拖拽；MTreeSelect -->
+<!-- 移动端：行高 / 缩进（750 稿）、多选、连接线、懒加载、筛选、虚拟化、长按拖拽；节点的增删与移动带过渡；MTreeSelect -->
 <template>
 	<div class="tree-mobile">
 		<p class="tree-mobile__tip">
