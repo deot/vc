@@ -146,8 +146,10 @@ export const restoreLocale = () => VcInstance.configure({ locale: originalLocale
 | --- | --- | --- | --- | --- |
 | locale | 设置默认文案使用的完整语言对象；使用 `useLocale()` 的组件响应语言切换 | `Language` | `zhCN`、`enUS` 或自定义语言对象 | `zhCN` |
 | sanitize | 写入 HTML 前的清洗，返回清洗后的 HTML；组件库内所有按 HTML 渲染的内容都会经过 | `(data: { value: string; instance: object }) => string` | - | `undefined` |
+| searchMatch | 搜索关键词的分隔符，见[搜索全局配置](#搜索全局配置) | `{ and?: string \| string[]; or?: string \| string[] }` | - | `undefined`，按 `{ and: ' ', or: [',', '，'] }` |
+| searchMode | `searchable` 为 `true` 时搜索框的位置，见[搜索全局配置](#搜索全局配置) | `string` | `inline`、`popover` | `undefined`，按 `'inline'` |
 
-`Language` 由 `@deot/vc-locale` 导出。以下按组件列出常用配置，每个代码块都是配置伪代码；其中的路由、资源库、鉴权、导出等业务依赖由应用提供。配置是否即时生效、局部覆盖规则及完整参数见对应组件文档。
+小写开头的键由多个组件共用，大写开头的键（如 `Select`）只配置该组件。`Language` 由 `@deot/vc-locale` 导出。以下列出常用配置，每个代码块都是配置伪代码；其中的路由、资源库、鉴权、导出等业务依赖由应用提供。配置是否即时生效、局部覆盖规则及完整参数见对应组件文档。
 
 ### HTML 清洗（sanitize）
 
@@ -196,30 +198,30 @@ VcInstance.configure({
 });
 ```
 
-### Select / TreeSelect / Cascader / AutoComplete 全局配置
+### 搜索全局配置
 
-统一设置搜索关键词的分隔符：`and` 分开的词都要命中，`or` 分开的组命中任一即可。组件上的 `searchMatch` 优先，未配置时为 `{ and: ' ', or: [',', '，'] }`；整个对象替换默认值，不按键合并。四个组件各用一个键，移动端（MSelect、MTreeSelect、MCascader、MAutoComplete）读同名的键；运行时修改会即时重新过滤。规则详见 [Select 搜索规则](../select/README.md#搜索规则)。
-
-| 配置项 | 具体作用 | 默认值 |
-| --- | --- | --- |
-| Select.searchMatch | Select / MSelect / MSelectView 的搜索分隔符 | `undefined`，组件回退为默认规则 |
-| TreeSelect.searchMatch | TreeSelect / MTreeSelect 的搜索分隔符 | `undefined`，组件回退为默认规则 |
-| Cascader.searchMatch | Cascader / MCascader / MCascaderView 的搜索分隔符 | `undefined`，组件回退为默认规则 |
-| AutoComplete.searchMatch | AutoComplete / MAutoComplete 的联想过滤分隔符 | `undefined`，组件回退为默认规则 |
+Select、TreeSelect、Cascader、AutoComplete 共用一份搜索配置，移动端（MSelect、MTreeSelect、MCascader、MAutoComplete）读同一份；运行时修改即时生效。
 
 ```js
 import { VcInstance } from '@deot/vc';
 
-// 空格也表示任一命中：输入「A B」同时列出 A 和 B
-const searchMatch = { or: [' ', ',', '，'] };
-
 VcInstance.configure({
-	Select: { searchMatch },
-	TreeSelect: { searchMatch },
-	Cascader: { searchMatch },
-	AutoComplete: { searchMatch }
+	// 空格也表示任一命中：输入「A B」同时列出 A 和 B
+	searchMatch: { or: [' ', ',', '，'] },
+	// 写了 searchable 的组件，搜索框都放在弹层顶部
+	searchMode: 'popover',
+	// 单独配置某个组件，优先于上面共用的
+	Cascader: { searchMode: 'inline' }
 });
 ```
+
+| 配置项 | 具体作用 | 优先级（高 → 低） |
+| --- | --- | --- |
+| searchMatch | 关键词的分隔符：`and` 分开的词都要命中，`or` 分开的组命中任一即可；整个对象替换默认值，不按键合并。规则见 [Select 搜索规则](../select/README.md#搜索规则) | 组件的 `searchMatch` 属性 → `Select.searchMatch` 等组件键 → `searchMatch` → 默认规则 |
+| searchMode | `searchable` 为 `true` 时搜索框的位置：`inline` 在输入框内，`popover` 在弹层顶部。用于 Select、TreeSelect、Cascader 桌面端 | `searchable="inline"` / `"popover"` → `Select.searchMode` 等组件键 → `searchMode` → `'inline'` |
+
+- `searchMode` 不会替没有写 `searchable` 的组件开启搜索；移动端的搜索框固定在列表上方，不受影响。
+- 组件键：`searchMatch` 支持 `Select`、`TreeSelect`、`Cascader`、`AutoComplete`，`searchMode` 支持前三个；移动端读同名的键。
 
 ### Chart 全局配置
 

@@ -64,18 +64,41 @@ export interface SearchMatch {
 export const DEFAULT_SEARCH_MATCH: Readonly<SearchMatch> = Object.freeze({ and: ' ', or: [',', '，'] });
 
 /**
- * 读取 searchMatch 的全局配置的组件
+ * 搜索框的位置：inline 在触发器内直接输入；popover 在弹层顶部
  */
-export type SearchMatchKey = 'Select' | 'TreeSelect' | 'Cascader' | 'AutoComplete';
+export type SearchMode = 'inline' | 'popover';
 
 /**
- * 生效的 searchMatch：组件上的值 → 全局 VcInstance.options[key].searchMatch → 默认；整个对象替换，不按键合并
+ * 可以单独配置 searchMode 的组件
+ */
+export type SearchModeKey = 'Select' | 'TreeSelect' | 'Cascader';
+
+/**
+ * 可以单独配置 searchMatch 的组件
+ */
+export type SearchMatchKey = SearchModeKey | 'AutoComplete';
+
+/**
+ * 生效的 searchMatch：组件上的值 → 全局的组件键 options[key].searchMatch → 全局共用的 options.searchMatch → 默认；整个对象替换，不按键合并
  * @param value 组件上的 searchMatch
  * @param key 读取哪个组件的全局配置（移动端读同名键）；不传时不读全局配置（如 Mention）
  * @returns ~
  */
 export const getSearchMatch = (value: SearchMatch | undefined, key?: SearchMatchKey): SearchMatch => {
-	return value ?? (key && VcInstance.options[key]?.searchMatch) ?? DEFAULT_SEARCH_MATCH;
+	const { options } = VcInstance;
+	return value ?? (key && (options[key]?.searchMatch ?? options.searchMatch)) ?? DEFAULT_SEARCH_MATCH;
+};
+
+/**
+ * 生效的搜索方式：searchable 指定的方式 → 全局的组件键 options[key].searchMode → 全局共用的 options.searchMode → 'inline'
+ * @param searchable 组件上的 searchable；为 true 时才读全局配置
+ * @param key 读取哪个组件的全局配置
+ * @returns 未开启搜索时为空字符串
+ */
+export const getSearchMode = (searchable: boolean | SearchMode, key: SearchModeKey): SearchMode | '' => {
+	if (searchable !== true) return searchable || '';
+	const { options } = VcInstance;
+	return options[key]?.searchMode ?? options.searchMode ?? 'inline';
 };
 
 // 分隔符统一为数组，去掉空的

@@ -12,7 +12,7 @@
 
 		<p>
 			searchMatch 指定关键词的分隔符：and 分开的词都要命中，or 分开的组命中任一即可。
-			取值顺序：组件上的 searchMatch → 全局 VcInstance.options.AutoComplete.searchMatch → 默认（空格 and，逗号 or）；整个对象替换，不按键合并。
+			取值顺序：组件上的 searchMatch → 全局的 AutoComplete.searchMatch → 全局共用的 searchMatch → 默认（空格 and，逗号 or）；整个对象替换，不按键合并。
 			试试输入：alpha beta、alpha,beta、alpha，gamma、alpha#delta、1,000。
 		</p>
 

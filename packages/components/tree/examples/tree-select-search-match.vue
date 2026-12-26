@@ -12,7 +12,7 @@
 
 		<p>
 			searchMatch 指定关键词的分隔符：and 分开的词都要命中，or 分开的组命中任一即可。
-			取值顺序：组件上的 searchMatch → 全局 VcInstance.options.TreeSelect.searchMatch → 默认（空格 and，逗号 or）；整个对象替换，不按键合并。
+			取值顺序：组件上的 searchMatch → 全局的 TreeSelect.searchMatch → 全局共用的 searchMatch → 默认（空格 and，逗号 or）；整个对象替换，不按键合并。
 			按整条路径（各级文字用 " / " 连接）匹配，关键词可以分别落在不同层级。试试输入：分组 B -3、A1-1 C2-2、A1-1,C2-2、分组 A#-3。
 		</p>
 

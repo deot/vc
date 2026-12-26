@@ -12,7 +12,7 @@
 
 		<p>
 			inline：点击后直接在输入框里输入；单选时已选文字作为占位显示，多选时输入框跟在标签之后，输入为空时退格移除最后一个。
-			popover：搜索栏在弹层顶部，打开后自动聚焦。
+			popover：搜索栏在弹层顶部，打开后自动聚焦。searchable 为 true 时由全局的 searchMode 决定，未配置时为 inline。
 		</p>
 
 		<div :style="{ width: `${controls.width}px` }">
@@ -36,16 +36,27 @@
 	</div>
 </template>
 <script setup>
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue';
 import { Select } from '..';
 import { createSearchRegex } from '../utils';
+import { VcInstance } from '../../vc';
 
 // 对照项：每项一个 Select
 const CONTROLS = [
 	{
 		key: 'searchable',
 		label: '搜索方式',
-		data: [{ value: 'inline', label: 'inline（触发器内输入）' }, { value: 'popover', label: 'popover（弹层搜索栏）' }, { value: 'off', label: '关闭' }]
+		data: [
+			{ value: true, label: 'true（按全局 searchMode）' },
+			{ value: 'inline', label: 'inline（触发器内输入）' },
+			{ value: 'popover', label: 'popover（弹层搜索栏）' },
+			{ value: 'off', label: '关闭' }
+		]
+	},
+	{
+		key: 'searchMode',
+		label: '全局 searchMode',
+		data: [{ value: 'default', label: '未配置' }, { value: 'inline', label: 'inline' }, { value: 'popover', label: 'popover' }]
 	},
 	{ key: 'mode', label: '选择', data: [{ value: 'single', label: '单选' }, { value: 'multiple', label: '多选' }] },
 	{ key: 'clearSearchOnSelect', label: '多选后', data: [{ value: 'on', label: '选中后清空搜索词' }, { value: 'off', label: '保留搜索词' }] },
@@ -55,6 +66,10 @@ const CONTROLS = [
 	{ key: 'portal', label: '挂载', data: [{ value: 'body', label: 'body' }, { value: 'inside', label: '组件内' }] }
 ];
 const controls = reactive(Object.fromEntries(CONTROLS.map(({ key, data }) => [key, data[0].value])));
+
+// 全局配置：离开示例时还原
+watch(() => controls.searchMode, v => VcInstance.configure({ searchMode: v === 'default' ? undefined : v }));
+onBeforeUnmount(() => VcInstance.configure({ searchMode: undefined }));
 
 const source = Array.from({ length: 30 }, (_, index) => ({
 	value: index + 1,

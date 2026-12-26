@@ -13,6 +13,7 @@ import {
 	flattenData,
 	getLabel,
 	getSearchMatch,
+	getSearchMode,
 	toCurrentValue,
 	toModelValue,
 	walkTree
@@ -368,6 +369,36 @@ describe('utils', () => {
 		expect(getSearchMatch(undefined, 'Cascader')).toBe(DEFAULT_SEARCH_MATCH);
 		const own = { and: '#' };
 		expect(getSearchMatch(own, 'Select')).toBe(own);
+	});
+
+	it('getSearchMatch、getSearchMode: 组件上的值 → 组件键 → 全局共用 → 默认', () => {
+		const { Select: original } = VcInstance.options;
+		onTestFinished(() => {
+			VcInstance.configure({ Select: original, searchMatch: undefined, searchMode: undefined });
+		});
+		expect(getSearchMode(true, 'Select')).toBe('inline');
+
+		const shared = { or: '|' };
+		VcInstance.configure({ searchMatch: shared, searchMode: 'popover' });
+		(['Select', 'TreeSelect', 'Cascader', 'AutoComplete'] as const).forEach((key) => {
+			expect(getSearchMatch(undefined, key)).toEqual(shared);
+		});
+		(['Select', 'TreeSelect', 'Cascader'] as const).forEach((key) => {
+			expect(getSearchMode(true, key)).toBe('popover');
+		});
+		// 不传 key 的（如 Mention）不读全局配置
+		expect(getSearchMatch(undefined)).toBe(DEFAULT_SEARCH_MATCH);
+
+		// 组件键只影响该组件；只写其中一项时，另一项仍取共用的
+		VcInstance.configure({ Select: { searchMode: 'inline' } });
+		expect(getSearchMode(true, 'Select')).toBe('inline');
+		expect(getSearchMode(true, 'Cascader')).toBe('popover');
+		expect(getSearchMatch(undefined, 'Select')).toEqual(shared);
+
+		// 指定了方式时以组件上的为准；未开启搜索时不会因全局配置而开启
+		expect(getSearchMode('popover', 'Select')).toBe('popover');
+		expect(getSearchMode('inline', 'Cascader')).toBe('inline');
+		expect(getSearchMode(false, 'Cascader')).toBe('');
 	});
 
 	it('createSearchRegex: highlight 标出任一关键词，较长的词优先', () => {

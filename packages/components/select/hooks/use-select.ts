@@ -3,8 +3,8 @@ import type { SetupContext } from 'vue';
 import { camelCase, isEqualWith, upperFirst } from 'lodash-es';
 import { useAttrs, useKeyboard } from '@deot/vc-hooks';
 import { VcError } from '../../vc/index';
-import { getSearchMatch, isMaxReached, isMultiple, toCurrentValue, toModelValue } from '../utils';
-import type { SearchMatchKey } from '../utils';
+import { getSearchMatch, getSearchMode, isMaxReached, isMultiple, toCurrentValue, toModelValue } from '../utils';
+import type { SearchModeKey } from '../utils';
 import type { Props } from '../select-props';
 import type { Navigator } from './use-navigate';
 import { useRemoteLoad } from './use-remote-load';
@@ -30,8 +30,6 @@ export const emits = defineEvents<Events>({
 	'clear': null
 });
 
-type SearchMode = '' | 'inline' | 'popover';
-
 // 三者共有、这里读取的属性
 type SelectProps = Pick<
 	Props,
@@ -43,7 +41,7 @@ type SelectProps = Pick<
 };
 
 interface Options {
-	// 组件名（不含 vc- 前缀），用于类名与报错；也决定读取哪个组件的全局 searchMatch（select → Select）
+	// 组件名（不含 vc- 前缀），用于类名与报错；也决定读取哪个组件的全局搜索配置（select → Select）
 	name: 'select' | 'tree-select' | 'cascader';
 	// 搜索词变化时是否调用 loadData（Cascader 的 loadData 用于加载子节点，不参与搜索）
 	remote?: boolean;
@@ -60,7 +58,7 @@ interface Options {
  */
 export const useSelect = (props: SelectProps, context: SetupContext<typeof emits>, options: Options) => {
 	const { name, remote = true, navigator } = options;
-	const configKey = upperFirst(camelCase(name)) as SearchMatchKey;
+	const configKey = upperFirst(camelCase(name)) as SearchModeKey;
 	const { emit } = context;
 	// loadData 的第二个参数是组件实例
 	const instance = getCurrentInstance()!;
@@ -76,10 +74,8 @@ export const useSelect = (props: SelectProps, context: SetupContext<typeof emits
 	// 有搜索词（只有空白、分隔符时不算）
 	const isSearching = computed(() => !!searchRegex.value.highlight);
 
-	// true 等价 'inline'：在触发器内直接输入；'popover'：弹层顶部的搜索栏
-	const searchMode = computed<SearchMode>(() => {
-		return props.searchable === 'popover' ? 'popover' : props.searchable ? 'inline' : '';
-	});
+	// inline：在触发器内直接输入；popover：弹层顶部的搜索栏；searchable 为 true 时由全局配置决定
+	const searchMode = computed(() => getSearchMode(props.searchable, configKey));
 
 	// 由 loadData 远程搜索：data 只是当前关键词的结果
 	// loadData 是搜索回调，未开启搜索时即使传了也不调用（调用方可能总是传入，回调里再按自己的条件处理）

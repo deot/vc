@@ -3,7 +3,7 @@ import { pick } from 'lodash-es';
 import { props as inputProps, plaintextProps } from '../input/input-props';
 import { props as popoverProps } from '../popover/popover-props';
 import { renderType, valueType } from '../customer/customer-props';
-import type { SearchMatch } from './utils';
+import type { SearchMatch, SearchMode } from './utils';
 
 const inputKeys = [
 	'id',
@@ -67,9 +67,9 @@ export const props = {
 		type: Number,
 		default: 1
 	},
-	// true / 'inline'：在触发器内直接输入；'popover'：弹层顶部的搜索栏
+	// 'inline'：在触发器内直接输入；'popover'：弹层顶部的搜索栏；true：读全局的 searchMode，默认 'inline'
 	searchable: {
-		type: [Boolean, String] as PropType<boolean | 'inline' | 'popover'>,
+		type: [Boolean, String] as PropType<boolean | SearchMode>,
 		default: false,
 		validator: (v: any) => typeof v === 'boolean' || ['inline', 'popover'].includes(v)
 	},

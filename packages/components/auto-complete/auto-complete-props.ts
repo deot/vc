@@ -7,7 +7,7 @@ import type { SearchMatch } from '../select/utils';
 const shared = {
 	...inputProps,
 	...suggestProps,
-	// 搜索关键词的分隔符，同 Select 的 searchMatch；未传时读全局 AutoComplete.searchMatch
+	// 搜索关键词的分隔符，同 Select 的 searchMatch；未传时读全局配置，见 getSearchMatch
 	searchMatch: Object as PropType<SearchMatch>,
 	// 弹层宽度：false 时与输入框同宽，true 时按内容
 	autoWidth: {

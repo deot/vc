@@ -1378,9 +1378,9 @@ TreeSelect 使用固定的 `value` / `label` / `children` / `disabled` 数据字
 | plaintext | 只显示已选项的文字，不渲染输入框与面板，没有样式、不能交互；见[树选择只读文字](#树选择只读文字) | `boolean` | - | `false` |
 | extra | 无选中标签时的输入框显示值 | `string` | - | `''` |
 | formatter | 根据已选项的文字生成显示内容：单选输入框的文字（需返回字符串）与 `plaintext` 的文字（可返回 VNode） | `(labels: string[], value) => any` | - | 以 `, ` 连接，跳过空文字 |
-| searchable | 开启搜索：`true` / `'inline'` 在输入框内直接输入，`'popover'` 在面板顶部显示搜索栏 | `boolean \| 'inline' \| 'popover'` | - | `false` |
+| searchable | 开启搜索：`'inline'` 在输入框内直接输入，`'popover'` 在面板顶部显示搜索栏；`true` 按全局的 [`searchMode`](../vc/README.md#搜索全局配置)，未配置时为 `'inline'` | `boolean \| 'inline' \| 'popover'` | - | `false` |
 | searchPlaceholder | 搜索时的占位文案：内联搜索为面板打开且未选中时输入框的占位，`popover` 为搜索栏的占位 | `string` | - | `''` |
-| searchMatch | 搜索关键词的分隔符：`and` 分开的词都要命中，`or` 分开的组命中任一即可；未传时读全局 `TreeSelect.searchMatch`，见 [Select 搜索规则](../select/README.md#搜索规则) | `{ and?: string \| string[]; or?: string \| string[] }` | - | `{ and: ' ', or: [',', '，'] }` |
+| searchMatch | 搜索关键词的分隔符：`and` 分开的词都要命中，`or` 分开的组命中任一即可；未传时读全局配置（`TreeSelect.searchMatch` → `searchMatch`），见 [Select 搜索规则](../select/README.md#搜索规则) | `{ and?: string \| string[]; or?: string \| string[] }` | - | `{ and: ' ', or: [',', '，'] }` |
 | clearSearchOnSelect | 多选时勾选或取消一个节点后清空搜索词；`false` 时保留，可在同一批结果里继续勾选 | `boolean` | - | `true` |
 | loadData | 防抖搜索回调，需自行更新 `data`；调用时机见[远程搜索](#远程搜索) | `(keyword: string, instance: ComponentInternalInstance) => Promise<unknown>` | - | - |
 | cascader | 使用级联列面板 | `boolean` | - | `false` |
@@ -1427,7 +1427,7 @@ TreeSelect 实例还暴露 `treeSelectId`、`isActive`、`multiple`、`current`�
 | clearable | 可清空，见上文 | `boolean` | - | `false` |
 | searchable | 树上方显示搜索框，按整条路径匹配（规则同桌面端），命中节点的祖先自动展开 | `boolean` | - | `false` |
 | searchPlaceholder | 搜索框的占位文字 | `string` | - | `''` |
-| searchMatch | 搜索关键词的分隔符，同 TreeSelect，读全局 `TreeSelect.searchMatch` | `{ and?: string \| string[]; or?: string \| string[] }` | - | `{ and: ' ', or: [',', '，'] }` |
+| searchMatch | 搜索关键词的分隔符，同 TreeSelect，未传时读全局配置 | `{ and?: string \| string[]; or?: string \| string[] }` | - | `{ and: ' ', or: [',', '，'] }` |
 | loadData | 远程搜索回调，开启 `searchable` 时生效，见上文 | `(keyword: string, instance: ComponentInternalInstance) => Promise<unknown>` | - | - |
 | label | 条目标签 | `string \| number \| Function \| { type: string; value: any }` | - | - |
 | labelWidth | 条目标签宽度，750 稿长度，传给 MListItem | `string \| number` | - | `''` |

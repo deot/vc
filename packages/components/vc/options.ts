@@ -13,7 +13,7 @@ import type { EditorProvider } from '../editor/provider/types';
 import type { TourConfig } from '../tour/types';
 import type { UploadCallback, UploadEnhancer } from '../upload/types';
 import type { PickerEnhancer } from '../upload-picker/types';
-import type { SearchMatch } from '../select/utils';
+import type { SearchMatch, SearchMode } from '../select/utils';
 import type { DatePickerShortcuts } from '../date-picker/types';
 import type { TableColumnTypeOptions } from '../table/types';
 import type { TagColorValue } from '../tag/types';
@@ -25,6 +25,11 @@ export type Options = Partial<{
 	locale: Language;
 	// 写入 HTML 前的清洗：库内所有按 HTML 渲染的内容都会经过；instance.parent 是使用它的组件
 	sanitize: (data: { value: string; instance: ComponentInternalInstance }) => string;
+	// 以下两项由多个组件共用，移动端读同一份
+	// 搜索关键词的分隔符 { and, or }：Select、TreeSelect、Cascader、AutoComplete 未传 searchMatch 时使用
+	searchMatch: SearchMatch;
+	// searchable 为 true 时搜索框的位置：Select、TreeSelect、Cascader 桌面端使用，仍缺省为 'inline'
+	searchMode: SearchMode;
 	Theme: {
 		variables: Record<string, string>;
 	};
@@ -59,10 +64,10 @@ export type Options = Partial<{
 		firstDayOfWeek?: number;
 		shortcuts?: DatePickerShortcuts;
 	};
-	// 搜索关键词的分隔符 { and, or }：组件未传 searchMatch 时使用，移动端（MSelect 等）读同名键
-	Select: { searchMatch?: SearchMatch };
-	TreeSelect: { searchMatch?: SearchMatch };
-	Cascader: { searchMatch?: SearchMatch };
+	// 单个组件的搜索配置，优先于上面共用的 searchMatch、searchMode；移动端（MSelect 等）读同名键
+	Select: { searchMatch?: SearchMatch; searchMode?: SearchMode };
+	TreeSelect: { searchMatch?: SearchMatch; searchMode?: SearchMode };
+	Cascader: { searchMatch?: SearchMatch; searchMode?: SearchMode };
 	AutoComplete: { searchMatch?: SearchMatch };
 	FilePreview: FilePreviewOptions;
 	Descriptions: DescriptionsOptions;
@@ -126,6 +131,8 @@ export type ResolvedOptions = Options & {
 export const defaults: ResolvedOptions = {
 	locale: zhCN,
 	sanitize: nil,
+	searchMatch: nil,
+	searchMode: nil,
 	AutoComplete: {
 		searchMatch: nil
 	},
@@ -133,7 +140,8 @@ export const defaults: ResolvedOptions = {
 		firstDayOfWeek: nil
 	},
 	Cascader: {
-		searchMatch: nil
+		searchMatch: nil,
+		searchMode: nil
 	},
 	Customer: {
 		formatter: nil
@@ -154,7 +162,8 @@ export const defaults: ResolvedOptions = {
 		install: nil
 	},
 	Select: {
-		searchMatch: nil
+		searchMatch: nil,
+		searchMode: nil
 	},
 	RecycleList: {
 		renderRefresh: nil,
@@ -184,7 +193,8 @@ export const defaults: ResolvedOptions = {
 		variables: VARIABLES
 	},
 	TreeSelect: {
-		searchMatch: nil
+		searchMatch: nil,
+		searchMode: nil
 	},
 	Upload: {
 		onRequest: nil,

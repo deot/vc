@@ -143,8 +143,10 @@ const options = [
 
 `searchable` 有两种方式：
 
-- `searchable`（或 `searchable="inline"`）：点击后直接在输入框里输入。单选时已选文字以占位文字的形式保留，输入后显示搜索词；多选时输入框跟在标签之后，下拉打开期间为它留出位置，放不下的标签折叠进 `+N`，输入为空时按 Backspace 移除最后一个已选值。
+- `searchable="inline"`：点击后直接在输入框里输入。单选时已选文字以占位文字的形式保留，输入后显示搜索词；多选时输入框跟在标签之后，下拉打开期间为它留出位置，放不下的标签折叠进 `+N`，输入为空时按 Backspace 移除最后一个已选值。
 - `searchable="popover"`：输入框保持只读，搜索栏显示在下拉顶部，打开后自动聚焦。触发器较窄、不希望输入框占用标签位置时使用。
+
+只写 `searchable` 时按全局的 [`searchMode`](../vc/README.md#搜索全局配置)，未配置时为 `inline`。
 
 两种方式下，关闭下拉都会清空搜索词；多选时选中或取消一项（含全选）后也会清空，便于接着搜下一项，需要在同一批结果里连续选择时设置 `:clear-search-on-select="false"`（下例第二个）。下拉关闭但输入框聚焦时，直接输入也会打开下拉。
 
@@ -220,7 +222,7 @@ const options = [
 - 先按 `or` 拆组，再在组内按 `and` 拆词；同一个分隔符两边都写时按 `or` 处理。
 - 只由空白组成的分隔符（如 `' '`）匹配任意一段连续空白，含全角空格与 Tab；其它分隔符按字面匹配，可以是多个字符。分隔符两侧的空白不算进关键词。
 - 整个对象替换默认值，不按键合并：`{ or: [' ', ',', '，'] }` 让空格也表示任一命中；`{}` 不拆分，整句作为一个关键词。
-- 未传时读取全局 `VcInstance.options.Select.searchMatch`（MSelect、MSelectView 读同一个键），见[全局配置](../vc/README.md)。
+- 未传时读取全局配置：先取只作用于 Select 的 `Select.searchMatch`，再取多个组件共用的 `searchMatch`；MSelect、MSelectView 相同，见[搜索全局配置](../vc/README.md#搜索全局配置)。
 - 远程搜索（`loadData`）收到的是原始输入，按什么规则匹配由服务端决定，组件只按规则高亮。
 - 数据项设置 `filterable: false` 时不参与本地过滤，任何关键词下都显示（下例的「其他」）。
 
@@ -1094,7 +1096,7 @@ const handleOpen = async () => {
 | maxTagLines | 多选标签最多占用的行数，按可用宽度自适应折叠；`0` 表示不限行 | `number` | `>= 0` | `1` |
 | disabled | 禁用选择器 | `boolean` | - | `false` |
 | clearable | 悬停时显示清空按钮 | `boolean` | - | `false` |
-| searchable | 开启搜索：`true` / `'inline'` 在输入框内直接输入，`'popover'` 在下拉顶部显示搜索栏 | `boolean \| 'inline' \| 'popover'` | - | `false` |
+| searchable | 开启搜索：`'inline'` 在输入框内直接输入，`'popover'` 在下拉顶部显示搜索栏；`true` 按全局的 [`searchMode`](../vc/README.md#搜索全局配置)，未配置时为 `'inline'` | `boolean \| 'inline' \| 'popover'` | - | `false` |
 | virtualized | 只渲染下拉可视范围附近的选项，用于大量数据；见[大量数据](#大量数据) | `boolean` | - | `false` |
 | searchPlaceholder | 搜索时的占位文字：内联搜索为下拉打开且未选中时输入框的占位，`popover` 为搜索栏的占位 | `string` | - | `''` |
 | searchMatch | 搜索关键词的分隔符：`and` 分开的词都要命中，`or` 分开的组命中任一即可；未传时读全局配置，见[搜索规则](#搜索规则) | `{ and?: string \| string[]; or?: string \| string[] }` | - | `{ and: ' ', or: [',', '，'] }` |
@@ -1230,7 +1232,7 @@ const handleOpen = async () => {
 | clearable | 有已选项时在列表上方显示「清空」，点击后提交空值（`nullValue`，数组值为 `[]`，字符串多选为 `''`） | `boolean` | - | `false` |
 | searchable | 列表上方显示搜索框 | `boolean` | - | `false` |
 | searchPlaceholder | 搜索框的占位文字 | `string` | - | `''` |
-| searchMatch | 搜索关键词的分隔符，同 Select，读全局 `Select.searchMatch` | `{ and?: string \| string[]; or?: string \| string[] }` | - | `{ and: ' ', or: [',', '，'] }` |
+| searchMatch | 搜索关键词的分隔符，同 Select，未传时读全局配置 | `{ and?: string \| string[]; or?: string \| string[] }` | - | `{ and: ' ', or: [',', '，'] }` |
 | loadData | 远程搜索回调，开启 `searchable` 时生效；由调用方更新 `data`，Promise 解析为数组时直接作为结果；时机见[移动端选择](#移动端选择) | `(keyword: string, instance: ComponentInternalInstance) => Promise<unknown>` | - | - |
 | renderLabel | 自定义选项文字；`label` 插槽优先 | `(options: { label, row, index: number, selected: boolean }) => VNodeChild` | - | - |
 | emptyText | 没有选项（无数据、搜不到）时的内容，同桌面端；`empty` 插槽优先 | `string \| number \| Function \| { type: string; value: any }` | - | 同桌面端 |

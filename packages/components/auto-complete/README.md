@@ -11,7 +11,7 @@
 
 ### 基础用法
 
-- 聚焦时打开，有联想项才显示；输入时按文字过滤，命中的部分高亮，规则见 [Select 搜索规则](../select/README.md#搜索规则)，全局键为 `AutoComplete.searchMatch`（MAutoComplete 读同一个键）。
+- 聚焦时打开，有联想项才显示；输入时按文字过滤，命中的部分高亮，规则见 [Select 搜索规则](../select/README.md#搜索规则)，全局配置见[搜索全局配置](../vc/README.md#搜索全局配置)（MAutoComplete 相同）。
 - 打开时高亮第一项：↑ ↓ 移动（首尾循环）、Enter 选中、Esc 关闭、Tab 关闭并移走焦点。
 - 选中后整段替换为联想项的 `value`，弹层关闭，焦点留在输入框、光标移到末尾；`select` 事件的参数为 `{ value, item }`。
 - 没有结果时不弹出空面板；`visible-change` 在弹层显示状态变化时触发。
@@ -357,7 +357,7 @@ const data = Array.from({ length: 10000 }, (_, index) => `条目 ${index + 1}`);
 
 ### 搜索分隔符
 
-`searchMatch` 指定关键词的分隔符：`and` 分开的词都要命中，`or` 分开的组命中任一即可。未传时读全局 `AutoComplete.searchMatch`，默认空格为 `and`、逗号为 `or`；整个对象替换，不按键合并。下例把 `or` 换成 `|`，可输入 `alpha|beta`。
+`searchMatch` 指定关键词的分隔符：`and` 分开的词都要命中，`or` 分开的组命中任一即可。未传时读全局配置（`AutoComplete.searchMatch` → `searchMatch`），默认空格为 `and`、逗号为 `or`；整个对象替换，不按键合并。下例把 `or` 换成 `|`，可输入 `alpha|beta`。
 
 :::playground
 <!--
@@ -554,7 +554,7 @@ const handleLoad = keyword => new Promise((resolve) => {
 | data | 联想项，格式同 Select 的 data（`{ label, value, disabled, filterable, children }`），也可以是字符串、数字 | `Array<string \| number \| object>` | - | `[]` |
 | loadData | 远程加载，见[远程加载](#远程加载) | `(keyword: string, instance: ComponentInternalInstance) => Promise<unknown>` | - | - |
 | virtualized | 只渲染弹层可视范围附近的联想项 | `boolean` | - | `false` |
-| searchMatch | 搜索关键词的分隔符：`and` 分开的词都要命中，`or` 分开的组命中任一即可；未传时读全局 `AutoComplete.searchMatch` | `{ and?: string \| string[]; or?: string \| string[] }` | - | `{ and: ' ', or: [',', '，'] }` |
+| searchMatch | 搜索关键词的分隔符：`and` 分开的词都要命中，`or` 分开的组命中任一即可；未传时读全局配置 | `{ and?: string \| string[]; or?: string \| string[] }` | - | `{ and: ' ', or: [',', '，'] }` |
 | placement | 弹层方向 | `string` | 同 Popover | `'bottom-left'` |
 | autoWidth | `false` 时弹层与输入框同宽，`true` 时按内容 | `boolean` | - | `false` |
 | portal | 弹层是否挂载到 body | `boolean` | - | `true` |
