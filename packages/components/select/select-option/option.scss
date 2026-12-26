@@ -42,7 +42,6 @@ $color-primary: varfix(color-primary, select-option);
 
 	&[disabled="disabled"] {
 		color: $color-dark-extralight;
-		pointer-events: none;
 		cursor: not-allowed;
 	}
 }
