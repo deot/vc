@@ -49,8 +49,10 @@ describe('MTreeSelect 远程搜索', () => {
 	it('按关键词加载，只高亮不过滤；结果之外的已选值不受勾选影响，文字沿用上次查到的', async () => {
 		const value = ref<any[]>(['a-2']);
 		const data = ref<any[]>(SOURCE);
+		// 请求由用例放行，不依赖输入后刷新的耗时
+		let respond = () => {};
 		const loadData = vi.fn(async (keyword: string) => {
-			await sleep(100);
+			await new Promise<void>(r => (respond = r));
 			data.value = query(keyword);
 		});
 		const wrapper = mount(() => (
@@ -76,7 +78,7 @@ describe('MTreeSelect 远程搜索', () => {
 		await sleep(300);
 		expect(loadData).toHaveBeenLastCalledWith('橙', expect.anything());
 		expect(document.querySelector('.vcm-tree-select-panel__loading')).not.toBeNull();
-		await sleep(120);
+		respond();
 		await flush();
 		expect(document.querySelector('.vcm-tree-select-panel__loading')).toBeNull();
 		expect(getRows()).toEqual(['分组 B', '橙子']);
