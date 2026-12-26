@@ -33,7 +33,7 @@ export const emits = defineEvents<Events>({ 'update:collapsed': null, 'collapse-
  * @param context.expose ~
  * @param options ~
  * @param options.mobile 移动端盖在页面上，没传 collapsed 时初始收起；桌面端初始展开
- * @returns collapsed：当前是否收起；change：请求改变；toggle、slotProps：用于按钮与插槽
+ * @returns collapsed：当前是否收起；change：请求改变；slotProps：插槽的参数，toggle 也用于按钮
  */
 export const useLayoutSidebar = (
 	props: { readonly collapsed?: boolean },

@@ -25,7 +25,10 @@ export const Layout = /* @__PURE__ */ defineComponent({
 	props: layoutProps,
 	slots: Object as DefaultSlots,
 	setup(props, { slots }) {
-		return () => h(props.tag, { class: ['vc-layout', { 'is-fullscreen': props.fullscreen }] }, slots.default?.());
+		return () => {
+			const { tag, type, fullscreen } = props;
+			return h(tag, { class: ['vc-layout', { [`is-${type}`]: type !== 'default', 'is-fullscreen': fullscreen }] }, slots.default?.());
+		};
 	}
 });
 export const LayoutHeader = /* @__PURE__ */ createSection('vc-layout-header', 'header');

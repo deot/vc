@@ -1,4 +1,4 @@
-// 三个布局示例共用的菜单
+// 布局示例共用的菜单
 export const menus = [
 	{ value: 'overview', label: '概览', icon: 'grid' },
 	{
@@ -61,3 +61,6 @@ export const getPath = (value, items = menus) => {
 	}
 	return [];
 };
+
+// 面包屑只显示名称与图标
+export const toCrumbs = path => path.map(({ label, icon }) => ({ label, icon }));

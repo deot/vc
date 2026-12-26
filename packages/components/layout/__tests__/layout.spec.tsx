@@ -10,9 +10,11 @@ import {
 	MLayout,
 	MLayoutContent,
 	MLayoutSidebar,
+	MMenu,
 	Popover
 } from '@deot/vc-components';
 import { Resize } from '@deot/helper-resize';
+import { fireMouse, fireTouch } from '../../../hooks/__tests__/fixtures/drag';
 import { mount } from '@vue/test-utils';
 import { h, nextTick, ref } from 'vue';
 import { vi } from 'vitest';
@@ -45,6 +47,13 @@ describe('Layout', () => {
 		const wrapper = mount(() => (<Layout fullscreen><Layout /></Layout>));
 		expect(wrapper.classes()).toContain('is-fullscreen');
 		expect(wrapper.find('.vc-layout .vc-layout').classes()).not.toContain('is-fullscreen');
+		wrapper.unmount();
+	});
+
+	it('Layout：type 只写在自己身上，默认不加类名', () => {
+		const wrapper = mount(() => (<Layout type="card"><Layout /></Layout>));
+		expect(wrapper.classes()).toContain('is-card');
+		expect(wrapper.find('.vc-layout .vc-layout').attributes('class')).toBe('vc-layout');
 		wrapper.unmount();
 	});
 
@@ -137,6 +146,42 @@ describe('Layout', () => {
 			await sleep(LEAVE);
 			expect(panel.element.style.display).toBe('none');
 			expect(onUpdate).toHaveBeenCalledTimes(4);
+			wrapper.unmount();
+		});
+
+		it('closeOnSelect：选中、点当前项、跳转后收起；展开分支、被拦截、新标签页打开、关闭该属性时不收起', async () => {
+			const closeOnSelect = ref(true);
+			const collapsed = ref(false);
+			const onCollapseChange = vi.fn();
+			const to = vi.fn();
+			const data = [
+				{ value: 'a', label: '甲' },
+				{ value: 'b', label: '乙', children: [{ value: 'b1', label: '乙一' }] },
+				{ value: 'c', label: '拦截' },
+				{ value: 'd', label: '链接', href: '#d', to }
+			];
+			const wrapper = mount(() => (
+				<MLayoutSidebar v-model:collapsed={collapsed.value} closeOnSelect={closeOnSelect.value} onCollapse-change={onCollapseChange}>
+					<MMenu data={data} onItem-click={({ value, event }: any) => value === 'c' && event.preventDefault()} />
+				</MLayoutSidebar>
+			), MOUNT);
+			await sleep(20);
+			const click = async (label: string, init = {}) => {
+				collapsed.value = false;
+				await nextTick();
+				await wrapper.findAll('.vc-menu__trigger').find(it => it.text() === label)!.trigger('click', init);
+				return collapsed.value;
+			};
+			expect(await click('乙')).toBe(false);
+			expect(await click('甲')).toBe(true);
+			expect(onCollapseChange).toHaveBeenLastCalledWith({ collapsed: true, source: 'select' });
+			expect(await click('甲')).toBe(true);
+			expect(await click('拦截')).toBe(false);
+			expect(await click('链接', { ctrlKey: true })).toBe(false);
+			expect(await click('链接')).toBe(true);
+			expect(to).toHaveBeenCalledOnce();
+			closeOnSelect.value = false;
+			expect(await click('甲')).toBe(false);
 			wrapper.unmount();
 		});
 
@@ -328,6 +373,179 @@ describe('Layout', () => {
 			expect(wrapper.classes()).toContain('is-right');
 			expect(wrapper.find('.vc-scroller').exists()).toBe(false);
 			wrapper.unmount();
+		});
+
+		describe('整条边、拖动与快捷键', () => {
+			const mountSidebar = (props: Record<string, any> = {}) => {
+				const onWidth = vi.fn();
+				const onCollapseChange = vi.fn();
+				const attrs = ref<Record<string, any>>({ collapsible: true, resizable: true, ...props });
+				const sidebar = ref<any>();
+				const renderContent = vi.fn(() => (<p />));
+				const wrapper = mount(() => (
+					<LayoutSidebar ref={sidebar} {...attrs.value} {...{ 'onUpdate:width': onWidth }} onCollapse-change={onCollapseChange}>
+						{renderContent}
+					</LayoutSidebar>
+				), { attachTo: document.body });
+				const el = wrapper.element as HTMLElement;
+				// jsdom 没有布局：实测宽度取行内样式
+				Object.defineProperty(el, 'offsetWidth', { configurable: true, get: () => Number.parseFloat(el.style.width) });
+				const edge = wrapper.find<HTMLElement>('.vc-layout-sidebar__edge');
+				const drag = async (...xs: number[]) => {
+					fireMouse(edge.element, 'mousedown', { clientX: 0 });
+					xs.forEach(clientX => fireMouse(document, 'mousemove', { clientX }));
+					await nextTick();
+				};
+				const drop = async () => {
+					fireMouse(document, 'mouseup');
+					// 拖动后吞掉 click 的监听到下一个任务才撤掉
+					await sleep();
+				};
+				return { wrapper, el, edge, attrs, sidebar, onWidth, onCollapseChange, renderContent, drag, drop };
+			};
+
+			it('点击收起、展开；只有 collapsible 时边不可聚焦，都没有时不渲染', async () => {
+				const { wrapper, edge, attrs, onCollapseChange } = mountSidebar({ resizable: false });
+				expect(edge.attributes('tabindex')).toBeUndefined();
+				expect(edge.attributes('aria-hidden')).toBe('true');
+				await edge.trigger('click');
+				expect(wrapper.classes()).toContain('is-collapsed');
+				expect(onCollapseChange).toHaveBeenLastCalledWith({ collapsed: true, source: 'trigger' });
+				attrs.value = {};
+				await nextTick();
+				expect(wrapper.find('.vc-layout-sidebar__edge').exists()).toBe(false);
+				wrapper.unmount();
+			});
+
+			it('拖动限制在范围内，松开才回写；只传 width 也能拖，外部改变时跟随', async () => {
+				const { wrapper, el, edge, attrs, onWidth, renderContent, drag, drop } = mountSidebar({ width: 200, maxWidth: 300 });
+				await drag(20);
+				const count = renderContent.mock.calls.length;
+				await fireMouse(document, 'mousemove', { clientX: 60 });
+				expect(el.style.width).toBe('260px');
+				expect(edge.classes()).toContain('is-dragging');
+				fireMouse(document, 'mousemove', { clientX: 500 });
+				await nextTick();
+				expect(el.style.width).toBe('300px');
+				// 移动中不重新渲染侧栏内容
+				expect(renderContent).toHaveBeenCalledTimes(count);
+				expect(onWidth).not.toHaveBeenCalled();
+				await drop();
+				expect(onWidth).toHaveBeenCalledExactlyOnceWith(300);
+				expect(el.style.width).toBe('300px');
+				expect(edge.attributes('aria-valuenow')).toBe('300');
+				await drag(-100, -200 + 50);
+				expect(el.style.width).toBe('160px');
+				await drop();
+				attrs.value = { ...attrs.value, width: 220 };
+				await nextTick();
+				expect(el.style.width).toBe('220px');
+				wrapper.unmount();
+			});
+
+			it('移动不超过 3px 不算拖动；松开后的 click 只在拖动过时被吞掉', async () => {
+				const { wrapper, edge, onWidth, drag, drop } = mountSidebar();
+				await drag(3);
+				await drop();
+				await edge.trigger('click');
+				expect(onWidth).not.toHaveBeenCalled();
+				expect(wrapper.classes()).toContain('is-collapsed');
+				await edge.trigger('click');
+				await drag(30);
+				fireMouse(document, 'mouseup', { clientX: 30 });
+				edge.element.click();
+				await nextTick();
+				expect(onWidth).toHaveBeenCalledExactlyOnceWith(230);
+				expect(wrapper.classes()).not.toContain('is-collapsed');
+				wrapper.unmount();
+			});
+
+			it('拖过 minWidth 的一半收起，保留原宽度；从收起向外拖则展开；placement 为 right 时方向相反', async () => {
+				const { wrapper, el, attrs, onWidth, onCollapseChange, drag, drop } = mountSidebar();
+				await drag(-119);
+				expect(el.style.width).toBe('160px');
+				await drop();
+				onWidth.mockClear();
+				await drag(-81);
+				expect(el.style.width).toBe('48px');
+				expect(onCollapseChange).toHaveBeenLastCalledWith({ collapsed: true, source: 'resize' });
+				await drop();
+				expect(onWidth).not.toHaveBeenCalled();
+				attrs.value = { ...attrs.value, placement: 'right' };
+				await nextTick();
+				await drag(-152);
+				expect(wrapper.classes()).not.toContain('is-collapsed');
+				await drop();
+				expect(onWidth).toHaveBeenLastCalledWith(200);
+				wrapper.unmount();
+			});
+
+			it('触摸被打断时恢复拖动前的宽度与收起状态', async () => {
+				const { wrapper, el, edge, onWidth } = mountSidebar();
+				fireTouch(edge.element, 'touchstart', { clientX: 0 });
+				fireTouch(edge.element, 'touchmove', { clientX: -180 });
+				await nextTick();
+				expect(wrapper.classes()).toContain('is-collapsed');
+				fireTouch(edge.element, 'touchcancel', { clientX: -180 });
+				await nextTick();
+				expect(wrapper.classes()).not.toContain('is-collapsed');
+				expect(el.style.width).toBe('200px');
+				expect(onWidth).not.toHaveBeenCalled();
+				wrapper.unmount();
+			});
+
+			it('不能收起时：拖不到更窄，由外部收起后没有边', async () => {
+				const { wrapper, el, attrs, onCollapseChange, drag, drop } = mountSidebar({ collapsible: false, collapsedWidth: 0 });
+				await drag(-190);
+				expect(el.style.width).toBe('160px');
+				await drop();
+				expect(onCollapseChange).not.toHaveBeenCalled();
+				attrs.value = { ...attrs.value, collapsed: true };
+				await nextTick();
+				expect(wrapper.find('.vc-layout-sidebar__edge').exists()).toBe(false);
+				wrapper.unmount();
+			});
+
+			it('键盘：方向键每次 10px，Home / End 到边界，Enter 收起或展开', async () => {
+				const { wrapper, edge, onWidth } = mountSidebar();
+				const press = async (key: string) => {
+					await edge.trigger('keydown', { key });
+					return onWidth.mock.lastCall?.[0];
+				};
+				expect(edge.attributes('role')).toBe('separator');
+				expect(await press('ArrowRight')).toBe(210);
+				expect(await press('ArrowLeft')).toBe(200);
+				expect(await press('Home')).toBe(160);
+				expect(await press('End')).toBe(480);
+				await press('Enter');
+				expect(wrapper.classes()).toContain('is-collapsed');
+				onWidth.mockClear();
+				await press('ArrowRight');
+				expect(onWidth).not.toHaveBeenCalled();
+				wrapper.unmount();
+			});
+
+			it('shortcut：输入框内不响应，按住不放只切换一次；改变、卸载后退订', async () => {
+				const { wrapper, attrs, onCollapseChange } = mountSidebar({ shortcut: 'mod+b' });
+				const press = (key: string, target: EventTarget = document.body, init = {}) => {
+					const e = new KeyboardEvent('keydown', { key, ctrlKey: true, bubbles: true, cancelable: true, ...init });
+					target.dispatchEvent(e);
+					return e.defaultPrevented;
+				};
+				expect(wrapper.find('button.vc-layout-sidebar__trigger').attributes('aria-keyshortcuts')).toBe('Meta+B Control+B');
+				const input = document.body.appendChild(document.createElement('input'));
+				expect(press('b', input)).toBe(false);
+				expect(onCollapseChange).not.toHaveBeenCalled();
+				expect(press('b')).toBe(true);
+				expect(press('b', document.body, { repeat: true })).toBe(true);
+				expect(onCollapseChange).toHaveBeenCalledExactlyOnceWith({ collapsed: true, source: 'shortcut' });
+				attrs.value = { ...attrs.value, shortcut: 'ctrl+k' };
+				await nextTick();
+				expect(press('b')).toBe(false);
+				expect(press('k')).toBe(true);
+				wrapper.unmount();
+				expect(press('k')).toBe(false);
+			});
 		});
 	});
 });

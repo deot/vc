@@ -1,7 +1,7 @@
 /** @jsxImportSource vue */
 
 import { computed, getCurrentInstance, inject, nextTick, onMounted, ref, watch } from 'vue';
-import type { ComputedRef, SetupContext, SlotsType } from 'vue';
+import type { SetupContext, SlotsType } from 'vue';
 import { IS_SERVER, toPx, toRem } from '@deot/vc-shared';
 import type { Props as MenuProps } from './menu-props';
 import type { MenuClickEvent, MenuExpandChangeEvent, MenuSlotProps, MenuValue } from './types';
@@ -14,6 +14,7 @@ import { Badge } from '../badge';
 import { toBadgeProps } from '../badge/utils';
 import { Expand } from '../expand';
 import { Icon } from '../icon';
+import type { LayoutSidebarContext } from '../layout/types';
 import { useLocale } from '../locale';
 import type { Popover as PopoverComponent } from '../popover';
 import { resolveListCarrier, scrollIntoScroller } from '../select/select-list/scroll';
@@ -119,10 +120,10 @@ export const useMenu = (
 	// 形态
 	const type = computed(() => (Popover && props.type) || 'inline');
 	const isHorizontal = computed(() => type.value === 'horizontal');
-	const sidebarCollapsed = inject<ComputedRef<boolean> | null>('vc-layout-sidebar', null);
+	const sidebar = inject<LayoutSidebarContext | null>('vc-layout-sidebar', null);
 	// undefined 表示不会收起，叶子不需要准备显示名称的提示
 	const collapsed = computed(() => {
-		return Popover && !isHorizontal.value ? props.collapsed ?? sidebarCollapsed?.value : void 0;
+		return Popover && !isHorizontal.value ? props.collapsed ?? sidebar?.collapsed?.value : void 0;
 	});
 	const isPopup = computed(() => type.value !== 'inline' || !!collapsed.value);
 	// 始终展开、标题不可点的分组；横向的第一级（含“更多”）总在弹出面板里，不算
@@ -203,6 +204,7 @@ export const useMenu = (
 		}
 		select(node);
 		popup.close();
+		sidebar?.close?.();
 		navigate(to, VcInstance.options.Menu?.to, { item, instance, mobile }, e);
 	};
 

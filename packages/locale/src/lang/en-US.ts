@@ -31,7 +31,8 @@ export const enUS: Language = {
 		},
 		LayoutSidebar: {
 			expand: 'Expand sidebar',
-			collapse: 'Collapse sidebar'
+			collapse: 'Collapse sidebar',
+			resize: 'Resize sidebar'
 		},
 		LayoutTabs: {
 			close: 'Close'

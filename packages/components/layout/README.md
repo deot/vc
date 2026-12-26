@@ -1,11 +1,11 @@
 ## 布局（Layout）
 
-页面的整体分区：侧栏、顶栏、内容、底栏，以及列出打开过的页面的 `LayoutTabs`。侧栏可收起、可按宽度自动收起，内容区内置滚动。移动端入口导出的 `MLayout`、`MLayoutHeader`、`MLayoutFooter` 是同一实现，`MLayoutContent` 改由 `MScroller` 滚动，`MLayoutSidebar` 展开时盖在页面上，见[移动端](#移动端)；`LayoutTabs` 只用于桌面端。
+页面的整体分区：侧栏、顶栏、内容、底栏，以及列出打开过的页面的 `LayoutTabs`。侧栏可收起、可拖动调整宽度、可按宽度自动收起，内容区内置滚动。移动端入口导出的 `MLayout`、`MLayoutHeader`、`MLayoutFooter` 是同一实现，`MLayoutContent` 改由 `MScroller` 滚动，`MLayoutSidebar` 展开时盖在页面上，见[移动端](#移动端)；`LayoutTabs` 只用于桌面端。
 
 ### 何时使用
 
 - 管理后台的整体布局，侧栏里通常放 [Menu](../menu/README.md)。
-- 需要拖动调整侧栏宽度时，用 [Splitter](../splitter/README.md)，并把收起状态传给 Menu 的 `collapsed`。
+- 侧栏的宽度用 `resizable` 拖动；内容区里再分栏时用 [Splitter](../splitter/README.md)。
 
 ### 基础用法
 
@@ -78,9 +78,128 @@ const data = [
 ```
 :::
 
+### 外观
+
+`type` 写在最外层的 `Layout` 上，内层跟随：`default` 贴边、有分割线；`card` 各分区为圆角卡片；`inset` 的侧栏、顶栏、底栏与页面同底色，由内容里的卡片区分层次。间距、圆角、底色仍可用[变量](#局部)覆盖。
+
+:::playground
+<!--
+<config lang="json5">
+{
+	previewInset: 16
+}
+</config>
+-->
+```vue
+<template>
+	<RadioGroup v-model="type" type="capsule">
+		<Radio v-for="it in ['default', 'card', 'inset']" :key="it" :value="it" :label="it" />
+	</RadioGroup>
+	<Layout :type="type" class="layout-type">
+		<LayoutSidebar :width="160">
+			<Menu v-model="value" :data="data" />
+		</LayoutSidebar>
+		<Layout>
+			<LayoutHeader>顶栏</LayoutHeader>
+			<LayoutContent>
+				<Card :border="false" title="概览" class="layout-type__page">内容</Card>
+			</LayoutContent>
+		</Layout>
+	</Layout>
+</template>
+
+<script setup>
+import { ref } from 'vue';
+import { Card, Layout, LayoutContent, LayoutHeader, LayoutSidebar, Menu, Radio, RadioGroup } from '@deot/vc';
+
+const type = ref('card');
+const value = ref('home');
+const data = [
+	{ value: 'home', label: '概览', icon: 'grid' },
+	{ value: 'order', label: '订单', icon: 'list' }
+];
+</script>
+
+<style scoped>
+.layout-type {
+	height: 280px;
+	margin-top: 16px;
+}
+
+.layout-type__page {
+	margin: 16px;
+}
+</style>
+```
+:::
+
+### 调整宽度与收起
+
+`collapsible` 时，点击侧栏内侧的整条边即可收起、展开，圆钮在指针移到侧栏上时出现；触屏与完全隐藏后圆钮一直显示。`resizable` 时，同一条边可以拖动，范围为 `minWidth` ～ `maxWidth`；两者都打开时，拖到不足 `minWidth` 的一半即收起，从收起状态向外拖则展开。
+
+`width` 为起始值，之后以拖动结果为准，外部再改变时跟随，不写 `v-model:width` 也能拖；`collapsed` 则是传了就以它为准。
+
+`shortcut` 用键盘收起、展开，`mod` 在 macOS 上是 Cmd，其它系统是 Ctrl；焦点在输入框、编辑器里时不响应。
+
+:::playground
+<!--
+<config lang="json5">
+{
+	previewInset: 0
+}
+</config>
+-->
+```vue
+<template>
+	<Layout class="layout-resize">
+		<LayoutSidebar v-model:width="width" collapsible resizable shortcut="mod+b" @collapse-change="source = $event.source">
+			<Menu :data="data" />
+		</LayoutSidebar>
+		<Layout>
+			<LayoutContent>
+				<div class="layout-resize__cell">宽度：{{ width }}；最近一次收起或展开的来源：{{ source || '-' }}</div>
+			</LayoutContent>
+		</Layout>
+	</Layout>
+</template>
+
+<script setup>
+import { ref } from 'vue';
+import { Layout, LayoutContent, LayoutSidebar, Menu } from '@deot/vc';
+
+const width = ref(200);
+const source = ref('');
+const data = [
+	{ value: 'home', label: '概览', icon: 'grid' },
+	{ value: 'order', label: '订单', icon: 'list' }
+];
+</script>
+
+<style scoped>
+.layout-resize {
+	height: 240px;
+}
+
+.layout-resize__cell {
+	padding: 16px 24px;
+}
+</style>
+```
+:::
+
+组件不保存宽度与收起状态，存在哪里、是否区分账号由使用方决定：
+
+```js
+const width = ref(Number(localStorage.getItem('sidebar-width')) || 200);
+const collapsed = ref(localStorage.getItem('sidebar-collapsed') === '1');
+
+watch(width, v => localStorage.setItem('sidebar-width', v));
+watch(collapsed, v => localStorage.setItem('sidebar-collapsed', v ? '1' : '0'));
+```
+
 ### 自动收起与完全隐藏
 
-`breakpoint` 比较所在 `Layout` 的宽度，不是视口：小于它时自动收起，恢复后展开；只在跨过时触发，中间的手动切换保留。`collapsedWidth` 为 `0` 时完全隐藏，内容按原宽裁切、不可聚焦，内置按钮留在外侧。
+`breakpoint` 比较所在 `Layout` 的宽度，不是视口：小于它时自动收起，恢复后展开；只在跨过时触发，中间的手动切换保留。`collapsedWidth` 为 `0` 时完全隐藏，内容保持原宽、随边线一起滑出，隐藏后不可聚焦，内置按钮留在外侧。右侧的详情栏同样如此：`placement="right"` 加 `:collapsed-width="0"`，由页面里的按钮改变 `v-model:collapsed`。
 
 :::playground
 <!--
@@ -131,7 +250,7 @@ const handleChange = ({ collapsed, source }) => {
 
 ### 移动端
 
-`MLayoutSidebar` 不占布局宽度：展开时用固定定位盖在页面上，带遮罩，点击遮罩或沿弹出方向滑动即可关闭，打开期间锁定页面滚动。仍用 `v-model:collapsed` 控制，没传时初始收起；`#header`、`#footer` 固定，中间滚动。
+`MLayoutSidebar` 不占布局宽度：展开时用固定定位盖在页面上，带遮罩，点击遮罩或沿弹出方向滑动即可关闭，打开期间锁定页面滚动。仍用 `v-model:collapsed` 控制，没传时初始收起；`#header`、`#footer` 固定，中间滚动。里面的 MMenu 选中或跳转后自动收起，点当前项也一样；只展开分支、`item-click` 里 `preventDefault()`、按住 Ctrl / Cmd 点击时不收起，不需要时写 `:close-on-select="false"`。
 
 `MLayoutContent` 的属性与方法同 `LayoutContent`，内容由 [MScroller](../scroller/README.md) 滚动，使用系统滚动条；`scrollerOptions` 传给 MScroller，数字长度按 750 稿换算。
 
@@ -140,7 +259,7 @@ const handleChange = ({ collapsed, source }) => {
 	<MLayout fullscreen>
 		<MLayoutSidebar v-model:collapsed="collapsed">
 			<template #header>管理后台</template>
-			<MMenu v-model="value" :data="data" @change="collapsed = true" />
+			<MMenu v-model="value" :data="data" />
 		</MLayoutSidebar>
 		<MLayout>
 			<MLayoutHeader>
@@ -237,11 +356,12 @@ const handleContextmenu = ({ value: current, event }) => {
 
 | 参数 | 使用位置 | 默认值 |
 | --- | --- | --- |
-| gap / radius | 分区的间距 / 圆角 | `0` |
+| gap / radius | 分区的间距 / 圆角 | `0`；`type` 为 `card` 时 `8px` / `10px` |
 | header-height / header-padding | 顶栏的最小高度 / 内边距；侧栏的 `#header` 与它同高 | `56px` / `0 16px` |
 | footer-height / footer-padding | 底栏的最小高度 / 内边距 | `40px` / `0 16px` |
 | sidebar-header-padding | 侧栏 `#header` 的内边距 | `0 12px` |
 | divider-color | 侧栏内侧、顶栏下方、底栏上方的 1px 分割线，不需要时写 `transparent` | `color-neutral-light` |
+| edge-color | 侧栏内侧的边可点、可拖时，悬停与拖动中的线 | `color-primary` |
 | background | 最外层的底色 | 见上 |
 | sidebar-background / header-background / footer-background | 各分区的底色 | `background-color-lightest` |
 | trigger-size / trigger-top | 内置的收起按钮：直径 / 到侧栏顶部的距离，默认中心落在顶栏的下边缘 | `20px` / `46px` |
@@ -264,6 +384,7 @@ const handleContextmenu = ({ value: current, event }) => {
 | 属性 | 说明 | 类型 | 可选值 | 默认值 |
 | --- | --- | --- | --- | --- |
 | tag | 根元素标签 | `string` | - | `'section'` |
+| type | 外观：贴边、卡片、与页面同底色，写在最外层 | `string` | `default` / `card` / `inset` | `default` |
 | fullscreen | 用固定定位铺满视口，用于最外层；为 `false` 时高度由使用方给 | `boolean` | - | `false` |
 
 ### LayoutHeader、LayoutFooter 属性
@@ -288,16 +409,20 @@ const handleContextmenu = ({ value: current, event }) => {
 | --- | --- | --- | --- | --- |
 | tag | 根元素标签 | `string` | - | `'aside'` |
 | collapsed | 是否收起，支持 `v-model:collapsed`；传了就以它为准，没传时由组件记录，初始展开 | `boolean` | - | - |
-| width / collapsedWidth | 展开、收起的宽度，数字为 px | `number \| string` | - | `200` / `48` |
+| width | 展开的宽度，数字为 px，支持 `v-model:width`；为起始值，拖动后以拖动结果为准，外部再改变时跟随 | `number \| string` | - | `200` |
+| collapsedWidth | 收起的宽度，数字为 px | `number \| string` | - | `48` |
 | breakpoint | 所在 Layout 的宽度（px）小于它时自动收起 | `number` | - | - |
-| collapsible | 显示内置的收起按钮：骑在侧栏内侧边线上的圆钮，不占内容的空间 | `boolean` | - | `false` |
+| collapsible | 点击侧栏内侧的边或圆钮收起、展开；圆钮在指针移到侧栏上时出现，触屏与完全隐藏后一直显示 | `boolean` | - | `false` |
+| resizable | 拖动侧栏内侧的边调整宽度；聚焦后方向键每次 10px，Home / End 到边界，Enter 收起、展开 | `boolean` | - | `false` |
+| minWidth / maxWidth | 拖动的范围（px），不超过所在 Layout 的宽度 | `number` | - | `160` / `480` |
+| shortcut | 收起、展开的快捷键，如 `mod+b`；焦点在输入框、编辑器里时不响应 | `string` | - | - |
 | placement | 在内容的哪一侧：决定分割线的位置与按钮的箭头方向 | `string` | `left` / `right` | `left` |
 | scrollable | 默认插槽由内置的 Scroller 滚动，`#header`、`#footer` 固定 | `boolean` | - | `true` |
-| scrollerOptions | 内置 Scroller 的属性 | `Partial<ScrollerProps>` | - | - |
+| scrollerOptions | 内置 Scroller 的属性；默认打开 `fade`，还能滚动的一侧边缘淡出 | `Partial<ScrollerProps>` | - | - |
 
 ### MLayoutSidebar 属性
 
-事件、方法与 LayoutSidebar 相同，插槽没有 `#trigger`。未列出的属性透传给 [MPopup](../popup/README.md)，如 `maskClosable`、`swipeClosable`、`maskStyle`。
+事件（除 `update:width`）、方法与 LayoutSidebar 相同，插槽没有 `#trigger`。未列出的属性透传给 [MPopup](../popup/README.md)，如 `maskClosable`、`swipeClosable`、`maskStyle`。
 
 | 属性 | 说明 | 类型 | 可选值 | 默认值 |
 | --- | --- | --- | --- | --- |
@@ -305,13 +430,17 @@ const handleContextmenu = ({ value: current, event }) => {
 | width | 宽度：数字为 750 稿长度，字符串为 CSS 长度 | `number \| string` | - | `600` |
 | placement | 从哪一侧弹出 | `string` | `left` / `right` | `left` |
 | scrollable | 默认插槽可滚动，`#header`、`#footer` 固定 | `boolean` | - | `true` |
+| closeOnSelect | 里面的 MMenu 选中或跳转后收起 | `boolean` | - | `true` |
 
 ### LayoutSidebar 事件
 
 | 事件名 | 说明 | 回调参数 |
 | --- | --- | --- |
 | update:collapsed | 收起状态变化 | `collapsed` |
-| collapse-change | 收起状态变化，带来源：按钮与插槽里的 `toggle`（移动端含点击遮罩、滑动）、跨过断点、实例方法 | `{ collapsed, source: 'trigger' \| 'breakpoint' \| 'method' }` |
+| collapse-change | 收起状态变化，带来源，见下 | `{ collapsed, source }` |
+| update:width | 拖动松开、键盘调整后的宽度（px） | `width` |
+
+`source`：`trigger` 边、圆钮与插槽里的 `toggle`（移动端含点击遮罩、滑动），`resize` 拖动，`shortcut` 快捷键，`select` 移动端选中菜单，`breakpoint` 跨过断点，`method` 实例方法。
 
 ### LayoutSidebar 插槽
 

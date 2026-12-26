@@ -1,8 +1,12 @@
+import type { ComputedRef } from 'vue';
 import type { CustomerValue } from '../customer/types';
 import type { ItemIcon } from '../vc/item';
 
-// 收起状态的来源：收起按钮（含插槽里的 toggle，移动端的点击遮罩与滑动）、跨过断点、实例方法
-export type LayoutSidebarCollapseSource = 'trigger' | 'breakpoint' | 'method';
+// default：贴边，1px 分割线；card：分区为圆角卡片；inset：侧栏、顶栏、底栏与页面同底色
+export type LayoutType = 'default' | 'card' | 'inset';
+
+// 收起状态的来源：收起按钮与边（含插槽里的 toggle，移动端的点击遮罩与滑动）、拖动、快捷键、选中菜单项（移动端）、跨过断点、实例方法
+export type LayoutSidebarCollapseSource = 'trigger' | 'resize' | 'shortcut' | 'select' | 'breakpoint' | 'method';
 
 export interface LayoutSidebarCollapseEvent {
 	collapsed: boolean;
@@ -64,4 +68,10 @@ export interface LayoutTabSlotProps {
 	closable: boolean;
 	// 请求关闭这一项
 	close: (event?: Event) => void;
+}
+
+// 提供给侧栏里的 Menu：桌面端给收起状态，移动端给选中后的收起
+export interface LayoutSidebarContext {
+	collapsed?: ComputedRef<boolean>;
+	close?: () => void;
 }

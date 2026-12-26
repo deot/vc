@@ -1,6 +1,6 @@
-<!-- 图标侧栏 + 二级导航：顶栏第一行为标签页（右键菜单）与用户操作，第二行为面包屑；外观由 --vc-layout-*、--vc-menu-* 变量改为卡片式 -->
+<!-- 图标侧栏 + 二级导航：顶栏第一行为标签页（右键菜单）与用户操作，第二行为面包屑；type="card" 为卡片式外观 -->
 <template>
-	<Layout class="layout-rail" fullscreen>
+	<Layout type="card" fullscreen>
 		<LayoutSidebar :width="48" class="layout-rail__side">
 			<!-- 点一级打开它的第一个页面，悬停弹出全部下级 -->
 			<Menu :data="rail" :model-value="value" type="popover" collapsed />
@@ -27,7 +27,7 @@
 				<Breadcrumb :data="path" />
 			</LayoutHeader>
 			<LayoutContent>
-				<Page :key="refreshes" class="layout-rail__page" :title="path.at(-1).label" />
+				<Page :key="refreshes" :title="path.at(-1).label" card />
 			</LayoutContent>
 		</Layout>
 	</Layout>
@@ -73,7 +73,7 @@ const handleContextmenu = ({ item, event }) => {
 		event,
 		data: [
 			{ value: 'refresh', label: '刷新', icon: 'refresh' },
-			{ value: 'closeOthers', label: '关闭其他', icon: 'close', divided: true },
+			{ value: 'closeOthers', label: '关闭其他', icon: 'close', divider: true },
 			{ value: 'closeRight', label: '关闭右侧', icon: 'right', disabled: tabs.value.at(-1).value === item.value }
 		],
 		onClick: ({ value: action }) => {
@@ -83,15 +83,7 @@ const handleContextmenu = ({ item, event }) => {
 };
 </script>
 <style scoped>
-/* 卡片式外观：图标侧栏直接放在页面底色上，其余分区为圆角卡片，不要分割线 */
-.layout-rail {
-	--vc-layout-gap: 8px;
-	--vc-layout-radius: 10px;
-	--vc-layout-divider-color: transparent;
-
-	padding: 8px;
-}
-
+/* 图标侧栏直接放在页面底色上，其余分区为圆角卡片 */
 .layout-rail__side {
 	--vc-layout-sidebar-background: transparent;
 	--vc-menu-item-active-background: var(--vc-background-color-lightest);
@@ -115,13 +107,5 @@ const handleContextmenu = ({ item, event }) => {
 
 .layout-rail__header {
 	--vc-layout-header-padding: 0 16px 0 8px;
-}
-
-/* 内容卡片与上方的顶栏对齐 */
-.layout-rail__page {
-	--vc-card-radius: 10px;
-
-	padding: 0;
-	gap: 8px;
 }
 </style>

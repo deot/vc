@@ -1,6 +1,6 @@
 <template>
 	<Layout class="audit-shell">
-		<LayoutSidebar collapsed collapsible>
+		<LayoutSidebar collapsed collapsible resizable>
 			<Menu model-value="home" :data="menus" />
 		</LayoutSidebar>
 		<Layout>

@@ -336,7 +336,7 @@ const handleContextmenu = ({ item, event }) => {
 
 ## 移动端
 
-`MMenu` 与 `Menu` 的数据、事件、插槽、方法相同，只有原地展开：不提供 `type`、`collapsed`、`showExtra`、`popoverOptions`、`#popover`、`#more` 与 `closePopover`。尺寸按 750 稿设计，`indent` 也是 750 稿的长度。放进 [MDrawer](../drawer/README.md) 即为抽屉菜单。
+`MMenu` 与 `Menu` 的数据、事件、插槽、方法相同，只有原地展开：不提供 `type`、`collapsed`、`showExtra`、`popoverOptions`、`#popover`、`#more` 与 `closePopover`。尺寸按 750 稿设计，`indent` 也是 750 稿的长度。放进 [MLayoutSidebar](../layout/README.md#移动端) 即为抽屉菜单，选中后自动收起。
 
 :::playground
 <!--

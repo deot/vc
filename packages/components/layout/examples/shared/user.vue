@@ -14,7 +14,7 @@
 				<DropdownItem value="setting" icon="setting">
 					设置
 				</DropdownItem>
-				<DropdownItem value="exit" divided>
+				<DropdownItem value="exit" divider>
 					退出
 				</DropdownItem>
 			</DropdownMenu>
@@ -61,7 +61,7 @@ defineProps({ card: Boolean, collapsed: Boolean });
 }
 
 /* 左侧 12 + 头像 24 + 12 = 48：收起后头像居中，不移动 */
-.is-card .layout-user__trigger {
+.layout-user.is-card .layout-user__trigger {
 	width: 100%;
 	padding: 12px 16px 12px 12px;
 	font-weight: 500;

@@ -1,9 +1,9 @@
-<!-- 移动端：侧栏盖在页面上，点击遮罩或向左滑动关闭；选中菜单后收起 -->
+<!-- 移动端：侧栏盖在页面上，点击遮罩或向左滑动关闭；选中菜单后自动收起 -->
 <template>
 	<MLayout class="m-layout-example" fullscreen>
 		<MLayoutSidebar v-model:collapsed="collapsed">
 			<template #header>管理后台</template>
-			<MMenu v-model="value" :data="menus" flush @change="collapsed = true" />
+			<MMenu v-model="value" :data="menus" flush />
 		</MLayoutSidebar>
 		<MLayout>
 			<MLayoutHeader>

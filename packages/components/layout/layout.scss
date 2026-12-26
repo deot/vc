@@ -5,26 +5,31 @@
 // - header-height / footer-height：顶栏、底栏的最小高度；侧栏的 #header 与顶栏同高，分割线才能对齐
 // - *-padding：内边距；侧栏头部默认让 24px 的标志与收起后的图标居中对齐
 // - trigger-*：内置的收起按钮，骑在侧栏内侧的边线上；trigger-top 默认让它的中心落在顶栏的下边缘
+// - edge-color：侧栏内侧的边可点、可拖时，悬停与拖动中的线
 // - divider-color：侧栏内侧、顶栏下方、底栏上方的 1px 分割线，不需要时写 transparent
 $gap: localfix(layout, gap, 0px);
 $radius: localfix(layout, radius, 0px);
 
 // 页面底色在表面之下：亮色为浅灰，暗色比侧栏、卡片更深，分区不只靠线区分
 $background: localfix(layout, background, color-mix(in srgb, varfix(color-light-deeper, layout), varfix(color-light, layout)));
+
+// inset 时改为透明；不写进公开的变量，盖在内容上的 MLayoutSidebar 才不受影响
+$surface: var(--vc-layout-surface, varfix(background-color-lightest, layout));
 $header-height: localfix(layout, header-height, unitfix(56));
 $header-padding: localfix(layout, header-padding, 0 unitfix(16));
 $footer-height: localfix(layout, footer-height, unitfix(40));
 $footer-padding: localfix(layout, footer-padding, 0 unitfix(16));
 $sidebar-header-padding: localfix(layout, sidebar-header-padding, 0 unitfix(12));
 $divider-color: localfix(layout, divider-color, varfix(color-neutral-light, layout));
-$header-background: localfix(layout, header-background, varfix(background-color-lightest, layout));
-$footer-background: localfix(layout, footer-background, varfix(background-color-lightest, layout));
-$sidebar-background: localfix(layout, sidebar-background, varfix(background-color-lightest, layout));
+$header-background: localfix(layout, header-background, $surface);
+$footer-background: localfix(layout, footer-background, $surface);
+$sidebar-background: localfix(layout, sidebar-background, $surface);
 $trigger-size: localfix(layout, trigger-size, unitfix(20));
 $trigger-top: localfix(layout, trigger-top, calc(#{$header-height} - #{$trigger-size} / 2));
 $trigger-color: localfix(layout, trigger-color, varfix(color-neutral-deep, layout));
 $trigger-hover-color: localfix(layout, trigger-hover-color, varfix(color-primary, layout));
 $trigger-background: localfix(layout, trigger-background, varfix(background-color-lightest, layout));
+$edge-color: localfix(layout, edge-color, varfix(color-primary, layout));
 $color-primary: varfix(color-primary, layout);
 $ease: .2s cubic-bezier(.34, .69, .1, 1);
 
@@ -85,10 +90,26 @@ $ease: .2s cubic-bezier(.34, .69, .1, 1);
 		inset: 0;
 	}
 
+	@include when(card) {
+		padding: $gap;
+	}
+
 	// 底色只画一次：写成渐变时内层不重复
 	.vc-layout {
 		background: none;
 	}
+}
+
+// type：只给上面的局部变量赋值，内层 Layout 靠继承；:where() 不增加优先级，使用方的类可以直接覆盖
+:where(.vc-layout.is-card) {
+	--vc-layout-gap: #{unitfix(8)};
+	--vc-layout-radius: #{unitfix(10)};
+	--vc-layout-divider-color: transparent;
+}
+
+:where(.vc-layout.is-inset) {
+	--vc-layout-divider-color: transparent;
+	--vc-layout-surface: transparent;
 }
 
 @include block(vc-layout-header) {
@@ -180,8 +201,12 @@ $ease: .2s cubic-bezier(.34, .69, .1, 1);
 		flex: 1;
 	}
 
-	// 完全隐藏：内容保持原宽，由外层裁切
+	// 完全隐藏：内容保持原宽，由外层裁切；靠内侧对齐，收起时随边线整块滑出
 	@include when(zero) {
+		&.is-left > .vc-layout-sidebar__inner {
+			align-items: flex-end;
+		}
+
 		.vc-layout-sidebar__header,
 		.vc-layout-sidebar__footer,
 		.vc-layout-sidebar__content {
@@ -191,6 +216,67 @@ $ease: .2s cubic-bezier(.34, .69, .1, 1);
 
 	@include element(trigger) {
 		flex: none;
+	}
+
+	// 侧栏内侧的整条边：热区多在内容一侧，不挡侧栏自己的滚动条
+	@include element(edge) {
+		position: absolute;
+		top: 0;
+		bottom: 0;
+		z-index: 2;
+		width: unitfix(8);
+		cursor: pointer;
+		user-select: none;
+		-webkit-tap-highlight-color: transparent;
+
+		// 对着分割线，圆角处不画
+		&::after {
+			position: absolute;
+			top: $radius;
+			bottom: $radius;
+			width: unitfix(2);
+			background: $edge-color;
+			content: '';
+			opacity: 0;
+			transition: opacity .2s;
+		}
+
+		@include when(resizable) {
+			cursor: col-resize;
+			touch-action: none;
+		}
+
+		&:focus-visible {
+			outline: none;
+		}
+
+		&:focus-visible::after,
+		&.is-dragging::after {
+			opacity: 1;
+		}
+
+		@media (hover: hover) {
+			&:hover::after {
+				opacity: 1;
+			}
+		}
+
+		// 拖动中铺满视口：光标不变，经过 iframe 时也收得到鼠标事件
+		&.is-dragging::before {
+			position: fixed;
+			inset: 0;
+			content: '';
+		}
+	}
+
+	@each $placement, $side in (left: right, right: left) {
+		&.is-#{$placement} > .vc-layout-sidebar__edge {
+			#{$side}: unitfix(-6);
+
+			&::after {
+				#{$side}: unitfix(5);
+			}
+		}
 	}
 
 	// 内置按钮骑在内侧的边线上，不占内容的空间；箭头指向收起的方向，收起后反向
@@ -210,7 +296,7 @@ $ease: .2s cubic-bezier(.34, .69, .1, 1);
 		border-radius: 50%;
 		box-shadow: 0 1px 3px rgb(0 0 0 / 6%);
 		box-sizing: border-box;
-		transition: color .2s;
+		transition: color .2s, opacity .2s;
 		align-items: center;
 		justify-content: center;
 
@@ -227,6 +313,13 @@ $ease: .2s cubic-bezier(.34, .69, .1, 1);
 			&:hover {
 				color: $trigger-hover-color;
 			}
+		}
+	}
+
+	// 平时不显示，指针移到侧栏或边上、键盘聚焦时才出现；触屏没有悬停，完全隐藏后也没有别的入口，都一直显示
+	@media (hover: hover) {
+		&:not(:hover, .is-zero.is-collapsed) > button#{&}__trigger:not(:focus-visible) {
+			opacity: 0;
 		}
 	}
 
@@ -274,7 +367,9 @@ $ease: .2s cubic-bezier(.34, .69, .1, 1);
 
 @media (prefers-reduced-motion: reduce) {
 	.vc-layout-sidebar,
+	.vc-layout-sidebar__edge::after,
+	.vc-layout-sidebar__trigger,
 	.vc-layout-sidebar__trigger > .vc-icon {
-		transition: none;
+		transition: none !important;
 	}
 }

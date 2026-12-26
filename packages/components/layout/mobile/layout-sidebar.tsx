@@ -1,11 +1,12 @@
 /** @jsxImportSource vue */
 
-import { defineComponent, nextTick, ref, watch } from 'vue';
+import { defineComponent, nextTick, provide, ref, watch } from 'vue';
 import { toRem } from '@deot/vc-shared';
 import { props as layoutSidebarProps } from './layout-sidebar-props';
 import { MPopup } from '../../popup/index.m';
 import { emits, useLayoutSidebar } from '../use-layout-sidebar';
 import type { MobileSlots } from '../use-layout-sidebar';
+import type { LayoutSidebarContext } from '../types';
 
 const COMPONENT_NAME = 'vcm-layout-sidebar';
 
@@ -21,6 +22,9 @@ export const MLayoutSidebar = defineComponent({
 	setup(props, context) {
 		const { slots } = context;
 		const { collapsed, change, slotProps } = useLayoutSidebar(props, context, { mobile: true });
+
+		// 由里面的 MMenu 在选中或跳转后调用
+		provide<LayoutSidebarContext>('vc-layout-sidebar', { close: () => props.closeOnSelect && change(true, 'select') });
 
 		/**
 		 * 传给 MPopup 的显示状态

@@ -1,6 +1,6 @@
-<!-- 布局示例共用的页面内容：概况卡片与列表 -->
+<!-- 布局示例共用的页面内容：概况卡片与列表；card 用于卡片式外观，内容卡片与上方的顶栏对齐 -->
 <template>
-	<div class="layout-page">
+	<div :class="{ 'layout-page': true, 'is-card': card }">
 		<div class="layout-page__stats">
 			<Card v-for="item in stats" :key="item.label" :border="false">
 				<div class="layout-page__label">
@@ -37,7 +37,7 @@ import { Button } from '../../../button';
 import { Card } from '../../../card';
 import { Table, TableColumn } from '../../../table';
 
-defineProps({ title: String });
+defineProps({ title: String, card: Boolean });
 
 const stats = [
 	{ label: '待处理', value: 18, change: -12 },
@@ -63,6 +63,13 @@ const rows = Array.from({ length: 12 }, (_, index) => ({
 	flex: 1;
 	flex-direction: column;
 	gap: 16px;
+}
+
+.layout-page.is-card {
+	--vc-card-radius: 10px;
+
+	padding: 0;
+	gap: 8px;
 }
 
 /* 数据少时也铺满到底部 */
