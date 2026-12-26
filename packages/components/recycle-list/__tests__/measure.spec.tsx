@@ -4,6 +4,7 @@ import { RecycleList } from '@deot/vc-components';
 import { mount } from '@vue/test-utils';
 import { ref } from 'vue';
 import { vi } from 'vitest';
+import { mockResizeObserver } from './fixtures/resize-observer';
 
 // Defer 的任务改为手动逐个执行，才能稳定地停在「隐藏池渲染到一半」的时刻
 const tasks = vi.hoisted(() => new Map<string, (deadline: IdleDeadline) => void>());
@@ -74,7 +75,8 @@ describe('RecycleList measurement', () => {
 	afterEach(() => restore());
 
 	it('measures each pooled node by its own element while nodes move during slicing', async () => {
-		const data = ref(Array.from({ length: 30 }, (_, i) => buildItem(i)));
+		const restoreObserver = mockResizeObserver();
+		const data = ref([buildItem(0)]);
 		const listRef = ref<any>();
 		const wrapper = mount(() => (
 			<RecycleList ref={listRef} data={data.value} batchCount={40} disabled>
@@ -87,16 +89,16 @@ describe('RecycleList measurement', () => {
 
 		const old = data.value;
 		const fresh = Array.from({ length: 15 }, (_, i) => buildItem(100 + i));
-		// 头部插入 15 条全新数据：它们在隐藏池里分片渲染，先只渲染一片
+		// 头部插入 15 条全新数据：第一条沿用原来那一行的尺寸，其余的位置上没有过行，在隐藏池里分片渲染，先只渲染一片
 		data.value = [...fresh, ...old];
 		await flushMicrotasks();
 		runTask();
 		await flushMicrotasks();
 		expect(wrapper.findAll('.vc-recycle-list__pool .x').length).toBe(10);
 
-		// 分片未完成时：把一条已测过的行挪到最前，并删掉第二条新数据。
-		// 第一条新数据的下标从 0 变为 1，正好是被删那条原来的下标
-		data.value = [old[0], fresh[0], ...fresh.slice(2), ...old.slice(1)];
+		// 分片未完成时：把已测过的行挪到最前，并删掉第三条新数据。
+		// 第二条新数据的下标从 1 变为 2，正好是被删那条原来的下标
+		data.value = [old[0], fresh[0], fresh[1], ...fresh.slice(3)];
 		await flushMicrotasks();
 		await drain(states);
 
@@ -105,6 +107,7 @@ describe('RecycleList measurement', () => {
 			expect([node.states.data.id, node.raw.size]).toEqual([node.states.data.id, heightOf(node.states.data.id)]);
 		});
 		wrapper.unmount();
+		restoreObserver();
 	});
 
 	it('measures the first batch without waiting for the next one to leave the pool', async () => {

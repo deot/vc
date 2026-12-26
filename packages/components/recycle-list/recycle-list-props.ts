@@ -2,6 +2,7 @@ import type { ExtractPropTypes, PropType } from 'vue';
 import { renderType } from '../customer/customer-props';
 import type { Props as ScrollerProps } from '../scroller/scroller-props';
 import type { Store } from './store';
+import type { PrimaryKey } from '../vc/row-key';
 
 export const props = {
 	data: {
@@ -10,6 +11,16 @@ export const props = {
 	},
 	store: Object as PropType<Store>,
 	disabled: {
+		type: Boolean,
+		default: false
+	},
+
+	// 每条数据的唯一标识：字段名（可用 . 取嵌套的字段）或函数。换了数据后按它认出同一条，尺寸、行内组件的状态与动画跟着数据走；
+	// 不设置时按数据对象本身认，重新请求后对象全是新的，就认不出
+	primaryKey: [String, Function] as PropType<PrimaryKey>,
+
+	// data 增删、排序后，行从原处滑到新的位置，移除的淡出、新增的淡入；整批换掉（没有共同的行）、loadData 追加、刷新时不播放
+	animated: {
 		type: Boolean,
 		default: false
 	},

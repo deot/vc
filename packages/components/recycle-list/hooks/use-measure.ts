@@ -12,7 +12,7 @@ const SHARED = { shared: true };
  * @param keys 方向键映射
  * @param hasPlaceholder 是否有骨架，决定兜底尺寸是否可用
  * @param onRowResize 已渲染的行尺寸变化（含渲染出来时的首次测量）
- * @returns 骨架引用、元素登记函数、进池判断与测量函数
+ * @returns 骨架引用、已渲染的行元素与登记函数、进池判断与测量函数
  */
 export const useMeasure = (
 	store: Store,
@@ -120,6 +120,7 @@ export const useMeasure = (
 		isPooled: (node: RecycleListItemNodeRaw) => pooledEls.has(node),
 		observeRow,
 		unobserveRow,
+		visibleEls: visibleEls as ReadonlyMap<RecycleListItemNodeRaw, HTMLElement>,
 		trackPooled: (node: RecycleListItemNodeRaw, el: any) => { el ? pooledEls.set(node, el) : pooledEls.delete(node); },
 		measure,
 		remeasureVisible

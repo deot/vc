@@ -24,6 +24,7 @@ import { Scroller as DesktopScroller } from '../../scroller';
 import type { MScroller } from '../../scroller/mobile/scroller';
 import { ScrollState } from '../scroll-state';
 import { Container } from '../container';
+import { useListMotion } from '../../transition/hooks/use-list-motion';
 import { useDirectionKeys } from './use-direction-keys';
 import { useMeasure } from './use-measure';
 import { useRenderer } from './use-renderer';
@@ -122,7 +123,7 @@ export const useRecycleList = (
 	const loadState = useLoadState(props, store);
 
 	const { renderer, hasPlaceholder, renderEdgeSlot } = useRenderer(props, slots, store, loadState);
-	const { placeholder, observeRow, unobserveRow, trackPooled, isPooled, measure, remeasureVisible } = useMeasure(
+	const { placeholder, visibleEls, observeRow, unobserveRow, trackPooled, isPooled, measure, remeasureVisible } = useMeasure(
 		store,
 		K,
 		hasPlaceholder,
@@ -143,6 +144,30 @@ export const useRecycleList = (
 			wrapperStyle: [options.wrapperStyle, mainStyle]
 		};
 	});
+
+	// ---------------------------------------------------------------------
+	// 动画（animated）
+	// ---------------------------------------------------------------------
+
+	// 行的元素；行里标了 data-motion-part 的一块（如表格行的展开内容）与同级的其他元素各自动画
+	const getMotionEls = (el: HTMLElement) => (
+		el.lastElementChild?.hasAttribute('data-motion-part') ? [...el.children] as HTMLElement[] : [el]
+	);
+	const motion = useListMotion({
+		isEnabled: () => props.animated,
+		isVertical: () => props.vertical,
+		getContainer: () => content.value,
+		getItems: () => [...visibleEls]
+			.sort(([a], [b]) => a.raw.index - b.raw.index)
+			.map(([node, el]) => ({ row: node.raw.data, els: getMotionEls(el) })),
+		getList: () => store.local.originalData,
+		getPrimaryKey: () => store.props.primaryKey,
+		// 高度由内容撑开（fill=false）或只由 max-height 限制时，行变少滚动容器跟着变矮
+		getFrame: () => (props.vertical ? wrapper.value : undefined)
+	});
+	// 重排之前并入正在进行的动画，重排并渲染之后播放；共用 store 的各个列表一起
+	const followMotion = () => store.motions.forEach(item => item.follow());
+	const settleMotion = () => store.motions.forEach(item => item.settle());
 
 	// ---------------------------------------------------------------------
 	// 滚动源：fill=true 为内部 Scroller，fill=false 为外部承载者
@@ -435,6 +460,7 @@ export const useRecycleList = (
 		const measured = nodes
 			.map(measure)
 			.filter(Boolean) as RecycleListItemNodeRaw[];
+		measured.length > 0 && followMotion();
 		store.layout.refresh();
 
 		// 外部滚动源的边界依赖真实 DOM 尺寸，等 patch 完成后再量
@@ -442,6 +468,7 @@ export const useRecycleList = (
 		viewport.invalidate();
 
 		setVisibleItemRange(true);
+		settleMotion();
 		measured.length > 0 && emit(
 			'row-resize',
 			measured.map(node => ({ size: node.raw.size, index: node.raw.index }))
@@ -865,9 +892,11 @@ export const useRecycleList = (
 		// 常见情况是尺寸一致，什么都不做（也不写滚动位置）
 		if (!changed.length) return;
 
+		followMotion();
 		// 写回尺寸不改位置，锚点的原位置在重排前读取仍然有效
 		await preserveAnchor(() => store.layout.refresh());
 		syncVisibleRange();
+		settleMotion();
 		emit('row-resize', changed.map(node => ({ size: node.raw.size, index: node.raw.index })));
 	};
 
@@ -1012,11 +1041,15 @@ export const useRecycleList = (
 	const setDataSource = async (v: any, oldV: any) => {
 		if (!Array.isArray(v) || oldV === v) return;
 
+		const previous = [...visibleEls.keys()].map(node => ({ node, data: node.raw.data }));
 		if (!store.setData(v)) return;
 
+		// 有新的行要先在隐藏池里测量：不等它们，已有的行先动
+		store.nodes.pending.size && settleMotion();
 		await layoutRange(...store.local.builtRange);
-		// 换了数据的行沿用的是估计值：正在渲染的按 DOM 校正一次（只涉及渲染中的行）
-		correctRendered();
+		// 元素沿用、数据换了的行，尺寸只是估计值，而 DOM 尺寸没变时行监听不会回调：按 DOM 校正一次。
+		// 数据没换的行尺寸仍然有效，新渲染的行由行监听测量，都不必在这里再读一次布局
+		previous.forEach(({ node, data }) => node.raw.data !== data && handleRowResize(node));
 		await alignInvertedOnce();
 
 		// 追加数据时若已停在加载阈值内（如列表底部），无需再滚动即继续构建
@@ -1053,6 +1086,7 @@ export const useRecycleList = (
 	// ---------------------------------------------------------------------
 	onBeforeMount(() => {
 		store.scroll.add(leaf);
+		store.motions.add(motion);
 	});
 
 	const moveEventName = isTouch ? 'touchstart' : 'mouseenter';
@@ -1072,6 +1106,7 @@ export const useRecycleList = (
 		viewport.unbind();
 		Resize.off(wrapper.value, handleWrapperResize);
 		store.scroll.remove(leaf);
+		store.motions.delete(motion);
 		wrapper.value.removeEventListener(moveEventName, handleStoreLeafChange);
 		wrapper.value.removeEventListener('wheel', releaseTarget);
 		wrapper.value.removeEventListener('pointerdown', releaseTarget);
@@ -1115,10 +1150,10 @@ export const useRecycleList = (
 	// 组件自建 store 时，被 store 接管的属性随组件属性同步；传入共享 store 时以 store.props 为准
 	if (!props.store) {
 		watch(
-			() => [props.batchCount, props.bufferCount, props.loadData],
+			() => [props.primaryKey, props.batchCount, props.bufferCount, props.loadData],
 			() => {
-				const { batchCount, bufferCount, loadData: load } = props;
-				store.syncProps({ batchCount, bufferCount, loadData: load });
+				const { primaryKey, batchCount, bufferCount, loadData: load } = props;
+				store.syncProps({ primaryKey, batchCount, bufferCount, loadData: load });
 			}
 		);
 
@@ -1180,6 +1215,8 @@ export const useRecycleList = (
 		store,
 		hasPlaceholder,
 		renderer,
+		// 内部使用：行的内容引起的位移（如表格行展开）由使用方记录并播放
+		motion,
 		// methods
 		reset,
 		scrollTo,

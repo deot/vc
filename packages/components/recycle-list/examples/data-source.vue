@@ -1,4 +1,4 @@
-<!-- 本地 data 作为初始数据，滚到已有数据末尾后继续 loadData；可增删、可禁用远程加载 -->
+<!-- 本地 data 作为初始数据，滚到已有数据末尾后继续 loadData；可增删（带过渡）、可禁用远程加载 -->
 <template>
 	<div class="recycle-data-source">
 		<div class="recycle-data-source__controls">
@@ -13,6 +13,8 @@
 		<div class="recycle-data-source__body">
 			<RecycleList
 				class="recycle-data-source__list"
+				primary-key="id"
+				animated
 				pullable
 				:columns="5"
 				:disabled="controls.disabled === 'on'"
@@ -36,7 +38,7 @@
 						<div style="visibility: hidden;">row.text: {{ row.text }}</div>
 						<div
 							:style="`height: ${dynamicSize}px`"
-							@click="handleClick(row)"
+							@click="handleClick"
 						>{{ dynamicSize }}</div>
 						<div @click="handleDelete(row)">删除</div>
 						<div @click="handleAdd(row)">增加</div>
@@ -96,8 +98,7 @@ const makeItems = (size, page, tag) => {
 	return list;
 };
 
-const loadData = ({ page, loaded }) => {
-	console.log('page:', page, 'loaded:', loaded);
+const loadData = ({ page }) => {
 	return new Promise((resolve) => {
 		if (page == total + 1) {
 			resolve(false);
@@ -110,8 +111,7 @@ const loadData = ({ page, loaded }) => {
 };
 const dataSource = ref(null);
 
-const handleClick = (data) => {
-	console.log(data);
+const handleClick = () => {
 	dynamicSize.value = Math.floor(Math.random() * 20) + 20;
 };
 

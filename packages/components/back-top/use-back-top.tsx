@@ -12,6 +12,7 @@ import type { ExternalCarrier } from '../scroller/core/carrier';
 import type { Props } from './back-top-props';
 import { getPortalElement } from '../portal/utils';
 import { defineEvents } from '../vc/events';
+import { prefersReducedMotion } from '../vc/reduced-motion';
 
 export type Slots = SlotsType<{
 	default?: (e: { visible: boolean }) => any;
@@ -26,8 +27,6 @@ export const emits = defineEvents<Events>({ 'update:modelValue': null, 'click': 
 
 // 用户自己开始滚动时停止回到顶部的动画
 const INTERRUPTS = ['wheel', 'touchstart', 'keydown', 'mousedown'] as const;
-
-const prefersReducedMotion = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 /**
  * BackTop / MBackTop 共用的显示判断、定位与渲染

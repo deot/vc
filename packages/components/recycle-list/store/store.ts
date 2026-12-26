@@ -1,4 +1,4 @@
-import { reactive } from 'vue';
+import { reactive, toRaw } from 'vue';
 import { hasOwn } from '@deot/helper-utils';
 import { props } from '../recycle-list-props';
 import type { Props } from '../recycle-list-props';
@@ -8,11 +8,13 @@ import { Position } from './position';
 import { Local } from './local';
 import { Nodes } from './nodes';
 import { Scroll } from './scroll';
+import { createRowKeyGetter } from '../../vc/row-key';
+import type { ListMotion } from '../../transition/hooks/use-list-motion';
 
 /**
  * 被 store 接管的 props：共享同一 Store 的多个实例以 store.props 为准，而非各自的组件 props
  */
-export const STORE_PROP_KEYS = ['batchCount', 'bufferCount', 'estimateSize', 'inverted', 'columns', 'gap', 'loadData'] as const;
+export const STORE_PROP_KEYS = ['primaryKey', 'batchCount', 'bufferCount', 'estimateSize', 'inverted', 'columns', 'gap', 'loadData'] as const;
 
 /**
  * 按组件 props 定义生成带默认值的响应式 store.props
@@ -68,6 +70,10 @@ export class Store extends BaseWatcher {
 	local = new Local(this);
 	nodes = new Nodes(this);
 	scroll = new Scroll();
+	/**
+	 * 使用这个 store 的各个列表的动画（animated）
+	 */
+	motions = new Set<ListMotion>();
 
 	props = createStoreProps();
 
@@ -89,11 +95,28 @@ export class Store extends BaseWatcher {
 	 * @returns 是否发生了变更（同引用返回 false）
 	 */
 	setData(data: any[]): boolean {
+		const { originalData } = this.local;
 		if (!this.local.setData(data)) return false;
-		this.nodes.rebuild();
+		const isAligned = this.nodes.isAligned();
+		let isAnimated = false;
+		// 清空、刷新、加载中追加的数据不播放
+		if (!data.length || this.states.isSilentRefresh) {
+			this.motions.forEach(motion => motion.stop());
+		} else if (!isAligned || !this.states.isLoading) {
+			this.motions.forEach(motion => motion.capture(originalData) && (isAnimated = true));
+		}
+		isAligned ? this.nodes.extend() : this.nodes.rebuild(isAnimated);
 		// 沿用尺寸的节点跟着数据项换了位置：立即按已知尺寸重排，等待新项测量期间它们也在正确的位置上
 		this.layout.refresh();
 		return true;
+	}
+
+	/**
+	 * 取数据项标识的函数，见 createRowKeyGetter
+	 * @returns 取标识的函数
+	 */
+	get getKey() {
+		return createRowKeyGetter(toRaw(this.props).primaryKey);
 	}
 
 	/**

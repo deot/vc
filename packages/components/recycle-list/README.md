@@ -890,6 +890,91 @@ const loadData = async ({ page }) => {
 ```
 :::
 
+### 过渡动画
+
+设置 `animated` 后，`data` 增删、排序时行从原处滑到新的位置，移除的淡出，新增的淡入；横向、多列瀑布流、`inverted` 与外部视口同样适用。默认关闭：列表常用于信息流与下拉选项，换一批数据时直接显示结果更合适。
+
+:::playground
+<!--
+<config lang="json5">
+{
+	previewInset: 16
+}
+</config>
+-->
+```vue
+<template>
+	<div class="recycle-demo">
+		<div class="recycle-demo__row">
+			<Button @click="handleInsert">插入到第 2 条</Button>
+			<Button @click="handleShuffle">乱序</Button>
+			<Button @click="handleRefetch">重新请求（少第 1 条）</Button>
+			<Switch v-model="isAnimated" />
+			<span>animated</span>
+		</div>
+		<RecycleList class="recycle-demo__list" :data="rows" :animated="isAnimated" primary-key="id" disabled>
+			<template #default="{ row }">
+				<div class="recycle-demo__item" :style="{ height: `${row.size}px` }" @click="handleDelete(row)">
+					条目 {{ row.id }}（点击删除）
+				</div>
+			</template>
+		</RecycleList>
+	</div>
+</template>
+
+<script setup>
+import { ref } from 'vue';
+import { Button, RecycleList, Switch } from '@deot/vc';
+
+let id = 0;
+const createRow = () => {
+	id++;
+	return { id, size: 40 + (id % 3) * 12 };
+};
+const rows = ref(Array.from({ length: 100 }, createRow));
+const isAnimated = ref(true);
+
+const handleInsert = () => (rows.value = rows.value.toSpliced(1, 0, createRow()));
+const handleShuffle = () => (rows.value = rows.value.toSorted(() => Math.random() - 0.5));
+// 对象全是新的，按 primaryKey 认出同一条
+const handleRefetch = () => (rows.value = rows.value.slice(1).map(row => ({ ...row })));
+const handleDelete = row => (rows.value = rows.value.filter(item => item.id !== row.id));
+</script>
+
+<style scoped>
+.recycle-demo {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}
+
+.recycle-demo__row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+
+.recycle-demo__list {
+	height: 320px;
+	border: 1px solid var(--vc-color-light-deeper);
+}
+
+.recycle-demo__item {
+	display: flex;
+	align-items: center;
+	padding: 0 12px;
+	border-bottom: 1px solid var(--vc-color-light-deeper);
+	box-sizing: border-box;
+}
+</style>
+```
+:::
+
+- `primaryKey` 说明哪些数据是同一条。没有设置时按对象本身判断，重新请求后对象全是新的，会当作整批换掉，没有过渡；设置后行的元素、内部状态与已测尺寸也跟着数据走。
+- 行没有底色时，移动中交错的行会透出彼此的内容，给行设置底色即可。
+- 以下情况直接显示结果：首次有数据、前后没有共同的行、`loadData` 追加、拉动刷新、列表不可见、系统开启了“减少动态效果”。
+
 ### 延迟展示列表末端与页面后置内容
 
 列表还在分页时，它**末端之后**的内容会被不断增长的列表反复推走。`lazyTail` 负责列表内部的那一侧（`header`、`footer` 插槽在列表内部头尾），`load-change` 让页面自己的后置区块跟上；它在每批数据落地后也会推送，`loaded` 可用来展示加载进度：
@@ -1057,6 +1142,7 @@ const store = new RecycleListStore({
 - [多个列表共用一个滚动容器：吸顶标签栏，切换后回到上次的位置](./examples/shared-scroll.vue)
 - [inverted 上拉刷新](./examples/inverted-pullable.vue)
 - [预估尺寸](./examples/estimate-size.vue)
+- [过渡动画：单列、瀑布流、横向、倒序、外部视口](./examples/animated.vue)
 
 ## 移动端
 
@@ -1234,8 +1320,10 @@ const handleType = (value) => {
 
 | 属性 | 说明 | 类型 | 可选值 | 默认值 |
 | --- | --- | --- | --- | --- |
-| data | 本地数据；按 `batchCount` 分批构建（设置 `estimateSize` 时一次构建全部）。替换数组时，与旧数组中引用相同的数据项沿用已测尺寸，只测量新出现的数据项（删除、插入、排序不会整体重测）；换成新对象的数据项沿用同位置旧项的尺寸作为估计值（设置了 `estimateSize` 时取预估值），不进隐藏池，行渲染出来时按实际尺寸校正（整页替换因此不必重测已构建的行）；在原对象上修改了影响尺寸的字段也无需处理，行渲染出来时会按实际尺寸自动校正 | `unknown[]` | - | `[]` |
+| data | 本地数据；按 `batchCount` 分批构建（设置 `estimateSize` 时一次构建全部）。替换数组时，与旧数组中为同一条（引用相同，或 `primaryKey` 相同）的数据项沿用已测尺寸，只测量新出现的数据项（删除、插入、排序不会整体重测）；换成新对象的数据项沿用同位置旧项的尺寸作为估计值（设置了 `estimateSize` 时取预估值），不进隐藏池，行渲染出来时按实际尺寸校正（整页替换因此不必重测已构建的行）；在原对象上修改了影响尺寸的字段也无需处理，行渲染出来时会按实际尺寸自动校正 | `unknown[]` | - | `[]` |
 | store | 可选的共享 RecycleListStore | `RecycleListStore` | - | - |
+| primaryKey | 数据项的唯一标识：字段名（支持 `a.b`）或取值函数。用来在 `data` 换成新对象后认出同一条，使它沿用原来的行与已测尺寸，并在 `animated` 时带过渡；不设置时按对象本身判断 | `string \| ((row: any) => any)` | - | - |
+| animated | `data` 增删、排序时行的移动是否带过渡，见[过渡动画](#过渡动画) | `boolean` | - | `false` |
 | fill | 是否由内部 Scroller 填满并承载主轴滚动，纵向列表的高度由 `height` 或 `max-height` 样式限制；`false` 时自动使用外部 viewport | `boolean` | - | `true` |
 | disabled | 是否禁止触发远程 `loadData`；不阻止本地 `data` 分批构建 | `boolean` | - | `false` |
 | batchCount | 每次构建/测量的节点批次大小；有 placeholder 时亦作为请求期间预分配的占位节点数 | `number` | - | `20` |
@@ -1338,4 +1426,4 @@ VcInstance.configure({
 
 `RecycleListStore` 与 `RecycleListLoadState` 可从 `@deot/vc` 导入。
 
-使用 `new RecycleListStore({ loadData, columns, gap })` 创建共享实例并传给多个列表。传入 `store` 后，`batchCount`、`bufferCount`、`estimateSize`、`inverted`、`columns`、`gap`、`loadData` 由 Store 接管，列表对应属性不再同步到 Store。Store 上的 `gap`、`estimateSize` 与列表属性单位相同：交给 `MRecycleList` 使用时为 750 稿长度。
+使用 `new RecycleListStore({ loadData, columns, gap })` 创建共享实例并传给多个列表。传入 `store` 后，`primaryKey`、`batchCount`、`bufferCount`、`estimateSize`、`inverted`、`columns`、`gap`、`loadData` 由 Store 接管，列表对应属性不再同步到 Store。Store 上的 `gap`、`estimateSize` 与列表属性单位相同：交给 `MRecycleList` 使用时为 750 稿长度。

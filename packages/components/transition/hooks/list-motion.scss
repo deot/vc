@@ -1,0 +1,10 @@
+// 列表过渡（见 use-list-motion.ts）中正在移动的项：盖在进入、离开的项上面，拖拽落下的一项在最上面。
+// 列表里另有层级时（如表格的固定列）由组件用 --vc-motion-z-index 抬高
+[data-vc-moving] {
+	position: relative;
+	z-index: var(--vc-motion-z-index, 1);
+}
+
+[data-vc-moving="dropped"] {
+	z-index: calc(var(--vc-motion-z-index, 1) + 1);
+}

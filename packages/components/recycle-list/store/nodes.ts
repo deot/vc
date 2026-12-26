@@ -179,13 +179,24 @@ export class Nodes {
 		let isChanged = false;
 		toRaw(this.store.states.rebuildData).forEach((node) => {
 			if (!node || node.raw.isPlaceholder) return;
-			const estimate = this.estimate(node.raw.data, node.raw.index);
-			if (estimate === node.estimate) return;
-			node.estimate = estimate;
+			if (!this.reestimateNode(node)) return;
 			isChanged = true;
-			estimate && this.setSize(node, estimate);
+			this.sync(node);
 		});
 		return isChanged;
+	}
+
+	/**
+	 * 按当前数据重新取一个节点的预估值，变了则换成新的尺寸
+	 * @param node 目标节点
+	 * @returns 预估值是否变了
+	 */
+	private reestimateNode(node: RecycleListItemNodeRaw) {
+		const estimate = this.estimate(node.raw.data, node.raw.index);
+		if (estimate === node.estimate) return false;
+		node.estimate = estimate;
+		estimate && (node.raw.size = estimate);
+		return true;
 	}
 
 	/**
@@ -328,7 +339,7 @@ export class Nodes {
 	 * 现有节点是否仍与数据一一对应：第 i 个节点承载的就是第 base + i 条数据，新数据只可能多在末尾
 	 * @returns 是否都没变
 	 */
-	private isAligned() {
+	isAligned() {
 		const { builtBase, buildCount, originalData } = this.store.local;
 		const nodes = toRaw(this.store.states.rebuildData);
 		if (nodes.length > buildCount) return false;
@@ -341,69 +352,107 @@ export class Nodes {
 	}
 
 	/**
+	 * 数据只在末尾追加时（见 isAligned）：现有节点原样保留，只新建多出来的
+	 */
+	extend() {
+		const { states, local } = this.store;
+		const { builtBase, buildCount, originalData } = local;
+		const current = toRaw(states.rebuildData);
+		const created: RecycleListItemNodeRaw[] = [];
+		for (let index = builtBase + current.length; index < builtBase + buildCount; index++) {
+			created.push(this.create(index, originalData[index]));
+		}
+		// 一次性替换数组只触发一次更新（同 prepend）
+		created.length && (states.rebuildData = current.concat(created));
+	}
+
+	/**
 	 * setData 后按已构建区间重建节点，count 为 0 时得到空数组
 	 *
-	 * 在末尾追加时现有节点原样保留，只新建多出来的。其余情况整体重建：
-	 *
-	 * 节点跟着数据项走：与旧数组中引用相同（===）的数据项视为内容未变，认领原来承载它的节点，
+	 * 节点跟着数据项走：旧数组中标识相同（primaryKey，没有设置时为同一个对象）的数据项认领原来承载它的节点，
 	 * 沿用尺寸与几何、不再重测，id 不变，渲染时只是移动位置；删除、插入、排序因此只需测量新出现的数据项。
-	 * 没有被认领的位置优先复用同索引的旧节点（保持 id 稳定），几何原样保留：
-	 * 尺寸取新数据的预估值，没有预估时沿用旧尺寸作为估计值，都不进隐藏池；
-	 * 正在渲染的行原地换成新数据、不会先消失，行渲染出来（或内容变了）时再按实际尺寸校正。
-	 * 整页替换（如切换分页）因此不必重测已构建的行。旧节点也没有尺寸时才清空待测。
+	 * 标识相同、对象换了新的：内容可能变了，沿用的尺寸只是估计值，预估值变了则换成新的预估值。
+	 * 没有被认领的位置优先复用同索引的旧节点（保持 id 稳定），旧节点已被认领时新建；
+	 * 尺寸取新数据的预估值，没有预估时沿用原来在这个位置的行的尺寸作为估计值，都不进隐藏池：
+	 * 这些行不等测量就参与排列，正在渲染的行不会先消失，渲染出来（或内容变了）时再按实际尺寸校正。
+	 * 整页替换（如切换分页）、过滤、插入因此不必重测。原来的位置上也没有尺寸时才清空待测。
 	 * 原 Store.setData 的节点重建段；复用/新建的选择原 Store.reuseOrCreateNode（private），此处内联为 existing ? rebind : create
+	 *
+	 * 播放动画且新旧数据有共同的项时，没有被认领的位置不复用旧节点：旧的行要留着原来的元素移开、淡出。新节点同样沿用旧尺寸作为估计值
+	 * @param isAnimated 这次变化是否播放动画
 	 */
-	rebuild() {
-		const { states, local } = this.store;
+	rebuild(isAnimated: boolean) {
+		const { states, local, getKey } = this.store;
 		const { builtBase: base, buildCount: count, originalData } = local;
 		const current = toRaw(states.rebuildData);
-		if (this.isAligned()) {
-			const created: RecycleListItemNodeRaw[] = [];
-			for (let index = base + current.length; index < base + count; index++) {
-				created.push(this.create(index, originalData[index]));
-			}
-			// 一次性替换数组只触发一次更新（同 prepend）
-			created.length && (states.rebuildData = current.concat(created));
-			return;
+		const items = originalData.slice(base, base + count);
+
+		// 头、尾没有变的数据项直接认领原来的节点，只有中间变化的一段才按标识查找：从上万条里增删几条时不必逐条取标识
+		const isSame = (node: RecycleListItemNodeRaw | undefined, data: any) => {
+			return !!node && !node.raw.isPlaceholder && node.raw.data === toRaw(data);
+		};
+		const limit = Math.min(current.length, items.length);
+		let head = 0;
+		while (head < limit && isSame(current[head], items[head])) head++;
+		let tail = 0;
+		while (tail < limit - head && isSame(current[current.length - 1 - tail], items[count - 1 - tail])) tail++;
+		const currentEnd = current.length - tail;
+		const itemsEnd = count - tail;
+
+		// 数据项的标识 -> 原来承载它的节点
+		const byKey = new Map<any, RecycleListItemNodeRaw>();
+		for (let i = head; i < currentEnd; i++) {
+			const node = current[i];
+			if (!node || node.raw.isPlaceholder) continue;
+			const key = getKey(node.raw.data);
+			!byKey.has(key) && byKey.set(key, node);
 		}
 
-		// 数据项（raw）-> 原来承载它的节点；raw.data 经响应式写入，存的就是 raw
-		const byData = new Map<any, RecycleListItemNodeRaw>();
-		const byIndex = new Map<number, RecycleListItemNodeRaw>();
-		current.forEach((node) => {
-			if (!node) return;
-			byIndex.set(node.raw.index, node);
-			!node.raw.isPlaceholder && !byData.has(node.raw.data) && byData.set(node.raw.data, node);
-		});
-
 		// 先认领：同一个数据项出现多次时只有第一次认领到原节点
-		const items = originalData.slice(base, base + count);
 		const claimed = new Set<RecycleListItemNodeRaw>();
-		const owners = items.map((data) => {
-			const node = data ? byData.get(toRaw(data)) : undefined;
+		const owners = items.map((data, i) => {
+			if (i < head) return current[i];
+			if (i >= itemsEnd) return current[i - itemsEnd + currentEnd];
+			const node = data ? byKey.get(getKey(data)) : undefined;
 			if (!node || claimed.has(node)) return;
 			claimed.add(node);
 			return node;
 		});
+
+		// 有共同的项：已构建的区间里没有时，再看其余的数据
+		const isRetained = isAnimated && (
+			head + tail + claimed.size > 0
+			|| originalData.some((data, index) => (index < base || index >= base + count) && data && byKey.has(getKey(data)))
+		);
+
+		// 数据索引 -> 在旧节点数组中的下标：旧节点的索引是连续的，数组里可能有空洞
+		const first = current.findIndex(Boolean);
+		const offset = first === -1 ? 0 : current[first].raw.index - first;
 
 		this.clear();
 		states.rebuildData = items.map((data, i) => {
 			const index = base + i;
 			const owner = owners[i];
 			// 尺寸为 0 的节点仍待测，交给下一次构建
-			if (owner) return this.attach(index, owner.reuse({ index, data }));
+			if (owner) {
+				const isReplaced = owner.raw.data !== toRaw(data);
+				owner.reuse({ index, data });
+				isReplaced && this.reestimateNode(owner);
+				return this.attach(index, owner);
+			}
 
-			// 新的数据项：预估值优先，其次沿用旧尺寸作为估计值；占位节点的尺寸是骨架的，不沿用
-			const existing = byIndex.get(index);
-			if (!existing || claimed.has(existing)) return this.create(index, data);
-			claimed.add(existing);
+			// 新的数据项：预估值优先，其次沿用原来在这个位置的行的尺寸作为估计值；占位节点的尺寸是骨架的，不沿用
+			const position = index - offset;
+			const previous = current[position];
+			const isClaimed = position < head || position >= currentEnd || claimed.has(previous);
+			const existing = previous && !isRetained && !isClaimed ? previous : void 0;
 			const estimate = data ? this.estimate(data, index) : 0;
-			const size = estimate || (data && !existing.raw.isPlaceholder ? existing.raw.size : 0);
-			if (!size) return this.rebind(existing, index, data);
-			existing.reuse({ index, data });
-			existing.estimate = estimate;
-			existing.raw.size = size;
-			return this.attach(index, existing);
+			const size = estimate || (data && previous && !previous.raw.isPlaceholder ? previous.raw.size : 0);
+			if (!size) return existing ? this.rebind(existing, index, data) : this.create(index, data);
+			const node = existing ? existing.reuse({ index, data }) : RecycleListItemNode.of({ index, data });
+			node.estimate = estimate;
+			node.raw.size = size;
+			return this.attach(index, node);
 		});
 	}
 }

@@ -9,6 +9,7 @@ import { defineComponent, getCurrentInstance, nextTick, onMounted, reactive, ref
 import { vi } from 'vitest';
 import * as drag from '../../../hooks/__tests__/fixtures/drag';
 import { mockPullSize } from './fixtures/pull';
+import { mockResizeObserver } from './fixtures/resize-observer';
 
 const sleep = (time = 0) => new Promise(resolve => setTimeout(resolve, time));
 
@@ -3701,20 +3702,21 @@ describe('index.ts', () => {
 				restore();
 			});
 
-			it('measures only the inserted item', async () => {
+			it('renders the inserted item right away with the size of the row it replaces, without the pool', async () => {
+				const restoreObserver = mockResizeObserver();
 				const { data, states, shown, measuredIds, restore } = await setup(30, 30, heightOf);
 				measuredIds.length = 0;
 
 				data.value = [...data.value.slice(0, 3), buildItem(100), ...data.value.slice(3)];
 				await flushMicrotasks();
-				// 新项从未展示过，照常分片测量；等待期间已有的行留在列中
-				expect(shown().length).toBeGreaterThan(0);
 
-				for (let i = 0; i < 40 && states.preData.length > 0; i++) await sleep(0);
-				expect(measuredIds).toEqual([100]);
+				// 不等测量就出现，已有的行也不会先消失；随后按渲染出来的实际尺寸校正
+				expect(shown().slice(0, 5).map((item: any) => item.text())).toEqual(['0', '1', '2', '100', '3']);
+				expect(measuredIds).toEqual([]);
 				expect(states.preData.length).toBe(0);
 				expectLaidOutByData(states);
 				restore();
+				restoreObserver();
 			});
 
 			it('moves nodes along with their data items', async () => {

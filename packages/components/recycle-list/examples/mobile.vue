@@ -1,4 +1,4 @@
-<!-- 移动端：下拉刷新、加载更多、双列 gap / estimateSize（750 稿） -->
+<!-- 移动端：下拉刷新、加载更多、双列 gap / estimateSize（750 稿）、增删时的过渡 -->
 <template>
 	<div class="recycle-list-mobile">
 		<p class="recycle-list-mobile__tip">
@@ -61,6 +61,29 @@
 			</template>
 		</MRecycleList>
 
+		<!-- 本地数据的增删：animated 时行滑到新的位置，点任意一行删除 -->
+		<template v-else-if="type === 'animated'">
+			<div class="recycle-list-mobile__types">
+				<MButton size="small" @click="rows = rows.toSpliced(1, 0, createRow())">插入到第 2 行</MButton>
+				<MButton size="small" @click="rows = rows.toReversed()">倒序</MButton>
+			</div>
+			<MRecycleList
+				key="animated"
+				class="recycle-list-mobile__list"
+				primary-key="id"
+				animated
+				disabled
+				:data="rows"
+			>
+				<template #default="{ row }">
+					<div class="recycle-list-mobile__row" @click="rows = rows.filter(item => item.id !== row.id)">
+						<strong>#{{ row.id }}</strong>
+						<span>{{ row.text }}</span>
+					</div>
+				</template>
+			</MRecycleList>
+		</template>
+
 		<!-- 空状态 -->
 		<MRecycleList
 			v-else
@@ -79,6 +102,7 @@ import { MRecycleList } from '../index.m';
 const TYPES = [
 	{ value: 'list', label: '单列' },
 	{ value: 'grid', label: '双列' },
+	{ value: 'animated', label: '增删' },
 	{ value: 'empty', label: '空状态' }
 ];
 const PAGE_SIZE = 20;
@@ -116,6 +140,13 @@ const loadData = async ({ page, loaded }) => {
 	});
 };
 
+let count = 0;
+const createRow = () => {
+	const id = count++;
+	return { id, text: TEXTS[id % TEXTS.length] };
+};
+const rows = ref(Array.from({ length: 50 }, createRow));
+
 const loadEmpty = async () => {
 	await wait(600);
 	return [];
@@ -144,6 +175,7 @@ const loadEmpty = async () => {
 .recycle-list-mobile__list {
 	flex: 1;
 	min-height: 0;
+	margin-top: 8px;
 	background: var(--vc-background-color-light);
 	border-radius: 8px;
 }
