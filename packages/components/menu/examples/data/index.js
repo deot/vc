@@ -38,7 +38,7 @@ export const createData = () => [
 			{ value: 'data-flow', label: '流量分析', to: '/data/flow' }
 		]
 	},
-	{ value: 'docs', label: '帮助文档', icon: 'info', href: 'https://example.com', attrs: { target: '_blank' } },
+	{ value: 'docs', label: '帮助文档', icon: 'info', divider: true, href: 'https://example.com', attrs: { target: '_blank' } },
 	{ value: 'setting', label: '设置', icon: 'setting', disabled: true, to: '/setting' }
 ];
 

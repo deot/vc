@@ -327,7 +327,7 @@ const handleContextmenu = ({ item, event }) => {
 | --- | --- |
 | 拦截一次点击 | `item-click` 里 `event.preventDefault()`：选中、展开、跳转、关闭面板都不执行 |
 | 异步决定（确认、权限） | 只传 `modelValue` / `expandedValues`，在 `change` / `update:expandedValues` 里决定是否更新 |
-| 加自己的按钮 | `#extra`：在可点元素之外，点它不会触发该项 |
+| 加自己的按钮 | `#extra`：在可点元素之外，点它不会触发该项；`showExtra` 为 `hover` 时悬停才显示 |
 | 自定义整个弹出面板 | `#popover`，用 `close` 关闭 |
 | 加属性、监听、埋点 | 选项的 `attrs`，如 `{ 'data-tracking': 'export', target: '_blank' }`；弹出面板与“更多”里同样保留 |
 | 接口返回的树 | `keyValue` 映射字段，不必转换；事件与插槽里仍是原对象 |
@@ -336,7 +336,7 @@ const handleContextmenu = ({ item, event }) => {
 
 ## 移动端
 
-`MMenu` 与 `Menu` 的数据、事件、插槽、方法相同，只有原地展开：不提供 `type`、`collapsed`、`popoverOptions`、`#popover`、`#more` 与 `closePopover`。尺寸按 750 稿设计，`indent` 也是 750 稿的长度。放进 [MDrawer](../drawer/README.md) 即为抽屉菜单。
+`MMenu` 与 `Menu` 的数据、事件、插槽、方法相同，只有原地展开：不提供 `type`、`collapsed`、`showExtra`、`popoverOptions`、`#popover`、`#more` 与 `closePopover`。尺寸按 750 稿设计，`indent` 也是 750 稿的长度。放进 [MDrawer](../drawer/README.md) 即为抽屉菜单。
 
 :::playground
 <!--
@@ -390,7 +390,7 @@ const data = [
 | color-neutral-deep | 图标、箭头、分组标题；悬停（10%）与选中（16%）的底色 | `#86909C` |
 | color-primary | 选中项的文字、上级的图标、选中线、聚焦描边 | 亮色：`#456CF6`；暗色：`#6D8CFF` |
 | color-dark-extralight | 禁用 | 亮色：`#909399`；暗色：`#B9B9B9` |
-| color-neutral-light | 下级的引导线、收起后分组之间的分隔线 | 亮色：`#EDEFF1`；暗色：`#3B4354` |
+| color-neutral-light | 下级的引导线、`divider` 与收起后分组之间的分割线 | 亮色：`#EDEFF1`；暗色：`#3B4354` |
 
 ### 局部
 
@@ -436,6 +436,7 @@ const data = [
 | indent | 每级缩进（px）；第二级与第一级的文字对齐 | `number` | - | `16`（MMenu 为 `32`） |
 | flush | 底色贴到两侧边缘：没有四周留白、行间距与圆角 | `boolean` | - | `false` |
 | showLine | 原地展开的下级左侧显示引导线，标出所属的上级；`flush` 时不显示 | `boolean` | - | `false` |
+| showExtra | `#extra` 一直显示，还是在该行悬停、有焦点、选中，或其中的菜单打开时才显示；触屏一直显示 | `string` | `always` / `hover` | `always` |
 | popoverOptions | 弹出面板的 [Popover](../popover/README.md) 属性，如 `placement`、`portalClass`、`disabled`、`scrollerOptions` | `object` | - | - |
 | keyValue | 字段映射，如 `{ value: 'id', label: 'name', children: 'items' }` | `object` | - | - |
 
@@ -452,6 +453,7 @@ const data = [
 | disabled | 禁用：没有 `href`，不触发事件 | `boolean` |
 | collapsible | 单独覆盖 `collapsible` | `boolean` |
 | children | 下级 | `MenuOption[]` |
+| divider | 上方显示分割线；第一项、横向的第一级不显示 | `boolean` |
 | popoverOptions | 单独覆盖 `popoverOptions` | `object` |
 | class / style | 写到这一项的外层元素上 | - |
 | attrs | 写到可点的元素上：`class`、`style`、监听与组件的合并，`href`、`aria-*` 以组件为准 | `object` |

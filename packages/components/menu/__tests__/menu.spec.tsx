@@ -699,6 +699,24 @@ describe('Menu', () => {
 		});
 	});
 
+	it('divider 可经 keyValue 映射；showExtra 的类名在菜单与弹出面板的行尾上，MMenu 没有', async () => {
+		const data = [{ value: 'a', label: '甲' }, { value: 'b', label: '乙', line: true, children: [{ value: 'b1', label: '乙一' }] }];
+		const menu = ref<any>();
+		const wrapper = mount(() => (
+			<Menu ref={menu} data={data} keyValue={{ divider: 'line' }} type="popover" showExtra="hover">{{ extra: () => (<i />) }}</Menu>
+		), { attachTo: document.body });
+		expect(getItem(wrapper, '甲').classes()).not.toContain('is-divider');
+		expect(getItem(wrapper, '乙').classes()).toContain('is-divider');
+		expect(getItem(wrapper, '甲').find('.vc-menu__extra').classes()).toContain('is-hover');
+		menu.value.toggle('b');
+		await flush();
+		expect(getPanel()!.closest('.vc-menu.is-popup')!.querySelector('.vc-menu__extra')!.classList).toContain('is-hover');
+		wrapper.unmount();
+		const mobile = mount(() => h(MMenu, { data, showExtra: 'hover' } as any, { extra: () => h('i') }));
+		expect(mobile.find('.vc-menu__extra').classes()).not.toContain('is-hover');
+		mobile.unmount();
+	});
+
 	describe('MMenu', () => {
 		it('标记类，缩进为 750 稿；忽略弹出面板相关的属性', async () => {
 			const wrapper = mount(() => h(MMenu, { data: createData(), modelValue: 'refund-list', type: 'popover' } as any));

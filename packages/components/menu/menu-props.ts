@@ -53,6 +53,12 @@ export const props = {
 		type: Boolean,
 		default: false
 	},
+	// #extra 何时显示。hover：该行悬停、聚焦、选中，或其中的菜单打开时，平时不占宽度；触屏始终显示
+	showExtra: {
+		type: String as PropType<'always' | 'hover'>,
+		default: 'always',
+		validator: (v: string) => /^(always|hover)$/.test(v)
+	},
 	// 透传给弹出面板的 Popover；选项上的同名字段优先
 	popoverOptions: Object as PropType<MenuPopoverOptions>,
 	// data 的字段映射

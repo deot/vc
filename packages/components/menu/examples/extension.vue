@@ -2,11 +2,12 @@
 <template>
 	<div class="menu-extension">
 		<div>
-			<h4>行尾收藏、替换箭头</h4>
+			<h4>行尾收藏（悬停才显示）、替换箭头</h4>
 			<Menu
 				v-model="value"
 				:data="data"
 				default-expand-all
+				show-extra="hover"
 				class="menu-extension__side"
 			>
 				<template #arrow="{ expanded }">
@@ -117,7 +118,7 @@ const handleContextmenu = ({ value: id, event }) => {
 		data: [
 			{ value: 'open', label: '新窗口打开', icon: 'share' },
 			{ value: 'copy', label: '复制链接', icon: 'link', disabled: id === 'b' },
-			{ value: 'custom', label: () => h('b', '自定义行'), divided: true }
+			{ value: 'custom', label: () => h('b', '自定义行'), divider: true }
 		],
 		onClick: e => (action.value = `${id} ${e.value}`)
 	});

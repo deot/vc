@@ -26,6 +26,8 @@ export interface MenuOption {
 	disabled?: boolean;
 	// 为 false 时始终展开，标题不可点（分组标题）；不传时取组件的 collapsible
 	collapsible?: boolean;
+	// 上方画一条分割线；横向的第一级不画
+	divider?: boolean;
 	children?: MenuOption[];
 	popoverOptions?: MenuPopoverOptions;
 	// 写到这一项的外层元素上

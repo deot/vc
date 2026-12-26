@@ -72,6 +72,9 @@ $sizes: (
 
 // flush 时没有四周留白，改由每行最外侧的元素补上：图标与文字的位置不变，边缘也可以点
 $edge: var(--vc-menu-edge, 0px);
+
+// 行尾没有附加内容时的占位
+$extra-width: calc(#{v(item-padding)} - #{v(gap)} + #{$edge});
 $ease: .2s cubic-bezier(.34, .69, .1, 1);
 
 @include block(vc-menu) {
@@ -260,8 +263,18 @@ $ease: .2s cubic-bezier(.34, .69, .1, 1);
 
 		// 这一项没有附加内容：箭头仍与其它行对齐
 		&:empty {
-			width: calc(#{v(item-padding)} - #{v(gap)} + #{$edge});
+			width: $extra-width;
 			padding: 0;
+		}
+	}
+
+	// 悬停才显示时：平时只留下与其它行对齐的边距
+	@media (hover: hover) {
+		.vc-menu__item:not(.is-selected) > .vc-menu__row:not(:hover, :has(:focus-visible), :has(> .vc-menu__extra [aria-expanded='true'])) > .vc-menu__extra.is-hover {
+			width: $extra-width;
+			padding: 0;
+			overflow: hidden;
+			visibility: hidden;
 		}
 	}
 
@@ -279,9 +292,18 @@ $ease: .2s cubic-bezier(.34, .69, .1, 1);
 
 // 状态：都从行所在的项开始用子选择器，不影响下级
 .vc-menu__item {
-	// 分组标题
-	&.is-group:not(:first-child) > .vc-menu__row {
+	// 分组标题；已有分割线时，不再另留间距
+	&.is-group:not(:first-child, .is-divider) > .vc-menu__row {
 		margin-top: v(title-gap);
+	}
+
+	// 上方的分割线：上下间距相同（上方另有行间距）
+	&.is-divider:not(:first-child)::before {
+		display: block;
+		height: 1px;
+		margin: v(gap) v(item-padding) calc(#{v(gap)} * 2);
+		background: $color-neutral-light;
+		content: '';
 	}
 
 	&.is-group > .vc-menu__row {
@@ -424,7 +446,8 @@ $ease: .2s cubic-bezier(.34, .69, .1, 1);
 		}
 	}
 
-	.vc-menu__item.is-group:first-child > .vc-menu__row {
+	.vc-menu__item.is-group:first-child > .vc-menu__row,
+	.vc-menu__item.is-group.is-divider::before {
 		display: none;
 	}
 }
@@ -478,6 +501,10 @@ $ease: .2s cubic-bezier(.34, .69, .1, 1);
 
 		> .vc-menu__item {
 			flex: none;
+
+			&.is-divider::before {
+				display: none;
+			}
 
 			&.is-more {
 				order: 1;
@@ -560,6 +587,10 @@ $ease: .2s cubic-bezier(.34, .69, .1, 1);
 
 	.vc-menu__row {
 		border-radius: 0;
+	}
+
+	.vc-menu__item.is-divider:not(:first-child)::before {
+		margin: v(gap) 0;
 	}
 
 	// 横向：不画底色，只有文字与贴着下边缘的线

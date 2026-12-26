@@ -2,7 +2,7 @@ import type { MenuKeyValue, MenuOption, MenuValue } from './types';
 import { VcError } from '../vc/error';
 
 const FIELDS = [
-	'value', 'label', 'icon', 'badge', 'to', 'href', 'disabled', 'collapsible', 'children', 'popoverOptions', 'class', 'style', 'attrs'
+	'value', 'label', 'icon', 'badge', 'to', 'href', 'disabled', 'collapsible', 'divider', 'children', 'popoverOptions', 'class', 'style', 'attrs'
 ] as const;
 export type MenuField = typeof FIELDS[number];
 

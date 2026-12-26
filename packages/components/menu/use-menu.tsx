@@ -57,8 +57,8 @@ export const emits = defineEvents<Events>({
 	'item-contextmenu': null
 });
 
-// 移动端没有弹出面板相关的属性
-type PopupKeys = 'type' | 'collapsed' | 'popoverOptions';
+// 移动端没有弹出面板与悬停相关的属性
+type PopupKeys = 'type' | 'collapsed' | 'popoverOptions' | 'showExtra';
 type Props = Omit<MenuProps, PopupKeys> & Partial<Pick<MenuProps, PopupKeys>>;
 
 // 在直接可见的一级（含始终展开的分组的下级）、原地展开的下级，还是弹出面板里
@@ -435,7 +435,9 @@ export const useMenu = (
 		const renderChildren = () => [
 			renderTrigger(state),
 			hasLink(node) && renderArrow(state),
-			slots.extra && !isRail && !isMore && (<div key="extra" class="vc-menu__extra">{slots.extra(state.getProps())}</div>)
+			slots.extra && !isRail && !isMore && (
+				<div key="extra" class={['vc-menu__extra', { 'is-hover': props.showExtra === 'hover' }]}>{slots.extra(state.getProps())}</div>
+			)
 		];
 		const needsPopover = isMore || (isRoot && (isPopupBranch || (!isGroup && collapsed.value !== void 0)));
 		return (
@@ -450,6 +452,7 @@ export const useMenu = (
 						'is-selected': state.isSelected,
 						'is-expanded': state.expanded,
 						'is-disabled': node.disabled,
+						'is-divider': node.divider,
 						'is-more': isMore,
 						'is-hidden': isOverflow || (isMore && !isBranch)
 					},
@@ -499,7 +502,12 @@ export const useMenu = (
 				class={[
 					name,
 					`is-${type.value}`,
-					{ 'is-collapsed': collapsed.value, 'is-flush': props.flush, 'is-line': props.showLine, 'is-columns': props.columns > 1 }
+					{
+						'is-collapsed': collapsed.value,
+						'is-flush': props.flush,
+						'is-line': props.showLine,
+						'is-columns': props.columns > 1
+					}
 				]}
 				style={columnsStyle.value}
 			>
