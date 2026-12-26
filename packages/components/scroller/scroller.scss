@@ -29,4 +29,24 @@ $component-name: vc-scroller;
 		overflow: hidden;
 		will-change: transform;
 	}
+
+	// 还能继续滚动的一侧边缘淡出：遮罩画在滚动容器上，不随内容移动；没有溢出时没有这个属性，不加遮罩
+	&[data-fade] {
+		// 里面的 Scroller 不继承外层的
+		--vc-scroller-fade-top: 0px;
+		--vc-scroller-fade-right: 0px;
+		--vc-scroller-fade-bottom: 0px;
+		--vc-scroller-fade-left: 0px;
+
+		mask-image:
+			linear-gradient(to bottom, transparent, #000 var(--vc-scroller-fade-top), #000 calc(100% - var(--vc-scroller-fade-bottom)), transparent),
+			linear-gradient(to right, transparent, #000 var(--vc-scroller-fade-left), #000 calc(100% - var(--vc-scroller-fade-right)), transparent);
+		mask-composite: intersect;
+	}
+
+	@each $side in (top, right, bottom, left) {
+		&[data-fade~='#{$side}'] {
+			--vc-scroller-fade-#{$side}: #{localfix(scroller, fade-size, unitfix(16))};
+		}
+	}
 }

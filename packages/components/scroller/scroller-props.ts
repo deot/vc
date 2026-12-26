@@ -53,6 +53,11 @@ export const props = {
 		type: String as PropType<'x' | 'y'>,
 		validator: (v: string) => /^(x|y)$/.test(v)
 	},
+	// 还能继续滚动的一侧边缘淡出，滚到头时恢复
+	fade: {
+		type: Boolean,
+		default: false
+	},
 	// 由滚轮驱动滚动（见 use-wheel）；native=true 时不生效
 	wheel: {
 		type: Boolean,

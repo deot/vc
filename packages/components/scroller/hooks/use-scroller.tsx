@@ -8,7 +8,7 @@ import { toPx, toRem } from '@deot/vc-shared';
 import { getPadding, getScrollBarWidth } from '../utils';
 import { ScrollerManager } from '../core/manager';
 import { useHydrating } from '../../vc/hydration';
-import { Bar } from '../scroller-bar/bar';
+import { StickyBar } from '../scroller-bar/sticky-bar';
 import { useWheel } from './use-wheel';
 import type { BarExposed } from '../scroller-bar/bar';
 import type { Props } from '../scroller-props';
@@ -301,21 +301,25 @@ export const useScroller = (props: Props, context: SetupContext<typeof emits, De
 	const name = options.mobile ? `${COMPONENT_NAME} vcm-scroller` : COMPONENT_NAME;
 	const Content = props.tag as 'div';
 	const scroller = useScrollerState(props, context, options);
-	const {
-		bar,
-		wrapper,
-		content,
-		wrapperStyle,
-		wrapperClass,
-		isNative,
-		wrapperW,
-		wrapperH,
-		contentH,
-		contentW,
-		wrapperPadding,
-		handleBarChange
-	} = scroller;
+	const { wrapper, content, wrapperStyle, wrapperClass, isNative, wrapperW, wrapperH, contentH, contentW } = scroller;
 	const { isWheel, handleNativeScroll } = useWheel(scroller);
+
+	// 哪几侧还能继续滚动；直接写到根节点上，滚到头或离开时不重新渲染内容。容差 1px 兼容小数像素
+	watch(() => {
+		if (!props.fade) return '';
+		const { scrollLeft, scrollTop } = scroller.state;
+		// axis 锁定的方向溢出时也不能滚动
+		const hasX = props.axis !== 'y';
+		const hasY = props.axis !== 'x';
+		return [
+			hasY && scrollTop > 1 && 'top',
+			hasX && contentW.value - wrapperW.value - scrollLeft > 1 && 'right',
+			hasY && contentH.value - wrapperH.value - scrollTop > 1 && 'bottom',
+			hasX && scrollLeft > 1 && 'left'
+		].filter(Boolean).join(' ');
+	}, (sides) => {
+		sides ? wrapper.value?.setAttribute('data-fade', sides) : wrapper.value?.removeAttribute('data-fade');
+	}, { flush: 'post' });
 
 	return () => {
 		return (
@@ -332,31 +336,7 @@ export const useScroller = (props: Props, context: SetupContext<typeof emits, De
 				>
 					{ slots.default?.() }
 				</Content>
-				{
-					(props.showBar && !isNative.value && wrapper.value && content.value) && (
-						<Bar
-							ref={bar}
-							mode="sticky"
-							wrapperW={wrapperW.value}
-							wrapperH={wrapperH.value}
-							wrapperPadding={wrapperPadding.value}
-							contentW={contentW.value}
-							contentH={contentH.value}
-							native={false}
-							to={props.barTo}
-							trigger={props.barTriggerElement}
-							always={props.always}
-							thumbMinSize={props.thumbMinSize}
-							thumbStyle={props.thumbStyle}
-							thumbClass={props.thumbClass}
-							trackStyle={props.trackStyle}
-							trackClass={props.trackClass}
-							trackOffsetX={props.trackOffsetX}
-							trackOffsetY={props.trackOffsetY}
-							onChange={handleBarChange}
-						/>
-					)
-				}
+				{props.showBar && !isNative.value && (<StickyBar scroller={scroller} options={props} />)}
 			</div>
 		);
 	};

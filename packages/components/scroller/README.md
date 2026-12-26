@@ -594,6 +594,7 @@ const handleToggle = () => {
 | 参数 | 使用位置 | 值 |
 | --- | --- | --- |
 | extend | sticky 垂直轨道延伸区，由组件按布局写入（scroller-track） | `0` |
+| fade-size | `fade` 淡出的长度（scroller） | `16px` |
 | offset | sticky 轨道偏移，由组件按布局写入（scroller-track） | `0px` |
 | radius | 轨道与滑块圆角（scroller-track） | `4px` |
 | size | 滚动轨道粗细（scroller-track） | `6px` |
@@ -616,6 +617,7 @@ const handleToggle = () => {
 | stopPropagation | 滚轮驱动时，被接管的滚轮事件是否停止冒泡 | `boolean` | - | `true` |
 | showBar | 渲染自定义滚动条；不控制原生滚动条 | `boolean` | - | `true` |
 | axis | 只在该方向滚动：另一方向不可滚动，滚轮的纵横增量都用于该方向；触摸为原生滚动。未设置时两个方向都可滚动 | `string` | `x` / `y` | - |
+| fade | 还能继续滚动的一侧边缘淡出，滚到头时恢复，提示下面还有内容 | `boolean` | - | `false` |
 | always | 自定义滚动条常显，并且不再使用原生滚动条；否则鼠标移入并移动时显示，移出后隐藏（`MScroller` 未设置时使用原生滚动条） | `boolean` | - | `false` |
 | autoResize | 挂载时监听容器和内容尺寸；建议在挂载前设置 | `boolean` | - | `true` |
 | thumbMinSize | 自定义滑块最小长度，单位 px | `number` | - | `30` |

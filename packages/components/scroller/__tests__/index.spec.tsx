@@ -246,6 +246,51 @@ describe('index.ts', () => {
 			wrapper.unmount();
 		});
 
+		it('尺寸改变、滚到边缘时只更新滚动条与淡出，不重新渲染内容', async () => {
+			const scroller = ref<any>();
+			const renderContent = vi.fn(() => (<p />));
+			const wrapper = mount(() => (<Scroller ref={scroller} native={false} always fade>{renderContent}</Scroller>), { attachTo: document.body });
+			await nextTick();
+			const count = renderContent.mock.calls.length;
+			const restore = mockSize(wrapper.element, { clientWidth: 100, clientHeight: 100, scrollWidth: 100, scrollHeight: 300 });
+			await scroller.value.refresh();
+			await nextTick();
+			expect((wrapper.element as HTMLElement).dataset.fade).toBe('bottom');
+			expect(wrapper.find('.vc-scroller-track.is-vertical').attributes('style') ?? '').not.toContain('display: none');
+			expect(renderContent).toHaveBeenCalledTimes(count);
+			restore();
+			wrapper.unmount();
+		});
+
+		it.each([['Scroller', Scroller], ['MScroller', MScroller]] as const)('%s fade：还能继续滚动的一侧写在 data-fade 上，滚到头或没有溢出时去掉', async (_, Component) => {
+			const scroller = ref<any>();
+			const isFade = ref(true);
+			const axis = ref<'x' | 'y'>();
+			const wrapper = mount(() => (<Component ref={scroller} fade={isFade.value} axis={axis.value}><p /></Component>), { attachTo: document.body });
+			const el = wrapper.element as HTMLElement;
+			const getSides = () => el.dataset.fade?.split(' ') || [];
+			expect(getSides()).toEqual([]);
+
+			const restore = mockSize(el, { clientWidth: 100, clientHeight: 100, scrollWidth: 300, scrollHeight: 300 });
+			await scroller.value.refresh();
+			await nextTick();
+			expect(getSides()).toEqual(['right', 'bottom']);
+			await makeScroll(el, 'scrollTop', 50);
+			await makeScroll(el, 'scrollLeft', 200);
+			expect(getSides()).toEqual(['top', 'bottom', 'left']);
+			await makeScroll(el, 'scrollTop', 199.5);
+			expect(getSides()).toEqual(['top', 'left']);
+			axis.value = 'y';
+			await nextTick();
+			expect(getSides()).toEqual(['top']);
+
+			isFade.value = false;
+			await nextTick();
+			expect(getSides()).toEqual([]);
+			restore();
+			wrapper.unmount();
+		});
+
 		it('renders trackOffsetX / trackOffsetY in track style', async () => {
 			const wrapper = mount(() => (
 				<Scroller
