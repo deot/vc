@@ -118,8 +118,9 @@ $sizes: (
 		// 滚动期间（列表带 is-scrolling，见 SelectList）不显示悬停：节点从静止的指针下经过时不逐行闪；
 		// 限定后优先级已高于聚焦（:focus-visible > &），悬停时照样覆盖聚焦的背景
 		// 只在可悬停的设备上生效：触屏点按后悬停会一直停留
+		// 禁用的叶子不可操作，没有悬停的底色
 		@media (hover: hover) {
-			.vc-select-list:not(.is-scrolling) &:hover {
+			.vc-select-list:not(.is-scrolling) .vc-tree-node:is(.is-focusable, [aria-expanded]) > &:hover {
 				background-color: v(hover-background);
 			}
 		}
@@ -128,6 +129,15 @@ $sizes: (
 		.vc-tree.is-drop-not-allow & {
 			cursor: not-allowed !important;
 		}
+	}
+
+	// 禁用：文字变灰；叶子不可操作，父节点仍可点击展开，保留光标与悬停的底色
+	&[aria-disabled="true"] > .vc-tree-node__content {
+		color: $color-dark-extralight;
+	}
+
+	&[aria-disabled="true"]:not([aria-expanded]) > .vc-tree-node__content {
+		cursor: not-allowed;
 	}
 
 	@include element(expand-icon) {

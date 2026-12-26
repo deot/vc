@@ -61,6 +61,16 @@ describe('Tree styles', () => {
 		});
 		expect(hovers).toEqual(['media (hover: hover)', 'media (hover: hover)']);
 	});
+
+	it('禁用：文字变灰；只有叶子为 not-allowed 且没有悬停底色，父节点仍可点击展开', () => {
+		const disabled = '.vc-tree-node[aria-disabled=true]';
+		const leaf = `${disabled}:not([aria-expanded]) > .vc-tree-node__content`;
+		expect(decls(`${disabled} > .vc-tree-node__content`, 'color')[0]).toContain('color-dark-extralight');
+		expect(decls(`${disabled} > .vc-tree-node__content`, 'cursor')).toEqual([]);
+		expect(decls(leaf, 'cursor')).toEqual(['not-allowed']);
+		const interactive = '.vc-tree-node:is(.is-focusable, [aria-expanded]) > .vc-tree-node__content';
+		expect(decls(`.vc-select-list:not(.is-scrolling) ${interactive}:hover`, 'background-color')).toHaveLength(1);
+	});
 });
 
 describe('MTree styles', () => {
@@ -81,7 +91,7 @@ describe('MTree styles', () => {
 	it('文字单行省略；聚焦底色沿用桌面端；按下的反馈优先于当前节点的底色', () => {
 		expect(declsFor(css, '.vcm-tree .vc-tree-node__label', 'text-overflow')).toEqual(['ellipsis']);
 		expect(declsFor(css, '.vcm-tree .vc-tree-node:focus-visible > .vc-tree-node__content', 'background-color')).toEqual([]);
-		expect(declsFor(css, '.vcm-tree.vc-tree .vc-tree-node > .vc-tree-node__content:active', 'background-color').length).toBe(1);
+		expect(declsFor(css, '.vcm-tree.vc-tree .vc-tree-node:is(.is-focusable, [aria-expanded]) > .vc-tree-node__content:active', 'background-color').length).toBe(1);
 	});
 
 	it('不重复桌面端的结构规则：子元素一律写桌面端类名', () => {

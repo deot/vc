@@ -64,8 +64,8 @@ $background-color-light: varfix(background-color-light, tree);
 		flex-shrink: 0;
 	}
 
-	// 按下的反馈：浅灰底，同 MList、MSelect（与 .vc-tree 连写：优先于聚焦、当前节点的底色）
-	&.vc-tree .vc-tree-node > .vc-tree-node__content:active {
+	// 按下的反馈：浅灰底，同 MList、MSelect（与 .vc-tree 连写：优先于聚焦、当前节点的底色）；禁用的叶子不可操作，没有反馈
+	&.vc-tree .vc-tree-node:is(.is-focusable, [aria-expanded]) > .vc-tree-node__content:active {
 		background-color: $background-color-light;
 	}
 }
