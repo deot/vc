@@ -1,6 +1,7 @@
 import { Comment, isVNode, toRaw } from 'vue';
 import { isPlainObject } from 'lodash-es';
 import { getPropByPath } from '@deot/helper-utils';
+import { isPlainType } from '../../table-column/table-column-config';
 import type { Store } from '../store';
 import { resolveMergeBlocks } from './block';
 import type { MergeBlock } from './block';
@@ -62,7 +63,7 @@ export class Sheet {
 	getCellText(row: any, rowIndex: number, columnIndex: number) {
 		const column = this.store.states.columns[columnIndex].states;
 		const { formatter } = column;
-		if (formatter && column.type === 'default') {
+		if (formatter && isPlainType(column.type)) {
 			const { selection } = this.store;
 			const value = formatter({
 				row,
@@ -164,7 +165,7 @@ export class Sheet {
 		// 列：普通列，按需带上序号列；range 只取区域内的列
 		const isExported = (columnIndex: number) => {
 			const type = columns[columnIndex]?.states.type;
-			return type === 'default' || (index && type === 'index');
+			return isPlainType(type) || (index && type === 'index');
 		};
 		const columnIndexes = (targets ? targets.columns : columns.map((_, i) => i)).filter(isExported);
 		const { source, levels, indexes: rowIndexes, rendered } = this.getRows(scope, targets?.rows || []);

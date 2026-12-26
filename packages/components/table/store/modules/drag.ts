@@ -2,6 +2,7 @@ import { computed, toRaw } from 'vue';
 import type { Nullable } from '@deot/helper-shared';
 import { flattenColumnNodes } from '../utils';
 import { parseBooleanPair } from '../../utils';
+import { isPlainType } from '../../table-column/table-column-config';
 import type { Store } from '../store';
 import type { TableColumnNode } from '../../table-column/table-column-node';
 import type { TableBlockDragPayload, TableColumnDragPayload, TableColumnDropPayload } from '../../types';
@@ -50,7 +51,7 @@ export type TableColumnMove = {
 };
 
 // 参与列拖拽的普通列：selection / index / expand / drag 等结构列不能拖动，也不作为落点
-const isPlainColumn = (column: TableColumnNode) => column.states.type === 'default';
+const isPlainColumn = (column: TableColumnNode) => isPlainType(column.states.type);
 
 /**
  * 拖拽排序（以块为单位）：

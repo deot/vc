@@ -1,7 +1,7 @@
 /** @jsxImportSource vue */
 
 import type { VNodeChild } from 'vue';
-import { getPropByPath } from '@deot/helper-utils';
+import { getPropByPath, hasOwn } from '@deot/helper-utils';
 import { toPx, toRem } from '@deot/vc-shared';
 import { Icon } from '../../icon';
 import { VcInstance } from '../../vc';
@@ -123,6 +123,13 @@ export const cellForced: Record<string, Partial<TableColumnStates>> = {
 		class: 'vc-table__drag-column'
 	}
 };
+
+/**
+ * 是否为普通列（显示行数据的字段）：cellForced 中的结构列（selection / index / expand / drag）之外都是，含未内置的类型
+ * @param type 列的 type；列不存在时为 undefined，不算普通列
+ * @returns 是否为普通列
+ */
+export const isPlainType = (type?: string) => !!type && !hasOwn(cellForced, type);
 
 // 列与全局均未设置时的行数：表体不截断，表头单行
 const LINE_DEFAULTS = {

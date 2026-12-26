@@ -1,6 +1,7 @@
 import { h } from 'vue';
 import type { VNode } from 'vue';
 import { TableColumn } from './table-column';
+import { isPlainType } from './table-column-config';
 import type { TableColumnOption } from '../types';
 
 /**
@@ -12,7 +13,7 @@ import type { TableColumnOption } from '../types';
  */
 const getKey = (option: TableColumnOption, index: number, used: Map<string, number>) => {
 	const type = option.type || 'default';
-	const base = `${type}:${option.prop ?? (type !== 'default' ? '' : option.label ?? index)}`;
+	const base = `${type}:${option.prop ?? (isPlainType(type) ? option.label ?? index : '')}`;
 	const count = used.get(base) || 0;
 	used.set(base, count + 1);
 	return count ? `${base}#${count}` : base;

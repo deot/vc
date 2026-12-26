@@ -7,6 +7,7 @@ import { ExternalCarrier } from '../../scroller/core/carrier';
 import { VcError } from '../../vc';
 import type { Store } from '../store';
 import { flattenColumnNodes, getAllColumnNodes } from '../store/utils';
+import { isPlainType } from '../table-column/table-column-config';
 import type { TableColumnNode } from '../table-column/table-column-node';
 import type { TableCellPosition } from '../types';
 import { findColumnByCell, getBodyVisibleRect, resolveBodyCell, resolveHeaderCell } from '../utils';
@@ -139,7 +140,7 @@ export const useRangeSelect = (options: Options) => {
 			if (isInteractive(target, cell)) return null;
 			const position = toPosition(cell);
 			const type = columns[position.columnIndex]?.states.type;
-			if (type !== 'default' && type !== 'index') return null;
+			if (!isPlainType(type) && type !== 'index') return null;
 			const kind = type === 'index' ? 'row' : 'cell';
 			return { source: { kind, position, columns: [position.columnIndex, position.columnIndex] } as Source, byHandle: false };
 		}
@@ -153,7 +154,7 @@ export const useRangeSelect = (options: Options) => {
 		if (!modified && isColumnDraggable(column)) return null;
 		const isIndex = first === last && columns[first]?.states.type === 'index';
 		// 只有选择、展开、把手列的表头不发起（区域可以经过它们）
-		if (!isIndex && !columns.slice(first, last + 1).some(leaf => leaf.states.type === 'default')) return null;
+		if (!isIndex && !columns.slice(first, last + 1).some(leaf => isPlainType(leaf.states.type))) return null;
 		const position = { rowIndex: 0, columnIndex: first };
 		return { source: { kind: isIndex ? 'all' : 'column', position, columns: [first, last] } as Source, byHandle: false };
 	};

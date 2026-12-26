@@ -2,6 +2,7 @@ import { reactive, computed } from 'vue';
 import type { Raw } from 'vue';
 import { concat } from 'lodash-es';
 import { flattenColumnNodes } from './utils';
+import { isPlainType } from '../table-column/table-column-config';
 import type { TableColumnNode, TableColumnStates } from '../table-column/table-column-node';
 
 export type TableColumnNodeRaw = Raw<TableColumnNode>;
@@ -136,7 +137,7 @@ export class BaseWatcher {
 
 		isGroup: computed(() => this.states.columns.length > this.states.originColumns.length),
 		expandColumn: computed(() => this.states.columns.find(node => node.states.type === 'expand') || null),
-		treeColumnIndex: computed(() => this.states.columns.findIndex(node => node.states.type === 'default')),
+		treeColumnIndex: computed(() => this.states.columns.findIndex(node => isPlainType(node.states.type))),
 
 		columns: computed(() => {
 			return concat(this.states.leftFixedLeafColumns, this.states.leafColumns, this.states.rightFixedLeafColumns);

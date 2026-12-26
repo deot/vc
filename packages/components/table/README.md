@@ -2353,7 +2353,7 @@ const handleCopy = ({ data }) => {
 - 合并格：区域与 `get-span` 合并格相交时扩展到包住整个合并块，`ranges` 中的 `start` / `end` 即扩展后的两个对角。
 - 起点：输入框、按钮等可交互元素和 `vc-drag-ignore` 上按下不发起；`selection`、`expand`、`drag` 列可以被区域经过，但不能作为起点。
 - 键盘：最后一次按下在本表格内时生效，焦点在可编辑元素里时让出。方向键移动并收成单格，Shift + 方向键扩展，Ctrl / Cmd + 方向键跳到边缘；Tab / Shift + Tab 横向移动（行末换行，最后一格时交还给浏览器）；Ctrl / Cmd + A 全选；Esc 清空。移动后活动格滚进可视区。
-- 复制：只复制 `type="default"` 的列；列 `formatter` 返回字符串或数字时取它的结果，否则取字段原值（`null`、`undefined` 记为空）。插槽内容不参与复制，需要时在 `range-copy` 中调用 `event.clipboardData.setData(...)` 覆盖。存在文字选区（如单元格里的输入框）时让给浏览器的原生复制。
+- 复制：只复制普通列（`selection`、`index`、`expand`、`drag` 之外的列）；列 `formatter` 返回字符串或数字时取它的结果，否则取字段原值（`null`、`undefined` 记为空）。插槽内容不参与复制，需要时在 `range-copy` 中调用 `event.clipboardData.setData(...)` 覆盖。存在文字选区（如单元格里的输入框）时让给浏览器的原生复制。
 - 数据：换成新的数组时清空区域；行数、列数变化时钳到边界，越界的区域丢弃；排序、展开收起保持行列位置（同电子表格）。
 - 与整行拖拽（`draggable` 第一项）同时开启时，整行拖拽只能从 `type="drag"` 的把手列发起，按下其余单元格是区域选择。
 - `rowIndex` 是渲染行（与 `cell-*` 事件的 `rowIndex` 相同，树形表格为展开后的可见行），`columnIndex` 是可见叶子列的下标。`MTable` 不支持。
@@ -2442,7 +2442,7 @@ const handleExport = (scope) => {
 :::
 
 - `scope` 决定导出哪些行：`visible`（缺省）为当前可见行；`all` 另含树形表格折叠的子行；`selected` 为勾选的行，按表格中的顺序；`range` 为选中区域（需 `range-selectable`），行列都按区域裁剪，规则同复制，没有区域时返回空结构。
-- 列：缺省只导出普通列（`type="default"`），`index: true` 带上序号列；`selection`、`expand`、`drag` 列不导出。隐藏的列不导出，顺序同界面（含列拖拽后的顺序）。
+- 列：缺省只导出普通列（`selection`、`index`、`expand`、`drag` 之外的列），`index: true` 带上序号列；`selection`、`expand`、`drag` 列不导出。隐藏的列不导出，顺序同界面（含列拖拽后的顺序）。
 - 文本：同[区域选择](#区域选择)的复制——列 `formatter` 返回字符串或数字时取它的结果，否则取字段原值。只有插槽、没有 `prop` 的列导出为空，用 `getSheet` 的 `formatter` 补上：它的参数含 `value`（字段原值，序号列为序号）与 `label`（上述默认文本），返回字符串或数字时使用，否则用 `label`；树形表格可按 `level` 缩进。
 - 表头：多级表头按表头格的跨行跨列写成合并，文本取 `label`（序号列缺省为 `#`）；`header`、`render-header` 渲染的内容不参与。
 - 合并：`merges` 的行号按 `[...header, ...body, ...footer]` 叠在一起计，即电子表格里的位置；被合并覆盖的格子为空字符串。`get-span`、`get-summary-span` 的合并按导出的行列裁剪，文本取合并块左上角的格子（这一行未导出时也取，如只勾选了合并块的后两行）；`all`、`selected` 按全部展开后的行重新调用 `get-span`。

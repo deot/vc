@@ -1,5 +1,6 @@
 import { clamp, cloneDeep, escape, isEqual } from 'lodash-es';
 import type { Nullable } from '@deot/helper-shared';
+import { isPlainType } from '../../table-column/table-column-config';
 import type { Store } from '../store';
 import type { TableCellPosition, TableRange, TableRangeChangePayload } from '../../types';
 
@@ -429,14 +430,14 @@ export class Range {
 	}
 
 	/**
-	 * 复制的单元格文本：行列见 getTargets，只取普通列（type="default"）；被合并覆盖的格子为空，取值见 Sheet#getCellText
+	 * 复制的单元格文本：行列见 getTargets，只取普通列（见 isPlainType）；被合并覆盖的格子为空，取值见 Sheet#getCellText
 	 * @returns 单元格文本，按行
 	 */
 	getData(): string[][] {
 		const { states, sheet, block } = this.store;
 		const { renderData, columns } = states;
 		const targets = this.getTargets();
-		const columnIndexes = targets.columns.filter(index => columns[index]?.states.type === 'default');
+		const columnIndexes = targets.columns.filter(index => isPlainType(columns[index]?.states.type));
 		return sheet.getTexts(
 			targets.rows,
 			columnIndexes,

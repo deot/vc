@@ -1,9 +1,8 @@
 import { queuePostFlushCb } from 'vue';
 import { concat, isEqual, isNil, omitBy } from 'lodash-es';
 import type { Nullable } from '@deot/helper-shared';
-import { hasOwn } from '@deot/helper-utils';
 import type { TableColumnNode } from '../../table-column/table-column-node';
-import { cellForced } from '../../table-column/table-column-config';
+import { isPlainType } from '../../table-column/table-column-config';
 import { VcError } from '../../../vc';
 import { scaleLength, unscaleLength } from '../../utils';
 import { flattenColumnNodes, getAllColumnNodes } from '../utils';
@@ -394,7 +393,7 @@ export class Column {
 			const seen = new Set<string>();
 			return leaves.filter(({ states }) => {
 				// 没有 prop 的结构列（selection / index / expand / drag）以 type 作为 key
-				const key = states.prop || (hasOwn(cellForced, states.type) ? states.type : '');
+				const key = states.prop || (isPlainType(states.type) ? '' : states.type);
 				const fallback = !key || seen.has(key);
 				states.key = fallback ? states.id : key;
 				seen.add(states.key);
