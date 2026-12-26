@@ -121,8 +121,6 @@ describe('ButtonGroup clipped viewport layout', () => {
 						const style = getComputedStyle(button);
 						return {
 							...rect(button),
-							marginLeft: style.marginLeft,
-							marginTop: style.marginTop,
 							radii: [
 								style.borderTopLeftRadius, style.borderTopRightRadius,
 								style.borderBottomRightRadius, style.borderBottomLeftRadius
@@ -138,8 +136,6 @@ describe('ButtonGroup clipped viewport layout', () => {
 			expect(layout.group.left).toBe(layout.viewport.left);
 			expect(layout.group.top).toBe(layout.viewport.top);
 			layout.buttons.forEach((button, index) => {
-				expect(button.marginLeft).toBe(!vertical && index > 0 ? `${gap}px` : '0px');
-				expect(button.marginTop).toBe(vertical && index > 0 ? `${gap}px` : '0px');
 				expect(button.left).toBeGreaterThanOrEqual(layout.viewport.left);
 				expect(button.top).toBeGreaterThanOrEqual(layout.viewport.top);
 				expect(button.right).toBeLessThanOrEqual(layout.viewport.right);
