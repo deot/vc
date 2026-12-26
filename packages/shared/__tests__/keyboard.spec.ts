@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { Keyboard } from '@deot/vc-shared';
+import { Keyboard, toAriaKeyShortcuts } from '@deot/vc-shared';
 
 describe('Keyboard', () => {
 	const disposers: Array<() => void> = [];
@@ -37,6 +37,21 @@ describe('Keyboard', () => {
 		keydown('A', { ctrlKey: true, shiftKey: true, altKey: true });
 		expect(plain).toHaveBeenCalledOnce();
 		expect(combo).toHaveBeenCalledOnce();
+	});
+
+	it.each([
+		['MacIntel', 'metaKey', 'ctrlKey'],
+		['Win32', 'ctrlKey', 'metaKey']
+	] as const)('mod 为系统的主修饰键：%s', (platform, matched, other) => {
+		vi.spyOn(navigator, 'platform', 'get').mockReturnValue(platform);
+		const handler = vi.fn();
+		disposers.push(Keyboard.on('mod+b', handler));
+		keydown('b');
+		keydown('b', { [other]: true });
+		keydown('b', { [matched]: true, shiftKey: true });
+		expect(handler).not.toHaveBeenCalled();
+		keydown('B', { [matched]: true });
+		expect(handler).toHaveBeenCalledOnce();
 	});
 
 	it('按 event.key 匹配空格及带修饰键的空格', () => {
@@ -144,6 +159,16 @@ describe('Keyboard', () => {
 		disposers.push(Keyboard.on(handler), Keyboard.on(() => Keyboard.blur(handler)));
 		keydown('a');
 		expect(handler).not.toHaveBeenCalled();
+	});
+
+	it.each([
+		['mod+b', 'Meta+B Control+B'],
+		['Mod + Shift + k', 'Meta+Shift+K Control+Shift+K'],
+		['ctrl+ ', 'Control+Space'],
+		['ctrl++', 'Control+Plus'],
+		['Escape', 'Escape']
+	])('toAriaKeyShortcuts：%s → %s', (key, expected) => {
+		expect(toAriaKeyShortcuts(key)).toBe(expected);
 	});
 
 	it('无 DOM 环境可以导入', async () => {

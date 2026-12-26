@@ -36,6 +36,8 @@ off(handler) 移除该回调的所有注册，off(key, handler) 只移除指定�
 
 支持单键及 ctrl/shift/alt/meta + 单键，使用 event.key，忽略大小写并精确匹配修饰键，不支持序列或 macro。倒序分发，回调同步返回 true 表示消费。
 
+`mod` 是系统的主修饰键：苹果设备为 Cmd，其它为 Ctrl，例如 `Keyboard.on('mod+k', handler)`。`toAriaKeyShortcuts('mod+k')` 把同样的写法转成 `aria-keyshortcuts` 的值：`Meta+K Control+K`。
+
 空格使用 `' '`，例如 `Keyboard.on(' ', handler)` 或 `Keyboard.on('ctrl+ ', handler)`；也可单独订阅 `'Control'`、`'Shift'`、`'Alt'`、`'Meta'`。
 
 首次订阅安装 document 捕获监听，最后取消释放；导入不访问 DOM。重复键、组合输入及输入区过滤由调用方处理，回调保留完整 KeyboardEvent。

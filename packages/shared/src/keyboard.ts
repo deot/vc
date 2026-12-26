@@ -17,12 +17,39 @@ type Subscription = {
 };
 const modifiers = ['ctrl', 'shift', 'alt', 'meta'] as const;
 
+// 系统的主修饰键：苹果设备为 Cmd，其它为 Ctrl
+const getMod = () => (/mac|iphone|ipad|ipod/i.test(navigator.platform) ? 'meta' : 'ctrl');
+
+// 组合键的写法 → 修饰键与主键；最后一段为空表示加号
+const parse = (key: string) => {
+	const parts = key.split('+').map(part => part === ' ' ? part : part.trim());
+	const value = parts.pop() || '+';
+	return { parts, value };
+};
+
+const ARIA_NAMES: Record<string, string> = { 'ctrl': 'Control', 'shift': 'Shift', 'alt': 'Alt', 'meta': 'Meta', ' ': 'Space', '+': 'Plus' };
+
+/**
+ * 组合键 → aria-keyshortcuts 的写法；mod 因系统而异，两种都列出，服务端与客户端一致
+ * @param key 按键组合，写法同 Keyboard.on
+ * @returns 如 mod+b → Meta+B Control+B
+ */
+export const toAriaKeyShortcuts = (key: string) => {
+	const { parts, value } = parse(key);
+	const keys = parts.filter(Boolean).map(it => it.toLowerCase());
+	const format = (mod: string) => [
+		...keys.map(it => ARIA_NAMES[it === 'mod' ? mod : it]),
+		ARIA_NAMES[value.toLowerCase()] || (value.length === 1 ? value.toUpperCase() : value)
+	].join('+');
+	return keys.includes('mod') ? `${format('meta')} ${format('ctrl')}` : format('');
+};
+
 class KeyboardManager {
 	private subscriptions: Subscription[] = [];
 
 	private matches(key: string, event: KeyboardEvent) {
-		const parts = key.toLowerCase().split('+').map(part => part === ' ' ? part : part.trim());
-		const value = parts.pop() || '+';
+		const { parts, value } = parse(key.toLowerCase());
+		parts.includes('mod') && parts.push(getMod());
 		return value === event.key.toLowerCase()
 			&& modifiers.every((modifier) => {
 				const pressed = parts.includes(modifier) || value === (modifier === 'ctrl' ? 'control' : modifier);
@@ -46,7 +73,7 @@ class KeyboardManager {
 	on(key: string, handler: KeyboardHandler): () => void;
 	/**
 	 * 注册键盘监听。
-	 * @param keyOrHandler 按键组合或原生事件回调
+	 * @param keyOrHandler 按键组合或原生事件回调；组合里的 mod 在苹果设备上为 Cmd，其它为 Ctrl
 	 * @param handler 按键组合对应的回调
 	 * @returns 取消本次注册的函数
 	 */
