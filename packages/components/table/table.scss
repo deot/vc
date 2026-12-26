@@ -5,6 +5,7 @@ $component-name: vc-table;
 $color-dark-extralight: varfix(color-dark-extralight, table);
 $color-error: varfix(color-error, table);
 $color-light-deepest: varfix(color-light-deepest, table);
+$color-neutral-deep: varfix(color-neutral-deep, table);
 $color-neutral-light: varfix(color-neutral-light, table);
 $color-primary: varfix(color-primary, table);
 $color-primary-lighter: varfix(color-primary-lighter, table);
@@ -88,6 +89,10 @@ $sizes: (
 	// 区域外框向外伸出的量 = 格子之间的列线 / 行线宽（border / divider 时为 1px）：外框盖住网格线；没有线时不伸出
 	--vc-table-range-outset-x: 0px;
 	--vc-table-range-outset-y: 0px;
+
+	// 勾选行（type="selection"）的底色：叠在原底色之上，设为 transparent 即关闭。
+	// 整行铺开，比弹层选项（10%、16%）更淡；再淡到 6% 就与悬停底色相同，分不出来
+	--vc-table-selected-background: #{color-mix(in srgb, $color-neutral-deep 8%, transparent)};
 
 	position: relative;
 	width: 100%;
@@ -206,8 +211,10 @@ $sizes: (
 			content: "";
 		}
 
+		// 点整个表头单元格排序，连续点击不选中文字
 		&.is-sortable {
 			cursor: pointer;
+			user-select: none;
 		}
 
 		&.has-drag-line {
@@ -537,6 +544,13 @@ $sizes: (
 			line-height: $line-height;
 			color: $foreground-color-light;
 			background: linear-gradient($surface-tint, $surface-tint) $background-color-light;
+
+			// 触屏点按后悬停态会一直停留，只在可悬停的设备上生效
+			@media (hover: hover) {
+				&.is-sortable:hover {
+					color: $foreground-color;
+				}
+			}
 		}
 
 		.vc-table__tr {
@@ -608,9 +622,10 @@ $sizes: (
 		}
 	}
 
-	.vc-table__tbody .vc-table__td {
-		&.is-fixed-left,
-		&.is-fixed-right {
+	// 表体各行态的底色按权重与书写顺序叠加：固定列 < 斑马纹 < 悬停 / 当前行 < 勾选
+	@include element(tbody) {
+		.vc-table__td.is-fixed-left,
+		.vc-table__td.is-fixed-right {
 			background-color: $background-color-lightest;
 		}
 	}
@@ -808,18 +823,10 @@ $sizes: (
 		}
 	}
 
-	@include modifier(striped) {
-		& .vc-table__tbody {
-			// 斑马纹：内部行态挂 cell，以绝对行号计
-			& .vc-table__td.is-striped {
-				background: linear-gradient($stripe-tint, $stripe-tint) $background-color-lighter;
-
-				&.current-row,
-				&.hover-row,
-				&.hover-related {
-					background: linear-gradient($surface-tint, $surface-tint) $background-color-light;
-				}
-			}
+	// 斑马纹：内部行态挂 cell，以绝对行号计；is-striped 只在 stripe 时输出
+	@include element(tbody) {
+		.vc-table__td.is-striped {
+			background: linear-gradient($stripe-tint, $stripe-tint) $background-color-lighter;
 		}
 	}
 
@@ -894,6 +901,32 @@ $sizes: (
 	@include element(th) {
 		&.is-leaf {
 			border-bottom: 1px solid $color-neutral-light;
+		}
+	}
+
+	// 指针在列宽拖拽区时高亮表头的右缘（类名见 useResize），撑满表头高度；写在 border 之后，盖过右边线的颜色
+	.vc-table__th.is-resize-edge {
+		border-right-color: $color-primary;
+
+		&::after {
+			position: absolute;
+			top: 0;
+			right: 0;
+
+			// 合计 2px：border 时格子自己的右边线（宽度同 range-outset-x）也变色，这里只补其余部分
+			width: calc(2px - var(--vc-table-range-outset-x));
+			height: 100%;
+			pointer-events: none;
+			background-color: $color-primary;
+			content: "";
+		}
+	}
+
+	// 勾选行：只铺 image 层，原底色（悬停、斑马纹、固定列）仍在下面；与悬停、当前行同权重，靠书写顺序盖过，
+	// 低于区域选择（!important）与使用方的 cellStyle
+	@include element(tbody) {
+		.vc-table__td.vc-table__td.is-selected {
+			background-image: linear-gradient(var(--vc-table-selected-background), var(--vc-table-selected-background));
 		}
 	}
 

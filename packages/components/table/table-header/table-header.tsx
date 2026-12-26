@@ -1,5 +1,6 @@
 import { defineComponent, computed, inject } from 'vue';
 import type { Nullable } from '@deot/helper-shared';
+import { isInteractive } from '../../drag';
 import { Icon } from '../../icon';
 import { useStates } from '../store';
 import { TableGrid } from '../table-grid';
@@ -105,8 +106,8 @@ export const TableHeader = defineComponent({
 		};
 
 		const handleHeaderClick = (e: MouseEvent, column: TableColumnNode) => {
-			// 触屏点不准上下两个三角：点整个表头单元格，按 升序 → 降序 → 取消 循环；点筛选、说明图标另有含义，不排序
-			mobile && !(e.target as Element).closest?.('.vc-table-filter, .vc-table__tooltip') && toggleSort(column.states);
+			// 点整个表头单元格，按 升序 → 降序 → 取消 循环；筛选、说明图标与自定义表头里的按钮、输入框等另有含义，不排序
+			isSortTarget(column.states) && !isInteractive(e.target as Element, e.currentTarget as Element) && toggleSort(column.states);
 			table.emit('header-click', { column: column.states, event: e } satisfies TableHeaderEventPayload);
 		};
 
@@ -123,10 +124,11 @@ export const TableHeader = defineComponent({
 
 		const SORT_ORDERS = ['', 'ascending', 'descending'];
 		const getSortOrder = (column: TableColumnStates) => (column.prop === props.sort.prop ? props.sort.order : '');
+		// 点表头单元格是否排序：开启区域选择时点表头是选列，只能点三角排序
+		const isSortTarget = (column: TableColumnStates) => !!column.sortable && !!column.prop && !table.store.range.enabled;
 		const toggleSort = (column: TableColumnStates) => {
-			if (!column.sortable || !column.prop) return;
 			const index = SORT_ORDERS.indexOf(getSortOrder(column) || '');
-			handleSort(column.prop, SORT_ORDERS[(index + 1) % SORT_ORDERS.length]);
+			handleSort(column.prop!, SORT_ORDERS[(index + 1) % SORT_ORDERS.length]);
 		};
 
 		// 移动端：说明弹层与它的触发图标，用来识别「再点同一个图标」
@@ -271,6 +273,7 @@ export const TableHeader = defineComponent({
 							column.states.resizable && dragLineClass.value,
 							column.states.stickyClass,
 							isColumnDraggable(column) && 'is-column-draggable',
+							isSortTarget(column.states) && 'is-sortable',
 							// 区域选择：与区域的列相交时高亮（非响应式读取，区域变化时由 useRangePaint 局部刷新）
 							table.store.range.getHeaderCellClass(gridColumnIndex, colspan),
 							'vc-table__th'
@@ -282,6 +285,7 @@ export const TableHeader = defineComponent({
 						attrs: {
 							// 起始叶子列：区域选择据此刷新表头的高亮
 							'data-column': gridColumnIndex,
+							'aria-sort': column.states.sortable ? (getSortOrder(column.states) || 'none') : void 0,
 							'onClick': (e: MouseEvent) => handleHeaderClick(e, column),
 							'onContextmenu': (e: MouseEvent) => handleHeaderContextMenu(e, column)
 						},

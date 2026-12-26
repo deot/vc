@@ -1,7 +1,7 @@
 import { ref, shallowRef, watch } from 'vue';
 import type { Ref } from 'vue';
 import type { Nullable } from '@deot/helper-shared';
-import { useDrag } from '@deot/vc-hooks';
+import { suppressClick, useDrag } from '@deot/vc-hooks';
 import type { DragPoint } from '@deot/vc-hooks';
 import { BODY_DRAGGING_CLASS, toRootOffset } from '../../drag';
 import type { RootOffset } from '../../drag';
@@ -22,27 +22,30 @@ type Options = {
 /**
  * 两个方向的差异：行为表体单元格的下缘，列为表头叶子单元格的右缘
  * - index：在 resizable 中的位置
- * - zone：拖拽区的宽度（px）；min：尺寸下限（px）
+ * - zone：拖拽区在边线内侧的宽度（px）；outset：越过边线、落在相邻格子上的宽度（px）；min：尺寸下限（px）
  * - side：拖动的边缘；size：尺寸；client：指针坐标；position：辅助线的定位属性
  */
 const AXES = {
-	row: { index: 0, zone: 5, min: 24, side: 'bottom', size: 'height', client: 'clientY', position: 'top', cursor: 'row-resize' },
-	column: { index: 1, zone: 8, min: 30, side: 'right', size: 'width', client: 'clientX', position: 'left', cursor: 'col-resize' }
+	row: { index: 0, zone: 5, outset: 0, min: 24, side: 'bottom', size: 'height', client: 'clientY', position: 'top', cursor: 'row-resize' },
+	column: { index: 1, zone: 8, outset: 4, min: 30, side: 'right', size: 'width', client: 'clientX', position: 'left', cursor: 'col-resize' }
 } as const;
 
 type Axis = keyof typeof AXES;
 
 type Zone = {
-	axis: 'row';
+	// 被调整的格子
 	cell: HTMLElement;
+	// 指针所在的格子：列宽越过边线时是相邻的格子，其余情况就是 cell
+	target: HTMLElement;
+} & ({
+	axis: 'row';
 	// 下缘对应的行：合并格为它跨过的最后一行
 	rowIndex: number;
 } | {
 	axis: 'column';
-	cell: HTMLElement;
 	// 右缘对应的叶子列
 	column: TableColumnNode;
-};
+});
 
 type Session = {
 	zone: Zone;
@@ -62,7 +65,7 @@ type Session = {
 
 /**
  * 拖动调整行高与列宽（resizable 的两项）：表体单元格的下缘、表头叶子单元格的右缘为拖拽区，
- * 按下后显示辅助线与当前尺寸的数值，松开且尺寸有变化时写入并发出 row-resize / column-resize。
+ * 悬停时高亮表头的右缘，按下后显示辅助线与当前尺寸的数值，松开且尺寸有变化时写入并发出 row-resize / column-resize。
  * 只用鼠标；调整中置 states.dragging（不做 hover 高亮、不弹出提示、不发起拖拽排序），拖动过就吞掉松开后随之而来的 click
  * @param options 表格的 store、根节点与事件
  * @returns 根节点上的指针处理，两条辅助线、数值提示与调整中的会话
@@ -81,26 +84,56 @@ export const useResize = (options: Options) => {
 
 	let zone: Nullable<Zone> = null;
 
-	// 拖拽区的格子带 is-resize-zone：光标改为 row-resize / col-resize，优先于拖拽排序的 move 光标。
-	// 每次都补上：格子的 class 重新渲染后会丢掉这个类
+	/**
+	 * 把标记类从旧格子移到新格子。每次都补上：格子的 class 重新渲染后会丢掉它
+	 * @param name 类名
+	 * @param old 旧格子
+	 * @param next 新格子
+	 */
+	const moveClass = (name: string, old?: Nullable<HTMLElement>, next?: Nullable<HTMLElement>) => {
+		old && old !== next && old.classList.remove(name);
+		next && !next.classList.contains(name) && next.classList.add(name);
+	};
+
+	// 要高亮右缘的表头格：只有列宽，行高不高亮
+	const getEdgeCell = (target: Nullable<Zone>) => (target?.axis === 'column' ? target.cell : null);
+
+	// is-resize-zone 加在指针所在的格子上：光标改为 row-resize / col-resize，优先于拖拽排序的 move 光标；
+	// is-resize-edge 加在被调整的表头格上：高亮它的右缘
 	const setZone = (next: Nullable<Zone>) => {
-		zone && zone.cell !== next?.cell && zone.cell.classList.remove('is-resize-zone');
-		next && !next.cell.classList.contains('is-resize-zone') && next.cell.classList.add('is-resize-zone');
+		moveClass('is-resize-zone', zone?.target, next?.target);
+		moveClass('is-resize-edge', getEdgeCell(zone), getEdgeCell(next));
 		zone = next;
 	};
 
 	/**
 	 * 指针是否落在单元格这一方向的边缘上
-	 * @param cell 单元格
+	 * @param rect 单元格的位置
 	 * @param e 鼠标事件
 	 * @param axis 方向
 	 * @returns 是否在拖拽区内
 	 */
-	const isNearEdge = (cell: HTMLElement, e: MouseEvent, axis: Axis) => {
-		const { side, size, client, zone: width } = AXES[axis];
-		const rect = cell.getBoundingClientRect();
+	const isNearEdge = (rect: DOMRect, e: MouseEvent, axis: Axis) => {
+		const { side, size, client, zone: width, outset } = AXES[axis];
 		const distance = rect[side] - e[client];
-		return rect[size] > 12 && distance >= 0 && distance <= width;
+		return rect[size] > 12 && distance >= -outset && distance <= width;
+	};
+
+	/**
+	 * 右缘在指针旁的表头格：指针所在的格子，或指针刚越过边线时左边的格子。
+	 * 左边的格子按坐标找，不按列序号：固定列盖住滚动列时，视觉上相邻的不是前一列
+	 * @param th 指针所在的表头格
+	 * @param e 鼠标事件
+	 * @param root 表格根节点
+	 * @returns 表头格；指针不在右缘旁时为 null
+	 */
+	const resolveEdgeCell = (th: HTMLElement, e: MouseEvent, root: HTMLElement) => {
+		const rect = th.getBoundingClientRect();
+		if (isNearEdge(rect, e, 'column')) return th;
+		const { outset } = AXES.column;
+		if (e.clientX - rect.left >= outset) return null;
+		const prev = resolveHeaderCell(document.elementFromPoint?.(e.clientX - outset, e.clientY), root);
+		return prev && isNearEdge(prev.getBoundingClientRect(), e, 'column') ? prev : null;
 	};
 
 	/**
@@ -116,16 +149,17 @@ export const useResize = (options: Options) => {
 
 		const cell = rows ? resolveBodyCell(target, root) : null;
 		if (cell) {
-			if (!isNearEdge(cell, e, 'row')) return null;
+			if (!isNearEdge(cell.getBoundingClientRect(), e, 'row')) return null;
 			const rowspan = Number(cell.getAttribute('aria-rowspan')) || 1;
-			return { axis: 'row', cell, rowIndex: Number(cell.dataset.row) + rowspan - 1 };
+			return { axis: 'row', cell, target: cell, rowIndex: Number(cell.dataset.row) + rowspan - 1 };
 		}
 
 		const th = columns ? resolveHeaderCell(target, root) : null;
-		if (!th || !isNearEdge(th, e, 'column')) return null;
+		const edge = th && resolveEdgeCell(th, e, root);
+		if (!edge) return null;
 		// 只有叶子列：分组表头不在其中
-		const column = findColumnByCell(store.states.columns, th);
-		return column?.states.resizable ? { axis: 'column', cell: th, column } : null;
+		const column = findColumnByCell(store.states.columns, edge);
+		return column?.states.resizable ? { axis: 'column', cell: edge, target: th, column } : null;
 	};
 
 	// 拖动中（含本身的调整）不改拖拽区
@@ -242,6 +276,8 @@ export const useResize = (options: Options) => {
 			paint(session.value, point);
 			store.states.dragging = true;
 			setBodyCursor(cursor);
+			// 右缘的高亮由辅助线接手：辅助线移走后原处不留线
+			target.cell.classList.remove('is-resize-edge');
 		},
 		move: (_, point: DragPoint) => {
 			session.value && paint(session.value, point);
@@ -250,6 +286,8 @@ export const useResize = (options: Options) => {
 			const current = session.value;
 			reset();
 			if (!current) return;
+			// 表头右缘只用来调整列宽：原地按下松开也不当作点击表头（排序、选列）
+			current.zone.axis === 'column' && suppressClick();
 			const size = resolveSize(current, point);
 			size !== current.oldSize && commit(current, size);
 		},

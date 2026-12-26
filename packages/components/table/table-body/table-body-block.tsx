@@ -39,7 +39,7 @@ const getCellClass = (cellClass: CellProps['cellClass'], rowIndex: number, colum
 };
 
 // 内部行态按行求值，统一挂到该行的 cell 上；level 仅树形表格传入
-const getInternalCellClass = (table: TableProvide, row: RowData, rowIndex: number, level: number | null, expanded: boolean) => {
+const getInternalCellClass = (table: TableProvide, row: RowData, rowIndex: number, level: number | null, expanded: boolean, selected: boolean) => {
 	const classes: string[] = [];
 	if (level !== null) {
 		classes.push(`vc-table__row--level-${level}`);
@@ -53,6 +53,9 @@ const getInternalCellClass = (table: TableProvide, row: RowData, rowIndex: numbe
 	}
 	if (expanded) {
 		classes.push('expanded');
+	}
+	if (selected) {
+		classes.push('is-selected');
 	}
 	return classes;
 };
@@ -121,14 +124,15 @@ export const TableBodyBlock = defineComponent({
 			const rowStates = rows.map(({ data, level }, i) => {
 				const index = rowStart + i;
 				const expanded = !!expandColumn && table.store.expand.isExpanded(data);
+				const selected = table.store.selection.isSelected(data);
 				return {
 					data,
 					// 行的 key：每行算一次，该行的格子共用
 					key: primaryKey ? getRowValue(data, primaryKey) : index,
 					level,
 					expanded,
-					selected: table.store.selection.isSelected(data),
-					class: getInternalCellClass(table, data, index, isTree ? level : null, expanded)
+					selected,
+					class: getInternalCellClass(table, data, index, isTree ? level : null, expanded, selected)
 				};
 			});
 			const singleState = isSingleRow ? rowStates[0] : null;

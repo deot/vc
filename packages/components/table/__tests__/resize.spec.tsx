@@ -542,6 +542,104 @@ describe('table/resize', () => {
 			wrapper.unmount();
 		});
 
+		it('悬停时只高亮被调整的表头格的右缘；按下后由辅助线接手，移开后清除', async () => {
+			const { wrapper, th, proxy } = await mountColumns();
+			const isEdge = () => th.classList.contains('is-resize-edge');
+
+			mouseX(th, 'mousemove', 80);
+			expect(isEdge()).toBe(false);
+			mouseX(th, 'mousemove', 95);
+			expect(isEdge()).toBe(true);
+			mouseX(th, 'mousemove', 80);
+			expect(isEdge()).toBe(false);
+
+			mouseX(th, 'mousemove', 95);
+			mouseX(th, 'mousedown', 95);
+			await flush();
+			expect(proxy()).toBe('100px');
+			expect(isEdge()).toBe(false);
+			mouseX(document, 'mouseup', 95);
+			await flush();
+			expect(isEdge()).toBe(false);
+
+			mouseX(th, 'mousemove', 95);
+			expect(isEdge()).toBe(true);
+			await wrapper.find('.vc-table').trigger('mouseleave');
+			expect(isEdge()).toBe(false);
+			wrapper.unmount();
+		});
+
+		describe('越过边线', () => {
+			// jsdom 没有 elementFromPoint
+			const mockElementFromPoint = (el: Element | null) => {
+				const fn = vi.fn(() => el);
+				(document as any).elementFromPoint = fn;
+				return fn;
+			};
+
+			afterEach(() => {
+				delete (document as any).elementFromPoint;
+			});
+
+			it('边线右侧 4px 内仍调整左边的列：光标在指针所在的格子上，高亮在左边的格子上', async () => {
+				const { wrapper, th, onColumnResize, proxy } = await mountColumns();
+				const second = getHeaderCell(wrapper, 1);
+				const query = mockElementFromPoint(th);
+
+				// 离左缘较远：不查询
+				mouseX(second, 'mousemove', 110);
+				expect(query).not.toHaveBeenCalled();
+				expect(second.classList.contains('is-resize-zone')).toBe(false);
+
+				mouseX(second, 'mousemove', 103);
+				expect(query).toHaveBeenCalledWith(99, 15);
+				expect(second.classList.contains('is-resize-zone')).toBe(true);
+				expect(second.classList.contains('is-resize-edge')).toBe(false);
+				expect(th.classList.contains('is-resize-zone')).toBe(false);
+				expect(th.classList.contains('is-resize-edge')).toBe(true);
+
+				mouseX(second, 'mousedown', 103);
+				await flush();
+				expect(proxy()).toBe('100px');
+				mouseX(document, 'mousemove', 153);
+				mouseX(document, 'mouseup', 153);
+				await flush();
+				expect(onColumnResize).toHaveBeenCalledWith(expect.objectContaining({
+					column: expect.objectContaining({ prop: 'name' }),
+					width: 150,
+					oldWidth: 100
+				}));
+				expect(second.classList.contains('is-resize-zone')).toBe(false);
+				wrapper.unmount();
+			});
+
+			it('左边的格子只是被固定列盖住、右缘不在指针旁时不是拖拽区', async () => {
+				const { wrapper, th } = await mountColumns();
+				const second = getHeaderCell(wrapper, 1);
+				mockElementFromPoint(th);
+				th.getBoundingClientRect = () => ({ top: 0, bottom: 30, height: 30, left: 40, right: 140, width: 100 }) as DOMRect;
+
+				mouseX(second, 'mousemove', 102);
+				expect(second.classList.contains('is-resize-zone')).toBe(false);
+				expect(th.classList.contains('is-resize-edge')).toBe(false);
+				wrapper.unmount();
+			});
+		});
+
+		it('在拖拽区原地按下松开不当作点击表头：不触发 header-click、不排序', async () => {
+			const onHeaderClick = vi.fn();
+			const { wrapper, th } = await mountColumns({ onHeaderClick });
+			mouseX(th, 'mousedown', 95);
+			mouseX(document, 'mouseup', 95);
+			mouseX(th, 'click', 95);
+			expect(onHeaderClick).not.toHaveBeenCalled();
+
+			await sleep(10);
+			mouseX(th, 'click', 95);
+			expect(onHeaderClick).toHaveBeenCalledTimes(1);
+			wrapper.unmount();
+		});
+
 		it('没开启列宽拖拽时右缘不是拖拽区', async () => {
 			const { wrapper, th } = await mountColumns({ resizable: [true, false] });
 			mouseX(th, 'mousemove', 95);

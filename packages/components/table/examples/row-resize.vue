@@ -7,7 +7,7 @@
 			<li>「行高」为函数时，保存的行高经 row-height 回填；切换任一项会重新挂载，函数模式下拖过的行高仍在</li>
 			<li>「纵向」为 height / 外部视口时，拖高、拖矮一行后滚开再滚回，行高保持，后面的行随之推移</li>
 			<li>「合并」打开后，分组列每两行合并：拖动合并格的下缘调整它跨过的第二行，显示的也是第二行的行高</li>
-			<li>「列宽拖拽」开启后，拖动表头的右缘，当前列宽显示在表头里；页面滚动到表头吸顶后同样如此</li>
+			<li>「列宽拖拽」开启后，鼠标移到表头右缘（边线两侧都可以）时边线高亮，拖动时当前列宽显示在表头里；页面滚动到表头吸顶后同样如此</li>
 			<li>「整行拖拽排序」打开后，在下缘按下只调整行高；其余位置按下照常拖动排序</li>
 		</ol>
 		<div class="row-resize__controls">
@@ -25,7 +25,8 @@
 			:key="tableKey"
 			v-model:data="rows"
 			primary-key="id"
-			border
+			:border="controls.border === 'on'"
+			divider
 			:resizable="[controls.row === 'on', controls.column === 'on']"
 			:height="controls.mode === 'height' ? 480 : undefined"
 			:virtualized="controls.mode === 'external'"
@@ -71,6 +72,7 @@ const CONTROLS = [
 			{ value: 'none', label: '不虚拟化（60 行）' }
 		]
 	},
+	{ key: 'border', label: '边框', data: [{ value: 'on', label: '有' }, { value: 'off', label: '无（表头显示短线）' }] },
 	{ key: 'span', label: '合并', data: [{ value: 'off', label: '无' }, { value: 'on', label: '分组列每两行合并' }] },
 	{ key: 'drag', label: '整行拖拽排序', data: [{ value: 'off', label: '关闭' }, { value: 'on', label: '开启' }] }
 ];

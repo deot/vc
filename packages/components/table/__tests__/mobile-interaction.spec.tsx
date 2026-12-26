@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('../../text/utils', () => mocks);
 
-import { MPopover, MTable, MTableColumn, Table, TableColumn } from '@deot/vc-components';
+import { MPopover, MTable, MTableColumn } from '@deot/vc-components';
 import { mount, enableAutoUnmount } from '@vue/test-utils';
 import { nextTick, ref } from 'vue';
 
@@ -64,21 +64,6 @@ describe('MTable 触屏交互', () => {
 			// 不可排序的列不触发
 			await findTh(wrapper, '状态').trigger('click');
 			expect(onSortChange).toHaveBeenCalledTimes(3);
-		});
-
-		it('Table 点表头单元格不排序', async () => {
-			const onSortChange = vi.fn();
-			const onHeaderClick = vi.fn();
-			const wrapper = mount(() => (
-				<Table data={data} onSortChange={onSortChange} onHeaderClick={onHeaderClick}>
-					<TableColumn prop="name" label="名称" sortable />
-				</Table>
-			), { attachTo: document.body });
-			await flush();
-
-			await findTh(wrapper, '名称').trigger('click');
-			expect(onHeaderClick).toHaveBeenCalledTimes(1);
-			expect(onSortChange).not.toHaveBeenCalled();
 		});
 	});
 

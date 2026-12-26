@@ -411,7 +411,7 @@ const tableData = ref(Array.from({ length: 4 }, (_, index) => ({
 
 ### 多选
 
-选择多行数据时，添加一个 `type="selection"` 的 `TableColumn` 即可；`type="index"` 显示行号，`index` 可自定义起始值或计算方式。`selectable` 决定某行能否勾选，`reserve-selection`（需 `primary-key`）在数据更新后保留选中项；`indeterminate` 设置部分选中时点击表头复选框是全选（`true`）还是取消全选（`false`）。`select`、`select-all`、`selection-change` 在勾选时触发；实例方法 `toggleRowSelection`、`toggleAllSelection`、`clearSelection` 从外部控制选中。
+选择多行数据时，添加一个 `type="selection"` 的 `TableColumn` 即可；`type="index"` 显示行号，`index` 可自定义起始值或计算方式。`selectable` 决定某行能否勾选，`reserve-selection`（需 `primary-key`）在数据更新后保留选中项；`indeterminate` 设置部分选中时点击表头复选框是全选（`true`）还是取消全选（`false`）。`select`、`select-all`、`selection-change` 在勾选时触发；实例方法 `toggleRowSelection`、`toggleAllSelection`、`clearSelection` 从外部控制选中。勾选的行铺浅灰底，颜色由 `--vc-table-selected-background` 控制，设为 `transparent` 即不铺；`cell-style` 给出的底色优先。
 
 :::playground
 <!--
@@ -621,6 +621,8 @@ const handleClearCurrent = () => {
 ### 排序
 
 Table 只维护排序交互，数据排序由调用方处理。下面通过 `v-model:sort` 和计算属性完成本地排序，取消排序后恢复原顺序；排序条件变化时同时触发 `sort-change`。
+
+点表头单元格的任意位置按 升序 → 降序 → 取消 循环，点上、下三角直接指定方向；点筛选、说明图标，以及自定义表头里的按钮、输入框、链接或带 class `vc-drag-ignore` 的元素不排序。开启 `range-selectable` 时点表头是选列，只能点三角排序。
 
 :::playground
 <!--
@@ -2190,7 +2192,7 @@ const getSpan = ({ rowIndex, columnIndex }) => {
 
 ### 多级表头与文本截断
 
-嵌套 `TableColumn` 形成分组表头。`header-line` 控制默认标题行数，`line` 控制默认单元格内容行数，截断后悬停可查看完整文本。`tooltip` 在表头显示帮助图标；`render-header` 与 `header` 插槽自定义表头，`formatter`、`render-cell` 与默认插槽自定义单元格内容（插槽优先；复制、导出只取 `formatter` 的文字），它们的排版由调用方负责。`resizable` 时拖动表头右缘调整列宽，松开且列宽有变化时生效并触发 `column-resize`，原地按下松开不算调整。
+嵌套 `TableColumn` 形成分组表头。`header-line` 控制默认标题行数，`line` 控制默认单元格内容行数，截断后悬停可查看完整文本。`tooltip` 在表头显示帮助图标；`render-header` 与 `header` 插槽自定义表头，`formatter`、`render-cell` 与默认插槽自定义单元格内容（插槽优先；复制、导出只取 `formatter` 的文字），它们的排版由调用方负责。`resizable` 时拖动表头右缘调整列宽（边线左侧 8px、右侧 4px 内都可按下，悬停时边线高亮），松开且列宽有变化时生效并触发 `column-resize`；原地按下松开不算调整，也不触发 `header-click`。
 
 :::playground
 <!--
@@ -2659,7 +2661,7 @@ const handleSize = (value) => {
 | 功能 | `Table` | `MTable` |
 | --- | --- | --- |
 | 滚动 | 滚轮 + 自绘滚动条 | 原生滚动与系统滚动条（内部为 `MScroller` / `MRecycleList`） |
-| 排序 | 点上、下三角 | 点整个表头单元格，按 升序 → 降序 → 取消 循环；三角只作指示。点筛选图标、说明图标不排序，`header-click` 照常触发 |
+| 排序 | 点整个表头单元格循环切换，或点上、下三角指定方向 | 点整个表头单元格循环切换；三角只作指示 |
 | 筛选 | 图标下方的下拉面板 | 点图标从底部弹出（[MSelect](../select#移动端选择) 的弹层），标题为列的 `label`。单选第一项为「全部」，点选即生效；多选由底部的「确定」生效，「清空」后确定即取消筛选，选满 `max` 后其余选项置灰 |
 | 截断提示（`line` / `header-line`） | 悬停弹出 | 点被截断的单元格或表头文字弹出；再点同一处、点别处、开始滚动时关闭 |
 | 表头说明（`tooltip`） | 悬停图标弹出 | 点图标弹出；再点图标或点别处关闭 |
@@ -2709,7 +2711,7 @@ const handleSize = (value) => {
 | color-error | 必填标记、不允许拖入的线框 | `#F53F3F` |
 | color-light-deepest | 展开图标及拖拽把手 | 亮色：`#C0C4CC`；暗色：`#626C80` |
 | color-neutral-light | 边框、分隔线、列宽辅助线；筛选操作区分隔线（table-filter） | 亮色：`#EDEFF1`；暗色：`#3B4354` |
-| color-primary | 激活排序/筛选、单选选中项、拖拽落点线、区域边框 | 亮色：`#456CF6`；暗色：`#6D8CFF` |
+| color-primary | 激活排序/筛选、单选选中项、拖拽落点线、区域边框、调整尺寸的辅助线与表头右缘的悬停高亮 | 亮色：`#456CF6`；暗色：`#6D8CFF` |
 | color-primary-lighter | 树节点内部落点底色 | `rgb(45 140 240 / 20%)` |
 | color-shadow-fixed | 固定列边缘阴影 | 亮色：`rgb(0 0 0 / 6%)`；暗色：`rgb(0 0 0 / 24%)` |
 | background-color-light | 表头、合计、hover、当前行及关联高亮 | 亮色：`#F7F8FA`；暗色：`#2D3444` |
@@ -2717,9 +2719,9 @@ const handleSize = (value) => {
 | background-color-lightest | 表体、固定列、展开区、拖拽浮层 | 亮色：`#FFFFFF`；暗色：`#252B3A` |
 | background-color-error-light | 不允许拖入的底色 | `rgb(245 63 63 / 15%)` |
 | background-color-primary-light | 区域底色及对应表头、序号列的底色 | 亮色：`#E6F7FF`；暗色：`#273E5E` |
-| color-neutral-deep | 筛选选项悬停的底色（10%，table-filter） | `#86909C` |
+| color-neutral-deep | 勾选行的底色（8%）；筛选选项悬停的底色（10%，table-filter） | `#86909C` |
 | foreground-color | 表体文字 | 亮色：`#080F20`；暗色：`#F8F8F8` |
-| foreground-color-light | 表头、合计文字；提示图标、筛选图标（table-filter）的悬停 | 亮色：`#667383`；暗色：`#C9C9C9` |
+| foreground-color-light | 表头、合计文字（可排序的表头悬停时为 `foreground-color`）；提示图标、筛选图标（table-filter）的悬停 | 亮色：`#667383`；暗色：`#C9C9C9` |
 | foreground-color-inactive | 筛选禁用文字（table-filter）；未激活的排序图标（table-sort） | 亮色：`#C0C4CC`；暗色：`#737D8C` |
 | box-shadow-floating | 拖拽浮层阴影 | 亮色：`0 4px 12px rgb(0 0 0 / 12%)`；暗色：`0 4px 12px rgb(0 0 0 / 32%)` |
 
@@ -2739,6 +2741,7 @@ const handleSize = (value) => {
 | line-height | 表头、单元格行高 | `20px` |
 | range-background / range-border-color | 区域底色（表头、序号列高亮同色）、外框颜色 | `background-color-primary-light` / `color-primary` |
 | range-border-width / range-active-background | 区域外框的宽度、活动格（锚点）的底色 | `2px` / `transparent` |
+| selected-background | 勾选行（`type="selection"`）的底色，叠在原底色之上，`transparent` 即关闭 | `color-neutral-deep` 的 8% |
 | td-padding-y | 单元格上下内边距 | medium：`8px`；large：`12px`；small：`6px`；mini：`4px` |
 | th-icon-gap | 表头图标（提示、排序、筛选）与文字、彼此之间的间隔；排序、筛选图标自带约 `2px` 的留白，不随它变化 | `4px` |
 | th-padding-y | 表头上下内边距 | medium：`10px`；large：`12px`；small：`8px`；mini：`6px` |
@@ -2962,6 +2965,12 @@ VcInstance.configure({
 
 <!--
 ## 变更说明
+
+### 表头点击排序、勾选行底色
+
+- 可排序的列点整个表头单元格即排序，此前只能点三角；开启 `range-selectable` 时不变。
+- `type="selection"` 勾选的行铺浅灰底，不需要时设 `--vc-table-selected-background: transparent`。
+- 在列宽拖拽区原地点击不再触发 `header-click`。
 
 ### formatter 与未注册的 type
 

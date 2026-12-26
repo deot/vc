@@ -1607,8 +1607,119 @@ describe('TableHeader sort & resize', () => {
 		await flush();
 
 		await wrapper.find('.vc-table-sort__icon--ascending').trigger('click');
-		expect(onSort).toHaveBeenCalled();
-		expect(onUpdateSort).toHaveBeenCalled();
+		// 三角在表头单元格内：点它只排序一次，不再触发单元格的循环切换
+		expect(onSort).toHaveBeenCalledTimes(1);
+		expect(onUpdateSort).toHaveBeenCalledTimes(1);
+		wrapper.unmount();
+	});
+
+	it('cycles the order when clicking anywhere in a sortable header cell, and reflects it in aria-sort', async () => {
+		const sort = ref<any>({});
+		const onSortChange = vi.fn();
+		const onHeaderClick = vi.fn();
+		const wrapper = mount(() => (
+			<Table
+				data={buildData(2)}
+				sort={sort.value}
+				onUpdate:sort={(v: any) => (sort.value = v)}
+				onSortChange={onSortChange}
+				onHeaderClick={onHeaderClick}
+			>
+				<TableColumn label="名称" prop="name" sortable />
+				<TableColumn label="计数" prop="count" />
+			</Table>
+		), { attachTo: document.body });
+		await flush();
+
+		const [name, count] = wrapper.findAll('.vc-table__th');
+		expect(name.classes()).toContain('is-sortable');
+		expect(name.attributes('aria-sort')).toBe('none');
+		for (const order of ['ascending', 'descending', '']) {
+			await name.trigger('click');
+			expect(sort.value).toEqual({ prop: 'name', order });
+			expect(name.attributes('aria-sort')).toBe(order || 'none');
+		}
+		expect(onSortChange).toHaveBeenCalledTimes(3);
+		expect(onHeaderClick).toHaveBeenCalledTimes(3);
+
+		// 不可排序的列
+		await count.trigger('click');
+		expect(count.classes()).not.toContain('is-sortable');
+		expect(count.attributes('aria-sort')).toBe(void 0);
+		expect(onSortChange).toHaveBeenCalledTimes(3);
+		expect(onHeaderClick).toHaveBeenCalledTimes(4);
+		wrapper.unmount();
+	});
+
+	it('does not sort when clicking the tooltip, the filter or a control in a custom header', async () => {
+		const onSortChange = vi.fn();
+		const onHeaderClick = vi.fn();
+		const wrapper = mount(() => (
+			<Table data={buildData(2)} onSortChange={onSortChange} onHeaderClick={onHeaderClick}>
+				<TableColumn label="名称" prop="name" sortable tooltip="说明" filterOptions={{ data: [{ label: 'A', value: 'a' }] }} />
+				<TableColumn
+					prop="count"
+					sortable
+					renderHeader={() => (
+						<div>
+							<button>操作</button>
+							<span class="title">计数</span>
+						</div>
+					)}
+				/>
+			</Table>
+		), { attachTo: document.body });
+		await flush();
+
+		await wrapper.find('.vc-table__tooltip').trigger('click');
+		await wrapper.find('.vc-table-filter').trigger('click');
+		await wrapper.find('.vc-table__th button').trigger('click');
+		expect(onSortChange).not.toHaveBeenCalled();
+		expect(onHeaderClick).toHaveBeenCalled();
+
+		await wrapper.find('.vc-table__th .title').trigger('click');
+		expect(onSortChange).toHaveBeenCalledWith({ prop: 'count', order: 'ascending' });
+		wrapper.unmount();
+	});
+
+	it('leaves the header click to column selection when rangeSelectable, sorting by the arrows only', async () => {
+		const onSortChange = vi.fn();
+		const wrapper = mount(() => (
+			<Table data={buildData(2)} rangeSelectable onSortChange={onSortChange}>
+				<TableColumn label="名称" prop="name" sortable />
+			</Table>
+		), { attachTo: document.body });
+		await flush();
+
+		const th = wrapper.find('.vc-table__th');
+		expect(th.classes()).not.toContain('is-sortable');
+		await th.trigger('click');
+		expect(onSortChange).not.toHaveBeenCalled();
+		await wrapper.find('.vc-table-sort__icon--descending').trigger('click');
+		expect(onSortChange).toHaveBeenCalledWith({ prop: 'name', order: 'descending' });
+		wrapper.unmount();
+	});
+
+	it('marks every cell of the selected rows with is-selected', async () => {
+		const data = buildData(2);
+		const tableRef = ref<any>();
+		const wrapper = mount(() => (
+			<Table ref={tableRef} data={data} primaryKey="id">
+				<TableColumn type="selection" />
+				<TableColumn label="名称" prop="name" />
+			</Table>
+		), { attachTo: document.body });
+		await flush();
+		const selectedRows = () => wrapper.findAll('.vc-table__tbody .vc-table__td.is-selected').map(td => td.attributes('data-row'));
+
+		expect(selectedRows()).toEqual([]);
+		await wrapper.findAll('.vc-table__tbody input[type="checkbox"]')[1].setValue(true);
+		await flush();
+		expect(selectedRows()).toEqual(['1', '1']);
+
+		tableRef.value.clearSelection();
+		await flush();
+		expect(selectedRows()).toEqual([]);
 		wrapper.unmount();
 	});
 });
