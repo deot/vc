@@ -586,7 +586,7 @@ describe('table/block-drag', () => {
 		data.value = [...data.value].reverse();
 		await flush();
 		expect(vm.store.states.selection).toEqual([]);
-		expect(onSelectionChange).toHaveBeenLastCalledWith({ selection: [] });
+		expect(onSelectionChange).toHaveBeenLastCalledWith({ selection: [], values: [] });
 		wrapper.unmount();
 	});
 
@@ -1082,7 +1082,7 @@ describe('table/block-drag', () => {
 			await dragTo(cellOf(w2, 4, 1).element, 4, rowY(1));
 			await flush();
 			expect(tableRef2.value.store.states.selection).toEqual([]);
-			expect(onSelectionChange).toHaveBeenLastCalledWith({ selection: [] });
+			expect(onSelectionChange).toHaveBeenLastCalledWith({ selection: [], values: [] });
 			w2.unmount();
 		});
 

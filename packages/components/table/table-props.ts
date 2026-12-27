@@ -36,6 +36,7 @@ interface Events {
 	'select': [payload: TableSelectPayload];
 	'select-all': [payload: TableSelectAllPayload];
 	'selection-change': [payload: TableSelectionChangePayload];
+	'update:selectedValues': [values: any[]];
 	'cell-mouseenter': [payload: TableCellEventPayload];
 	'cell-mouseleave': [payload: TableCellEventPayload];
 	'cell-click': [payload: TableCellEventPayload];
@@ -70,6 +71,7 @@ export const emits = defineEvents<Events>({
 	'select': null,
 	'select-all': null,
 	'selection-change': null,
+	'update:selectedValues': null,
 	'cell-mouseenter': null,
 	'cell-mouseleave': null,
 	'cell-click': null,
@@ -202,6 +204,11 @@ export const props = {
 	currentRowValue: [String, Number],
 	emptyText: valueType,
 	expandedValues: Array,
+	/**
+	 * v-model:selected-values：已选行的 key（primaryKey 的值，严格比较），需设置 primaryKey。
+	 * 不在当前数据中的 key 原样保留，换页后按 key 勾回；传入后 reserveSelection 不起作用
+	 */
+	selectedValues: Array as PropType<any[]>,
 	defaultExpandAll: Boolean,
 	/**
 	 * 在多选表格中，当仅有部分行被选中时，点击表头的多选框时的行为。

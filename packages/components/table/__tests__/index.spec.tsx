@@ -571,13 +571,13 @@ describe('Selection & expose API', () => {
 		vm.toggleRowSelection(data[0]);
 		await flush();
 		expect(onSelect).toHaveBeenLastCalledWith({ row: data[0], selected: true, selection: [data[0]] });
-		expect(onSelectionChange).toHaveBeenLastCalledWith({ selection: [data[0]] });
+		expect(onSelectionChange).toHaveBeenLastCalledWith({ selection: [data[0]], values: [data[0].id] });
 		expect(vm.store.states.selection.length).toBe(1);
 
 		vm.toggleRowSelection(data[0]);
 		await flush();
 		expect(onSelect).toHaveBeenLastCalledWith({ row: data[0], selected: false, selection: [] });
-		expect(onSelectionChange).toHaveBeenLastCalledWith({ selection: [] });
+		expect(onSelectionChange).toHaveBeenLastCalledWith({ selection: [], values: [] });
 		expect(vm.store.states.selection.length).toBe(0);
 
 		onSelect.mockClear();
@@ -602,7 +602,7 @@ describe('Selection & expose API', () => {
 		await flush();
 		vm.clearSelection();
 		await flush();
-		expect(onSelectionChange).toHaveBeenLastCalledWith({ selection: [] });
+		expect(onSelectionChange).toHaveBeenLastCalledWith({ selection: [], values: [] });
 		expect(vm.store.states.selection.length).toBe(0);
 
 		vm.setCurrentRow(data[1]);
@@ -3278,7 +3278,7 @@ describe('Additional source-path coverage', () => {
 		wrapper.unmount();
 	});
 
-	it('toggleAllSelection covers toggleRowStatus batch=true (delete) path', async () => {
+	it('toggleAllSelection twice selects and clears every row', async () => {
 		const data = buildData(3);
 		const tableRef = ref<any>();
 		const wrapper = mount(() => (
@@ -3293,10 +3293,12 @@ describe('Additional source-path coverage', () => {
 		vm.toggleAllSelection();
 		await sleep(30);
 		await flush();
-		// 再全选，触发 batch removeRow（delete statusArr[index]）路径
+		expect(vm.store.states.selection.length).toBe(3);
+		// 再次触发：全部取消
 		vm.toggleAllSelection();
 		await sleep(30);
 		await flush();
+		expect(vm.store.states.selection.length).toBe(0);
 		wrapper.unmount();
 	});
 

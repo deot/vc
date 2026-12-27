@@ -154,16 +154,7 @@ class Store extends BaseWatcher {
 		if (primaryKey && currentRowValue != null && !this.states.currentRow) {
 			this.row.setById(currentRowValue);
 		}
-		if (!this.states.reserveSelection) {
-			if (dataInstanceChanged) {
-				this.selection.clear();
-			} else {
-				this.selection.clean();
-			}
-		} else {
-			this.selection.updateByRowKey();
-		}
-		this.selection.updateAllSelected();
+		this.selection.sync(dataInstanceChanged);
 	}
 
 	/**

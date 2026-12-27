@@ -294,7 +294,10 @@ export interface TableSelectAllPayload {
  * selection-change 的参数
  */
 export interface TableSelectionChangePayload {
+	// 选中的行；受控（selectedValues）时含其它页勾选过的行，不含从未加载过的行
 	selection: any[];
+	// 全部已选行的 key，未设置 primaryKey 时为 undefined
+	values?: any[];
 }
 
 /**

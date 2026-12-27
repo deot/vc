@@ -1,5 +1,6 @@
 import { nextTick, watch } from 'vue';
 import { isEqual } from 'lodash-es';
+import { VcError } from '../../vc';
 import type { Ref } from 'vue';
 import type { Store } from '../store';
 import type { Props } from '../table-props';
@@ -36,6 +37,24 @@ export const usePropsSync = (props: Props, store: Store, options: Options) => {
 		() => {
 			layout.setMaxHeight(props.maxHeight);
 		},
+		{ immediate: true }
+	);
+
+	// v-model:selected-values：先于 data，同一次更新里换了 key 又换了数据时按新的 key 勾选。
+	// 展开以便原地增删也生效：只依赖数组的迭代，deep 会为每个下标各建一个依赖
+	watch(
+		() => props.selectedValues && [...props.selectedValues],
+		v => v && store.selection.setValues(v),
+		{ immediate: true }
+	);
+	// 初始的 selectedValues 先于列收集，选择列也可能后来才出现：有了 selectable 后重新计算是否全选
+	watch(
+		() => !!store.states.selectable,
+		() => store.selection.updateAllSelected()
+	);
+	watch(
+		() => !!props.selectedValues && !props.primaryKey,
+		v => v && new VcError('table', 'selectedValues 需要设置 primaryKey，已忽略'),
 		{ immediate: true }
 	);
 

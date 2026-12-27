@@ -1,8 +1,8 @@
-import { computed, toRaw } from 'vue';
-import { debounce } from 'lodash-es';
+import { computed, reactive, toRaw } from 'vue';
+import { debounce, isEqual } from 'lodash-es';
 import { hasOwn } from '@deot/helper-utils';
+import { createRowKeyGetter } from '../../../vc/row-key';
 import { getValuesMap, getRowValue } from '../../utils';
-import { toggleRowStatus } from '../utils';
 import type { Store } from '../store';
 import type { TableSelectAllPayload, TableSelectPayload, TableSelectionChangePayload } from '../../types';
 
@@ -15,6 +15,12 @@ export class Selection {
 		this.store.flatData.value.forEach((row: any, index: number) => map.set(toRaw(row), index));
 		return map;
 	});
+
+	/**
+	 * 受控（selectedValues）时的选中项：key -> 行，顺序即 selectedValues 的顺序；
+	 * 含不在当前数据中的 key，从未加载过的行为 undefined。states.selection 始终只有当前数据中的行
+	 */
+	private selected = new Map<unknown, any>();
 
 	constructor(store: Store) {
 		this.store = store;
@@ -35,19 +41,149 @@ export class Selection {
 		return selection.includes(row);
 	}
 
-	clear() {
-		this.store.states.isAllSelected = false;
-		const oldSelection = this.store.states.selection;
+	/**
+	 * 传了 selectedValues：选中项按 key 保存，不在当前数据中的 key 保留
+	 * @returns 是否受控
+	 */
+	get isControlled() {
+		const { selectedValues, primaryKey } = this.store.table.props;
+		return !!selectedValues && !!primaryKey;
+	}
 
-		if (this.store.states.selection.length) {
-			this.store.states.selection = [];
+	/**
+	 * 外部写入 selectedValues，不触发事件；与当前相同（自己发出的回写）时跳过
+	 * @param values 已选行的 key
+	 */
+	setValues(values: any[]) {
+		if (!this.isControlled || isEqual(values, this.getValues())) return;
+		this.selected = new Map(values.map(key => [key, this.selected.get(key)]));
+		this.syncRows();
+		this.updateAllSelected();
+	}
+
+	/**
+	 * states.selection 的写入口：存 raw 行，存成响应式代理后再用原始行查找会找不到
+	 * @param rows 当前数据中已选的行
+	 */
+	private write(rows: any[]) {
+		this.store.states.selection = rows.map(toRaw);
+	}
+
+	/**
+	 * 受控：按 key 取出当前数据中已选的行；数据换了实例时，保存的行对象随之更新
+	 */
+	private syncRows() {
+		const rows: any[] = [];
+		if (this.selected.size) {
+			const getKey = createRowKeyGetter(this.store.table.props.primaryKey);
+			// 从 raw 行取 key：每次勾选、换数据都要遍历全部行，经代理读取慢数倍
+			toRaw(this.store.flatData.value).forEach((row: any) => {
+				const key = getKey(row);
+				if (!this.selected.has(key)) return;
+				this.selected.set(key, row);
+				rows.push(row);
+			});
 		}
-		if (oldSelection.length > 0) {
-			this.store.table.emit('selection-change', { selection: [] } satisfies TableSelectionChangePayload);
+		this.write(rows);
+	}
+
+	/**
+	 * data 变化后同步选中项
+	 * @param isReplaced 是否换了数据（追加、重排时为 false）
+	 */
+	sync(isReplaced: boolean) {
+		if (this.isControlled) {
+			this.syncRows();
+		} else if (this.store.states.reserveSelection) {
+			this.updateByRowKey();
+		} else if (isReplaced) {
+			this.clear();
+		} else {
+			this.clean();
 		}
+		this.updateAllSelected();
+	}
+
+	/**
+	 * 树形数据原地增删后，移出不存在的行；reserveSelection 时保留
+	 */
+	prune() {
+		if (this.isControlled || !this.store.states.reserveSelection) this.clean();
+		this.updateAllSelected();
+	}
+
+	/**
+	 * 事件中的 selection：受控时含其它页勾选过的行，从未加载过的行没有行对象，不在其中
+	 * @returns 选中的行
+	 */
+	private getRows(): any[] {
+		const rows = this.isControlled
+			? [...this.selected.values()].filter(row => row !== void 0)
+			: toRaw(this.store.states.selection);
+		// 与插槽、其它事件一致，给出的行是响应式的
+		return rows.map(row => reactive(row));
+	}
+
+	/**
+	 * 全部已选行的 key
+	 * @returns key，未设置 primaryKey 时为 undefined
+	 */
+	private getValues(): any[] | undefined {
+		const { primaryKey } = this.store.table.props;
+		if (this.isControlled) return [...this.selected.keys()];
+		return primaryKey ? toRaw(this.store.states.selection).map(createRowKeyGetter(primaryKey)) : void 0;
+	}
+
+	private emitChange(selection = this.getRows()) {
+		this.store.table.emit('selection-change', { selection, values: this.getValues() } satisfies TableSelectionChangePayload);
+	}
+
+	/**
+	 * 勾选或取消一批行；受控时发出 update:selectedValues（先于其它事件，事件里读到的已是新值）
+	 * @param rows 行
+	 * @param value 是否选中
+	 * @returns 是否有变化
+	 */
+	private setRows(rows: any[], value: boolean) {
+		const { isControlled, store } = this;
+		// 不受控时按 raw 行认
+		const getKey = createRowKeyGetter(isControlled ? store.table.props.primaryKey : void 0);
+		const selected = isControlled
+			? this.selected
+			: new Map<unknown, any>(toRaw(store.states.selection).map((row: any) => [toRaw(row), row]));
+		let changed = false;
+
+		rows.forEach((row) => {
+			const key = getKey(row);
+			if (selected.has(key) === value) return;
+			value ? selected.set(key, row) : selected.delete(key);
+			changed = true;
+		});
+		if (!changed) return false;
+
+		if (isControlled) {
+			this.syncRows();
+			store.table.emit('update:selectedValues', this.getValues()!);
+		} else {
+			this.write([...selected.values()]);
+		}
+		return true;
+	}
+
+	clear() {
+		const { states, table } = this.store;
+		const changed = this.isControlled ? this.selected.size > 0 : states.selection.length > 0;
+
+		states.isAllSelected = false;
+		if (!changed) return;
+		this.selected.clear();
+		this.write([]);
+		this.isControlled && table.emit('update:selectedValues', []);
+		this.emitChange();
 	}
 
 	clean() {
+		if (this.isControlled) return this.syncRows();
 		const { primaryKey } = this.store.table.props;
 		const { selection = [] } = this.store.states;
 		if (!selection.length) return;
@@ -69,28 +205,24 @@ export class Selection {
 		}
 
 		if (deleted.length) {
-			const newSelection = selection.filter((item: any) => !deleted.includes(item));
-			this.store.states.selection = newSelection;
-			this.store.table.emit('selection-change', { selection: newSelection.slice() } satisfies TableSelectionChangePayload);
+			this.write(selection.filter((item: any) => !deleted.includes(item)));
+			this.emitChange();
 		}
 	}
 
 	toggle(row: any, selected?: any, emitChange = true) {
-		const { selection } = this.store.states;
-		const changed = toggleRowStatus(selection, row, selected);
+		const isSelected = this.isControlled
+			? this.selected.has(this.store.tree.getKey(row))
+			: this.isSelected(row);
+		const value = typeof selected === 'boolean' ? selected : !isSelected;
+		if (!this.setRows([row], value)) return;
 
-		if (changed) {
-			const newSelection = (this.store.states.selection || []).slice();
-			// 调用 API 修改选中值，不触发 select 事件
-			if (emitChange) {
-				this.store.table.emit('select', {
-					row,
-					selected: this.isSelected(row),
-					selection: newSelection
-				} satisfies TableSelectPayload);
-			}
-			this.store.table.emit('selection-change', { selection: newSelection } satisfies TableSelectionChangePayload);
+		const selection = this.getRows();
+		// 调用 API 修改选中值，不触发 select 事件
+		if (emitChange) {
+			this.store.table.emit('select', { row, selected: value, selection } satisfies TableSelectPayload);
 		}
+		this.emitChange(selection);
 	}
 
 	/**
@@ -98,11 +230,7 @@ export class Selection {
 	 * @param rows 待选中的行
 	 */
 	add(rows: any[]) {
-		const { selection } = this.store.states;
-		const added = rows.filter(row => !selection.includes(row));
-		if (!added.length) return;
-		this.store.states.selection = [...selection, ...added];
-		this.store.table.emit('selection-change', { selection: this.store.states.selection.slice() } satisfies TableSelectionChangePayload);
+		this.setRows(rows, true) && this.emitChange();
 	}
 
 	toggleAll = debounce(() => {
@@ -116,22 +244,12 @@ export class Selection {
 
 		this.store.states.isAllSelected = value;
 
-		let selectionChanged = false;
-		this.store.flatData.value.forEach((row: any, index: number) => {
-			if (selectable) {
-				if (selectable.call(null, row, index) && toggleRowStatus(selection, row, value, true)) {
-					selectionChanged = true;
-				}
-			} else if (toggleRowStatus(selection, row, value, true)) {
-				selectionChanged = true;
-			}
+		const rows = this.store.flatData.value.filter((row: any, index: number) => {
+			return !selectable || selectable.call(null, row, index);
 		});
-
-		this.store.states.selection = [...selection].filter(i => typeof i !== 'undefined');
-		const selection$ = this.store.states.selection.slice();
-		if (selectionChanged) {
-			this.store.table.emit('selection-change', { selection: selection$ } satisfies TableSelectionChangePayload);
-		}
+		const changed = this.setRows(rows, value);
+		const selection$ = this.getRows();
+		changed && this.emitChange(selection$);
 		this.store.table.emit('select-all', { selected: value, selection: selection$ } satisfies TableSelectAllPayload);
 	}, 10);
 
@@ -140,14 +258,14 @@ export class Selection {
 		const { selection } = this.store.states;
 		const selectedMap = getValuesMap(selection, primaryKey);
 		// TODO：这里的代码可以优化
-		this.store.states.selection = this.store.flatData.value.reduce((prev: any[], row: any) => {
+		this.write(this.store.flatData.value.reduce((prev: any[], row: any) => {
 			const rowId = getRowValue(row, primaryKey);
 			const rowInfo = selectedMap[rowId];
 			if (rowInfo) {
 				prev.push(row);
 			}
 			return prev;
-		}, []);
+		}, []));
 	}
 
 	updateAllSelected() {

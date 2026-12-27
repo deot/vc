@@ -514,6 +514,212 @@ const handleClear = () => {
 ```
 :::
 
+#### 跨页勾选
+
+换页或刷新后数据会换成新的，默认清空选中项。绑定 `v-model:selected-values`（需 `primary-key`）后按 key 保存：不在当前数据中的 key 保留，翻回来时自动勾上；编辑时也可以只用 id 回填。
+
+- 表头全选只增减当前数据的行；`clearSelection` 清空全部，包括其它页的。
+- 换数据、外部写入 `selected-values` 都不触发 `select`、`select-all`、`selection-change`。
+- `selection-change` 的 `values` 是全部已选的 key；`selection` 是行对象，包含其它页勾选过的行，不包含只给了 key、从未加载过的行。
+- key 严格比较，`1` 与 `'1'` 不同。表格分不清一行是被删除还是在别的页，删除数据后请自行移除它的 key。
+
+:::playground
+<!--
+<config lang="json5">
+{
+	previewInset: 16
+}
+</config>
+-->
+```vue
+<template>
+	<div class="table-demo">
+		<Table
+			v-model:selected-values="selectedValues"
+			:data="rows"
+			primary-key="id"
+			border
+			@selection-change="handleSelectionChange"
+		>
+			<TableColumn type="selection" :width="60" />
+			<TableColumn prop="name" label="名称" :width="160" />
+			<TableColumn prop="description" label="说明" />
+		</Table>
+		<Pagination v-model:current="page" :count="12" :page-size="4" />
+		<p class="table-demo__result">selected-values：{{ selectedValues }}；selection：{{ names }}</p>
+	</div>
+</template>
+
+<script setup>
+import { computed, ref } from 'vue';
+import { Pagination, Table, TableColumn } from '@deot/vc';
+
+const page = ref(1);
+// 12 在第 3 页，还没加载过：翻到那一页时自动勾上
+const selectedValues = ref([2, 12]);
+const names = ref('等待操作');
+
+const rows = computed(() => Array.from({ length: 4 }, (_, index) => {
+	const id = (page.value - 1) * 4 + index + 1;
+	return { id, name: `条目 ${id}`, description: '翻页后勾选仍然保留' };
+}));
+
+const handleSelectionChange = ({ selection }) => {
+	names.value = selection.map(row => row.name).join('、') || '无';
+};
+</script>
+
+<style scoped>
+.table-demo {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}
+
+.table-demo__result {
+	margin: 0;
+}
+</style>
+```
+:::
+
+#### 异步分页的全选
+
+分页数据由后端返回时，前端没有全部 id，「选择全部」要用「筛选条件 + 排除的 id」表达，由后端查出全部数据。选中范围由业务保存，再用 `computed` 接到 `selected-values`；表头的下拉菜单用选择列的 `header` 插槽组合。
+
+- 全选时翻到的新页自动勾上，取消的行记入 `excludeIds`。
+- 全选的含义依赖筛选条件，条件变化时应清空；翻页、排序、改每页条数时保留。
+- 全选时清空已选应重置选中范围，不要调用 `clearSelection`：此时 `selected-values` 只有当前页的 key。
+- 设置了 `selectable` 时，后端也要按同样的规则排除不可选的行，总数同理。
+
+:::playground
+<!--
+<config lang="json5">
+{
+	previewInset: 16
+}
+</config>
+-->
+```vue
+<template>
+	<div class="table-demo">
+		<Table
+			ref="table"
+			v-model:selected-values="selectedValues"
+			:data="rows"
+			primary-key="id"
+			border
+		>
+			<TableColumn type="selection" :width="72">
+				<template #header>
+					<div class="table-demo__header">
+						<Checkbox
+							:model-value="isPageSelected"
+							:indeterminate="!isPageSelected && selectedInPage > 0"
+							@click.stop="table.toggleAllSelection()"
+						/>
+						<Dropdown trigger="click" placement="bottom-left" caret @click="handleMenu">
+							<template #content>
+								<DropdownMenu>
+									<DropdownItem value="page">选择当前页 {{ rows.length }} 条</DropdownItem>
+									<DropdownItem value="all">选择全部 {{ total }} 条</DropdownItem>
+									<DropdownItem value="clear" :disabled="!count" divider>清空已选</DropdownItem>
+								</DropdownMenu>
+							</template>
+						</Dropdown>
+					</div>
+				</template>
+			</TableColumn>
+			<TableColumn prop="name" label="名称" :width="160" />
+			<TableColumn prop="description" label="说明" />
+		</Table>
+		<Pagination v-model:current="page" :count="total" :page-size="4" />
+		<p class="table-demo__result">已选 {{ count }} 条，提交：{{ payload }}</p>
+	</div>
+</template>
+
+<script setup>
+import { computed, reactive, ref, watch } from 'vue';
+import { Checkbox, Dropdown, DropdownItem, DropdownMenu, Pagination, Table, TableColumn } from '@deot/vc';
+
+const table = ref();
+const page = ref(1);
+const total = ref(0);
+const rows = ref([]);
+
+// all 为 false 时 keys 是已选的 id，为 true 时 keys 是被排除的 id
+const scope = reactive({ all: false, keys: [] });
+const pageIds = computed(() => rows.value.map(row => row.id));
+const count = computed(() => (scope.all ? total.value - scope.keys.length : scope.keys.length));
+
+const setScope = (all, keys = []) => {
+	// 全选后又逐条取消到 0 条：退回未选
+	if (all && keys.length >= total.value) return setScope(false);
+	Object.assign(scope, { all, keys });
+};
+
+const selectedValues = computed({
+	get: () => (scope.all ? pageIds.value.filter(id => !scope.keys.includes(id)) : scope.keys),
+	set: (values) => {
+		if (!scope.all) return setScope(false, values);
+		// 其它页的排除项不变，当前页的按勾选结果更新
+		setScope(true, [
+			...scope.keys.filter(id => !pageIds.value.includes(id)),
+			...pageIds.value.filter(id => !values.includes(id))
+		]);
+	}
+});
+const selectedInPage = computed(() => pageIds.value.filter(id => selectedValues.value.includes(id)).length);
+const isPageSelected = computed(() => rows.value.length > 0 && selectedInPage.value === rows.value.length);
+
+const payload = computed(() => (scope.all ? { all: true, filter: {}, excludeIds: scope.keys } : { ids: scope.keys }));
+
+const handleMenu = (value) => {
+	if (value === 'all') return setScope(true);
+	if (value === 'clear') return setScope(false);
+	selectedValues.value = [...new Set([...selectedValues.value, ...pageIds.value])];
+};
+
+// 模拟后端：只返回当前页与总数
+const query = async (current) => {
+	await new Promise(resolve => setTimeout(resolve, 300));
+	return {
+		total: 40,
+		data: Array.from({ length: 4 }, (_, index) => {
+			const id = (current - 1) * 4 + index + 1;
+			return { id, name: `条目 ${id}`, description: '全选后取消的行记入 excludeIds' };
+		})
+	};
+};
+
+watch(page, async (current) => {
+	const result = await query(current);
+	// 快速翻页时只采用当前页的结果
+	if (current !== page.value) return;
+	rows.value = result.data;
+	total.value = result.total;
+}, { immediate: true });
+</script>
+
+<style scoped>
+.table-demo {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}
+
+.table-demo__header {
+	display: flex;
+	align-items: center;
+}
+
+.table-demo__result {
+	margin: 0;
+}
+</style>
+```
+:::
+
 ### 当前行与单元格事件
 
 `highlight` 高亮当前行，点击行或调用 `setCurrentRow(row)` 切换，不传参数时取消；`current-row-value` 按 `primary-key` 指定当前行（只写）。当前行变化时触发 `current-change`。单元格与行的鼠标事件（`cell-mouseenter`、`cell-mouseleave`、`cell-click`、`cell-dblclick`、`cell-contextmenu`、`row-dblclick`、`row-contextmenu`）以及表头的 `header-click`、`header-contextmenu` 都以单对象参数回调。
@@ -2875,6 +3081,7 @@ const handleSize = (value) => {
 | keyValue | 树形数据的字段映射 | `{ children: string; hasChildren: string }` | - | `{ children: 'children', hasChildren: 'hasChildren' }` |
 | indent | 树形数据每一层的缩进（px；`MTable` 为 750 稿） | `number` | - | `16`；`MTable` 为 `32` |
 | expandedValues | 设置 `Table` 当前展开的行（展开行与树形节点），需要设置 `primary-key` 属性才能使用，该属性为展开行的 `[id]/value` 数组；未列出的行取 `default-expand-all`。 | `Array` | - | - |
+| selectedValues | 已选行的 `primary-key` 值数组，需要设置 `primary-key`；可使用 `v-model:selected-values`。不在当前数据中的值保留，见[跨页勾选](#跨页勾选)；不传时由表格自己保存选中的行 | `Array` | - | - |
 | expandSelectable | 树形子行是否可选择；为 `false` 时子行的勾选框隐藏，全选只作用于根行 | `boolean` | - | `true` |
 | showSummary | 是否在表尾显示合计行 | `boolean` | - | `false` |
 | getSummary | 自定义合计，返回由行组成的数组，按列的 `prop` 取值，见[合计与自定义统计](#合计与自定义统计) | `(context: { data: any[]; columns: any[]; sum: Record<string, any> }) => Record<string, any>[]` | - | - |
@@ -2903,7 +3110,8 @@ const handleSize = (value) => {
 | --- | --- | --- | --- |
 | select | 当用户手动勾选数据行的 Checkbox 时触发的事件 | `({ row, selected, selection }) => void 0` | `row`：勾选的行；`selected`：勾选后该行是否选中；`selection`：当前选中的所有行 |
 | select-all | 当用户手动勾选全选 Checkbox 时触发的事件 | `({ selected, selection }) => void 0` | `selected`：全选（`true`）或取消全选（`false`）；`selection`：当前选中的所有行 |
-| selection-change | 当选择项发生变化时会触发该事件 | `({ selection }) => void 0` | `selection`：当前选中的所有行 |
+| selection-change | 当选择项发生变化时会触发该事件 | `({ selection, values }) => void 0` | `selection`：当前选中的所有行，设置了 `selected-values` 时含其它页勾选过的行；`values`：全部已选行的 key，未设置 `primary-key` 时为 `undefined` |
+| update:selectedValues | 勾选变化时触发（`v-model:selected-values`），仅在传入 `selected-values` 时 | `(values) => void` | 全部已选行的 key：保持原有顺序，新勾选的在最后 |
 | cell-mouseenter | 当单元格 hover 进入时会触发该事件 | `({ row, rowIndex, column, columnIndex, cell, event }) => void 0` | `row`：所在行的数据；`rowIndex`：行号；`column`：所在列；`columnIndex`：列号；`cell`：单元格元素；`event`：事件对象 |
 | cell-mouseleave | 当单元格 hover 退出时会触发该事件 | 同 `cell-mouseenter` |  |
 | cell-click | 当某个单元格被点击时会触发该事件 | 同 `cell-mouseenter` |  |
@@ -2938,7 +3146,7 @@ const handleSize = (value) => {
 
 | 方法名 | 说明 | 参数 | 返回值 |
 | --- | --- | --- | --- |
-| clearSelection | 用于多选表格，清空用户的选择 | - | `void` |
+| clearSelection | 用于多选表格，清空用户的选择；设置了 `selected-values` 时包括其它页的 | - | `void` |
 | toggleRowSelection | 用于多选表格，切换某一行的选中状态，如果使用了第二个参数，则是设置这一行选中与否（selected 为 true 则选中） | `row`：要切换的行数据；`selected`：设置该行的选中状态；`emitChange`：是否触发 `select`，缺省为 `true` | `void` |
 | toggleAllSelection | 用于多选表格，切换所有行的选中状态 | - | `void` |
 | toggleRowExpansion | 用于可展开表格与树形表格，切换某一行的展开状态，如果使用了第二个参数，则是设置这一行展开与否（expanded 为 true 则展开） | `row`：要展开的行数据；`expanded`：设置该行是否展开 | `void` |
@@ -2983,7 +3191,7 @@ const handleSize = (value) => {
 | class | 列的 `className` | `string` | - |  |
 | labelClass | 当前列标题的自定义类名 | `string` | - | - |
 | selectable | 仅对 `type=selection` 的列有效，类型为 `Function`，`Function` 的返回值用来决定这一行的 `CheckBox` 是否可以勾选；`index` 为行在可选择行中的下标（树形表格按展开前的全部行计，与展开状态无关）；行对象需唯一，同一对象在数据中重复出现时，下标取最后一次出现的位置 | `(row: any, rowIndex: number) => boolean` | - | - |
-| reserveSelection | 仅对 `type=selection` 的列有效，类型为 `boolean`，为 `true` 则会在数据更新之后保留之前选中的数据（需指定 `primary-key`） | `boolean` | - | `false` |
+| reserveSelection | 仅对 `type=selection` 的列有效，类型为 `boolean`，为 `true` 则会在数据更新之后保留之前选中的数据（需指定 `primary-key`），新数据中没有的行不保留；跨页保留使用 Table 的 `selected-values`，此时该属性不起作用 | `boolean` | - | `false` |
 | filterOptions | 表头筛选的配置，原样传给筛选组件，字段见下方 [filter-options](#filter-options) | `Object` | - | - |
 | sortable | 显示排序箭头，selection/expand/drag 列不支持 | `boolean` | - | `false` |
 | tooltip | 表头帮助图标的提示内容。字符串按文本渲染，需要 HTML 时传 `{ type: 'html', value }`；也可传函数，函数返回的字符串同样按文本渲染 | `string \| { type: string; value: any } \| ((context: { column: any; store: any }) => string)` | - | - |

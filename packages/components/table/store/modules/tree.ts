@@ -121,8 +121,7 @@ export class Tree {
 			if (value === this.built) return;
 			this.store.updateList();
 			// 被移除的行移出选中项；reserveSelection 时保留，与 setData 一致
-			this.store.states.reserveSelection || this.store.selection.clean();
-			this.store.selection.updateAllSelected();
+			this.store.selection.prune();
 			this.store.scheduleLayout();
 		});
 	}
