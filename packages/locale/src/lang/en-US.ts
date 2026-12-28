@@ -272,6 +272,11 @@ export const enUS: Language = {
 			404: 'Page not found',
 			500: 'Something went wrong, please try again later'
 		},
+		VirtualKeyboard: {
+			okText: 'OK',
+			backspace: 'Delete',
+			hide: 'Hide keyboard'
+		},
 		Spin: {
 			loading: 'Loading'
 		},

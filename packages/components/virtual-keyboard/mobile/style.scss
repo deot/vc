@@ -1,0 +1,194 @@
+@use 'sass:map';
+@use '../../style/helper' as *;
+
+$component-name: vcm-virtual-keyboard;
+$color-contrast-light: varfix(color-contrast-light, virtual-keyboard);
+$color-dark-lighter: varfix(color-dark-lighter, virtual-keyboard);
+$color-light-deeper: varfix(color-light-deeper, virtual-keyboard);
+$color-primary: varfix(color-primary, virtual-keyboard);
+$background-color-lightest: varfix(background-color-lightest, virtual-keyboard);
+$foreground-color: varfix(foreground-color, virtual-keyboard);
+
+// 尺寸（750 稿，随 --vc-rem 缩放；括号内为 375 宽）写成局部变量 --vc-virtual-keyboard-<键>，可单独覆盖
+// - gap：按键之间、四周的间距 12（6）
+// - key-*：按键高 96（48），数字 48（24），图标 48（24），圆角 16（8）；background / key-background 为面板与按键的底色
+// - ok-font-size：右侧「确定」32（16）
+// - header-*：顶部栏高 88（44），标题 30（15），确定 32（16），收起图标 44（22）
+$sizes: (
+	gap: remfix(12),
+	key-height: remfix(96),
+	key-font-size: remfix(48),
+	key-icon-size: remfix(48),
+	key-radius: remfix(16),
+	ok-font-size: remfix(32),
+	header-height: remfix(88),
+	header-padding: remfix(20),
+	title-font-size: remfix(30),
+	close-size: remfix(44)
+);
+
+@function v($key) {
+	@return localfix(virtual-keyboard, $key, map.get($sizes, $key));
+}
+
+@include block($component-name) {
+	& {
+		color: $foreground-color;
+		background-color: localfix(virtual-keyboard, background, $color-light-deeper);
+		user-select: none;
+		-webkit-tap-highlight-color: transparent;
+		-webkit-touch-callout: none;
+	}
+
+	// 默认插槽的包裹元素：不影响输入框原来的布局
+	@include element(target) {
+		display: contents;
+	}
+
+	// 定位层：面板在其中滑入滑出，自身不动
+	@include element(wrapper) {
+		position: fixed;
+		right: 0;
+		bottom: 0;
+		left: 0;
+		z-index: 1000;
+
+		.#{$component-name} {
+			padding-bottom: env(safe-area-inset-bottom);
+		}
+	}
+
+	// 标题始终居中：两侧各占剩余宽度的一半
+	@include element(header) {
+		display: flex;
+		height: v(header-height);
+		align-items: center;
+	}
+
+	@include element((left, right)) {
+		display: flex;
+		min-width: max-content;
+		align-items: center;
+		flex: 1 1 0;
+	}
+
+	@include element(right) {
+		justify-content: flex-end;
+	}
+
+	@include element(title) {
+		@include common-ellipsis;
+
+		& {
+			min-width: 0;
+			font-size: v(title-font-size);
+			color: $color-dark-lighter;
+		}
+	}
+
+	@include element((close, ok)) {
+		@include button-reset;
+
+		& {
+			display: flex;
+			height: v(header-height);
+			padding: 0 v(header-padding);
+			cursor: pointer;
+			align-items: center;
+			touch-action: manipulation;
+		}
+	}
+
+	@include element(close) {
+		font-size: v(close-size);
+		color: $color-dark-lighter;
+	}
+
+	@include element(ok) {
+		font-size: v(ok-font-size);
+		color: $color-primary;
+
+		@include when(disabled) {
+			cursor: not-allowed;
+			opacity: .4;
+		}
+	}
+
+	// 按下即输入，手指在按键上滑动时不滚动页面
+	@include element(keys) {
+		display: grid;
+		padding: v(gap);
+		grid-auto-rows: v(key-height);
+		gap: v(gap);
+		touch-action: none;
+	}
+
+	@include element(header) {
+		+ .#{$component-name}__keys {
+			padding-top: 0;
+		}
+	}
+
+	@include element(key) {
+		@include button-reset;
+
+		& {
+			position: relative;
+			display: flex;
+			min-width: 0;
+			font-size: v(key-font-size);
+			line-height: 1;
+			cursor: pointer;
+			background-color: localfix(virtual-keyboard, key-background, $background-color-lightest);
+			border-radius: v(key-radius);
+			align-items: center;
+			justify-content: center;
+			touch-action: none;
+		}
+
+		// 可点区域扩到间距的一半：点在两个键之间也有反应
+		&::before {
+			position: absolute;
+			content: '';
+			inset: calc(#{v(gap)} / -2);
+		}
+
+		// 按下加深：盖一层文字颜色
+		&::after {
+			position: absolute;
+			pointer-events: none;
+			background-color: currentcolor;
+			border-radius: inherit;
+			content: '';
+			opacity: 0;
+			transition: opacity .2s;
+			inset: 0;
+		}
+
+		&.is-pressed:not(.is-disabled)::after {
+			opacity: .12;
+			transition: none;
+		}
+
+		@each $type in (backspace, hide) {
+			@include when($type) {
+				font-size: v(key-icon-size);
+			}
+		}
+
+		@include when(ok) {
+			font-size: v(ok-font-size);
+			color: $color-contrast-light;
+			background-color: $color-primary;
+
+			&::after {
+				background-color: #000;
+			}
+		}
+
+		@include when(disabled) {
+			cursor: not-allowed;
+			opacity: .4;
+		}
+	}
+}

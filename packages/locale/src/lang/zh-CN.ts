@@ -272,6 +272,11 @@ export const zhCN: Language = {
 			404: '页面不存在',
 			500: '服务异常，请稍后重试'
 		},
+		VirtualKeyboard: {
+			okText: '确定',
+			backspace: '删除',
+			hide: '收起键盘'
+		},
 		Spin: {
 			loading: '加载中'
 		},

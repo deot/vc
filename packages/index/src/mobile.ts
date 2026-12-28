@@ -135,6 +135,8 @@ import {
 	MTreeSelect,
 	MUpload,
 	MUploadPicker,
+	MVirtualKeyboard,
+	MVirtualKeyboardView,
 	MWatermark
 } from '@deot/vc-components';
 
@@ -272,5 +274,7 @@ export const MobileComponents = {
 	MTreeSelect,
 	MUpload,
 	MUploadPicker,
+	MVirtualKeyboard,
+	MVirtualKeyboardView,
 	MWatermark
 };

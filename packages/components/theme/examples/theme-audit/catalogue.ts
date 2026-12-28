@@ -19,7 +19,8 @@ export const GROUPS = [
 		label: '数据录入',
 		names: [
 			'Artboard', 'AutoComplete', 'Cascader', 'Checkbox', 'ColorPicker', 'DatePicker', 'Editor', 'Form', 'ImageCrop', 'Input',
-			'Mention', 'Picker', 'Radio', 'Rate', 'Select', 'Slider', 'SortList', 'Switch', 'Textarea', 'TimePicker', 'Upload', 'UploadPicker'
+			'Mention', 'Picker', 'Radio', 'Rate', 'Select', 'Slider', 'SortList', 'Switch', 'Textarea', 'TimePicker', 'Upload', 'UploadPicker',
+			'VirtualKeyboard'
 		]
 	},
 	{
@@ -53,10 +54,13 @@ export const COMPONENT_COUNT = GROUPS.reduce((total, group) => total + group.nam
 export const MOBILE_COMPONENTS = new Set<AuditComponentName>([
 	'Input', 'Textarea', 'Checkbox', 'Radio', 'Switch',
 	'Picker', 'DatePicker', 'Form', 'List', 'Tabs', 'Carousel', 'UploadPicker',
-	'SortList', 'Modal', 'ActionSheet', 'Toast', 'SwipeAction', 'NavBar', 'TabBar', 'AutoComplete', 'Mention', 'Calendar', 'Menu'
+	'SortList', 'Modal', 'ActionSheet', 'Toast', 'SwipeAction', 'NavBar', 'TabBar', 'AutoComplete', 'Mention', 'Calendar', 'Menu',
+	'VirtualKeyboard'
 ]);
 
-export const MOBILE_ONLY = new Set<AuditComponentName>(['Picker', 'List', 'ActionSheet', 'Toast', 'SwipeAction', 'NavBar', 'TabBar']);
+export const MOBILE_ONLY = new Set<AuditComponentName>([
+	'Picker', 'List', 'ActionSheet', 'Toast', 'SwipeAction', 'NavBar', 'TabBar', 'VirtualKeyboard'
+]);
 
 // 内容较宽的卡片占两列
 export const WIDE_COMPONENTS = new Set<AuditComponentName>(['Button', 'Tabs', 'Table', 'Calendar', 'Editor', 'Layout']);

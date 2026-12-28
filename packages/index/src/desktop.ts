@@ -131,6 +131,8 @@ import {
 	TreeSelect,
 	Upload,
 	UploadPicker,
+	VirtualKeyboard,
+	VirtualKeyboardView,
 	Watermark
 } from '@deot/vc-components';
 
@@ -264,5 +266,7 @@ export const DesktopComponents = {
 	TreeSelect,
 	Upload,
 	UploadPicker,
+	VirtualKeyboard,
+	VirtualKeyboardView,
 	Watermark
 };

@@ -190,5 +190,7 @@ export * from './upload';
 export * from './upload/index.m';
 export * from './upload-picker';
 export * from './upload-picker/index.m';
+export * from './virtual-keyboard';
+export * from './virtual-keyboard/index.m';
 export * from './watermark';
 export * from './watermark/index.m';

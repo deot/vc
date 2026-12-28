@@ -91,6 +91,7 @@ import Transition from './modules/transition.vue';
 import Tree from './modules/tree.vue';
 import Upload from './modules/upload.vue';
 import UploadPicker from './modules/upload-picker.vue';
+import VirtualKeyboard from './modules/virtual-keyboard.vue';
 import Watermark from './modules/watermark.vue';
 
 export const MODULES = {
@@ -185,5 +186,6 @@ export const MODULES = {
 	Tree,
 	Upload,
 	UploadPicker,
+	VirtualKeyboard,
 	Watermark
 } as Record<AuditComponentName, Component>;
