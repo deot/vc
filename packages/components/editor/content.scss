@@ -24,7 +24,10 @@ $heading-sizes: (1: 2em, 2: 1.5em, 3: 1.17em, 4: 1em, 5: .83em, 6: .67em);
 .vc-editor-view .ql-editor {
 	padding: 0;
 
+	// 占位文字从内容区的起点开始，与光标对齐（Quill 固定为左右各 15px，对应它默认的内边距）；使用方另设内边距时同样对齐
 	&.ql-blank::before {
+		right: auto;
+		left: auto;
 		color: $color-dark-extralight;
 	}
 }
