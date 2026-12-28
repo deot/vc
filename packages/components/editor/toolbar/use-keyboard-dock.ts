@@ -1,4 +1,4 @@
-import { ref, shallowRef, watch } from 'vue';
+import { nextTick, ref, shallowRef, watch } from 'vue';
 import type { Ref, ShallowRef } from 'vue';
 import { isEqual } from 'lodash-es';
 import { listen } from '../utils';
@@ -24,8 +24,9 @@ const getDockStyle = (): DockStyle => {
 /**
  * 工具栏停靠在虚拟键盘上方（toolbarPlacement: 'keyboard'）
  * - 停靠时工具栏改为 fixed 并移到弹层挂载点（见 use-editor），位置按 visualViewport 计算；位置没变时不替换 style（不引起渲染）
- * - 原位置由占位保持高度，内容不跳动
- * - 光标被工具栏挡住时滚动页面，让光标停在工具栏上方；可视区变化、内容与选区变化时下一帧检查
+ * - 原位置由占位保持高度，内容不跳动；停靠与归位时节点被移动，横向滚动会被浏览器清零，移动后还原
+ * - 光标被工具栏挡住时滚动页面，让光标停在工具栏上方；可视区变化、内容与选区变化时下一帧检查。
+ *   用户自己滚动后不再跟随光标，否则页面会被拉回来；直到再次输入或移动光标
  * @param options ~
  * @param options.active 是否停靠
  * @param options.holder 工具栏的占位容器（停靠时保持原高度）
@@ -60,16 +61,32 @@ export const useKeyboardDock = (options: {
 	};
 
 	let frame = 0;
+	let isFollowing = true;
 	const refresh = () => {
 		cancelAnimationFrame(frame);
 		frame = requestAnimationFrame(() => {
 			if (!active.value) return;
 			update();
-			reveal();
+			isFollowing && reveal();
 		});
 	};
+	const follow = () => {
+		isFollowing = true;
+		refresh();
+	};
+	const unfollow = () => {
+		isFollowing = false;
+	};
+	// 在移动节点前（渲染前的 watch 中）调用
+	const keepScroll = () => {
+		const tools = getToolbar()?.firstElementChild;
+		const left = tools?.scrollLeft;
+		left && nextTick(() => (tools.scrollLeft = left));
+	};
+	const listenerOptions = { capture: true, passive: true };
 
 	watch(active, (value, _, onCleanup) => {
+		keepScroll();
 		if (!value) return;
 		const viewport = window.visualViewport;
 		height.value = holder.value?.offsetHeight || 0;
@@ -77,12 +94,16 @@ export const useKeyboardDock = (options: {
 		viewport?.addEventListener('resize', refresh);
 		viewport?.addEventListener('scroll', refresh);
 		window.addEventListener('resize', refresh);
-		const off = editor.value && listen(editor.value, refresh);
-		refresh();
+		window.addEventListener('touchmove', unfollow, listenerOptions);
+		window.addEventListener('wheel', unfollow, listenerOptions);
+		const off = editor.value && listen(editor.value, follow);
+		follow();
 		onCleanup(() => {
 			viewport?.removeEventListener('resize', refresh);
 			viewport?.removeEventListener('scroll', refresh);
 			window.removeEventListener('resize', refresh);
+			window.removeEventListener('touchmove', unfollow, listenerOptions);
+			window.removeEventListener('wheel', unfollow, listenerOptions);
 			off?.();
 			cancelAnimationFrame(frame);
 			style.value = undefined;

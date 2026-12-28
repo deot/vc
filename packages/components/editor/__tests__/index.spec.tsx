@@ -1065,4 +1065,66 @@ describe('MEditor', () => {
 		wrapper.unmount();
 		delete (window as any).visualViewport;
 	});
+
+	it('keeps the caret above the docked toolbar until the user scrolls', async () => {
+		const viewport = Object.assign(new EventTarget(), { offsetTop: 0, offsetLeft: 0, width: 375, height: 500 });
+		Object.defineProperty(window, 'visualViewport', { configurable: true, value: viewport });
+		const scrollBy = vi.spyOn(window, 'scrollBy').mockImplementation(() => {});
+
+		const { wrapper, editor } = await mountMobile();
+		editor.setText('12345');
+		// 光标底边 420，工具栏上沿 400
+		vi.spyOn(editor.selection, 'getBounds').mockReturnValue({ top: 400, left: 0, width: 0, height: 20, right: 0, bottom: 420 } as any);
+		vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+			return new DOMRect(0, this.classList.contains('vc-editor__toolbar') ? 400 : 0, 375, 44);
+		});
+		editor.setSelection(1, 0, 'user');
+		await flush();
+		await sleep(50);
+		expect(scrollBy).toHaveBeenCalledWith(0, 28);
+
+		// 用户滑动页面：可视区滚动、变化时不再把页面拉回光标处
+		scrollBy.mockClear();
+		window.dispatchEvent(new Event('touchmove'));
+		viewport.dispatchEvent(new Event('scroll'));
+		await sleep(50);
+		viewport.dispatchEvent(new Event('resize'));
+		await sleep(50);
+		expect(scrollBy).not.toHaveBeenCalled();
+
+		// 再次移动光标：恢复跟随
+		editor.setSelection(3, 0, 'user');
+		await sleep(50);
+		expect(scrollBy).toHaveBeenCalledWith(0, 28);
+
+		wrapper.unmount();
+		delete (window as any).visualViewport;
+	});
+
+	it('restores the horizontal scroll of the toolbar after it is docked and put back', async () => {
+		// 浏览器移动节点时清零其滚动位置，jsdom 不会
+		const { insertBefore } = Node.prototype;
+		vi.spyOn(Node.prototype, 'insertBefore').mockImplementation(function (this: Node, node: any, child: any) {
+			const result = insertBefore.call(this, node, child);
+			const tools = (node as HTMLElement).querySelector?.('.vc-editor__tools');
+			tools && (tools.scrollLeft = 0);
+			return result as any;
+		});
+		const { wrapper, editor } = await mountMobile();
+		const tools = document.querySelector('.vc-editor__tools') as HTMLElement;
+		tools.scrollLeft = 120;
+
+		editor.root.focus();
+		await flush();
+		expect(tools.closest('.is-docked')).not.toBe(null);
+		expect(tools.scrollLeft).toBe(120);
+
+		tools.scrollLeft = 200;
+		editor.root.blur();
+		await flush();
+		expect(tools.closest('.is-docked')).toBe(null);
+		expect(tools.scrollLeft).toBe(200);
+
+		wrapper.unmount();
+	});
 });
