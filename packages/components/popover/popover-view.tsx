@@ -8,10 +8,7 @@ import {
 	watch,
 	provide,
 	onMounted,
-	onUnmounted,
-	Comment,
-	Fragment,
-	isVNode
+	onUnmounted
 } from 'vue';
 import type { ComponentInternalInstance } from 'vue';
 import { Resize } from '@deot/helper-resize';
@@ -22,6 +19,7 @@ import usePos, { getClip, fitMaxSize, getMount } from './use-pos';
 import { setTrigger, isInArea, getIsolatedContexts, keepFocus } from './utils';
 import { TransitionScale } from '../transition';
 import { Customer } from '../customer';
+import { hasContent } from '../fragment/utils';
 import { Portal } from '../portal';
 import { Scroller } from '../scroller';
 import { ScrollerManager } from '../scroller/core/manager';
@@ -36,13 +34,6 @@ const emits = defineEvents<Events>({ 'portal-fulfilled': null, 'close': null });
 
 // 同时是 CSS 块名、主题变量前缀（--vc-popover-wrapper-*）与 Popover.open 的默认 Portal 名
 const COMPONENT_NAME = 'vc-popover-wrapper';
-
-// 插槽是否渲染出了内容：条件不成立时得到的是注释节点或空片段（片段的子节点此时尚未规范化，可能是 null / false）
-const hasContent = (node: unknown): boolean => {
-	if (Array.isArray(node)) return node.some(hasContent);
-	if (!isVNode(node)) return node != null && typeof node !== 'boolean' && node !== '';
-	return node.type === Fragment ? hasContent(node.children) : node.type !== Comment;
-};
 
 export const PopoverView = defineComponent({
 	name: COMPONENT_NAME,
