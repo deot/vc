@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick, ref } from 'vue';
 import { config, mount } from '@vue/test-utils';
 import { Utils } from '@deot/dev-test';
+import { Resize } from '@deot/helper-resize';
 
 // 走真实 Transition，进入和离开钩子才会播放动画
 config.global.stubs.transition = false;
@@ -261,6 +262,73 @@ describe('reveal.ts', () => {
 		expect(timingsOf(mask)).toMatchObject([{ delay: 0, duration: 333 }]);
 		fading.cancel();
 		await fading.finished;
+	});
+
+	it('follows the size of the picture while playing, unless a subject is given', async () => {
+		const on = vi.spyOn(Resize, 'on');
+		// 这一帧画面带着位移 (-10, -5)
+		vi.stubGlobal('DOMMatrixReadOnly', class {
+			m41 = -10;
+			m42 = -5;
+		});
+		const frame = document.createElement('div');
+		const body = document.createElement('div');
+		frame.append(body);
+		document.body.append(frame);
+		const size = { width: 100, height: 40 };
+		Object.defineProperty(body, 'offsetWidth', { get: () => size.width });
+		Object.defineProperty(body, 'offsetHeight', { get: () => size.height });
+		frame.getBoundingClientRect = () => rectOf(0, 0, 200, 100);
+		body.getBoundingClientRect = () => rectOf(50, 30, 100, 40);
+		const trigger = { left: 0, top: 0, width: 20, height: 10 };
+		const rest = 'translate3d(0px, 0px, 0) scale(1)';
+
+		const opening = reveal({ frame, body, trigger, offset: 'auto', opacity: true })!;
+		const [target, resize, options] = on.mock.calls[0] as any;
+		expect(target).toBe(body);
+		expect(options).toEqual({ shared: true });
+		const animations = [...frame.getAnimations(), ...body.getAnimations()];
+		const initial = framesOf(frame, 'clipPath');
+		const off = vi.spyOn(ResizeObserver.prototype, 'unobserve');
+
+		// 尺寸没变（开始监听时的回调）、被隐藏时不改
+		resize();
+		size.height = 0;
+		resize();
+		expect(framesOf(frame, 'clipPath')).toEqual(initial);
+
+		// 变高后仍居中：布局位置 (50, 10)，量到的盒子是它加上这一帧的位移
+		size.height = 80;
+		body.getBoundingClientRect = () => rectOf(40, 5, 50, 40);
+		resize();
+		expect(framesOf(frame, 'clipPath')).toEqual([['inset(0px 180px 90px 0px)', 'inset(10px 50px 10px 50px)']]);
+		expect(framesOf(body, 'transform')[0]).toEqual(['translate3d(-50px, -13px, 0) scale(0.2)', rest]);
+		expect(framesOf(body, 'opacity').at(-1)).toEqual([0, 1]);
+		// 还是原来的动画，进度不变
+		expect([...frame.getAnimations(), ...body.getAnimations()]).toEqual(animations);
+
+		opening.cancel();
+		await opening.finished;
+		await Utils.sleep(0);
+		expect(off).toHaveBeenCalledWith(body);
+
+		// 关闭时终点是触发元素，起点跟着内容走
+		const leaving = reveal({ frame, body, trigger, isLeave: true })!;
+		size.height = 40;
+		body.getBoundingClientRect = () => rectOf(40, 25, 50, 20);
+		(on.mock.calls[1] as any)[1]();
+		expect(framesOf(frame, 'clipPath')).toEqual([['inset(30px 50px 30px 50px)', 'inset(0px 180px 90px 0px)']]);
+		expect(framesOf(body, 'transform')[0][0]).toBe(rest);
+		leaving.cancel();
+		await leaving.finished;
+
+		// 指定了 subject：由调用方决定露出哪一块
+		const partial = reveal({ frame, body, trigger, subject: { left: 0, top: 0, width: 10, height: 10 } })!;
+		expect(on).toHaveBeenCalledTimes(2);
+		partial.cancel();
+		await partial.finished;
+		vi.unstubAllGlobals();
+		vi.restoreAllMocks();
 	});
 
 	it('fades in and out over the same duration', async () => {

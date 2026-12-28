@@ -58,14 +58,25 @@ const runningAnimations = new Set<MockAnimation>();
 class MockAnimation {
 	playState: AnimationPlayState = 'running';
 	playbackRate = 1;
-	effect: { target: Element; getKeyframes: () => Keyframe[]; getTiming: () => KeyframeAnimationOptions };
+	effect: {
+		target: Element;
+		getKeyframes: () => Keyframe[];
+		setKeyframes: (value: Keyframe[]) => void;
+		getTiming: () => KeyframeAnimationOptions;
+	};
+
 	finished: Promise<MockAnimation>;
 	private settle!: (isDone: boolean) => void;
 	private timer?: ReturnType<typeof setTimeout>;
 
 	constructor(target: Element, keyframes: Keyframe[], options: number | KeyframeAnimationOptions = {}) {
 		const timing = typeof options === 'number' ? { duration: options } : options;
-		this.effect = { target, getKeyframes: () => keyframes, getTiming: () => timing };
+		this.effect = {
+			target,
+			getKeyframes: () => keyframes,
+			setKeyframes: value => (keyframes = value),
+			getTiming: () => timing
+		};
 		this.finished = new Promise((resolve, reject) => {
 			this.settle = isDone => (isDone ? resolve(this) : reject(new DOMException('The animation was aborted', 'AbortError')));
 		});
