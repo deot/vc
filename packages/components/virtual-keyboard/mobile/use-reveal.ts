@@ -57,12 +57,20 @@ export const useReveal = (wrapper: Ref<HTMLElement | undefined>) => {
 		if (overlap <= 0 || !scrollers.length) return;
 		const [scroller] = scrollers;
 		const box = scroller === getScrollingElement(window) ? document.body : scroller;
-		const padding = parseFloat(getComputedStyle(box).paddingBottom) || 0;
+		let padding = parseFloat(getComputedStyle(box).paddingBottom) || 0;
 		if (!restore) {
 			const original = box.style.paddingBottom;
 			restore = () => (box.style.paddingBottom = original);
 		}
-		box.style.paddingBottom = `${padding + Math.ceil(overlap / getScale(scroller))}px`;
+		const extend = (distance: number) => {
+			padding += distance;
+			box.style.paddingBottom = `${padding}px`;
+		};
+		const distance = Math.ceil(overlap / getScale(scroller));
+		extend(distance);
+		// 内容不足一屏时，先填上的是底部的空白，没有变成可滚动的距离：补上差的部分
+		const lack = distance - (scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop);
+		lack > 0 && extend(lack);
 		scroll(scroller);
 	};
 

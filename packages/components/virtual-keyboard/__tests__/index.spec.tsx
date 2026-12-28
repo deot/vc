@@ -312,6 +312,25 @@ describe('MVirtualKeyboard：v-model', () => {
 		restore();
 	});
 
+	it('内容不足一屏时，补上被底部空白抵消的部分', async () => {
+		const { trigger } = setup();
+		const { restore } = mockCovered(trigger);
+		const page = (document.scrollingElement || document.documentElement) as any;
+		// 底部有 32 的空白：内边距先填上它，之后才能滚动
+		let scrolled = 0;
+		const getMax = () => Math.max(0, parseFloat(document.body.style.paddingBottom) - 10 - 32);
+		Object.defineProperty(page, 'scrollHeight', { configurable: true, get: getMax });
+		Object.defineProperty(page, 'scrollTop', { configurable: true, get: () => scrolled });
+		page.scrollBy = ({ top }: { top: number }) => (scrolled = Math.min(getMax(), scrolled + top));
+		trigger.getBoundingClientRect = () => ({ bottom: 700 - scrolled, width: 10, height: 10 }) as DOMRect;
+		tap(trigger);
+		await flush();
+		// 键盘上沿 500，留出 12
+		expect(scrolled).toBe(212);
+		delete page.scrollTop;
+		restore();
+	});
+
 	it('closeOnClickOutside 为 false 时不收起；没有 v-model:visible 时也能收起', async () => {
 		const wait = () => new Promise(resolve => setTimeout(resolve, 20));
 		const first = setup({ closeOnClickOutside: false });
