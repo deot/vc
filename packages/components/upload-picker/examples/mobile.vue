@@ -70,7 +70,7 @@ const dataSource = ref([
 	'https://dummyimage.com/132x132/555/fff.png?text=2',
 	'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4',
 	'https://interactive-examples.mdn.mozilla.net/media/cc0-audio/t-rex-roar.mp3',
-	{ value: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf', label: '示例文件-2026.pdf', type: 'file' }
+	{ value: 'https://mozilla.github.io/pdf.js/web/compressed.tracemonkey-pldi-09.pdf', label: '示例文件-2026.pdf', type: 'file' }
 ]);
 
 const images = ref([

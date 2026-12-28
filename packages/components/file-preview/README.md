@@ -11,7 +11,7 @@
 
 ### 基础用法
 
-`data` 可以是逗号分隔的字符串、地址数组或对象数组。点击后打开查看器，包含 `data` 中的全部项并定位到点击的那一项：图片可缩放、拖动，视频、音频使用原生播放控件，PDF 与 Office 文件内嵌预览。“新窗口打开”使用当前预览地址（Office 为在线预览地址）；“下载”使用文件本身的地址。没有内嵌预览时，文件名与按钮分两行。
+`data` 可以是逗号分隔的字符串、地址数组或对象数组。点击后打开查看器，包含 `data` 中的全部项并定位到点击的那一项：图片可缩放、拖动，视频、音频使用原生播放控件，PDF 与 Office 文件内嵌预览。“新窗口打开”打开文件本身（Office 为完整的在线预览页）；“下载”使用文件本身的地址。有内嵌预览时，文件名与这两个按钮在顶部，其余空间都给内容；没有内嵌预览时，在页面中间分两行显示。
 
 文件项与 `UploadPicker` 共用两种样式：整行（缩略图或文件标记、文件名）与方格（图片、视频铺满，音频、文件为标记加文件名）。
 
@@ -35,7 +35,7 @@ import { FilePreview } from '@deot/vc';
 
 const data = [
 	{ source: 'https://dummyimage.com/1800x600/555/fff.png?text=banner', name: 'banner.png' },
-	{ source: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf', name: '示例文件-2026.pdf' },
+	{ source: 'https://mozilla.github.io/pdf.js/web/compressed.tracemonkey-pldi-09.pdf', name: '示例文件-2026.pdf' },
 	'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4',
 	'https://interactive-examples.mdn.mozilla.net/media/cc0-audio/t-rex-roar.mp3',
 	{ source: 'https://dummyimage.com/600x1800/555/fff.png?text=detail', name: 'detail.png' }
@@ -80,7 +80,7 @@ const types = ['', 'list', 'grid', 'group'];
 const type = ref('');
 const data = [
 	{ source: 'https://dummyimage.com/1800x600/555/fff.png?text=1', name: '1.png' },
-	{ source: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf', name: '示例文件-2026.pdf' },
+	{ source: 'https://mozilla.github.io/pdf.js/web/compressed.tracemonkey-pldi-09.pdf', name: '示例文件-2026.pdf' },
 	'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4',
 	{ source: 'https://dummyimage.com/600x1800/555/fff.png?text=2', name: '2.png' },
 	'https://interactive-examples.mdn.mozilla.net/media/cc0-audio/t-rex-roar.mp3'
@@ -157,7 +157,7 @@ const data = [
 		thumbnail: 'https://dummyimage.com/96x96/1db88c/fff.png?text=cover'
 	},
 	'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4',
-	{ source: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf', name: '示例文件-2026.pdf' }
+	{ source: 'https://mozilla.github.io/pdf.js/web/compressed.tracemonkey-pldi-09.pdf', name: '示例文件-2026.pdf' }
 ];
 </script>
 
@@ -211,7 +211,7 @@ import { Button, FilePreview } from '@deot/vc';
 const data = [
 	{ source: 'https://dummyimage.com/1800x600/555/fff.png?text=1', name: '1.png' },
 	'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4',
-	{ source: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf', name: '示例文件-2026.pdf' }
+	{ source: 'https://mozilla.github.io/pdf.js/web/compressed.tracemonkey-pldi-09.pdf', name: '示例文件-2026.pdf' }
 ];
 
 const handlePreview = (preview) => {
@@ -248,7 +248,7 @@ const handlePreview = (preview) => {
 - 图片：鼠标单击图片、触屏双击在初始尺寸与 4 倍之间切换，不超过 `max`。放大、缩小按钮每次 2 倍，范围是初始尺寸的 `min`～`max` 倍（默认 1～10），到边界后按钮不可用。滚轮、双指捏合以指针或双指中心缩放，同样不超过 `max`、不低于 `min`；捏合可临时缩到初始尺寸的一半，松手回弹，低于 80% 则关闭。放大后可拖动，拖到边缘后继续拖动则切换。向左、向右旋转每次 90°，保持当前相对倍率并重新居中。
 - 关闭：关闭按钮、`Esc`、点击空白处（鼠标和触屏）、向上或向下拖动后松手、双指缩小到初始尺寸的 80% 以下松手。纵向拖动时内容以 0.6 的阻尼跟随，蒙层按这段位移相对视口高度的三分之一变淡；松手时沿该方向的预测位置超过三分之一视口的 0.4，就从当前位置缩回触发元素，没有可测量的元素则淡出，向上和向下同一条线。未超过时内容和蒙层一起弹回。
 - 触屏点按图片切换工具栏的显示，点空白处关闭。`Tab` 只在查看器内循环，关闭后焦点回到打开前的元素。查看器打开在 Modal 等弹层之上时，`Esc` 只关闭查看器。
-- 文件：PDF（`http`、`https`、`blob`、`data` 地址；`data` 地址没有扩展名时按媒体类型识别）与 Office 文件（`doc`、`docx`、`xls`、`xlsx`、`ppt`、`pptx`，`http`、`https` 地址，经 `view.officeapps.live.com`）以 iframe 内嵌，第一次切到该项时才加载；查看器关闭前一直保留，来回切换不会重新加载，滚动位置也不变。Office 在线预览要求地址可被公网访问。
+- 文件：PDF（`http`、`https`、`blob`、`data` 地址；`data` 地址没有扩展名时按媒体类型识别）与 Office 文件（`doc`、`docx`、`xls`、`xlsx`、`ppt`、`pptx`，`http`、`https` 地址，经 `view.officeapps.live.com`：内嵌用没有标题栏、功能区的 `embed.aspx`，新窗口打开用完整的 `view.aspx`）以 iframe 内嵌，第一次切到该项时才加载；查看器关闭前一直保留，来回切换不会重新加载，滚动位置也不变。Office 在线预览要求地址可被公网访问。
 - 新窗口打开与下载：“下载”指向文件本身的地址（`http`、`https`、`blob`、`data`），文件名取 `name`；跨域的 `http(s)` 地址浏览器不认 `download`，会直接打开，需要服务端返回 `Content-Disposition: attachment`。浏览器不允许直接在新窗口打开 `data` 地址，纯文本（`text/plain`）与 PDF（`application/pdf`）转成 `blob` 地址后打开，该页卸载时释放；其他类型（如 `text/html`、`image/svg+xml`）只提供下载，避免其中的脚本以当前页面的源运行。
 - 全局 `renderSlide` 可以替换任意一页，返回 `false` 或空值时使用内置页。
 
@@ -369,7 +369,7 @@ const handleFiles = () => {
 	status.value = '查看器已打开';
 	FilePreview.open({
 		data: [
-			{ source: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf', name: '示例文件-2026.pdf' },
+			{ source: 'https://mozilla.github.io/pdf.js/web/compressed.tracemonkey-pldi-09.pdf', name: '示例文件-2026.pdf' },
 			'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4'
 		],
 		onClose: () => {
@@ -441,7 +441,7 @@ const size = ref('medium');
 const type = ref('');
 const data = [
 	{ source: 'https://dummyimage.com/1800x600/555/fff.png?text=1', name: '1.png' },
-	{ source: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf', name: '示例文件-2026.pdf' },
+	{ source: 'https://mozilla.github.io/pdf.js/web/compressed.tracemonkey-pldi-09.pdf', name: '示例文件-2026.pdf' },
 	{
 		source: 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4',
 		thumbnail: 'https://dummyimage.com/120x120/2d8cf0/fff.png?text=cover'
@@ -462,7 +462,7 @@ const handleImages = () => {
 const handleFiles = () => {
 	MFilePreview.open({
 		data: [
-			{ source: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf', name: '示例文件-2026.pdf' }
+			{ source: 'https://mozilla.github.io/pdf.js/web/compressed.tracemonkey-pldi-09.pdf', name: '示例文件-2026.pdf' }
 		]
 	});
 };
@@ -633,7 +633,7 @@ const handleFiles = () => {
 ### 从 PhotoSwipe 版本迁移
 
 - 不再依赖 `photoswipe`；`ImagePreview.open` 不再透传 PhotoSwipe 选项，`vc.ImagePreview` 下的 locale 合并到 `vc.FilePreview`。
-- 图片、视频、音频、文件进入同一个查看器；文件不再直接 `window.open`。“新窗口打开”指向当前预览地址，“下载”指向文件本身的地址。
+- 图片、视频、音频、文件进入同一个查看器；文件不再直接 `window.open`。“新窗口打开”指向文件本身（Office 为在线预览页），“下载”指向文件本身的地址。
 - `FilePreview.open`、`ImagePreview.open` 同步返回查看器句柄，不再返回 `Promise<void>`（`enhancer` 返回 Promise 时除外）。
 
 ### 从 ImagePreview 迁移

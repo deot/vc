@@ -316,7 +316,8 @@ describe('UploadPicker', () => {
 				expect(document.querySelector('.vc-file-slide__open')).toBeNull();
 				expect(document.querySelector('.vc-file-slide__copy')).not.toBeNull();
 			} else {
-				const link = document.querySelector('.vc-file-slide__open') as HTMLAnchorElement;
+				await nextTick();
+				const link = document.querySelector('.vc-file-viewer__open') as HTMLAnchorElement;
 				expect([link.getAttribute('href'), link.target, link.rel]).toEqual([files[3].value, '_blank', 'noopener noreferrer']);
 			}
 			expect(document.querySelector('.vc-file-viewer')!.classList.contains('vcm-file-viewer')).toBe(isMobile);

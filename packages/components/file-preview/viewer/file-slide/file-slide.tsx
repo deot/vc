@@ -6,9 +6,15 @@ import { copyToClipboard } from '../../../clipboard/utils';
 import { allowedUrl } from '../../utils';
 import { useReveal } from '../reveal';
 import { props as slideProps } from '../slide-props';
-import { createObjectUrl, getDownloadUrl, getFileUrl, getFrameSrc } from './utils';
+import { createObjectUrl, getDownloadUrl, getFileUrl, getFrameSrc, getOpenUrl } from './utils';
 
 const COMPONENT_NAME = 'vc-file-slide';
+
+export type FileSlideExposed = {
+	hasFrame: boolean;
+	openUrl?: string;
+	downloadUrl?: string;
+};
 
 export const FileSlide = defineComponent({
 	name: COMPONENT_NAME,
@@ -20,7 +26,7 @@ export const FileSlide = defineComponent({
 		 */
 		mobile: Boolean
 	},
-	setup(props) {
+	setup(props, { expose }) {
 		const { t } = useLocale();
 		const reveal = useReveal();
 		// 只在第一次成为当前页时挂 iframe，离开后保留（这一页由查看器一直挂着），来回切换不重新加载
@@ -39,7 +45,7 @@ export const FileSlide = defineComponent({
 		const frameSrc = computed(() => getFrameSrc(props.row, fileUrl.value));
 		const src = computed(() => (isShown.value ? frameSrc.value : void 0));
 		const downloadUrl = computed(() => getDownloadUrl(props.row));
-		const openUrl = computed(() => frameSrc.value || fileUrl.value);
+		const openUrl = computed(() => getOpenUrl(props.row, fileUrl.value));
 		// 移动端复制文件本身的地址（不是在线预览包装后的地址）
 		const copyUrl = computed(() => (props.mobile ? allowedUrl(props.row.source, ['http:', 'https:']) : void 0));
 
@@ -56,52 +62,60 @@ export const FileSlide = defineComponent({
 
 		onMounted(() => reveal?.ready());
 
-		return () => (
-			<div class={['vc-file-slide', { 'has-frame': !!src.value }]}>
-				<div class="vc-file-slide__meta">
-					<div class="vc-file-slide__file">
-						<p class="vc-file-slide__name">{props.row.name}</p>
-					</div>
-					{
-						copyUrl.value
-							? (
-									<div class="vc-file-slide__actions">
-										<button type="button" class="vc-file-slide__copy" aria-live="polite" onClick={handleCopy}>
-											{isCopied.value ? t('vc.Clipboard.copySuccess') : t('vc.FilePreview.copyLink')}
-										</button>
-									</div>
-								)
-							: (openUrl.value || downloadUrl.value) && (
-									<div class="vc-file-slide__actions">
-										{
-											openUrl.value && !props.mobile && (
-												<a
-													class="vc-file-slide__open"
-													href={openUrl.value}
-													target="_blank"
-													rel="noopener noreferrer"
-												>
-													{t('vc.FilePreview.open')}
-												</a>
-											)
-										}
-										{
-											downloadUrl.value && (
-												<a
-													class="vc-file-slide__download"
-													href={downloadUrl.value}
-													download={props.row.name}
-													target="_blank"
-													rel="noopener noreferrer"
-												>
-													{t('vc.FilePreview.download')}
-												</a>
-											)
-										}
-									</div>
-								)
-					}
+		// 桌面端有内嵌预览时，文件名与打开、下载由查看器放在顶部，这一页只有 iframe
+		const hasFrame = computed(() => !!frameSrc.value);
+		expose({ hasFrame, openUrl, downloadUrl });
+
+		const renderMeta = () => (
+			<div class="vc-file-slide__meta">
+				<div class="vc-file-slide__file">
+					<p class="vc-file-slide__name">{props.row.name}</p>
 				</div>
+				{
+					copyUrl.value
+						? (
+								<div class="vc-file-slide__actions">
+									<button type="button" class="vc-file-slide__copy" aria-live="polite" onClick={handleCopy}>
+										{isCopied.value ? t('vc.Clipboard.copySuccess') : t('vc.FilePreview.copyLink')}
+									</button>
+								</div>
+							)
+						: (openUrl.value || downloadUrl.value) && (
+								<div class="vc-file-slide__actions">
+									{
+										openUrl.value && !props.mobile && (
+											<a
+												class="vc-file-slide__open"
+												href={openUrl.value}
+												target="_blank"
+												rel="noopener noreferrer"
+											>
+												{t('vc.FilePreview.open')}
+											</a>
+										)
+									}
+									{
+										downloadUrl.value && (
+											<a
+												class="vc-file-slide__download"
+												href={downloadUrl.value}
+												download={props.row.name}
+												target="_blank"
+												rel="noopener noreferrer"
+											>
+												{t('vc.FilePreview.download')}
+											</a>
+										)
+									}
+								</div>
+							)
+				}
+			</div>
+		);
+
+		return () => (
+			<div class={['vc-file-slide', { 'has-frame': hasFrame.value }]}>
+				{ (props.mobile || !hasFrame.value) && renderMeta() }
 				{ src.value && <iframe class="vc-file-slide__frame" src={src.value} title={props.row.name} /> }
 			</div>
 		);

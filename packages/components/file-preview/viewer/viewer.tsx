@@ -13,6 +13,7 @@ import type { Slide } from './use-viewer';
 import { thumbnailOf } from './utils';
 import { AudioSlide } from './audio-slide';
 import { FileSlide } from './file-slide';
+import type { FileSlideExposed } from './file-slide';
 import { ImageSlide } from './image-slide';
 import type { ImageSlideExposed } from './image-slide';
 import { Reveal } from './reveal';
@@ -35,7 +36,7 @@ export const FileViewer = defineComponent({
 	setup(props, { emit }) {
 		const { t } = useLocale();
 		const viewer = useViewer(props, () => emit('portal-fulfilled'));
-		const { activeReveal, activeImage, current, count, imageOptions } = viewer;
+		const { activeReveal, activeImage, activeFile, current, count, imageOptions } = viewer;
 		const isImage = computed(() => viewer.row.value?.type === 'image');
 		const closeSlide = () => {
 			void viewer.close();
@@ -46,6 +47,11 @@ export const FileViewer = defineComponent({
 		const setImage = (vm: unknown) => {
 			activeImage.value = vm as ImageSlideExposed | null;
 		};
+		const setFile = (vm: unknown) => {
+			activeFile.value = vm as FileSlideExposed | null;
+		};
+		// 移动端的文件名与按钮在文件页里
+		const framed = computed(() => (!props.mobile && activeFile.value?.hasFrame ? activeFile.value : null));
 
 		const renderContent = (slide: Slide) => {
 			const row = props.data[slide.index];
@@ -65,7 +71,7 @@ export const FileViewer = defineComponent({
 			}
 			if (row.type === 'video') return <VideoSlide row={row} active={slide.isActive} />;
 			if (row.type === 'audio') return <AudioSlide row={row} active={slide.isActive} />;
-			return <FileSlide row={row} active={slide.isActive} mobile={props.mobile} />;
+			return <FileSlide ref={slide.isActive ? setFile : void 0} row={row} active={slide.isActive} mobile={props.mobile} />;
 		};
 
 		// 全局 renderSlide 返回 VNode 时替换该页，返回 false 或空值时用内置页
@@ -96,7 +102,42 @@ export const FileViewer = defineComponent({
 			);
 		};
 
-		// 切换、旋转、缩放按钮；移动端不渲染，由手势完成（双击与捏合缩放、左右滑切换）
+		// 有内嵌预览的文件：新窗口打开与下载，位置同图片的旋转、缩放
+		const renderFileTools = ({ openUrl, downloadUrl }: FileSlideExposed) => (
+			<div class="vc-file-viewer__cluster">
+				{
+					openUrl && (
+						<a
+							class="vc-file-viewer__tool vc-file-viewer__open"
+							href={openUrl}
+							target="_blank"
+							rel="noopener noreferrer"
+							title={t('vc.FilePreview.open')}
+							aria-label={t('vc.FilePreview.open')}
+						>
+							<Icon type="arrow-up-right" />
+						</a>
+					)
+				}
+				{
+					downloadUrl && (
+						<a
+							class="vc-file-viewer__tool vc-file-viewer__download"
+							href={downloadUrl}
+							download={viewer.row.value.name}
+							target="_blank"
+							rel="noopener noreferrer"
+							title={t('vc.FilePreview.download')}
+							aria-label={t('vc.FilePreview.download')}
+						>
+							<Icon type="download" />
+						</a>
+					)
+				}
+			</div>
+		);
+
+		// 切换、旋转、缩放、打开与下载按钮；移动端不渲染，由手势完成（双击与捏合缩放、左右滑切换）
 		const renderTools = () => (
 			<Fragment>
 				{
@@ -164,6 +205,7 @@ export const FileViewer = defineComponent({
 						</div>
 					)
 				}
+				{ framed.value && renderFileTools(framed.value) }
 			</Fragment>
 		);
 
@@ -192,7 +234,10 @@ export const FileViewer = defineComponent({
 						}
 					</div>
 					<div class="vc-file-viewer__bar">
-						<div class="vc-file-viewer__counter" aria-live="polite">{`${current.value + 1} / ${count.value}`}</div>
+						<div class="vc-file-viewer__head">
+							<div class="vc-file-viewer__counter" aria-live="polite">{`${current.value + 1} / ${count.value}`}</div>
+							{ framed.value && <div class="vc-file-viewer__name" title={viewer.row.value.name}>{viewer.row.value.name}</div> }
+						</div>
 						{ !props.mobile && renderTools() }
 						<button
 							type="button"

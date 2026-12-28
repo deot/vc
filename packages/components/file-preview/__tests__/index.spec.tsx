@@ -11,7 +11,7 @@ import { clickOn, rectOf } from '../../vc/__tests__/fixtures/click';
 import { Portal } from '../../portal';
 import { getBaseScale, zoomAt } from '../viewer/image-slide/utils';
 import { ImageSlide } from '../viewer/image-slide';
-import { createObjectUrl, getDownloadUrl, getFileUrl, getFileViewer, getFrameSrc } from '../viewer/file-slide/utils';
+import { createObjectUrl, getDownloadUrl, getFileUrl, getFileViewer, getFrameSrc, getOpenUrl } from '../viewer/file-slide/utils';
 import { getFileExtension, getFileName, getFileType, normalize, parseDataUrl, resolveFileName, resolveFileType } from '../utils';
 
 const photo = 'https://cdn.test/photo.jpg';
@@ -199,12 +199,12 @@ describe('FilePreview', () => {
 			expect(document.querySelector('.vc-file-slide__download')).not.toBeNull();
 			Portal.clear(true);
 
-			// 桌面端不变
+			// 桌面端有内嵌预览时，打开与下载在顶部
 			FilePreview.open({ data: [{ source: 'https://cdn.test/doc.pdf', name: 'doc.pdf' }] });
-			await nextTick();
+			await flush();
 			expect(document.querySelector('.vc-file-slide__copy')).toBeNull();
-			expect(document.querySelector('.vc-file-slide__open')).not.toBeNull();
-			expect(document.querySelector('.vc-file-slide__download')).not.toBeNull();
+			expect(button('open')).not.toBeNull();
+			expect(button('download')).not.toBeNull();
 			Portal.clear(true);
 		} finally {
 			vi.useRealTimers();
@@ -480,8 +480,9 @@ describe('FilePreview', () => {
 		await wrapper.findAll('.vc-file-preview__item')[2].trigger('click');
 		await nextTick();
 		expect(activeSlide()?.getAttribute('data-index')).toBe('1');
-		const link = document.querySelector('.vc-file-slide__open') as HTMLAnchorElement;
-		const download = document.querySelector('.vc-file-slide__download') as HTMLAnchorElement;
+		await flush();
+		const link = document.querySelector('.vc-file-viewer__open') as HTMLAnchorElement;
+		const download = document.querySelector('.vc-file-viewer__download') as HTMLAnchorElement;
 		expect([link.tagName, link.getAttribute('href'), link.target, link.rel]).toEqual(['A', report, '_blank', 'noopener noreferrer']);
 		expect([download.getAttribute('href'), download.getAttribute('download')]).toEqual([report, 'report.pdf']);
 	});
@@ -612,11 +613,17 @@ describe('FilePreview', () => {
 		expect(getDownloadUrl({ source: remote })).toBe(remote);
 		expect(getDownloadUrl({ source: 'javascript:alert(1)' })).toBeUndefined();
 		expect(getFrameSrc({ type: 'file', name: 'a.docx', source: remote })).toBe(
+			`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(remote)}`
+		);
+		// 新窗口打开用完整的在线预览页，其余为文件本身
+		expect(getOpenUrl({ type: 'file', name: 'a.docx', source: remote })).toBe(
 			`https://view.officeapps.live.com/op/view.aspx?src=${encodeURIComponent(remote)}`
 		);
+		expect(getOpenUrl({ type: 'file', name: 'a.pdf', source: report })).toBe(report);
+		expect(getOpenUrl({ type: 'file', name: 'a.docx', source: 'blob:https://cdn.test/id' })).toBe('blob:https://cdn.test/id');
 		const local = new URL('files/a.pptx', window.location.href).href;
 		expect(getFrameSrc({ type: 'file', name: 'a.pptx', source: 'files/a.pptx' })).toBe(
-			`https://view.officeapps.live.com/op/view.aspx?src=${encodeURIComponent(local)}`
+			`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(local)}`
 		);
 	});
 
@@ -714,10 +721,9 @@ describe('FilePreview', () => {
 		button('next').click();
 		await endTransition(stage());
 		expect(activeSlide()?.querySelector('.vc-file-slide__frame')?.getAttribute('src')).toBe(pdfUrl);
-		expect(actions()).toEqual([
-			['vc-file-slide__open', pdfUrl, null],
-			['vc-file-slide__download', pdf, '报告']
-		]);
+		expect(actions()).toEqual([]);
+		expect(button('open').getAttribute('href')).toBe(pdfUrl);
+		expect([button('download').getAttribute('href'), button('download').getAttribute('download')]).toEqual([pdf, '报告']);
 
 		viewer.destroy();
 		await nextTick();
@@ -792,14 +798,35 @@ describe('FilePreview', () => {
 
 	it('opens the preview address and downloads the file address', async () => {
 		const doc = 'https://cdn.test/a.docx';
-		FilePreview.open({ data: [{ source: doc, type: 'file', name: 'a.docx' }], current: 0 });
-		await nextTick();
-		const open = document.querySelector('.vc-file-slide__open') as HTMLAnchorElement;
-		const download = document.querySelector('.vc-file-slide__download') as HTMLAnchorElement;
+		FilePreview.open({ data: [{ source: doc, type: 'file', name: 'a.docx' }, photo, readme], current: 0 });
+		await flush();
+		const open = document.querySelector('.vc-file-viewer__open') as HTMLAnchorElement;
+		const download = document.querySelector('.vc-file-viewer__download') as HTMLAnchorElement;
 		expect(document.querySelector('.vc-file-slide')?.classList.contains('has-frame')).toBe(true);
 		expect(open.getAttribute('href')).toBe(`https://view.officeapps.live.com/op/view.aspx?src=${encodeURIComponent(doc)}`);
 		expect(download.getAttribute('href')).toBe(doc);
 		expect(download.getAttribute('download')).toBe('a.docx');
+		expect(document.querySelector('.vc-file-slide__frame')?.getAttribute('src')).toBe(
+			`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(doc)}`
+		);
+		// 文件名在计数旁，文件页里只有 iframe
+		expect(button('name').textContent).toBe('a.docx');
+		expect(activeSlide()?.querySelector('.vc-file-slide__meta')).toBeNull();
+		expect(open.getAttribute('aria-label')).toBe('新窗口打开');
+
+		// 换成图片：文件名与文件按钮收起，出现旋转、缩放
+		button('next').click();
+		await endTransition(stage());
+		expect(button('name')).toBeNull();
+		expect(button('open')).toBeNull();
+		expect(button('zoom-in')).not.toBeNull();
+
+		// 没有内嵌预览的文件：文件名与按钮仍在页面中间
+		button('next').click();
+		await endTransition(stage());
+		expect(button('name')).toBeNull();
+		expect(button('open')).toBeNull();
+		expect(activeSlide()?.querySelector('.vc-file-slide__name')?.textContent).toBe('readme');
 	});
 
 	it('uses a custom slide unless renderSlide returns false', async () => {
@@ -808,12 +835,12 @@ describe('FilePreview', () => {
 			return h('button', { class: 'custom-slide', onClick: close }, row.name);
 		});
 		VcInstance.options.FilePreview!.renderSlide = renderSlide;
-		FilePreview.open({ data: [photo, report], current: 0 });
+		FilePreview.open({ data: [photo, { source: readme, type: 'file' }], current: 0 });
 		await nextTick();
 
 		expect(renderSlide).toHaveBeenCalledWith(expect.objectContaining({ type: 'image', active: true, index: 0, instance: null }));
 		expect(document.querySelector('.custom-slide')?.textContent).toBe('photo.jpg');
-		expect(document.querySelector('.vc-file-slide__name')?.textContent).toBe('report.pdf');
+		expect(document.querySelector('.vc-file-slide__name')?.textContent).toBe('readme');
 
 		(document.querySelector('.custom-slide') as HTMLButtonElement).click();
 		await nextTick();
@@ -1686,7 +1713,7 @@ describe('FilePreview', () => {
 
 	it('zooms on a mouse tap on the image, toggles controls on touch and closes on an empty click', async () => {
 		vi.useFakeTimers();
-		FilePreview.open({ data: [{ source: photo, type: 'image', width: 1024, height: 768 }, report] });
+		FilePreview.open({ data: [{ source: photo, type: 'image', width: 1024, height: 768 }, readme] });
 		await flush();
 		const media = activeMedia();
 

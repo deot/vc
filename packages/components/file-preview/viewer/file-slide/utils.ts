@@ -52,12 +52,20 @@ export const getFileUrl = (row: Pick<FilePreviewItem, 'source'>, objectUrl?: str
 	return allowedUrl(row.source, ['http:', 'https:', 'blob:']);
 };
 
-// pdf 允许 http(s) 与 blob（含 data: 转成的 blob）；office 只允许公网 http(s)，并交给 Office 在线预览
+// Office 在线预览只能读公网 http(s) 地址。embed 没有标题栏与功能区，用于内嵌；view 为完整页面，用于新窗口
+const getOfficeUrl = (row: FilePreviewItem, page: 'embed' | 'view') => {
+	const href = allowedUrl(row.source, ['http:', 'https:']);
+	return href && `https://view.officeapps.live.com/op/${page}.aspx?src=${encodeURIComponent(href)}`;
+};
+
+// iframe 的地址：pdf 允许 http(s) 与 blob（含 data: 转成的 blob），office 交给在线预览；其余类型没有内嵌预览
 export const getFrameSrc = (row: FilePreviewItem, fileUrl = getFileUrl(row)) => {
 	const kind = getFileViewer(row);
 	if (kind === 'pdf') return fileUrl;
-	if (kind !== 'office') return;
-	const href = allowedUrl(row.source, ['http:', 'https:']);
-	if (!href) return;
-	return `https://view.officeapps.live.com/op/view.aspx?src=${encodeURIComponent(href)}`;
+	if (kind === 'office') return getOfficeUrl(row, 'embed');
+};
+
+// 新窗口打开的地址：office 为完整的在线预览页，其余为文件本身
+export const getOpenUrl = (row: FilePreviewItem, fileUrl = getFileUrl(row)) => {
+	return (getFileViewer(row) === 'office' && getOfficeUrl(row, 'view')) || fileUrl;
 };

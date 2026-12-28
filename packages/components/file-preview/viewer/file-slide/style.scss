@@ -11,7 +11,7 @@ $component-name: vc-file-slide;
 	padding: unitfix(24);
 	color: $color-contrast-light;
 
-	// 避开顶部关闭、左右切换；四周留白也和铺满视口的图片区分开
+	// 避开顶部关闭、左右切换
 	inset: unitfix(72);
 
 	@include when(frame, true) {
@@ -19,20 +19,11 @@ $component-name: vc-file-slide;
 		justify-content: flex-start;
 		padding: 0;
 		overflow: hidden;
+		background: #fff;
 		border-radius: unitfix(8);
 
-		@include element(meta, false) {
-			flex-direction: row;
-			padding: unitfix(16);
-		}
-
-		@include element(file, false) {
-			flex: 1;
-		}
-
-		@include element(actions, false) {
-			margin-left: auto;
-		}
+		// 顶部让出一行工具（12 + 28 + 12），左右让出切换按钮，其余都给 iframe
+		inset: unitfix(52) unitfix(72) unitfix(24);
 	}
 
 	@include element(meta) {

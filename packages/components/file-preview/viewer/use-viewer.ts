@@ -6,6 +6,7 @@ import type { GestureMoveEndEvent, GestureMoveEvent, GestureMoveStartEvent, Gest
 import { VcInstance } from '../../vc';
 import { useDialog } from '../../vc/focus';
 import type { FilePreviewImageFit } from '../types';
+import type { FileSlideExposed } from './file-slide';
 import type { ImageSlideExposed } from './image-slide';
 import type { RevealExposed } from './reveal';
 import type { Props } from './viewer-props';
@@ -51,9 +52,10 @@ const positive = (value: unknown, fallback: number) => {
 export const useViewer = (props: Props, onFulfilled: () => void) => {
 	const root = shallowRef<HTMLElement>();
 	const stage = shallowRef<HTMLElement>();
-	// 当前页的开合与图片缩放；非图片页没有后者，自定义页都没有
+	// 当前页的开合、图片缩放、文件地址；自定义页都没有，视频、音频页只有开合
 	const activeReveal = shallowRef<RevealExposed | null>(null);
 	const activeImage = shallowRef<ImageSlideExposed | null>(null);
+	const activeFile = shallowRef<FileSlideExposed | null>(null);
 	const openedIndex = props.current;
 	const current = ref(openedIndex);
 	const offset = ref<Point>({ x: 0, y: 0 });
@@ -175,6 +177,7 @@ export const useViewer = (props: Props, onFulfilled: () => void) => {
 		// 函数 ref 切走时不会置空：先清掉，新的当前项渲染时再登记。自定义页、非图片页就留空
 		activeReveal.value = null;
 		activeImage.value = null;
+		activeFile.value = null;
 		current.value = index;
 		visit(index);
 		offset.value = { x: 0, y: 0 };
@@ -382,6 +385,7 @@ export const useViewer = (props: Props, onFulfilled: () => void) => {
 		stage,
 		activeReveal,
 		activeImage,
+		activeFile,
 		current,
 		count,
 		row,

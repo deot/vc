@@ -36,7 +36,7 @@ const placeholder = ref(true);
 
 const dataSource = ref([
 	{ source: 'https://dummyimage.com/1800x600/555/fff.png?text=1', name: '1.png' },
-	{ source: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf', name: '示例文件-2026.pdf' },
+	{ source: 'https://mozilla.github.io/pdf.js/web/compressed.tracemonkey-pldi-09.pdf', name: '示例文件-2026.pdf' },
 	{
 		source: 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4',
 		thumbnail: 'https://dummyimage.com/120x120/2d8cf0/fff.png?text=cover'

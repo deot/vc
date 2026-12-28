@@ -107,7 +107,7 @@ $bg-dimmed: calc(var(--vc-file-viewer-dim, 1) * #{$bg-opacity});
 		}
 	}
 
-	@include element((tool, counter)) {
+	@include element(tool) {
 		position: absolute;
 		color: $color-contrast-light;
 		pointer-events: auto;
@@ -187,11 +187,30 @@ $bg-dimmed: calc(var(--vc-file-viewer-dim, 1) * #{$bg-opacity});
 		transform: translateY(-50%);
 	}
 
-	@include element(counter) {
+	// 计数；有内嵌预览的文件在后面接文件名，右边让出工具与关闭按钮
+	@include element(head) {
+		position: absolute;
 		top: unitfix(12);
+		right: unitfix(132);
 		left: unitfix(16);
-		height: unitfix(28);
+		display: flex;
+		gap: unitfix(12);
 		font-size: unitfix(13);
 		line-height: unitfix(28);
+		color: $color-contrast-light;
+	}
+
+	@include element((counter, name)) {
+		pointer-events: auto;
+	}
+
+	@include element(counter) {
+		flex: none;
+	}
+
+	@include element(name) {
+		@include common-ellipsis;
+
+		min-width: 0;
 	}
 }
