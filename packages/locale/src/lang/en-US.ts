@@ -257,7 +257,10 @@ export const enUS: Language = {
 			loadError: 'The image cannot be loaded',
 			open: 'Open in new window',
 			download: 'Download',
-			copyLink: 'Copy link'
+			copyLink: 'Copy link',
+			resetZoom: 'Reset zoom',
+			fullscreen: 'Full screen',
+			exitFullscreen: 'Exit full screen'
 		},
 		Image: {
 			loadError: 'Failed to load image'

@@ -13,6 +13,7 @@ export type ViewerOpenOptions = {
 	triggerElement?: Element | VirtualElement | null;
 	placeholder?: boolean;
 	mobile?: boolean;
+	onLeave?: (current: number) => void;
 	onClose?: () => void;
 };
 
@@ -22,7 +23,7 @@ const portal = new Portal(FileViewer, {
 });
 
 export const openViewer = (options: ViewerOpenOptions) => {
-	const { data, current, instance = null, triggerElement = null, placeholder, mobile, onClose } = options;
+	const { data, current, instance = null, triggerElement = null, placeholder, mobile, onLeave, onClose } = options;
 	if (!data.length) return;
 	return portal.popup({
 		data,
@@ -31,6 +32,7 @@ export const openViewer = (options: ViewerOpenOptions) => {
 		triggerElement,
 		placeholder,
 		mobile,
+		onLeave,
 		onClose
 	});
 };

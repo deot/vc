@@ -12,7 +12,7 @@ $component-name: vc-file-slide;
 	color: $color-contrast-light;
 
 	// 避开顶部关闭、左右切换
-	inset: unitfix(72);
+	inset: localfix(file-slide, inset, unitfix(72));
 
 	@include when(frame, true) {
 		align-items: stretch;
@@ -20,10 +20,10 @@ $component-name: vc-file-slide;
 		padding: 0;
 		overflow: hidden;
 		background: #fff;
-		border-radius: unitfix(8);
+		border-radius: localfix(file-slide, frame-radius, unitfix(8));
 
 		// 顶部让出一行工具（12 + 28 + 12），左右让出切换按钮，其余都给 iframe
-		inset: unitfix(52) unitfix(72) unitfix(24);
+		inset: localfix(file-slide, frame-inset, unitfix(52) unitfix(72) unitfix(24));
 	}
 
 	@include element(meta) {
@@ -64,7 +64,7 @@ $component-name: vc-file-slide;
 		color: $color-contrast-light;
 		text-decoration: none;
 		cursor: pointer;
-		background: rgb(255 255 255 / 16%);
+		background: localfix(file-slide, action-color, rgb(255 255 255 / 16%));
 		border: 0;
 		border-radius: unitfix(4);
 		flex: none;

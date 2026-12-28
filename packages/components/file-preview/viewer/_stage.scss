@@ -1,0 +1,26 @@
+@use '../../style/helper' as *;
+@use './variables' as *;
+
+// 舞台与各页的定位，写在 block 内；查看器与 FilePreviewView 共用
+@mixin stage {
+	@include element((stage, slide)) {
+		position: absolute;
+		inset: 0;
+	}
+
+	@include element(stage) {
+		@include when(sliding) {
+			transition: transform $duration $easing;
+		}
+	}
+
+	// 放大的图片超出视口时不盖到相邻项上，开合缩放的画面也只在这一页里露出
+	@include element(slide) {
+		overflow: hidden;
+
+		// 留着的文件页：不用 display: none，尺寸不变，切回来时 iframe 里的页面不用重新排版
+		@include when(hidden) {
+			visibility: hidden;
+		}
+	}
+}

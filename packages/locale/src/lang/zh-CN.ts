@@ -257,7 +257,10 @@ export const zhCN: Language = {
 			loadError: '网络异常 图片加载失败',
 			open: '新窗口打开',
 			download: '下载',
-			copyLink: '复制链接'
+			copyLink: '复制链接',
+			resetZoom: '还原大小',
+			fullscreen: '全屏',
+			exitFullscreen: '退出全屏'
 		},
 		Image: {
 			loadError: '加载失败'

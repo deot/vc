@@ -21,11 +21,16 @@
 
 		<p>字符串按逗号分隔</p>
 		<FilePreview :data="stringSource" />
+
+		<p>FilePreviewView：放在容器里直接查看（更多见 view.vue）</p>
+		<div class="view">
+			<FilePreviewView :data="dataSource" />
+		</div>
 	</div>
 </template>
 <script setup>
 import { ref } from 'vue';
-import { FilePreview } from '..';
+import { FilePreview, FilePreviewView } from '..';
 
 const sizes = ['mini', 'small', 'medium', 'large'];
 const size = ref('medium');
@@ -59,5 +64,9 @@ const stringSource = 'https://dummyimage.com/800x600/555/fff.png?text=a,https://
 
 .toolbar .is-active {
 	color: #456cf6;
+}
+
+.view {
+	height: 420px;
 }
 </style>

@@ -1,6 +1,6 @@
 ## 文件预览（FilePreview）
 
-展示一组文件（图片、视频、音频、其他文件），点击后在同一个查看器中预览。`ImagePreview.open` 用于直接打开图片预览。
+展示一组文件（图片、视频、音频、其他文件），点击后在同一个查看器中预览。`ImagePreview.open` 用于直接打开图片预览，`FilePreviewView` 把查看器放进页面或弹层里的一块区域。
 
 移动端入口导出的 `MFilePreview`、`MImagePreview` 与 `FilePreview`、`ImagePreview` 的属性、插槽、方法相同，尺寸按 750 稿缩放并使用移动端查看器，见 [移动端](#移动端)。
 
@@ -8,6 +8,7 @@
 
 - 在详情页展示已上传的附件、图片或视频。
 - 需要统一控制文件类型识别和预览方式（如接入在线文档预览）。
+- 需要在页面或弹层里直接查看、并排对照文件时，使用 [FilePreviewView](#在容器内查看filepreviewview)。
 
 ### 基础用法
 
@@ -251,6 +252,7 @@ const handlePreview = (preview) => {
 - 文件：PDF（`http`、`https`、`blob`、`data` 地址；`data` 地址没有扩展名时按媒体类型识别）与 Office 文件（`doc`、`docx`、`xls`、`xlsx`、`ppt`、`pptx`，`http`、`https` 地址，经 `view.officeapps.live.com`：内嵌用没有标题栏、功能区的 `embed.aspx`，新窗口打开用完整的 `view.aspx`）以 iframe 内嵌，第一次切到该项时才加载；查看器关闭前一直保留，来回切换不会重新加载，滚动位置也不变。Office 在线预览要求地址可被公网访问。
 - 新窗口打开与下载：“下载”指向文件本身的地址（`http`、`https`、`blob`、`data`），文件名取 `name`；跨域的 `http(s)` 地址浏览器不认 `download`，会直接打开，需要服务端返回 `Content-Disposition: attachment`。浏览器不允许直接在新窗口打开 `data` 地址，纯文本（`text/plain`）与 PDF（`application/pdf`）转成 `blob` 地址后打开，该页卸载时释放；其他类型（如 `text/html`、`image/svg+xml`）只提供下载，避免其中的脚本以当前页面的源运行。
 - 全局 `renderSlide` 可以替换任意一页，返回 `false` 或空值时使用内置页。
+- 以上为全屏查看器；放在容器内的 `FilePreviewView` 与它共用切换、缩放与内嵌预览，差异见[在容器内查看](#在容器内查看filepreviewview)。
 
 ### 全局配置
 
@@ -400,6 +402,77 @@ const handleFiles = () => {
 ```
 :::
 
+### 在容器内查看（FilePreviewView）
+
+`FilePreviewView` 直接渲染在所在的位置，宽高跟随父容器（父容器需要有高度），不用每次 `open`。适合并排对照，或在弹层里长时间查看。
+
+顶部一行左侧是文件小图：图片、视频为缩略图，其余为扩展名标记，当前项另外显示名称；放不下时横向滚动，只有一个文件时只显示名称。右侧是当前文件的操作：图片为旋转、缩放与倍率（点倍率还原到 100%），有内嵌预览的文件为“新窗口打开”“下载”，最右侧为全屏。容器较窄时操作换到第二行。
+
+:::playground
+<!--
+<config lang="json5">
+{
+	previewInset: 16
+}
+</config>
+-->
+```vue
+<template>
+	<div class="file-preview-demo">
+		<div class="file-preview-demo__row">
+			<Button @click="current = 1">查看 PDF</Button>
+			<span>当前：{{ current + 1 }} / {{ data.length }}</span>
+		</div>
+		<div class="file-preview-demo__view">
+			<FilePreviewView v-model:current="current" :data="data" />
+		</div>
+	</div>
+</template>
+
+<script setup>
+import { ref } from 'vue';
+import { Button, FilePreviewView } from '@deot/vc';
+
+const current = ref(0);
+const data = [
+	{ source: 'https://dummyimage.com/1200x800/555/fff.png?text=1', name: '图片-1.png' },
+	{ source: 'https://mozilla.github.io/pdf.js/web/compressed.tracemonkey-pldi-09.pdf', name: '示例文件-2026.pdf' },
+	{ source: 'https://samplefile.com/samples/download/document/xlsx/xlsx_formula_recalc_sample.xlsx/', type: 'file', name: '示例文件.xlsx' },
+	{ source: 'https://dummyimage.com/600x1800/2d8cf0/fff.png?text=2', name: '图片-2.png' }
+];
+</script>
+
+<style scoped>
+.file-preview-demo {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}
+
+.file-preview-demo__row {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+
+.file-preview-demo__view {
+	height: 480px;
+}
+</style>
+```
+:::
+
+与全屏查看器的差异：
+
+- 切换：点小图直接跳转，图片也可以左右拖动。`←`、`→` 只在最近一次点按或聚焦在组件内时生效，处理后不再传给页面上的其他监听；焦点在 iframe 里时，按键由其中的页面处理。
+- 滚轮只在图片上用于缩放，其余页不拦截页面滚动。没有点空白关闭、拖动关闭与捏合关闭，也不锁定页面滚动。
+- `data` 变化时按地址复用：地址没变的文件页不会重新加载，重新排序也一样；已移除的卸载。没切到过的文件不加载。
+- 全屏按钮由 `fullscreen` 决定，放在 Modal 里时，`Esc` 都是先退出全屏，再按才关闭弹窗：
+  - `viewer`（默认）：用 `FilePreview.open` 打开全屏查看器，定位到当前项，关闭后停在最后看的那一项。内嵌的文件在查看器里另外加载一次，容器里的不受影响。
+  - `native`：浏览器原生全屏，进出时内嵌的文件不重新加载，滚动位置不变。浏览器不支持时（如 iPhone、未授权的 iframe 内）同 `viewer`。
+  - `false`：不显示按钮。
+- 颜色跟随亮暗主题。全局 `getFileType`、`getFileName`、`imageOptions`、`renderSlide` 照常生效（`renderSlide` 的 `close()` 不起作用）；`enhancer` 只在全屏按钮调用 `FilePreview.open` 时经过。
+
 ## 移动端
 
 `MFilePreview` 的属性、插槽、结构与 `FilePreview` 相同，根节点另有标记类 `.vcm-file-preview`，结构样式与主题参数共用；各档尺寸按 750 稿随 `--vc-rem` 缩放，见示例后的尺寸表。
@@ -517,13 +590,19 @@ const handleFiles = () => {
 | --- | --- | --- |
 | color-contrast-dark | 方格播放圆形底色的派生基色 | `#000000`（亮暗主题相同） |
 | color-contrast-light | 查看器控件与文字、方格播放标记 | `#FFFFFF`（亮暗主题相同） |
+| color-light-deep | FilePreviewView 的内容区底色、按钮与小图悬停 | 亮色：`#F3F4F6`；暗色：`#2D3444` |
+| color-light-deeper | FilePreviewView 顶部的分隔线、内容区的按钮底色 | 亮色：`#EBEDEF`；暗色：`#3B4354` |
 | color-dark-light | 整行文字 | 亮色：`#080F20`；暗色：`#E8E8E8` |
 | color-dark-lighter | 方格文件名，音频、文件图标 | 亮色：`#515151`；暗色：`#D9D9D9` |
-| color-primary | 扩展名角标文字 | 亮色：`#456CF6`；暗色：`#6D8CFF` |
+| color-primary | 扩展名角标文字、FilePreviewView 当前项的描边 | 亮色：`#456CF6`；暗色：`#6D8CFF` |
 | color-primary-light | 整行底色（10%，悬停 20%） | `#4A96FF` |
 | color-primary-lighter | 扩展名角标底色 | `rgba(45, 140, 240, 0.2)` |
 | background-color | 方格及行首缩略图底色（亮色） | 亮色：`#F5F6FA`；暗色：`#252B3A`（此处不使用） |
 | background-color-light | 方格底色（暗色；暗色下 background-color 与页面底色相同） | 亮色：`#F7F8FA`（此处不使用）；暗色：`#2D3444` |
+| background-color-lightest | FilePreviewView 顶部底色 | 亮色：`#FFFFFF`；暗色：`#252B3A` |
+| border-color | FilePreviewView 工具之间的分隔 | 亮色：`#D5D9E1`；暗色：`#4C566B` |
+| foreground-color | FilePreviewView 当前项名称、按钮悬停 | 亮色：`#080F20`；暗色：`#F8F8F8` |
+| foreground-color-light | FilePreviewView 按钮、内容区文字 | 亮色：`#667383`；暗色：`#C9C9C9` |
 
 ### 局部
 
@@ -587,6 +666,20 @@ const handleFiles = () => {
 | 方法名 | 说明 | 参数 | 返回值 |
 | --- | --- | --- | --- |
 | FilePreview.open | 先调用全局 `enhancer`，未接管时打开查看器 | `{ data, current?, instance?, triggerElement?, placeholder?, onClose? }`：`data` 同属性 `data`；`current` 为解析后列表的索引，越界时回退到 `0`；`instance` 默认 `null`；`placeholder` 同组件属性；`triggerElement` 为打开时放大的起点，可以是元素或 `VirtualElement`（只有一个盒子的替身）；不传时用打开项的 `element`，没有时取最近一次点击的位置；传 `null` 时不用点击位置，只看打开项的 `element`，都没有时淡入；`onClose` 在查看器关闭后调用 | 查看器句柄（`destroy()` 立即销毁）；`data` 为空或被接管时为 `undefined`；`enhancer` 返回 Promise 时返回 resolve 为句柄或 `undefined` 的 Promise |
+
+### FilePreviewView 属性
+
+| 属性 | 说明 | 类型 | 可选值 | 默认值 |
+| --- | --- | --- | --- | --- |
+| data | 文件数据，同 FilePreview 的 `data` | `string \| (string \| object)[]` | - | `[]` |
+| current | 当前项在解析后列表中的索引，支持 `v-model:current`；不传时由组件自己记录，从第一项开始。越界时显示第一项 | `number` | - | - |
+| fullscreen | 全屏按钮的行为：`viewer` 用 `FilePreview.open` 打开全屏查看器；`native` 为浏览器原生全屏，内嵌的文件不重新加载，不支持时同 `viewer`；`false` 不显示按钮 | `string \| false` | `viewer`、`native`、`false` | `viewer` |
+
+### FilePreviewView 事件
+
+| 事件名 | 说明 | 回调参数 |
+| --- | --- | --- |
+| update:current | 点小图、拖动或按键切换后触发 | `(index: number) => void` |
 
 ### ImagePreview 方法
 

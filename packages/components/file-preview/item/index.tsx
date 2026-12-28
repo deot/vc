@@ -93,7 +93,7 @@ const renderSign = (row: FileItemView, block: string) => {
 };
 
 // 整行：缩略图或标记、文件名
-const renderRowContent = (row: FileItemView) => [
+export const renderRowContent = (row: FileItemView) => [
 	isMedia(row.type)
 		? <span class="vc-file-row__media">{renderMedia(row, 'vc-file-row')}</span>
 		: renderSign(row, 'vc-file-row'),

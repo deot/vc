@@ -19,9 +19,11 @@ const LOADING_DELAY = 2000;
 const SIZE_WAIT = 100;
 
 export type ImageSlideExposed = {
+	ratio: number;
 	isZoomed: boolean;
 	canZoomIn: boolean;
 	canZoomOut: boolean;
+	reset: (animate?: boolean) => void;
 	toggleZoom: (origin?: Point) => void;
 	zoomBy: (factor: number, origin?: Point) => void;
 	zoomIn: () => void;
@@ -133,9 +135,11 @@ export const ImageSlide = defineComponent({
 		});
 
 		expose({
+			ratio: zoom.zoomRatio,
 			isZoomed: zoom.isZoomed,
 			canZoomIn: zoom.canZoomIn,
 			canZoomOut: zoom.canZoomOut,
+			reset: zoom.reset,
 			toggleZoom: zoom.toggleZoom,
 			zoomBy: zoom.zoomBy,
 			zoomIn: zoom.zoomIn,

@@ -1,0 +1,182 @@
+@use '../../style/helper' as *;
+@use '../viewer/stage' as *;
+
+$background-color-lightest: varfix(background-color-lightest, file-preview);
+$border-color: varfix(border-color, file-preview);
+$color-light-deep: varfix(color-light-deep, file-preview);
+$color-light-deeper: varfix(color-light-deeper, file-preview);
+$color-primary: varfix(color-primary, file-preview);
+$foreground-color: varfix(foreground-color, file-preview);
+$foreground-color-light: varfix(foreground-color-light, file-preview);
+$component-name: vc-file-preview-view;
+
+@include block($component-name) {
+	position: relative;
+	display: flex;
+	width: 100%;
+	height: 100%;
+	min-height: 0;
+	overflow: hidden;
+	color: $foreground-color;
+	background-color: $background-color-lightest;
+	flex-direction: column;
+
+	// 一行放不下时工具换到第二行，小橱窗至少留出 160px
+	@include element(bar) {
+		display: flex;
+		padding: unitfix(6) unitfix(8);
+		border-bottom: 1px solid $color-light-deeper;
+		align-items: center;
+		flex: none;
+		flex-wrap: wrap;
+		gap: unitfix(4) unitfix(12);
+	}
+
+	@include element((list, name)) {
+		min-width: 0;
+		flex: 1 1 unitfix(160);
+	}
+
+	@include element(name) {
+		@include common-ellipsis;
+
+		padding: 0 unitfix(4);
+		font-size: unitfix(13);
+		line-height: unitfix(32);
+	}
+
+	@include element(nav) {
+		position: relative;
+		display: flex;
+		width: max-content;
+		align-items: center;
+		gap: unitfix(4);
+	}
+
+	// 图片、视频只露出缩略图，文件只露出扩展名；当前项描边并接上名称
+	@include element(item) {
+		--vc-file-row-media: #{unitfix(26)};
+
+		display: flex;
+		height: unitfix(32);
+		max-width: unitfix(200);
+		min-width: unitfix(32);
+		padding: 0 unitfix(6);
+		font-family: inherit;
+		font-size: unitfix(12);
+		color: $foreground-color-light;
+		cursor: pointer;
+		background: transparent;
+		border: 1px solid transparent;
+		border-radius: unitfix(6);
+		box-sizing: border-box;
+		align-items: center;
+		justify-content: center;
+		flex: none;
+		gap: unitfix(6);
+
+		@include when((image, video)) {
+			padding: 0 unitfix(2);
+		}
+
+		.vc-file-row__name {
+			display: none;
+		}
+
+		@media (hover: hover) {
+			&:hover {
+				background-color: $color-light-deep;
+			}
+		}
+
+		@include when(active) {
+			padding-right: unitfix(8);
+			color: $foreground-color;
+			border-color: $color-primary;
+
+			.vc-file-row__name {
+				display: block;
+			}
+		}
+	}
+
+	@include element((tools, cluster)) {
+		display: flex;
+		align-items: center;
+		flex: none;
+		gap: unitfix(2);
+	}
+
+	@include element(tools) {
+		margin-left: auto;
+	}
+
+	@include element((tool, ratio)) {
+		@include common-flex-cc;
+
+		height: unitfix(28);
+		padding: 0;
+		font-family: inherit;
+		color: $foreground-color-light;
+		cursor: pointer;
+		background: transparent;
+		border: 0;
+		border-radius: unitfix(6);
+
+		&:disabled {
+			cursor: default;
+			opacity: 0.35;
+		}
+
+		@media (hover: hover) {
+			&:hover:not(:disabled) {
+				color: $foreground-color;
+				background-color: $color-light-deep;
+			}
+		}
+	}
+
+	@include element(tool) {
+		width: unitfix(28);
+		font-size: unitfix(16);
+	}
+
+	@include element(ratio) {
+		min-width: unitfix(48);
+		font-size: unitfix(12);
+		font-variant-numeric: tabular-nums;
+	}
+
+	@include element(split) {
+		width: 1px;
+		height: unitfix(12);
+		margin: 0 unitfix(4);
+		background: $border-color;
+		flex: none;
+	}
+
+	// 各页的文字原本画在黑色蒙层上：这里换成主题的文字色，文件页铺满
+	@include element(body) {
+		--vc-file-preview-color-contrast-light: #{$foreground-color-light};
+		--vc-file-slide-action-color: #{$color-light-deeper};
+		--vc-file-slide-inset: 0;
+		--vc-file-slide-frame-inset: 0;
+		--vc-file-slide-frame-radius: 0;
+
+		position: relative;
+		min-height: 0;
+		overflow: hidden;
+		background-color: $color-light-deep;
+		user-select: none;
+		flex: 1;
+		touch-action: pan-y;
+	}
+
+	@include when(zoomed) {
+		@include element(body) {
+			touch-action: none;
+		}
+	}
+
+	@include stage;
+}

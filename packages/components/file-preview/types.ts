@@ -78,6 +78,11 @@ export interface FilePreviewOpenOptions {
 	 * @internal
 	 */
 	mobile?: boolean;
+	/**
+	 * 开始关闭时调用，早于关闭动画；参数为此时所在的下标（FilePreviewView 用它同步当前项）
+	 * @internal
+	 */
+	onLeave?: (current: number) => void;
 	onClose?: () => void;
 }
 

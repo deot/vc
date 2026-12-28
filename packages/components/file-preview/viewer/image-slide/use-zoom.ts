@@ -48,6 +48,8 @@ export const useZoom = (props: ZoomProps, natural: Ref<Size | null>) => {
 			pinch: Math.min(min, initial / 2)
 		};
 	});
+	// 相对初始尺寸的倍率，1 为初始尺寸
+	const zoomRatio = computed(() => (frame.value ? frame.value.scale / levels.value.initial : 1));
 	const isZoomed = computed(() => !!frame.value && frame.value.scale > levels.value.initial * 1.01);
 	const canZoomIn = computed(() => !!frame.value && frame.value.scale < levels.value.max * 0.999);
 	const canZoomOut = computed(() => !!frame.value && frame.value.scale > levels.value.min * 1.001);
@@ -202,6 +204,7 @@ export const useZoom = (props: ZoomProps, natural: Ref<Size | null>) => {
 		frame,
 		rotation,
 		isAnimating,
+		zoomRatio,
 		isZoomed,
 		canZoomIn,
 		canZoomOut,

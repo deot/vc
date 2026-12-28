@@ -4,6 +4,12 @@
 			<div class="audit-sample__label">{{ type }} · 图片 / 视频 / 音频 / 文件 · hover</div>
 			<FilePreview :type="type" :previewable="false" :data="data" />
 		</div>
+		<div class="audit-sample" data-state="FilePreviewView · 当前项 · hover">
+			<div class="audit-sample__label">FilePreviewView · 当前项 · hover</div>
+			<div class="view">
+				<FilePreviewView :data="data" />
+			</div>
+		</div>
 		<div class="audit-sample" data-state="本地媒体">
 			<div class="audit-sample__label">本地媒体</div>
 			<div class="audit-stack">
@@ -20,7 +26,7 @@
 </template>
 <script setup>
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
-import { FilePreview, Button } from '@deot/vc';
+import { FilePreview, FilePreviewView, Button } from '@deot/vc';
 import { svgImage } from '../sample';
 
 const props = defineProps({ mobile: Boolean, overlayGeneration: Number });
@@ -63,3 +69,8 @@ watch(() => props.overlayGeneration,
 	handleClose);
 onBeforeUnmount(() => { handleClose(); urls.forEach(url => URL.revokeObjectURL(url)); });
 </script>
+<style scoped>
+.view {
+	height: 280px;
+}
+</style>

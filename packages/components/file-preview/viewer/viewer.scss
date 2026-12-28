@@ -1,5 +1,6 @@
 @use '../../style/helper' as *;
 @use './variables' as *;
+@use './stage' as *;
 
 $color-contrast-light: varfix(color-contrast-light, file-preview);
 $component-name: vc-file-viewer;
@@ -86,40 +87,18 @@ $bg-dimmed: calc(var(--vc-file-viewer-dim, 1) * #{$bg-opacity});
 		}
 	}
 
-	@include element((stage, slide)) {
-		position: absolute;
-		inset: 0;
-	}
-
-	@include element(stage) {
-		@include when(sliding) {
-			transition: transform $duration $easing;
-		}
-	}
-
-	// 放大的图片超出视口时不盖到相邻项上，开合缩放的画面也只在这一页里露出
-	@include element(slide) {
-		overflow: hidden;
-
-		// 留着的文件页：不用 display: none，尺寸不变，切回来时 iframe 里的页面不用重新排版
-		@include when(hidden) {
-			visibility: hidden;
-		}
-	}
-
-	@include element(tool) {
-		position: absolute;
-		color: $color-contrast-light;
-		pointer-events: auto;
-	}
+	@include stage;
 
 	@include element(tool) {
 		@include common-flex-cc;
 
+		position: absolute;
 		width: unitfix(44);
 		height: unitfix(44);
 		padding: 0;
 		font-size: unitfix(18);
+		color: $color-contrast-light;
+		pointer-events: auto;
 		cursor: pointer;
 		background: rgb(0 0 0 / 35%);
 		border: 0;

@@ -33,10 +33,11 @@ export const FileSlide = defineComponent({
 		const isShown = ref(props.active);
 		watch(() => props.active, v => v && (isShown.value = true));
 
-		// data: 地址转成的 blob: 地址，地址变化或卸载时释放
+		// data: 地址转成的 blob: 地址，地址变化或卸载时释放；数据换了对象但地址没变时沿用，iframe 不重新加载
+		const source = computed(() => props.row.source);
 		const objectUrl = shallowRef<string>();
 		watchEffect((onCleanup) => {
-			const url = createObjectUrl(props.row.source);
+			const url = createObjectUrl(source.value);
 			objectUrl.value = url;
 			url && onCleanup(() => URL.revokeObjectURL(url));
 		});

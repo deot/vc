@@ -30,6 +30,10 @@ export const props = {
 	 * 移动端：根节点加标记类 vcm-file-viewer，只保留关闭按钮（切换、缩放由手势完成），计数在底部
 	 */
 	mobile: Boolean,
+	/**
+	 * 开始关闭时调用，早于关闭动画
+	 */
+	onLeave: Function as PropType<(current: number) => void>,
 	onClose: Function as PropType<() => void>
 };
 export type Props = ExtractPropTypes<typeof props>;
