@@ -5,7 +5,7 @@
 ### 何时使用
 
 - 金额、数量、编号等以数字为主的输入，需要固定的按键与「确定」。
-- 密码、验证码等自绘的格子，或需要打乱数字的场景。
+- 支付密码、验证码等需要打乱数字的场景；格子直接用 [MInputCode](../input/README.md#验证码)，放进默认插槽即可。
 - 只需要系统自带的数字键盘时，用输入框的 `inputmode` 即可，不需要本组件。
 
 ### 配合输入框
@@ -13,7 +13,7 @@
 把输入框放进默认插槽：聚焦时弹出键盘并且不再弹出系统键盘，按键在光标处输入、删除，也可以替换选中的内容。值仍由输入框自己的 `v-model` 管理，小数位、千分位、`maxlength` 与表单校验都按输入框原有的规则处理。
 
 - 一个键盘可以包住多个输入框，在它们之间切换时键盘不收起；
-- 支持 MInput、MInputNumber、MTextarea 与原生 `input`、`textarea`；只读、禁用的输入框不弹出；
+- 支持 MInput、MInputNumber、MInputCode、MTextarea 与原生 `input`、`textarea`；只读、禁用的输入框不弹出；
 - 插槽内的文本输入框都会改用这个键盘，需要系统键盘的不要放进来；
 - 输入框会被键盘挡住时，自动滚动到键盘上方。
 
@@ -32,6 +32,7 @@
 		<MVirtualKeyboard :extra-keys="['.']" confirm="right" @ok="handleOk">
 			<MInputNumber v-model="amount" :step="0" :precision="2" placeholder="两位小数" />
 			<MInput v-model="code" :maxlength="6" placeholder="最多 6 位" />
+			<MInputCode v-model="password" class="m-virtual-keyboard-demo__code" type="password" />
 		</MVirtualKeyboard>
 		<p class="m-virtual-keyboard-demo__result">{{ result }}</p>
 	</div>
@@ -39,10 +40,11 @@
 
 <script setup>
 import { ref } from 'vue';
-import { MInput, MInputNumber, MVirtualKeyboard } from '@deot/vc';
+import { MInput, MInputCode, MInputNumber, MVirtualKeyboard } from '@deot/vc';
 
 const amount = ref();
 const code = ref('');
+const password = ref('');
 const result = ref('点击输入框');
 
 const handleOk = (value) => {
@@ -51,6 +53,10 @@ const handleOk = (value) => {
 </script>
 
 <style scoped>
+.m-virtual-keyboard-demo__code {
+	margin: calc(var(--vc-rem) * 32);
+}
+
 .m-virtual-keyboard-demo__result {
 	padding-inline: calc(var(--vc-rem) * 32);
 	font-size: calc(var(--vc-rem) * 28);

@@ -1,0 +1,17 @@
+@use '../../style/helper' as *;
+
+// MInputCode：结构与 InputCode 相同（../input-code/input-code.scss），尺寸按 750 稿覆盖局部变量
+// 375 宽下：格子 36 / 44 / 48，字号 18 / 22 / 24，圆角 8，间距 8；6 格 large 加左右内边距 16 仍放得下
+@include block(vcm-input-code) {
+	@include localvars(input-code, (
+		gap: remfix(16),
+		radius: remfix(16),
+		caret-width: remfix(4),
+		small-size: remfix(72),
+		small-font-size: remfix(36),
+		medium-size: remfix(88),
+		medium-font-size: remfix(44),
+		large-size: remfix(96),
+		large-font-size: remfix(48)
+	));
+}

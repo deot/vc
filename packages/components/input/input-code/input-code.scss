@@ -1,0 +1,254 @@
+@use 'sass:map';
+@use '../../style/helper' as *;
+
+$component-name: vc-input-code;
+$color-dark-light: varfix(color-dark-light, input);
+$color-dark-extralight: varfix(color-dark-extralight, input);
+$color-disabled: varfix(color-disabled, input);
+$color-error: varfix(color-error, input);
+$color-light-deep: varfix(color-light-deep, input);
+$color-primary: varfix(color-primary, input);
+$color-primary-lighter: varfix(color-primary-lighter, input);
+$background-color-lightest: varfix(background-color-lightest, input);
+$border-color: varfix(border-color, input);
+$ease: cubic-bezier(.22, 1, .36, 1);
+
+// 尺寸写成局部变量 --vc-input-code-<键>（默认值为桌面端），MInputCode 在 .vcm-input-code 上覆盖（mobile/input-code.scss）
+// <size>-size 格子边长，medium 与 Input 同高；<size>-font-size 字号，光标与字号同高
+$sizes: (
+	small: (size: 28px, font-size: 14px),
+	medium: (size: 32px, font-size: 16px),
+	large: (size: 40px, font-size: 20px)
+);
+
+@include block($component-name) {
+	position: relative;
+	display: inline-flex;
+	max-width: 100%;
+	line-height: 1;
+	color: $color-dark-light;
+	vertical-align: middle;
+
+	@include element(cells) {
+		display: flex;
+		min-width: 0;
+		align-items: center;
+		gap: localfix(input-code, gap, 8px);
+	}
+
+	// 边框由伪元素绘制，与 Input 相同；容器过窄时只变窄，不溢出
+	@include element(cell) {
+		display: flex;
+		min-width: 0;
+		overflow: hidden;
+		font-variant-numeric: tabular-nums;
+		background-color: $background-color-lightest;
+		border-radius: localfix(input-code, radius, 8px);
+		transition: background-color .15s $ease, box-shadow .15s $ease;
+		align-items: center;
+		justify-content: center;
+		flex: 0 1 auto;
+
+		@include common-border-1px('', $border-color);
+
+		&::after {
+			transition: border-color .15s $ease;
+		}
+
+		@include when(active) {
+			box-shadow: 0 0 0 1px $color-primary-lighter;
+
+			&::after {
+				border-color: $color-primary;
+			}
+		}
+	}
+
+	@include element(char) {
+		display: inline-flex;
+		transform-origin: bottom center;
+
+		@include when(enter) {
+			animation: vc-input-code-enter .25s $ease both;
+		}
+	}
+
+	@include element(dot) {
+		width: .5em;
+		height: .5em;
+		background-color: currentcolor;
+		border-radius: 50%;
+	}
+
+	@include element(placeholder) {
+		color: $color-dark-extralight;
+	}
+
+	@include element(caret) {
+		width: localfix(input-code, caret-width, 2px);
+		height: 1em;
+		background-color: $color-primary;
+		border-radius: 1px;
+		animation: vc-input-code-blink 1.2s ease-out infinite;
+	}
+
+	@include element(separator) {
+		display: inline-flex;
+		flex: none;
+		color: $color-dark-extralight;
+	}
+
+	// 透明地盖在格子上，接收点按、输入、粘贴与自动填充
+	// 用透明颜色而不是 opacity: 0，否则 iOS 长按不出现粘贴菜单；字号不小于 16px，否则 iOS 聚焦时会放大页面
+	@include element(input) {
+		position: absolute;
+		z-index: 1;
+		width: 100%;
+		height: 100%;
+		padding: 0;
+		margin: 0;
+		font-family: monospace;
+		font-size: 16px;
+		letter-spacing: -.6em;
+		color: transparent;
+		cursor: text;
+		background: transparent;
+		border: 0;
+		border-radius: 0;
+		outline: 0;
+		box-shadow: none;
+		box-sizing: border-box;
+		appearance: none;
+		caret-color: rgb(255 255 255 / 0%); // iOS 的选区由系统按 caret-color 着色且忽略透明度，transparent 会露出灰条
+		inset: 0;
+		-webkit-text-fill-color: transparent;
+		-webkit-tap-highlight-color: transparent;
+
+		&::selection {
+			color: transparent;
+			background: transparent;
+		}
+
+		// 自动填充的底色由浏览器强制设置，只能用过渡推迟
+		&:-webkit-autofill {
+			transition: background-color 99999s;
+			-webkit-text-fill-color: transparent;
+		}
+
+		// 密码框自带的显示密码按钮
+		&::-ms-reveal {
+			display: none;
+		}
+	}
+
+	@each $size, $map in $sizes {
+		@include when($size) {
+			font-size: localfix(input-code, #{$size}-font-size, map.get($map, font-size));
+
+			> .vc-input-code__cells > .vc-input-code__cell {
+				width: localfix(input-code, #{$size}-size, map.get($map, size));
+				height: localfix(input-code, #{$size}-size, map.get($map, size));
+			}
+		}
+	}
+
+	// 浅灰底：平时没有边框，聚焦与出错时才有
+	@include when(fill) {
+		> .vc-input-code__cells > .vc-input-code__cell {
+			background-color: $color-light-deep;
+
+			&:not(.is-active)::after {
+				border-color: transparent;
+			}
+		}
+	}
+
+	// 悬停：同 Input，禁用、只读、出错、已聚焦时不变
+	@media (hover: hover) {
+		&:hover:not(.is-disabled, .is-readonly, .is-error, .is-focus, .is-fill) > .vc-input-code__cells > .vc-input-code__cell::after {
+			border-color: $color-primary;
+		}
+	}
+
+	// 出错：所有格子为错误色，聚焦的格子也不显示主色光晕
+	@include when(error) {
+		> .vc-input-code__cells > .vc-input-code__cell {
+			box-shadow: none;
+
+			&::after,
+			&:not(.is-active)::after {
+				border-color: $color-error;
+			}
+		}
+
+		.vc-input-code__caret {
+			background-color: $color-error;
+		}
+	}
+
+	@include when(shake) {
+		animation: vc-input-code-shake .3s ease-in-out;
+	}
+
+	@include when(disabled) {
+		color: $color-dark-extralight;
+
+		> .vc-input-code__cells > .vc-input-code__cell {
+			background-color: $color-disabled;
+		}
+
+		> .vc-input-code__input {
+			cursor: not-allowed;
+		}
+	}
+
+	@include when(readonly) {
+		> .vc-input-code__input {
+			cursor: default;
+		}
+	}
+}
+
+@keyframes vc-input-code-enter {
+	from {
+		opacity: 0;
+		transform: translateY(8px) scale(.8);
+	}
+}
+
+@keyframes vc-input-code-blink {
+	0%, 70%, 100% {
+		opacity: 1;
+	}
+
+	20%, 50% {
+		opacity: 0;
+	}
+}
+
+@keyframes vc-input-code-shake {
+	20%, 60% {
+		transform: translateX(-4px);
+	}
+
+	40%, 80% {
+		transform: translateX(4px);
+	}
+}
+
+// 减弱动态效果：直接显示，光标常亮；抖动由组件判断，不加 is-shake
+@media (prefers-reduced-motion: reduce) {
+	@include block($component-name) {
+		@include element(cell) {
+			transition: none;
+
+			&::after {
+				transition: none;
+			}
+		}
+
+		@include element((char, caret)) {
+			animation: none;
+		}
+	}
+}

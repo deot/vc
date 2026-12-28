@@ -1,11 +1,12 @@
 ## 输入框（Input）
 通过鼠标或键盘输入内容，是最基础的表单域的包装。
 
-移动端入口导出的 `MInput`、`MInputNumber`、`MInputSearch` 有独立的移动端实现，尺寸按 750 稿随 `--vc-rem` 缩放，见 [移动端](#移动端)。
+移动端入口导出的 `MInput`、`MInputNumber`、`MInputCode`、`MInputSearch` 有独立的移动端实现，尺寸按 750 稿随 `--vc-rem` 缩放，见 [移动端](#移动端)。
 
 ### 何时使用
 - 需要用户输入表单域内容时。
 - 提供组合型输入框，带搜索的输入框。
+- 需要逐格输入验证码、邀请码、支付密码时。
 
 ### 基础用法
 使用 `v-model` 实现输入数据的双向绑定；`focusEnd` 让聚焦时光标移到文字末尾。
@@ -661,6 +662,73 @@ import { Input, InputNumber } from '@deot/vc';
 ```
 :::
 
+### 验证码
+`InputCode` 一格一个字符，用于验证码、邀请码、支付密码。默认 6 格、只收数字；填满时发出 `complete`。
+
+- 只有一个原生输入框，透明地盖在格子上：短信验证码自动填充、整段粘贴、读屏都可用，可放进 [虚拟键盘](../virtual-keyboard/README.md)；
+- 点击空格子时停在第一个空格子；点击已填的格子选中该位，再输入即替换，没填满时随后回到第一个空格子；`←` `→` `Home` `End` 逐格移动；
+- 只能从末尾往前删，中间的格子只能替换，后面的字符不会错位；全选后可以一次清空；
+- 粘贴从当前格开始填入，先按 `pattern` 过滤再截断，`123-456` 得到 `123456`，当前格之后的旧内容不保留。
+
+:::playground
+<!--
+<config lang="json5">
+{
+	previewInset: 16
+}
+</config>
+-->
+```vue
+<template>
+	<div class="input-demo">
+		<InputCode v-model="code" :error="error" @change="error = false" @complete="handleComplete" />
+		<InputCode v-model="code" theme="fill" size="large" placeholder="0" />
+		<InputCode v-model="password" type="password">
+			<template #separator="{ index }">
+				<span v-if="index === 2">-</span>
+			</template>
+		</InputCode>
+		<InputCode v-model="invite" :maxlength="4" :pattern="pattern" />
+		<InputCode model-value="123" disabled />
+		<p class="input-demo__result">{{ status }}</p>
+	</div>
+</template>
+
+<script setup>
+import { ref } from 'vue';
+import { InputCode } from '@deot/vc';
+
+const code = ref('');
+const password = ref('');
+const invite = ref('');
+const error = ref(false);
+const status = ref('正确的验证码是 123456；第四个首位为字母，其余为数字');
+
+const pattern = ({ value, index }) => (index ? /\d/ : /[a-z]/i).test(value);
+
+const handleComplete = (value) => {
+	error.value = value !== '123456';
+	status.value = error.value ? '验证码错误' : '验证通过';
+};
+</script>
+
+<style scoped>
+.input-demo {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 16px;
+}
+
+.input-demo__result {
+	margin: 0;
+}
+</style>
+```
+:::
+
+`error` 由关到开时整组轻抖一次，保持为 `true` 不会再抖；接口再次返回错误前先改回 `false`，如上例在 `change` 里重置。
+
 ### 搜索框
 `InputSearch` 在后缀显示搜索区域，回车或点击搜索区域时发出 `enter`。`enterText` 为 `true` 时显示搜索图标，为字符串时显示文字，为 `false` 时不显示内容；`append` 插槽替换搜索区域。
 
@@ -716,7 +784,7 @@ const handleEnter = () => {
 
 ## 移动端
 
-`MInput`、`MInputNumber`、`MInputSearch` 沿用桌面端的通用属性、事件和方法，根节点为 `.vcm-input`、`.vcm-input-number`、`.vcm-input-search`。`MInput` 另有 `right`（文字右对齐），`MInputNumber` 在两侧显示步进按钮并支持 `theme`、`shape`，`MInputSearch` 聚焦时显示取消操作（`cancelText`、`cancel` 事件），并支持 `theme`、`shape`。尺寸按 750 稿设计，写为 `calc(var(--vc-rem) * n)`，随 `--vc-rem` 缩放；底栏切换 `rem` 可查看不同屏宽下的效果。
+`MInput`、`MInputNumber`、`MInputSearch` 沿用桌面端的通用属性、事件和方法，根节点为 `.vcm-input`、`.vcm-input-number`、`.vcm-input-search`。`MInput` 另有 `right`（文字右对齐），`MInputNumber` 在两侧显示步进按钮并支持 `theme`、`shape`，`MInputSearch` 聚焦时显示取消操作（`cancelText`、`cancel` 事件），并支持 `theme`、`shape`；`MInputCode` 的属性与桌面端相同。尺寸按 750 稿设计，写为 `calc(var(--vc-rem) * n)`，随 `--vc-rem` 缩放；底栏切换 `rem` 可查看不同屏宽下的效果。
 
 :::playground
 <!--
@@ -768,13 +836,17 @@ const handleEnter = () => {
 			<MInputSearch v-model="search" theme="inverted" cancel-text="关闭" placeholder="inverted" />
 			<MInputSearch v-model="search" shape="square" placeholder="square" />
 		</div>
+		<div class="m-input-demo__codes">
+			<MInputCode v-model="verification" />
+			<MInputCode v-model="verification" theme="fill" size="large" type="password" />
+		</div>
 		<p class="m-input-demo__result">{{ log }}</p>
 	</div>
 </template>
 
 <script setup>
 import { ref } from 'vue';
-import { MInput, MInputNumber, MInputSearch, MButton, MList, MListItem } from '@deot/vc';
+import { MInput, MInputCode, MInputNumber, MInputSearch, MButton, MList, MListItem } from '@deot/vc';
 
 const text = ref('一段输入内容');
 const keyword = ref('');
@@ -782,6 +854,7 @@ const code = ref('');
 const amount = ref('');
 const counts = ref([1, 0, undefined]);
 const search = ref('');
+const verification = ref('');
 const styles = ref([
 	{ label: 'fill + circle', theme: 'fill', shape: 'circle', value: 2 },
 	{ label: 'border + square', theme: 'border', shape: 'square', value: 3 },
@@ -816,6 +889,14 @@ const handleCancel = () => {
 	gap: 1px;
 }
 
+.m-input-demo__codes {
+	display: flex;
+	flex-direction: column;
+	gap: calc(var(--vc-rem) * 32);
+	padding: calc(var(--vc-rem) * 32);
+	background: var(--vc-background-color-lightest);
+}
+
 .m-input-demo__result {
 	margin: 0;
 	padding-inline: calc(var(--vc-rem) * 32);
@@ -843,11 +924,19 @@ const handleCancel = () => {
 
 `MInputSearch`（375 宽下）：栏高 68、内边距 16、白底；输入框高 36、左右内边距 14、浅灰底、胶囊圆角，字号 14；搜索图标 16，与文字间距 9。清空图标在有值时显示，不要求聚焦；取消按钮为主色、字号 15，与输入框间距 16，按下即取消并让输入框失焦（阻止 `touchstart` 的默认行为，`mousedown` 同样可用）。
 
+`MInputCode` 的尺寸（括号内为 375 宽下的 px），圆角、间距都是 16（8）：
+
+| size | 格子 | 字号 |
+| --- | --- | --- |
+| small | 72（36） | 36（18） |
+| medium | 88（44） | 44（22） |
+| large | 96（48） | 48（24） |
+
 ## 主题与局部覆盖
 
 全局参数通过 `--vc-<参数>` 配置，单个组件通过 `--vc-input-<参数>` 覆盖。同一参数可能作用于多个状态；多命名空间时在使用位置中标明。
 
-同时覆盖 Input、InputNumber、InputSearch 的桌面和移动端样式；内嵌组件沿用各自主题入口。
+同时覆盖 Input、InputNumber、InputCode、InputSearch 的桌面和移动端样式；内嵌组件沿用各自主题入口。
 
 ### 全局
 
@@ -857,6 +946,7 @@ const handleCancel = () => {
 | color-dark-extralight | 占位文字、数字按钮及附加图标 | 亮色：`#909399`；暗色：`#B9B9B9` |
 | color-disabled | 禁用输入区、附加区及数字按钮背景 | 亮色：`#EBEEF5`；暗色：`#2D3444` |
 | color-error | 错误边框 | `#F53F3F` |
+| color-light-deep | InputCode `theme="fill"` 的格子背景 | 亮色：`#F3F4F6`；暗色：`#2D3444` |
 | color-light-extradeep | 桌面端搜索区域文字、移动端步进按钮禁用文字 | 亮色：`#B9B9B9`；暗色：`#737D8C` |
 | color-neutral-light | 移动端步进器 `theme="border"` 的边框 | 亮色：`#EDEFF1`；暗色：`#3B4354` |
 | color-primary | 聚焦及悬停边框；移动端光标及搜索取消文字 | 亮色：`#456CF6`；暗色：`#6D8CFF` |
@@ -869,13 +959,21 @@ const handleCancel = () => {
 
 ### 局部
 
-当前组件没有额外的局部 CSS 主题参数。
+`InputCode` 的尺寸通过 `--vc-input-code-<参数>` 覆盖，其余组件没有额外的局部参数。
+
+| 参数 | 说明 | 默认值（桌面端） |
+| --- | --- | --- |
+| gap | 格子间距 | `8px` |
+| radius | 格子圆角 | `8px` |
+| caret-width | 光标宽度，高度同字号 | `2px` |
+| small-size / medium-size / large-size | 格子边长；容器过窄时只变窄 | `28px` / `32px` / `40px` |
+| small-font-size / medium-font-size / large-font-size | 字号 | `14px` / `16px` / `20px` |
 
 ## API
 
 ### Input 属性
 
-以下通用属性也由 `MInput`、`InputNumber`、`MInputNumber`、`InputSearch`、`MInputSearch` 接收，变体差异见对应章节。
+以下通用属性也由 `MInput`、`InputNumber`、`MInputNumber`、`InputSearch`、`MInputSearch` 接收，变体差异见对应章节；`InputCode` 的属性单独列出。
 
 | 属性 | 说明 | 类型 | 可选值 | 默认值 |
 | --- | --- | --- | --- | --- |
@@ -988,6 +1086,43 @@ before、after、plus、minus 是读取 attrs 后调用的回调，不是普通�
 | append | 桌面端替换步进区域；移动端在 step 有效时替换加按钮 | - |
 
 两个组件不转发 content 插槽。移动端 step 为 0 或 false 时不渲染前后缀插槽。
+
+### InputCode / MInputCode 属性
+
+两端相同。不接收 Input 的通用属性，`name`、`autofocus`、`inputmode`、`aria-label` 等其他 attrs 传给原生输入框，`class`、`style` 作用于根节点。
+
+| 属性 | 说明 | 类型 | 可选值 | 默认值 |
+| --- | --- | --- | --- | --- |
+| modelValue | 绑定值；发出的始终是字符串，保留开头的 0；超出格数的部分不显示 | `string \| number` | - | `''` |
+| maxlength | 格数，即最多输入的字符数 | `number` | - | `6` |
+| pattern | 每个字符是否允许，输入、粘贴、自动填充都按它过滤：正则，或返回布尔值的函数，`value` 为当前字符，`index` 为它要落入的格子（从 0 开始） | `RegExp \| ((e: { value: string; index: number }) => boolean)` | - | `/\d/` |
+| type | 原生输入框的类型；`password` 显示为圆点，系统也不允许复制 | `string` | `'text'`、`'password'` | `'text'` |
+| placeholder | 空格子的占位：一个字符时每格相同，多个字符时逐位对应 | `string` | - | - |
+| theme | 填充方案：`border` 描边；`fill` 浅灰底，聚焦、出错时才有边框 | `string` | `'border'`、`'fill'` | `'border'` |
+| size | 格子大小 | `string` | `'small'`、`'medium'`、`'large'` | `'medium'` |
+| error | 错误态；所在 FormItem 校验出错时也会显示 | `boolean` | - | `false` |
+| disabled | 禁用 | `boolean` | - | `false` |
+| readonly | 只读，可以聚焦和复制 | `boolean` | - | `false` |
+| id / inputId | 根节点的 id / 原生 input 的 id | `string` | - | - |
+
+- `pattern` 只检查用户输入的字符，由代码设置的值不检查。
+- `maxlength` 不写到原生输入框上，否则浏览器会在过滤前截断粘贴的内容。
+- `pattern` 为不接受字母的正则时 `inputmode` 为 `numeric`，其余为 `text`；用函数限制为纯数字时可自行传入 `inputmode="numeric"`。
+- 需要转大写时在更新时改写：`:model-value="code" @update:model-value="v => (code = v.toUpperCase())"`。
+
+### InputCode / MInputCode 事件
+
+`update:modelValue`、`input`、`change`、`focus`、`blur`、`paste`、`keydown`、`keypress`、`keyup`、`enter` 的参数同 Input，方法同 Input。
+
+| 事件名 | 说明 | 回调参数 | 参数说明 |
+| --- | --- | --- | --- |
+| complete | 用户输入、粘贴或自动填充使内容填满时触发，填满后改动其中一位也会再次触发；由代码改值不触发 | `(value)` | 填满后的字符串 |
+
+### InputCode / MInputCode 插槽
+
+| 名称 | 说明 | 参数 |
+| --- | --- | --- |
+| separator | 显示在第 `index` 格之后，最后一格之后不调用；内容为空时不占位 | `{ index }` |
 
 ### InputSearch 属性
 
