@@ -100,6 +100,11 @@ $bg-dimmed: calc(var(--vc-file-viewer-dim, 1) * #{$bg-opacity});
 	// 放大的图片超出视口时不盖到相邻项上，开合缩放的画面也只在这一页里露出
 	@include element(slide) {
 		overflow: hidden;
+
+		// 留着的文件页：不用 display: none，尺寸不变，切回来时 iframe 里的页面不用重新排版
+		@include when(hidden) {
+			visibility: hidden;
+		}
 	}
 
 	@include element((tool, counter)) {

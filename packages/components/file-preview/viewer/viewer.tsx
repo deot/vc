@@ -181,8 +181,8 @@ export const FileViewer = defineComponent({
 						{
 							viewer.slides.value.map(slide => (
 								<div
-									key={slide.key}
-									class={['vc-file-viewer__slide', { 'is-active': slide.isActive }]}
+									key={slide.index}
+									class={['vc-file-viewer__slide', { 'is-active': slide.isActive, 'is-hidden': slide.isHidden }]}
 									data-index={slide.index}
 									style={slide.style}
 								>

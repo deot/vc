@@ -114,8 +114,9 @@ export const ImageSlide = defineComponent({
 
 		// 解码完再换上大图，缩略图和大图不会叠着错位
 		const handleLoad = async () => {
-			const el = media.value!;
-			if (isReady.value) return;
+			// 还没加载完就卸载时，load 仍会派发
+			const el = media.value;
+			if (!el || isReady.value) return;
 			await el.decode?.().catch(() => {});
 			settle({ w: el.naturalWidth, h: el.naturalHeight });
 			isReady.value = true;

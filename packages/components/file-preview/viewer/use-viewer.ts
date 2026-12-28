@@ -16,10 +16,9 @@ type Mode = 'pan' | 'swipe' | 'close' | 'pinch' | null;
 
 export type Slide = {
 	index: number;
-	step: number;
-	// 两项时另一项挂在两侧，key 让即将滑入的那一份沿用已渲染的实例
-	key: number | string;
 	isActive: boolean;
+	// 不在当前页左右，只为留住已加载的 iframe 而挂着
+	isHidden: boolean;
 	// 打开的那一项、还没切换过：画面就位后从触发元素放大
 	isAnimated: boolean;
 	triggerElement: Element | VirtualElement | null;
@@ -52,7 +51,7 @@ const positive = (value: unknown, fallback: number) => {
 export const useViewer = (props: Props, onFulfilled: () => void) => {
 	const root = shallowRef<HTMLElement>();
 	const stage = shallowRef<HTMLElement>();
-	// 当前页的开合与图片缩放；自定义页两者都没有，图片以外的页只有开合
+	// 当前页的开合与图片缩放；非图片页没有后者，自定义页都没有
 	const activeReveal = shallowRef<RevealExposed | null>(null);
 	const activeImage = shallowRef<ImageSlideExposed | null>(null);
 	const openedIndex = props.current;
@@ -80,8 +79,14 @@ export const useViewer = (props: Props, onFulfilled: () => void) => {
 	const count = computed(() => props.data.length);
 	// 两项也循环：左右都是另一项，箭头保持。一项没有另一项
 	const isLoop = computed(() => count.value >= 2);
-	// 两项时挂在 lead 一侧的那份沿用稳定的 key
+	// 两项时另一项只有一份，放在即将滑入的一侧
 	const lead = ref(1);
+	// 到过的文件页：离开后仍挂着，切回来不重新加载
+	const visited = ref(new Set<number>());
+	const visit = (index: number) => {
+		props.data[index]?.type === 'file' && visited.value.add(index);
+	};
+	visit(openedIndex);
 	const row = computed(() => props.data[current.value]);
 
 	// configure 会整对象替换，缺省或非法的倍数回退到默认值
@@ -111,16 +116,22 @@ export const useViewer = (props: Props, onFulfilled: () => void) => {
 	// 有触发元素时从它放大，蒙层跟着淡入；否则整层淡入。缩不回去时改为整层淡出
 	const isZoom = ref(!!triggerElementOf(openedIndex));
 
-	// 只挂当前页与左右相邻页
-	const slides = computed(() => [-1, 0, 1].reduce<Slide[]>((list, step) => {
-		const index = indexOf(step);
-		if (index < 0) return list;
-		const isMirror = count.value === 2 && step !== 0 && step !== lead.value;
+	// 相对当前页的位置：左右相邻为 ∓1，循环时首尾也相邻；两项时另一项在 lead 一侧
+	const stepOf = (index: number) => {
+		if (index === current.value) return 0;
+		if (count.value === 2) return lead.value;
+		return [-1, 1].find(step => indexOf(step) === index) ?? index - current.value;
+	};
+
+	// 挂当前页、左右相邻页和到过的文件页。始终按数据的顺序渲染，只改 transform：iframe 在 DOM 里一挪动就会重新加载
+	const slides = computed(() => props.data.reduce<Slide[]>((list, _, index) => {
+		const step = stepOf(index);
+		const isHidden = Math.abs(step) > 1;
+		if (isHidden && !visited.value.has(index)) return list;
 		list.push({
 			index,
-			step,
-			key: isMirror ? `${index}:mirror` : index,
 			isActive: step === 0,
+			isHidden,
 			isAnimated: index === openedIndex && !isNavigated.value,
 			triggerElement: triggerElementOf(index),
 			style: { transform: `translate3d(${step * 100}%, 0, 0)` }
@@ -156,8 +167,8 @@ export const useViewer = (props: Props, onFulfilled: () => void) => {
 		// 打开的那一项还在加载时切走：不再等它，直接整层打开
 		isWaiting = false;
 		isLoading.value && (isLoading.value = false, isOpen.value = true);
-		// 两项时先把已渲染的那份挪到滑入的一侧，和位移同一拍生效
-		count.value === 2 && (lead.value = step);
+		// 两项时先把另一项放到滑入的一侧，和位移同一拍生效
+		lead.value = step;
 		await slideTo(-step * viewport.value.w);
 		// 切换途中关闭了：留在原来的一项，缩回它的触发元素
 		if (isClosing) return;
@@ -165,6 +176,7 @@ export const useViewer = (props: Props, onFulfilled: () => void) => {
 		activeReveal.value = null;
 		activeImage.value = null;
 		current.value = index;
+		visit(index);
 		offset.value = { x: 0, y: 0 };
 	};
 
@@ -238,6 +250,8 @@ export const useViewer = (props: Props, onFulfilled: () => void) => {
 		if (mode === 'swipe') {
 			const x = offsetX - base;
 			const isEdge = (x > 0 && !hasPrev.value) || (x < 0 && !hasNext.value);
+			// 两项时另一项跟着拖动方向换边，换边时位移在 0 附近，看不到
+			x && (lead.value = x > 0 ? -1 : 1);
 			offset.value = { x: isEdge ? x * EDGE_RESISTANCE : x, y: 0 };
 		} else if (mode === 'close') {
 			const y = offsetY * VERTICAL_DRAG_FRICTION;

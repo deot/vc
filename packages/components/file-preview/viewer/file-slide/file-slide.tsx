@@ -23,7 +23,7 @@ export const FileSlide = defineComponent({
 	setup(props) {
 		const { t } = useLocale();
 		const reveal = useReveal();
-		// 只在第一次成为当前页时挂 iframe，离开后保留，避免来回切换重复加载
+		// 只在第一次成为当前页时挂 iframe，离开后保留（这一页由查看器一直挂着），来回切换不重新加载
 		const isShown = ref(props.active);
 		watch(() => props.active, v => v && (isShown.value = true));
 

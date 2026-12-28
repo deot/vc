@@ -745,6 +745,51 @@ describe('FilePreview', () => {
 		expect(activeSlide()?.querySelector('.vc-file-slide__open')?.getAttribute('href')).toBe('https://cdn.test/notes.txt');
 	});
 
+	// iframe 在 DOM 里一挪动或重新创建就会重新加载，jsdom 看不到加载，改看节点有没有被移除、插入
+	it.each([2, 3, 5])('keeps visited file frames in place while switching between %i files', async (total) => {
+		FilePreview.open({
+			data: Array.from({ length: total }, (_, i) => ({ source: `https://cdn.test/${i}.pdf`, type: 'file' as const }))
+		});
+		await flush();
+		const frames = () => [...document.querySelectorAll('.vc-file-slide__frame')];
+		expect(frames()).toHaveLength(1);
+
+		const moved = new Set<Node>();
+		const observer = new MutationObserver(records => records.forEach(record => record.removedNodes.forEach(node => moved.add(node))));
+		observer.observe(stage(), { childList: true, subtree: true });
+
+		const go = async (name: 'prev' | 'next') => {
+			button(name).click();
+			await endTransition(stage());
+		};
+		// 到过的才加载
+		await go('next');
+		expect(frames()).toHaveLength(2);
+		for (let i = 0; i < total - 1; i++) await go('next');
+		const loaded = frames();
+		expect(loaded).toHaveLength(total);
+
+		for (let i = 0; i < total + 1; i++) await go('next');
+		for (let i = 0; i < total + 1; i++) await go('prev');
+		observer.disconnect();
+		expect(frames()).toEqual(loaded);
+		expect([...moved].filter(node => loaded.some(el => node.contains(el)))).toEqual([]);
+		expect(activeSlide()?.getAttribute('data-index')).toBe('0');
+		// 不在左右两侧的页隐藏
+		expect(document.querySelectorAll('.vc-file-viewer__slide.is-hidden')).toHaveLength(Math.max(0, total - 3));
+	});
+
+	it('mounts only the neighbors of images, not the visited ones', async () => {
+		FilePreview.open({ data: Array.from({ length: 5 }, (_, i) => `https://cdn.test/${i}.jpg`) });
+		await flush();
+		for (let i = 0; i < 2; i++) {
+			button('next').click();
+			await endTransition(stage());
+		}
+		const indexes = [...document.querySelectorAll('.vc-file-viewer__slide')].map(el => el.getAttribute('data-index'));
+		expect(indexes).toEqual(['1', '2', '3']);
+	});
+
 	it('opens the preview address and downloads the file address', async () => {
 		const doc = 'https://cdn.test/a.docx';
 		FilePreview.open({ data: [{ source: doc, type: 'file', name: 'a.docx' }], current: 0 });
@@ -1544,7 +1589,7 @@ describe('FilePreview', () => {
 		vi.useFakeTimers();
 		FilePreview.open({ data: [{ source: photo, type: 'image', width: 800, height: 600 }, movie] });
 		await flush();
-		expect(document.querySelectorAll('.vc-file-viewer__slide')).toHaveLength(3);
+		expect(document.querySelectorAll('.vc-file-viewer__slide')).toHaveLength(2);
 		expect(button('prev')).not.toBeNull();
 		expect(button('next')).not.toBeNull();
 
@@ -1553,6 +1598,15 @@ describe('FilePreview', () => {
 		pointer(stage(), 'pointermove', 200, 200);
 		await nextTick();
 		expect(stage().style.transform).toBe('translate3d(100px, 0px, 0)');
+		const other = document.querySelector('.vc-file-viewer__slide:not(.is-active)') as HTMLElement;
+		expect(other.style.transform).toBe('translate3d(-100%, 0, 0)');
+		// 拖动中途反向：另一项换到右边
+		pointer(stage(), 'pointermove', 50, 200);
+		await nextTick();
+		expect(other.style.transform).toBe('translate3d(100%, 0, 0)');
+		pointer(stage(), 'pointermove', 200, 200);
+		await nextTick();
+		expect(other.style.transform).toBe('translate3d(-100%, 0, 0)');
 		vi.advanceTimersByTime(150);
 		pointer(stage(), 'pointerup', 200, 200);
 		await flush();
@@ -1560,7 +1614,7 @@ describe('FilePreview', () => {
 		expect(activeSlide()?.getAttribute('data-index')).toBe('1');
 		expect(button('prev')).not.toBeNull();
 		expect(button('next')).not.toBeNull();
-		expect(document.querySelectorAll('.vc-file-viewer__slide')).toHaveLength(3);
+		expect(document.querySelectorAll('.vc-file-viewer__slide')).toHaveLength(2);
 
 		// 从视频控件上按下不识别手势
 		const video = document.querySelector('video')!;
