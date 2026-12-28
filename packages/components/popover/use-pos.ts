@@ -181,40 +181,47 @@ export const getMount = (el: HTMLElement, root: Element) => {
 	return !parent || parent === document.body ? 'body' : parent === root ? 'inline' : 'container';
 };
 
-export default () => {
-	// inline、container：绝对定位以父节点边框的内侧为原点，父节点的边框要扣掉
-	const getRect = ({ mount, triggerEl, el, hidden }) => {
-		let rect: PopoverRect;
-		if (mount === 'container') {
-			const elRect = triggerEl.getBoundingClientRect();
-			const parentRect = el.parentElement.getBoundingClientRect();
-			const y = elRect.y - parentRect.y - el.parentElement.clientTop;
-			const x = elRect.x - parentRect.x - el.parentElement.clientLeft;
+/**
+ * 弹层坐标系原点的视口坐标
+ * 	- 挂 body 时为页面滚动的反向
+ * 	- 否则绝对定位以挂载容器边框的内侧为原点，并随容器的内容滚动
+ * @param el 弹层节点
+ * @returns ~
+ */
+const getOrigin = (el: HTMLElement) => {
+	const container = el.parentElement;
+	if (!container || container === document.body) {
+		const { scrollLeft = 0, scrollTop = 0 } = document.scrollingElement || {};
+		return { left: -scrollLeft, top: -scrollTop };
+	}
+	const rect = container.getBoundingClientRect();
+	return {
+		left: rect.left + container.clientLeft - container.scrollLeft,
+		top: rect.top + container.clientTop - container.scrollTop
+	};
+};
 
-			// 触发节点在容器内滚出时坐标可以为负，不算配置错误
-			if ((x < 0 || y < 0) && !hidden && !el.parentElement.contains(triggerEl)) {
-				throw new VcError('popover', '浮层的挂载容器应包含触发器');
-			}
-			rect = {
-				y,
-				x,
-				height: elRect.height,
-				width: elRect.width
-			};
-		} else if (mount === 'inline') {
-			rect = {
+export default () => {
+	const getRect = ({ mount, triggerEl, el, hidden }): PopoverRect => {
+		// 以触发节点边框的内侧为原点
+		if (mount === 'inline') {
+			return {
 				y: -triggerEl.clientTop,
 				x: -triggerEl.clientLeft,
 				height: triggerEl.offsetHeight,
 				width: triggerEl.offsetWidth
 			};
-		} else {
-			rect = triggerEl.getBoundingClientRect(); // 基于body（页面坐标，横纵都加上滚动距离）
-			rect.y = (document?.scrollingElement?.scrollTop || 0) + rect.y;
-			rect.x = (document?.scrollingElement?.scrollLeft || 0) + rect.x;
 		}
 
-		return rect || {};
+		const origin = getOrigin(el);
+		const triggerRect = triggerEl.getBoundingClientRect();
+		const y = triggerRect.y - origin.top;
+		const x = triggerRect.x - origin.left;
+		// 触发节点在容器内滚出时坐标可以为负，不算配置错误
+		if (mount === 'container' && (x < 0 || y < 0) && !hidden && !el.parentElement.contains(triggerEl)) {
+			throw new VcError('popover', '浮层的挂载容器应包含触发器');
+		}
+		return { y, x, height: triggerRect.height, width: triggerRect.width };
 	};
 
 	const getYAssistFitPos = ({ direction, popupRect, placement, bottomDistance, bottomSurplus, topSurplus, el, boundary }) => {
@@ -447,11 +454,7 @@ export default () => {
 		const key = vertical ? 'left' : 'top';
 		const start = vertical ? rect.x : rect.y;
 		const isEnd = vertical && keepEnd;
-		const container = el.parentElement;
-		// 弹层坐标系原点的视口坐标：挂 body 时为页面滚动的反向，否则为挂载容器的位置
-		const origin = !container || container === document.body
-			? -((vertical ? document.scrollingElement?.scrollLeft : document.scrollingElement?.scrollTop) || 0)
-			: container.getBoundingClientRect()[key];
+		const origin = getOrigin(el)[key];
 		const viewport = getViewport(VIEWPORT_GAP);
 		const value = parseFloat(wrapperStyle[key]);
 		const min = viewport[key] - origin;

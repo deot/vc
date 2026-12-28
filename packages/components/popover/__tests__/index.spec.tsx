@@ -1503,6 +1503,46 @@ describe('Popover 位置自适应 (use-pos)', () => {
 		expect(await getPosition(6)).toEqual([left - 6, top - 6]);
 	});
 
+	it('portal=false 且触发节点有边框：贴边修正同样扣掉边框，不超出视口', async () => {
+		const wrapper = mount(() => (
+			<Popover trigger="click" content="x" placement="bottom-left" portal={false}>
+				<button>btn</button>
+			</Popover>
+		), { attachTo: document.body });
+		await nextTick();
+		Object.defineProperties(wrapper.element, { clientLeft: { value: 20 }, clientTop: { value: 20 } });
+		setRect(wrapper.element, triggerRect(-5, 300));
+		await wrapper.trigger('click');
+		await flush();
+		await resizeTo(200, 100);
+		// 左缘停在留白处（8），相对边框内侧（-5 + 20）为 -7
+		expect(getWrapperEl()!.style.left).toBe('-7px');
+		wrapper.unmount();
+	});
+
+	it('to 指向的容器自身已滚动：加上滚动距离，紧贴触发节点', async () => {
+		const container = document.createElement('div');
+		document.body.appendChild(container);
+		setRect(container, { x: 20, y: 10, left: 20, top: 10, width: 800, height: 700, right: 820, bottom: 710 });
+		const wrapper = mount(() => (
+			<Popover trigger="click" content="x" placement="bottom-left" to={container}>
+				<button>btn</button>
+			</Popover>
+		), { attachTo: container });
+		await nextTick();
+		setRect(wrapper.element, triggerRect(100, 200));
+		container.scrollTop = 1100;
+		container.scrollLeft = 30;
+		await wrapper.trigger('click');
+		await flush();
+		await resizeTo(200, 100);
+		const el = getWrapperEl()!;
+		// 200 - 10 + 1100 + 30（高）+ 4；100 - 20 + 30
+		expect([el.style.left, el.style.top]).toEqual(['110px', '1324px']);
+		wrapper.unmount();
+		container.remove();
+	});
+
 	it('leaf.wrapper.update()：触发节点只移动、尺寸不变时由调用方重新定位', async () => {
 		const triggerEl = document.createElement('button');
 		document.body.appendChild(triggerEl);
