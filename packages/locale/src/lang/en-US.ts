@@ -266,6 +266,12 @@ export const enUS: Language = {
 			title: 'Crop image',
 			resetText: 'Reset'
 		},
+		Result: {
+			empty: 'No data',
+			403: 'Access denied',
+			404: 'Page not found',
+			500: 'Something went wrong, please try again later'
+		},
 		Spin: {
 			loading: 'Loading'
 		},

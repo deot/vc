@@ -1,0 +1,176 @@
+@use 'sass:map';
+@use '../style/helper' as *;
+
+$color-dark-light: varfix(color-dark-light, result);
+$color-dark-lightest: varfix(color-dark-lightest, result);
+$color-error: varfix(color-error, result);
+$color-primary: varfix(color-primary, result);
+$color-success: varfix(color-success, result);
+$color-warning: varfix(color-warning, result);
+$background-color-light: varfix(background-color-light, result);
+$background-color-lightest: varfix(background-color-lightest, result);
+$statuses: (info: $color-primary, success: $color-success, warning: $color-warning, error: $color-error, empty: $color-dark-lightest);
+
+// 尺寸写成局部变量 --vc-result-<size>-<键>（默认值为桌面端），MResult 在 .vcm-result 上覆盖（mobile/style.scss）
+// disc-size 圆底，icon-size 图形，icon-gap 图标与文字，title-gap 标题与说明，content-gap 内容、按钮区与上方
+$sizes: (
+	small: (
+		padding: 16px, disc-size: 40px, icon-size: 20px, icon-gap: 12px, title-gap: 4px, content-gap: 12px,
+		title-font-size: 14px, title-line-height: 20px, desc-font-size: 13px, desc-line-height: 20px
+	),
+	medium: (
+		padding: 32px 24px, disc-size: 56px, icon-size: 28px, icon-gap: 16px, title-gap: 6px, content-gap: 20px,
+		title-font-size: 16px, title-line-height: 24px, desc-font-size: 14px, desc-line-height: 22px
+	),
+	large: (
+		padding: 48px 24px, disc-size: 72px, icon-size: 36px, icon-gap: 16px, title-gap: 8px, content-gap: 20px,
+		title-font-size: 20px, title-line-height: 28px, desc-font-size: 14px, desc-line-height: 22px
+	)
+);
+
+@include block(vc-result) {
+	display: flex;
+	color: $color-dark-light;
+	box-sizing: border-box;
+
+	// 行高都显式声明：放进 Table 的空状态等容器时，不继承外层的行高
+	@include element((icon, media)) {
+		display: flex;
+		line-height: 1;
+		flex-shrink: 0;
+		align-items: center;
+		justify-content: center;
+	}
+
+	@include element(icon) {
+		color: var(--vc-result-status-color);
+		background-color: $background-color-light;
+		border-radius: 50%;
+
+		@supports (color: color-mix(in srgb, black, white)) {
+			& {
+				background-color: color-mix(in srgb, var(--vc-result-status-color) 10%, #{$background-color-lightest});
+			}
+		}
+	}
+
+	@include element(body) {
+		display: flex;
+		min-width: 0;
+		flex-direction: column;
+	}
+
+	@include element((title, desc)) {
+		max-width: 100%;
+		overflow-wrap: anywhere;
+	}
+
+	@include element(title) {
+		font-weight: 500;
+	}
+
+	@include element(desc) {
+		color: $color-dark-lightest;
+	}
+
+	@include element(content) {
+		width: 100%;
+		text-align: start;
+	}
+
+	@include element(footer) {
+		display: flex;
+		flex-wrap: wrap;
+		gap: localfix(result, footer-gap, 8px);
+	}
+
+	@each $status, $color in $statuses {
+		@include when($status) {
+			--vc-result-status-color: #{$color};
+		}
+	}
+
+	@each $size, $map in $sizes {
+		@include when($size) {
+			padding: localfix(result, #{$size}-padding, map.get($map, padding));
+			gap: localfix(result, #{$size}-icon-gap, map.get($map, icon-gap));
+
+			> .vc-result__icon {
+				width: localfix(result, #{$size}-disc-size, map.get($map, disc-size));
+				height: localfix(result, #{$size}-disc-size, map.get($map, disc-size));
+				font-size: localfix(result, #{$size}-icon-size, map.get($map, icon-size));
+			}
+
+			> .vc-result__body {
+				font-size: localfix(result, #{$size}-desc-font-size, map.get($map, desc-font-size));
+				line-height: localfix(result, #{$size}-desc-line-height, map.get($map, desc-line-height));
+
+				> .vc-result__title {
+					font-size: localfix(result, #{$size}-title-font-size, map.get($map, title-font-size));
+					line-height: localfix(result, #{$size}-title-line-height, map.get($map, title-line-height));
+				}
+
+				> .vc-result__desc:not(:first-child) {
+					margin-top: localfix(result, #{$size}-title-gap, map.get($map, title-gap));
+				}
+
+				> .vc-result__content:not(:first-child),
+				> .vc-result__footer:not(:first-child) {
+					margin-top: localfix(result, #{$size}-content-gap, map.get($map, content-gap));
+				}
+			}
+
+			// 左右布局：文字比圆底矮时与它居中对齐，更高时顶部对齐
+			&.is-horizontal > .vc-result__icon + .vc-result__body {
+				min-height: localfix(result, #{$size}-disc-size, map.get($map, disc-size));
+			}
+		}
+	}
+
+	// 有固定高度时垂直居中；内容超出高度时从顶部开始，不会被裁掉
+	@include when(vertical) {
+		flex-direction: column;
+		align-items: center;
+		text-align: center;
+
+		> :first-child {
+			margin-top: auto;
+		}
+
+		> :last-child {
+			margin-bottom: auto;
+		}
+
+		> .vc-result__body {
+			width: 100%;
+			align-items: center;
+
+			// 居中的多行文字各行宽度接近，最后一行不会只剩一两个字；不支持时照常换行
+			> .vc-result__title,
+			> .vc-result__desc {
+				text-wrap: balance;
+			}
+
+			> .vc-result__desc {
+				max-width: min(100%, #{localfix(result, desc-max-width, 420px)});
+			}
+
+			> .vc-result__footer {
+				justify-content: center;
+			}
+		}
+	}
+
+	@include when(horizontal) {
+		flex-wrap: wrap;
+		align-items: flex-start;
+
+		// 换行容器的单行也按 align-content 居中；safe：超出高度时从顶部开始
+		align-content: safe center;
+
+		> .vc-result__body {
+			flex: 1 1 0;
+			justify-content: center;
+		}
+	}
+}

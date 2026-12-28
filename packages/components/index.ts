@@ -136,6 +136,8 @@ export * from './recycle-list';
 export * from './recycle-list/index.m';
 export * from './resizer';
 export * from './resizer/index.m';
+export * from './result';
+export * from './result/index.m';
 export * from './scroller';
 export * from './scroller/index.m';
 export * from './select';

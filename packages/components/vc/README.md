@@ -239,6 +239,8 @@ VcInstance.configure({
 });
 ```
 
+需要图标与说明时可以返回 [Result](../result/README.md#用作组件的空状态)（`type="empty"`）。
+
 | 参数 | 说明 | 可选值 |
 | --- | --- | --- |
 | name | 组件名，不区分两端 | `Select`、`TreeSelect`、`Cascader`、`Tree`、`Table` |

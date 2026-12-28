@@ -64,6 +64,7 @@ import Radio from './modules/radio.vue';
 import Rate from './modules/rate.vue';
 import RecycleList from './modules/recycle-list.vue';
 import Resizer from './modules/resizer.vue';
+import Result from './modules/result.vue';
 import Scroller from './modules/scroller.vue';
 import Select from './modules/select.vue';
 import Skeleton from './modules/skeleton.vue';
@@ -157,6 +158,7 @@ export const MODULES = {
 	Rate,
 	RecycleList,
 	Resizer,
+	Result,
 	Scroller,
 	Select,
 	Skeleton,

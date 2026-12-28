@@ -1,0 +1,43 @@
+@use '../../style/helper' as *;
+
+// 移动端尺寸（750 稿，随 --vc-rem 缩放），375 宽下：圆底 48 / 64 / 80，标题 15 / 17 / 20，说明 13 / 14 / 14
+// 结构与颜色沿用 ../style.scss，这里只覆盖局部变量（与两端样式的加载顺序无关）
+@include block(vcm-result) {
+	@include localvars(result, (
+		desc-max-width: remfix(600),
+		footer-gap: remfix(24),
+
+		small-padding: remfix(32),
+		small-disc-size: remfix(96),
+		small-icon-size: remfix(48),
+		small-icon-gap: remfix(24),
+		small-title-gap: remfix(8),
+		small-content-gap: remfix(24),
+		small-title-font-size: remfix(30),
+		small-title-line-height: remfix(44),
+		small-desc-font-size: remfix(26),
+		small-desc-line-height: remfix(38),
+
+		medium-padding: remfix(64) remfix(32),
+		medium-disc-size: remfix(128),
+		medium-icon-size: remfix(64),
+		medium-icon-gap: remfix(32),
+		medium-title-gap: remfix(12),
+		medium-content-gap: remfix(40),
+		medium-title-font-size: remfix(34),
+		medium-title-line-height: remfix(48),
+		medium-desc-font-size: remfix(28),
+		medium-desc-line-height: remfix(40),
+
+		large-padding: remfix(96) remfix(32),
+		large-disc-size: remfix(160),
+		large-icon-size: remfix(80),
+		large-icon-gap: remfix(32),
+		large-title-gap: remfix(16),
+		large-content-gap: remfix(40),
+		large-title-font-size: remfix(40),
+		large-title-line-height: remfix(56),
+		large-desc-font-size: remfix(28),
+		large-desc-line-height: remfix(40)
+	));
+}

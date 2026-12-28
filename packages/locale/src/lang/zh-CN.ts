@@ -266,6 +266,12 @@ export const zhCN: Language = {
 			title: '裁剪图片',
 			resetText: '还原'
 		},
+		Result: {
+			empty: '暂无数据',
+			403: '暂无访问权限',
+			404: '页面不存在',
+			500: '服务异常，请稍后重试'
+		},
 		Spin: {
 			loading: '加载中'
 		},
