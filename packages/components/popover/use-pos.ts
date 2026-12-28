@@ -14,6 +14,8 @@ type ArrowSide = keyof Boundary;
 /**
  * 可见的视口，不含滚动条：布局视口与可视区（visualViewport）的交集
  * 	- 移动端软键盘弹出、双指缩放时布局视口不变，只有可视区变小或移动；按它计算，弹层的翻转与限高才对得上看得见的区域
+ * 	- 可视区的位置用 pageTop - scrollY（与 getBoundingClientRect 同一原点），不用 offsetTop：iOS 上软键盘弹出后可视区下移时，
+ * 	  元素坐标已经以可视区为原点，再加 offsetTop 会算到键盘下面；其它浏览器两者相等
  * 	- 没有 visualViewport 或两者一致（桌面端）时即布局视口
  * @param inset 四周内缩的距离
  * @returns 视口坐标的四边
@@ -26,10 +28,12 @@ export const getViewport = (inset = 0): Boundary => {
 	let right = clientWidth || window.innerWidth;
 	let bottom = clientHeight || window.innerHeight;
 	if (viewport && viewport.width && viewport.height) {
-		top = Math.max(top, viewport.offsetTop);
-		left = Math.max(left, viewport.offsetLeft);
-		right = Math.min(right, viewport.offsetLeft + viewport.width);
-		bottom = Math.min(bottom, viewport.offsetTop + viewport.height);
+		const y = viewport.pageTop - window.scrollY;
+		const x = viewport.pageLeft - window.scrollX;
+		top = Math.max(top, y);
+		left = Math.max(left, x);
+		right = Math.min(right, x + viewport.width);
+		bottom = Math.min(bottom, y + viewport.height);
 	}
 	return { top: top + inset, left: left + inset, right: right - inset, bottom: bottom - inset };
 };

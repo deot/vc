@@ -1000,7 +1000,7 @@ describe('Popover 位置自适应 (use-pos)', () => {
 		});
 
 		const mockViewport = (value: Record<string, number>) => {
-			const viewport = Object.assign(new EventTarget(), { offsetTop: 0, offsetLeft: 0, ...value });
+			const viewport = Object.assign(new EventTarget(), { pageTop: 0, pageLeft: 0, ...value });
 			Object.defineProperty(window, 'visualViewport', { configurable: true, value: viewport });
 			return viewport;
 		};
@@ -1012,16 +1012,24 @@ describe('Popover 位置自适应 (use-pos)', () => {
 
 		it('软键盘弹出（可视区变矮、可能上移）时取可视区', () => {
 			const full = getViewport();
-			mockViewport({ width: full.right, height: 300, offsetTop: 120 });
+			mockViewport({ width: full.right, height: 300, pageTop: 120 });
 			expect(getViewport()).toEqual({ top: 120, left: 0, right: full.right, bottom: 420 });
 			expect(getViewport(8)).toEqual({ top: 128, left: 8, right: full.right - 8, bottom: 412 });
+		});
+
+		it('iOS 软键盘弹出：scrollY 已包含可视区的偏移，元素坐标以可视区为原点', () => {
+			const full = getViewport();
+			vi.spyOn(window, 'scrollY', 'get').mockReturnValue(871);
+			mockViewport({ width: full.right, height: 377, pageTop: 871, offsetTop: 337 });
+			expect(getViewport()).toEqual({ top: 0, left: 0, right: full.right, bottom: 377 });
+			vi.restoreAllMocks();
 		});
 
 		it('可视区比布局视口大（如含滚动条）时不超出布局视口；宽高为 0 时忽略', () => {
 			const full = getViewport();
 			mockViewport({ width: full.right + 20, height: full.bottom + 20 });
 			expect(getViewport()).toEqual(full);
-			mockViewport({ width: 0, height: 0, offsetTop: 50 });
+			mockViewport({ width: 0, height: 0, pageTop: 50 });
 			expect(getViewport()).toEqual(full);
 		});
 
