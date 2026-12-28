@@ -241,7 +241,7 @@ const handleCopy = (value) => {
 
 onMounted(async () => {
 	try {
-		await IconManager.load('//at.alicdn.com/t/c/font_5263618_5g59pt2h0un.js');
+		await IconManager.load('//at.alicdn.com/t/c/font_5263618_xpib7qawu4s.js');
 		items.value = Object.keys(IconManager.icons).sort();
 		status.value = `已加载 ${items.value.length} 个图标`;
 	} catch {
