@@ -7,9 +7,9 @@ import { props as inputProps, indicatorProps, plaintextProps } from './input-pro
 
 import { Icon } from '../icon/index';
 import { TransitionFade } from '../transition/index';
-import { useInput, emits } from './use-input';
+import { useInput, emits } from './hooks/use-input';
 import { getBytesLength, getPlaintextChildren } from './utils';
-import type { Slots } from './use-input';
+import type { Slots } from './hooks/use-input';
 
 const COMPONENT_NAME = 'vc-input';
 

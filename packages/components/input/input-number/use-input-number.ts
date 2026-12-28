@@ -1,11 +1,11 @@
 import { ref, watch, computed } from 'vue';
 import type { Ref, SetupContext, SlotsType } from 'vue';
 import type { Props } from './input-number-props';
-import { useNativeEmitter } from './use-native-emitter';
-import { emits as inputEmits } from './use-input';
-import { useLocale } from '../locale';
-import { defineEvents, forwardEvents } from '../vc/events';
-import { separate } from '../counter/utils';
+import { useNativeEmitter } from '../hooks/use-native-emitter';
+import { emits as inputEmits } from '../hooks/use-input';
+import { useLocale } from '../../locale';
+import { defineEvents, forwardEvents } from '../../vc/events';
+import { separate } from '../../counter/utils';
 
 export type Slots = SlotsType<{
 	prepend?: () => any;

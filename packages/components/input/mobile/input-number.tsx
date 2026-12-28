@@ -2,12 +2,12 @@
 
 import { defineComponent } from 'vue';
 import type { PropType } from 'vue';
-import { props as inputNumberProps } from '../input-number-props';
+import { props as inputNumberProps } from '../input-number/input-number-props';
 
 import { MInput } from './input';
-import { useInputNumber, emits } from '../use-input-number';
+import { useInputNumber, emits } from '../input-number/use-input-number';
 import { getPlaintextChildren } from '../utils';
-import type { Slots } from '../use-input-number';
+import type { Slots } from '../input-number/use-input-number';
 
 const COMPONENT_NAME = 'vcm-input-number';
 

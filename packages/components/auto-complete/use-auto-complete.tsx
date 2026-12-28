@@ -6,14 +6,14 @@ import { useAttrs } from '@deot/vc-hooks';
 import { Popover } from '../popover/index';
 import { Input } from '../input/index';
 import { props as inputProps, indicatorProps, rightProps } from '../input/input-props';
-import { emits as inputEmits } from '../input/use-input';
+import { emits as inputEmits } from '../input/hooks/use-input';
 import { getSearchMatch } from '../select/utils';
 import type { TreeData } from '../select/utils';
 import { useSuggest, useSuggestHost } from '../suggest';
 import type { SuggestOptions } from '../suggest';
 import type { Props, MobileProps } from './auto-complete-props';
 import { defineEvents } from '../vc/events';
-import type { InputEvents } from '../input/use-input';
+import type { InputEvents } from '../input/hooks/use-input';
 import type { OptionSlotProps, OptionGroupSlotProps } from '../select/select-option';
 
 export type Slots = SlotsType<{

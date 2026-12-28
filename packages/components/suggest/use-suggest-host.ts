@@ -1,7 +1,7 @@
 import { computed, ref, watch } from 'vue';
 import type { Ref } from 'vue';
 import { pick } from 'lodash-es';
-import { useNativeEmitter } from '../input/use-native-emitter';
+import { useNativeEmitter } from '../input/hooks/use-native-emitter';
 import { forwardEvents } from '../vc/events';
 
 interface HostOptions {

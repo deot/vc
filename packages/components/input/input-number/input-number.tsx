@@ -3,10 +3,10 @@
 import { defineComponent } from 'vue';
 import { props as inputNumberProps } from './input-number-props';
 
-import { Icon } from '../icon/index';
-import { Input } from './input';
+import { Icon } from '../../icon/index';
+import { Input } from '../input';
 import { useInputNumber, emits } from './use-input-number';
-import { getPlaintextChildren } from './utils';
+import { getPlaintextChildren } from '../utils';
 import type { Slots } from './use-input-number';
 
 const COMPONENT_NAME = 'vc-input-number';

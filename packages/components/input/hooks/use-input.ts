@@ -1,9 +1,9 @@
 import { ref, inject, watch, computed, getCurrentInstance, nextTick } from 'vue';
 import type { SetupContext, SlotsType } from 'vue';
-import type { Props } from './input-props';
-import { getFitValue, getFitMaxLength } from './utils';
+import type { Props } from '../input-props';
+import { getFitValue, getFitMaxLength } from '../utils';
 import { useNativeEmitter } from './use-native-emitter';
-import { defineEvents } from '../vc/events';
+import { defineEvents } from '../../vc/events';
 
 export type Slots = SlotsType<{
 	prepend?: () => any;

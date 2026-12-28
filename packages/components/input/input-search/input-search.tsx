@@ -3,10 +3,10 @@
 import { defineComponent, ref } from 'vue';
 import { props as inputSearchProps, emits } from './input-search-props';
 
-import { Icon } from '../icon/index';
-import { Input } from './input';
-import { useNativeEmitter } from './use-native-emitter';
-import { forwardEvents } from '../vc/events';
+import { Icon } from '../../icon/index';
+import { Input } from '../input';
+import { useNativeEmitter } from '../hooks/use-native-emitter';
+import { forwardEvents } from '../../vc/events';
 import type { Slots } from './input-search-props';
 
 const COMPONENT_NAME = 'vc-input-search';

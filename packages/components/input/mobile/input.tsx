@@ -6,9 +6,9 @@ import { props as inputProps, rightProps, plaintextProps } from '../input-props'
 
 import { MIcon } from '../../icon/index.m';
 import { MTransitionFade } from '../../transition/index.m';
-import { useInput, emits } from '../use-input';
+import { useInput, emits } from '../hooks/use-input';
 import { getPlaintextChildren } from '../utils';
-import type { Slots } from '../use-input';
+import type { Slots } from '../hooks/use-input';
 
 const COMPONENT_NAME = 'vcm-input';
 

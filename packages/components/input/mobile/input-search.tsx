@@ -2,15 +2,15 @@
 
 import { defineComponent, ref, withModifiers } from 'vue';
 import type { PropType } from 'vue';
-import { props as inputSearchProps, emits as inputSearchEmits } from '../input-search-props';
+import { props as inputSearchProps, emits as inputSearchEmits } from '../input-search/input-search-props';
 
 import { MIcon } from '../../icon/index.m';
 import { MInput } from './input';
-import { useNativeEmitter } from '../use-native-emitter';
+import { useNativeEmitter } from '../hooks/use-native-emitter';
 import { useLocale } from '../../locale';
 import { defineEvents, forwardEvents } from '../../vc/events';
-import type { InputEvents } from '../use-input';
-import type { Slots } from '../input-search-props';
+import type { InputEvents } from '../hooks/use-input';
+import type { Slots } from '../input-search/input-search-props';
 
 const COMPONENT_NAME = 'vcm-input-search';
 

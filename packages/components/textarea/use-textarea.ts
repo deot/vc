@@ -3,7 +3,7 @@ import type { SetupContext, TextareaHTMLAttributes } from 'vue';
 import { Resize } from '@deot/helper-resize';
 import { getComputedHeight } from './utils';
 import { getFitMaxLength, getFitValue, getBytesLength } from '../input/utils';
-import { useNativeEmitter } from '../input/use-native-emitter';
+import { useNativeEmitter } from '../input/hooks/use-native-emitter';
 import type { Props } from './textarea-props';
 import { defineEvents } from '../vc/events';
 
