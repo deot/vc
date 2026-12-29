@@ -1,6 +1,6 @@
 {
   "name": "@deot/vc-locale",
-  "version": "1.4.1",
+  "version": "1.4.2",
   "description": "@deot/vc 的内置语言与语言类型",
   "type": "module",
   "main": "dist/index.js",

@@ -1,5 +1,24 @@
 # @deot/vc ChangeLog
 
+## v1.4.2
+
+_2026-12-29_
+
+### Bugfixes
+
+- fix(components): table, scroll the body along with the header and summary ([96ccee4](https://github.com/deot/vc/commit/96ccee452f3a11a707dc7531888bd513d63c5430))
+- fix(components): transition, keep the outer scroll position while a list shrinks ([6f76802](https://github.com/deot/vc/commit/6f76802ec31e16247d3acc8361ca389d344073f5))
+- fix(components): table, keep rows rebuilt on every change still and focused ([db070e8](https://github.com/deot/vc/commit/db070e8c812166102be07c8ae10e0f9775813a78))
+
+### Features
+
+- feat(components): table, tree, recycle-list, animated defaults to false with a global option ([8829e43](https://github.com/deot/vc/commit/8829e43245a36f80398c5bf7beb7632aca678247))
+
+### Updates
+
+- style(components): tabs, layout, share one bold close icon ([cfb78ad](https://github.com/deot/vc/commit/cfb78adb5acc066864ab11f3c4a1e2cf34c39d2c))
+- chore(shared): force-publish `1.4.1` -> `1.4.2`
+
 ## v1.4.1
 
 _2026-12-29_
