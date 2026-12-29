@@ -72,8 +72,8 @@ export const ModalView = defineComponent({
 		const x = ref(props.x!);
 		const y = ref(props.y!);
 		const isActive = ref(false);
-		// 蒙层打开时显示，弹窗缩回结束才隐藏；透明度由弹窗的 TransitionReveal 带着一起淡入淡出
-		const isMaskShown = ref(false);
+		// 从打开到缩回结束：蒙层的显隐、页面滚动的锁定都跟着它；蒙层的透明度由弹窗的 TransitionReveal 带着一起淡入淡出
+		const isPresent = ref(false);
 		const okText = computed(() => {
 			return typeof props.okText === 'undefined'
 				? t('vc.Modal.okButtonText')
@@ -148,7 +148,8 @@ export const ModalView = defineComponent({
 			};
 		});
 
-		useScrollbar(isActive);
+		// 缩回结束才恢复页面滚动：滚动条在关闭第一帧就占回位置时，弹窗会跟着横跳
+		useScrollbar(isPresent);
 		const dialog = useDialog({ isActive, element: container, isModal: () => props.mask });
 
 		let startX = 0;
@@ -160,7 +161,7 @@ export const ModalView = defineComponent({
 		 * 同时portal-fulfilled兼容portal设计
 		 */
 		const handleRemove = () => {
-			isMaskShown.value = false;
+			isPresent.value = false;
 			!instance.isUnmounted && (
 				emit('close'),
 				emit('portal-fulfilled'),
@@ -257,7 +258,7 @@ export const ModalView = defineComponent({
 		);
 
 		// 同步置上：与弹窗同一次渲染里显示，展开的第一帧蒙层就在
-		watch(isActive, v => v && (isMaskShown.value = true), { flush: 'sync', immediate: true });
+		watch(isActive, v => v && (isPresent.value = true), { flush: 'sync', immediate: true });
 
 		// 打开时通知；关闭在离场动画结束后（handleRemove）
 		watch(isActive, v => v && emit('visible-change', true));
@@ -275,7 +276,7 @@ export const ModalView = defineComponent({
 			return (
 				<div class="vc-modal">
 					<div
-						v-show={props.mask && isMaskShown.value}
+						v-show={props.mask && isPresent.value}
 						ref={maskElement}
 						class="vc-modal__mask"
 						onClick={e => handleClose(e, props.maskClosable)}

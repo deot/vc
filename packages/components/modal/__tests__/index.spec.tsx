@@ -130,7 +130,7 @@ describe('ModalView 基础渲染', () => {
 		wrapper.unmount();
 	});
 
-	it('useScrollbar: 打开时 body.overflow=hidden, 关闭时移除', async () => {
+	it('useScrollbar: 打开时 body.overflow=hidden, 离场动画结束后移除', async () => {
 		const wrapper = mount(ModalView, {
 			attachTo: document.body,
 			props: { modelValue: true }
@@ -139,8 +139,12 @@ describe('ModalView 基础渲染', () => {
 
 		expect(document.body.style.overflow).toBe('hidden');
 
+		// 缩回途中滚动条不回来，弹窗不横跳
 		await wrapper.setProps({ modelValue: false });
-		await flush();
+		await nextTick();
+		expect(document.body.style.overflow).toBe('hidden');
+
+		await flushTransition();
 		expect(document.body.style.overflow).toBe('');
 
 		wrapper.unmount();
