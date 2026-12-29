@@ -1,5 +1,15 @@
 # @deot/vc-locale ChangeLog
 
+## v1.4.1
+
+_2026-12-29_
+
+### Updates
+
+- chore: gather the example debug buttons into a gear at the bottom right ([70ca68e](https://github.com/deot/vc/commit/70ca68ebd76ffadf88490e9a23a4aa96467ea8a0))
+- chore: move the example debug buttons to the middle of the right edge ([f9c8d70](https://github.com/deot/vc/commit/f9c8d70e1122a477ae6428643f4f3b28b3a67080))
+- chore: correct the repository metadata ([16e9f11](https://github.com/deot/vc/commit/16e9f11e293980d2841f36749d44d8711f1916bc))
+
 ## v1.4.0
 
 _2026-12-22_

@@ -1,6 +1,6 @@
 {
   "name": "@deot/vc-hooks",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "@deot/vc 的 Vue 组合式工具",
   "type": "module",
   "main": "dist/index.js",
@@ -24,6 +24,6 @@
   },
   "dependencies": {
     "@deot/helper-resize": "^1.2.0",
-    "@deot/vc-shared": "^1.4.0"
+    "@deot/vc-shared": "^1.4.1"
   }
 }

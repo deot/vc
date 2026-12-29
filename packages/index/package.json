@@ -1,6 +1,6 @@
 {
   "name": "@deot/vc",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "面向 Vue 3 的桌面端与移动端组件库，支持按需引入和 tree-shaking",
   "type": "module",
   "main": "dist/index.js",
@@ -50,10 +50,10 @@
     "access": "public"
   },
   "dependencies": {
-    "@deot/vc-components": "^1.4.0",
-    "@deot/vc-hooks": "^1.4.0",
-    "@deot/vc-locale": "^1.4.0",
-    "@deot/vc-shared": "^1.4.0"
+    "@deot/vc-components": "^1.4.1",
+    "@deot/vc-hooks": "^1.4.1",
+    "@deot/vc-locale": "^1.4.1",
+    "@deot/vc-shared": "^1.4.1"
   },
   "peerDependencies": {
     "lodash-es": ">=4.0.0",
