@@ -326,13 +326,21 @@ export const useTable = (
 		resize.handleMouseleave();
 	};
 
+	// 表头 / 合计行与表体横向滚动一致，并维护根节点 is-scrolling-* 类名
+	const { handleScrollX, handleSectionScroll } = useScrollSync({ tableWrapper, headerWrapper, footerWrapper, bodyScroller, store });
+
 	/**
 	 * 表头、合计行高度变化（header-line 随列宽 / 文案换行、合计行数增减、自定义内容变化等）：
 	 * 表格根节点尺寸可能不变（如固定 height），须单独观察，重算表体高度并刷新滚动条与吸附。
-	 * 只处理高度，宽度变化由根节点的 handleResize 负责；不重算列宽，列宽与两者的高度无关，不会循环
+	 * 只处理高度，宽度变化由根节点的 handleResize 负责；不重算列宽，列宽与两者的高度无关，不会循环。
+	 *
+	 * 重新出现（切换 showHeader / showSummary / affix，隐藏后显示）也会走到这里：
+	 * 浏览器已把它们的 scrollLeft 归零且不派发 scroll，须与表体重新对齐
 	 */
 	const handleSectionResize = () => {
-		isReady.value && refreshHeight();
+		if (!isReady.value) return;
+		refreshHeight();
+		handleScrollX();
 	};
 	useHeightObserver(headerWrapper, handleSectionResize);
 	useHeightObserver(footerWrapper, handleSectionResize);
@@ -373,9 +381,6 @@ export const useTable = (
 	const isEmpty = computed(() => {
 		return store.states.data.length === 0 && (!layout.remote.value || loadState.value.isEnd);
 	});
-
-	// 表头 / 合计行横向跟随表体，并维护根节点 is-scrolling-* 类名
-	const { handleScrollX } = useScrollSync({ tableWrapper, headerWrapper, footerWrapper, bodyXWrapper, store });
 
 	// 拖拽排序：整行拖拽（draggable 第一项）与锚点拖拽（type="drag" 列的把手）
 	const blockDrag = useBlockDrag({
@@ -529,6 +534,7 @@ export const useTable = (
 							<div
 								ref={headerWrapper}
 								class="vc-table__header-wrapper"
+								onScroll={handleSectionScroll}
 							>
 								<TableHeader
 									border={props.border}
@@ -575,6 +581,7 @@ export const useTable = (
 											vShow={store.states.data.length > 0}
 											ref={footerWrapper}
 											class="vc-table__footer-wrapper"
+											onScroll={handleSectionScroll}
 										>
 											<TableFooter style={bodyWidthStyle.value} />
 										</div>
