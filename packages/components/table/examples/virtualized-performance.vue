@@ -179,7 +179,7 @@ const CONTROLS = [
 	},
 	// 与表格同在滚动容器里、位于表格之前；运行时切换，不重新挂载
 	{ key: 'front', label: '前置内容', data: [{ value: 'collapsed', label: '收起' }, { value: 'expanded', label: '展开（240px）' }] },
-	{ key: 'animated', label: 'animated', data: [{ value: 'on', label: 'true（默认）' }, { value: 'off', label: 'false' }] }
+	{ key: 'animated', label: 'animated', data: [{ value: 'on', label: 'true' }, { value: 'off', label: 'false（默认）' }] }
 ];
 const controls = reactive(Object.fromEntries(CONTROLS.map(({ key, data: options }) => [key, options[0].value])));
 const recycleListOptions = computed(() => ({ bufferCount: controls.bufferCount }));

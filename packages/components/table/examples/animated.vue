@@ -1,4 +1,4 @@
-<!-- animated（默认开启）：删除、插入、排序、过滤、展开后行滑到新的位置，列换位、显隐时整列平移；连续操作从当时的位置继续。
+<!-- animated：删除、插入、排序、过滤、展开后行滑到新的位置，列换位、显隐时整列平移；连续操作从当时的位置继续。
 首行每次重新生成对象、又没有 primary-key 时算作原地更新，行里的输入框不丢焦点；容器滚到底再删除，下方的按钮不跳动 -->
 <template>
 	<div class="table-animated">
@@ -89,7 +89,7 @@ const CONTROLS = [
 	},
 	{ key: 'count', label: '根行数', data: [10, 100, 1000, 10000].map(value => ({ value, label: `${value}` })) },
 	{ key: 'scroller', label: '滚动', data: [{ value: 'page', label: '页面' }, { value: 'container', label: '容器内' }] },
-	{ key: 'animated', label: 'animated', data: [{ value: 'on', label: 'true（默认）' }, { value: 'off', label: 'false' }] }
+	{ key: 'animated', label: 'animated', data: [{ value: 'on', label: 'true' }, { value: 'off', label: 'false（默认）' }] }
 ];
 const controls = reactive(Object.fromEntries(CONTROLS.map(({ key, data: options }) => [key, options[0].value])));
 

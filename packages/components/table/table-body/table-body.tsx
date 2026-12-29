@@ -199,7 +199,7 @@ export const TableBody = defineComponent({
 		// 块的 id 是首行的 primaryKey；没有 primaryKey 时是行号，认不出同一行，改为按块本身认（块按首行的行对象复用）
 		const blockKey = computed(() => (table.props.primaryKey ? 'id' : void 0));
 		const { motion, renderRows } = useVNodeListMotion<TableBlock>(() => states.list, {
-			isEnabled: () => table.props.animated && !layout.usesRecycleList.value,
+			isEnabled: () => layout.animated.value && !layout.usesRecycleList.value,
 			getPrimaryKey: () => blockKey.value,
 			// 高度由行撑开时随行数过渡
 			getFrame: getRoot
@@ -234,7 +234,7 @@ export const TableBody = defineComponent({
 							{...recycleListOptions.value}
 							ref={target}
 							data={states.list}
-							animated={table.props.animated}
+							animated={layout.animated.value}
 							primaryKey={blockKey.value}
 							disabled={!loadData}
 							loadData={loadData}

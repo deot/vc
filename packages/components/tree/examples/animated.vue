@@ -1,4 +1,4 @@
-<!-- animated（默认开启）：展开、收起、过滤、增删、拖拽落下时，节点滑到新的位置；连续操作从当时的位置继续 -->
+<!-- animated：展开、收起、过滤、增删、拖拽落下时，节点滑到新的位置；连续操作从当时的位置继续 -->
 <template>
 	<div class="tree-animated">
 		<div class="tree-animated__controls">
@@ -40,7 +40,7 @@ import { Select } from '../../select';
 const CONTROLS = [
 	{ key: 'virtualized', label: 'virtualized', data: [{ value: 'off', label: 'false（默认）' }, { value: 'on', label: 'true' }] },
 	{ key: 'count', label: '根节点数', data: [10, 100, 1000].map(value => ({ value, label: `${value}` })) },
-	{ key: 'animated', label: 'animated', data: [{ value: 'on', label: 'true（默认）' }, { value: 'off', label: 'false' }] }
+	{ key: 'animated', label: 'animated', data: [{ value: 'on', label: 'true' }, { value: 'off', label: 'false（默认）' }] }
 ];
 const controls = reactive(Object.fromEntries(CONTROLS.map(({ key, data: options }) => [key, options[0].value])));
 

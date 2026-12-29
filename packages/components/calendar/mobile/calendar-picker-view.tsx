@@ -135,6 +135,7 @@ export const MCalendarPickerView = defineComponent({
 							data={months.value}
 							estimateSize={estimateSize}
 							disabled
+							animated={false}
 							onScroll={handleScroll}
 						>
 							{{

@@ -1,4 +1,4 @@
-<!-- 移动端：行高 / 缩进（750 稿）、多选、连接线、懒加载、筛选、虚拟化、长按拖拽；节点的增删与移动带过渡；MTreeSelect -->
+<!-- 移动端：行高 / 缩进（750 稿）、多选、连接线、懒加载、筛选、虚拟化、长按拖拽；基础、筛选、拖拽开启过渡（animated）；MTreeSelect -->
 <template>
 	<div class="tree-mobile">
 		<p class="tree-mobile__tip">
@@ -23,6 +23,7 @@
 			</p>
 			<MTree
 				key="basic"
+				animated
 				:data="basicData"
 				:expanded-values="['1', '1-1']"
 				highlight-current
@@ -69,6 +70,7 @@
 			<MTree
 				ref="filterTree"
 				key="filter"
+				animated
 				:data="basicData"
 				:filter-node="filterNode"
 				default-expand-all
@@ -142,6 +144,7 @@
 			</p>
 			<MTree
 				key="drag"
+				animated
 				:data="dragData"
 				default-expand-all
 				draggable

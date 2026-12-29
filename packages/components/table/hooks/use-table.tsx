@@ -396,7 +396,7 @@ export const useTable = (
 	});
 
 	// 列换位、显隐、固定变化时整列平移（animated）
-	const columnMotion = useColumnMotion({ props, store, tableWrapper, headerWrapper, bottomWrapper, bodyXWrapper });
+	const columnMotion = useColumnMotion({ store, tableWrapper, headerWrapper, bottomWrapper, bodyXWrapper });
 
 	// 列拖拽（draggable 第二项）：拖动表头调整列顺序
 	const columnDrag = useColumnDrag({

@@ -10,6 +10,7 @@ import { createPathMatcher } from '../../select/utils';
 import type { SearchRegex, TreeData } from '../../select/utils';
 import { Spin } from '../../spin/index';
 import { Tree } from '../tree';
+import { props as treeProps } from '../tree-props';
 import type { TreeNode } from '../store';
 import type { TreeCheckStrategy, TreeHighlightProvide } from '../types';
 import { defineEvents } from '../../vc/events';
@@ -67,10 +68,7 @@ export const TreeSelectContent = defineComponent({
 			default: false
 		},
 		// 节点移动时的过渡，见 Tree
-		animated: {
-			type: Boolean,
-			default: true
-		},
+		animated: treeProps.animated,
 		// 见 TreeSelect 的 max：为 1 时没有复选框，点节点选中
 		max: {
 			type: Number,

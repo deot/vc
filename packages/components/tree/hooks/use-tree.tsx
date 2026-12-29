@@ -25,6 +25,7 @@ import { SelectList } from '../../select/select-list';
 import type { SelectListAlign, SelectListExposed } from '../../select/select-list';
 import { useNavigate } from '../../select/hooks/use-navigate';
 import { TreeNodeContent } from '../tree-node-content';
+import { VcInstance } from '../../vc';
 import { useDragNode } from './use-drag-node';
 import { useKeydown, isNodeEnabled, resolveShift } from './use-keydown';
 
@@ -486,7 +487,7 @@ export const useTree = (
 					ref={list}
 					data={rows.value}
 					virtualized={props.virtualized}
-					animated={props.animated}
+					animated={props.animated ?? VcInstance.options.Tree?.animated ?? false}
 					primaryKey={getRowKey}
 					mobile={mobile}
 					recycleList={components.RecycleList}

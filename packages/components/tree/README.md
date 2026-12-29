@@ -674,7 +674,7 @@ const handleScroll = () => {
 
 ### 过渡动画
 
-`animated` 默认开启：展开收起（点击、`expandedValues`、`accordion`）、筛选、增删节点、拖拽落下时，节点从原处滑到新的位置，收起与移除的淡出，展开与新增的淡入；连续操作从当时的位置继续。
+设置 `animated` 后，展开收起（点击、`expandedValues`、`accordion`）、筛选、增删节点、拖拽落下时，节点从原处滑到新的位置，收起与移除的淡出，展开与新增的淡入；连续操作从当时的位置继续。默认关闭，可以通过[全局配置](../vc/README.md#过渡动画全局配置)统一开启。
 
 :::playground
 <!--
@@ -1365,7 +1365,7 @@ TreeSelect 的底色为 `--vc-tree-select-hover-background`（高亮，10%）、
 | indent | 每级缩进，单位 px；`MTree` 为 750 稿长度，默认 `32` | `number` | - | `18` |
 | showLine | 显示连接线，见[连接线](#连接线) | `boolean` | - | `false` |
 | virtualized | 只渲染滚动容器可视范围附近的节点，用于大量数据；见[大量数据](#大量数据) | `boolean` | - | `false` |
-| animated | 节点的展开收起、增删、移动是否带过渡，见[过渡动画](#过渡动画) | `boolean` | - | `true` |
+| animated | 节点的展开收起、增删、移动是否带过渡，见[过渡动画](#过渡动画)。未传时读取全局 `Tree.animated`，仍缺省为 `false` | `boolean` | - | `false` |
 | draggable | 开启节点拖拽 | `boolean` | - | `false` |
 | allowDrag | 拖拽许可 | `({ node, data }) => boolean` | - | - |
 | allowDrop | 落点许可，参数见“拖拽节点” | `({ node, data, targetNode, position, from, to }) => boolean` | - | - |
@@ -1467,7 +1467,7 @@ TreeSelect 使用固定的 `value` / `label` / `children` / `disabled` 数据字
 | loadData | 防抖搜索回调，需自行更新 `data`；调用时机见[远程搜索](#远程搜索) | `(keyword: string, instance: ComponentInternalInstance) => Promise<unknown>` | - | - |
 | cascader | 使用级联列面板 | `boolean` | - | `false` |
 | virtualized | 只渲染可视范围附近的节点：树形模式同 Tree 的[大量数据](#大量数据)；级联模式各列与搜索结果同 Cascader 的[大量数据](../cascader/README.md#大量数据)，列宽固定 | `boolean` | - | `false` |
-| animated | 节点的展开收起、增删、移动是否带过渡（仅树形模式），见[过渡动画](#过渡动画) | `boolean` | - | `true` |
+| animated | 节点的展开收起、增删、移动是否带过渡（仅树形模式），见[过渡动画](#过渡动画)。未传时读取全局 `Tree.animated`，仍缺省为 `false` | `boolean` | - | `false` |
 | expandDirection | 级联列的展开方向（仅 `cascader`）：`left` 向左展开，`auto` 右侧放不下时朝空间更大的一侧 | `string` | `right`、`left`、`auto` | `'right'` |
 | autoWidth | 面板按内容计算宽度 | `boolean` | - | 未指定时跟随 `cascader` |
 | portal | 下拉挂到 body；`false` 挂在组件根节点内，可能被祖先 overflow 裁剪 | `boolean` | - | `true` |

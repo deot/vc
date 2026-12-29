@@ -253,6 +253,27 @@ VcInstance.configure({
 - 下拉弹层里一行文字高 44px，内容更高时弹层随之变高。Table 的空状态区域高度由 `--vc-table-empty-height` 决定，内容更高时需要调大；该区域不接收指针事件，操作按钮放在表格外。
 - RecycleList 使用自己的 `RecycleList.renderEmpty`，见下文。
 
+### 过渡动画全局配置
+
+统一开启 Table、Tree、RecycleList 增删、排序、展开收起时的过渡，组件上的 `animated` 优先，运行时修改从下一次变化起生效；移动端（MTable、MTree、MRecycleList）读同一份。
+
+```js
+import { VcInstance } from '@deot/vc';
+
+VcInstance.configure({
+	Table: { animated: true },
+	Tree: { animated: true }
+});
+```
+
+| 配置项 | 具体作用 | 默认值 |
+| --- | --- | --- |
+| Table.animated | 行的增删、移动与列的换位、显隐，见 [Table 过渡动画](../table/README.md#过渡动画) | `undefined`，组件回退为 `false` |
+| Tree.animated | 节点的展开收起、增删、移动，TreeSelect、MTreeSelect 也读这一项，见 [Tree 过渡动画](../tree/README.md#过渡动画) | `undefined`，组件回退为 `false` |
+| RecycleList.animated | 直接使用 RecycleList 时行的增删、移动，见 [RecycleList 过渡动画](../recycle-list/README.md#过渡动画) | `undefined`，组件回退为 `false` |
+
+- `RecycleList.animated` 不影响内部用到它的组件：Table、Tree 各看自己的配置，Select、IndexBar 等始终没有过渡。
+
 ### Chart 全局配置
 
 替换 Chart 的默认 Provider，组件上的 `provider` 优先。详见 [Chart](../chart/README.md#接入其它图表库)。
@@ -519,6 +540,7 @@ VcInstance.configure({
 | renderComplete | 定制加载完成、没有更多数据时的内容 | `undefined` |
 | renderEmpty | 定制空列表内容 | `undefined` |
 | renderError | 定制请求失败时的内容，另接收 `retry` | `undefined` |
+| animated | 增删、排序时是否带过渡，见[过渡动画全局配置](#过渡动画全局配置) | `undefined`，组件回退为 `false` |
 
 ```js
 import { h } from 'vue';

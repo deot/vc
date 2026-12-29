@@ -892,7 +892,7 @@ const loadData = async ({ page }) => {
 
 ### 过渡动画
 
-设置 `animated` 后，`data` 增删、排序时行从原处滑到新的位置，移除的淡出，新增的淡入；横向、多列瀑布流、`inverted` 与外部视口同样适用。默认关闭：列表常用于信息流与下拉选项，换一批数据时直接显示结果更合适。
+设置 `animated` 后，`data` 增删、排序时行从原处滑到新的位置，移除的淡出，新增的淡入；横向、多列瀑布流、`inverted` 与外部视口同样适用。默认关闭：列表常用于信息流与下拉选项，换一批数据时直接显示结果更合适；需要统一开启时见[全局配置](../vc/README.md#过渡动画全局配置)。
 
 :::playground
 <!--
@@ -1323,7 +1323,7 @@ const handleType = (value) => {
 | data | 本地数据；按 `batchCount` 分批构建（设置 `estimateSize` 时一次构建全部）。替换数组时，与旧数组中为同一条（引用相同，或 `primaryKey` 相同）的数据项沿用已测尺寸，只测量新出现的数据项（删除、插入、排序不会整体重测）；换成新对象的数据项沿用同位置旧项的尺寸作为估计值（设置了 `estimateSize` 时取预估值），不进隐藏池，行渲染出来时按实际尺寸校正（整页替换因此不必重测已构建的行）；在原对象上修改了影响尺寸的字段也无需处理，行渲染出来时会按实际尺寸自动校正 | `unknown[]` | - | `[]` |
 | store | 可选的共享 RecycleListStore | `RecycleListStore` | - | - |
 | primaryKey | 数据项的唯一标识：字段名（支持 `a.b`）或取值函数。用来在 `data` 换成新对象后认出同一条，使它沿用原来的行与已测尺寸，并在 `animated` 时带过渡；不设置时按对象本身判断，同一位置换成新对象、原来的对象不在了，算作原地更新，沿用原来的行 | `string \| ((row: any) => any)` | - | - |
-| animated | `data` 增删、排序时行的移动是否带过渡，见[过渡动画](#过渡动画) | `boolean` | - | `false` |
+| animated | `data` 增删、排序时行的移动是否带过渡，见[过渡动画](#过渡动画)。未传时读取全局 `RecycleList.animated`，仍缺省为 `false` | `boolean` | - | `false` |
 | fill | 是否由内部 Scroller 填满并承载主轴滚动，纵向列表的高度由 `height` 或 `max-height` 样式限制；`false` 时自动使用外部 viewport | `boolean` | - | `true` |
 | disabled | 是否禁止触发远程 `loadData`；不阻止本地 `data` 分批构建 | `boolean` | - | `false` |
 | batchCount | 每次构建/测量的节点批次大小；有 placeholder 时亦作为请求期间预分配的占位节点数 | `number` | - | `20` |

@@ -35,6 +35,7 @@ import type { RecycleListItemNodeRaw, ScrollLeaf } from '../store';
 import { Viewport } from '../viewport';
 import { Measuring } from '../../measuring';
 import { getPortalElement } from '../../portal/utils';
+import { VcInstance } from '../../vc';
 import { useHydrating } from '../../vc/hydration';
 import { defineEvents } from '../../vc/events';
 import type { ScrollerScrollEvent } from '../../scroller/types';
@@ -154,7 +155,7 @@ export const useRecycleList = (
 		el.lastElementChild?.hasAttribute('data-motion-part') ? [...el.children] as HTMLElement[] : [el]
 	);
 	const motion = useListMotion({
-		isEnabled: () => props.animated,
+		isEnabled: () => props.animated ?? VcInstance.options.RecycleList?.animated ?? false,
 		isVertical: () => props.vertical,
 		getContainer: () => content.value,
 		getItems: () => [...visibleEls]

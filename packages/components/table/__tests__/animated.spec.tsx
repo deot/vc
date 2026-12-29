@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { Table, TableColumn } from '@deot/vc-components';
+import { MTable, Table, TableColumn, VcInstance } from '@deot/vc-components';
 import { mount } from '@vue/test-utils';
 import { computed, nextTick, ref } from 'vue';
 import { Utils } from '@deot/dev-test';
@@ -18,24 +18,53 @@ describe('Table animated', () => {
 	afterEach(() => {
 		wrapper.unmount();
 		motion.restore();
+		VcInstance.configure({ Table: {}, RecycleList: {} });
 	});
 
-	const setup = async (props: Record<string, any> = {}, rows: any[] = buildRows([1, 2, 3, 4]), expand = false) => {
+	const setup = async (
+		props: Record<string, any> = {},
+		rows: any[] = buildRows([1, 2, 3, 4]),
+		{ expand = false, Component = Table }: { expand?: boolean; Component?: any } = {}
+	) => {
 		const data = ref<any[]>(rows);
 		const options = ref(props);
 		const tableRef = ref<any>();
 		wrapper = mount(() => (
-			<Table ref={tableRef} data={data.value} primaryKey="id" {...options.value}>
+			<Component ref={tableRef} data={data.value} primaryKey="id" animated {...options.value}>
 				{ expand && <TableColumn type="expand">{{ default: ({ row }: any) => `detail-${row.id}` }}</TableColumn> }
 				<TableColumn prop="name" label="name" />
-			</Table>
+			</Component>
 		), { attachTo: document.body });
 		await Utils.sleep(50);
 		motion.calls.length = 0;
 		return { data, options, table: tableRef.value };
 	};
 
-	it('moves, fades in and out by default', async () => {
+	it.each([
+		['Table', Table, {}],
+		['Table, virtualized', Table, { height: 200, rowHeight: 40 }],
+		['MTable', MTable, {}]
+	])('%s, off by default, on by the global option, the prop wins', async (_, Component, props) => {
+		const { data, options } = await setup({ ...props, animated: undefined }, undefined, { Component });
+		const remove = async () => {
+			motion.calls.length = 0;
+			data.value = data.value.slice(1);
+			await Utils.sleep(20);
+			return motion.calls.length > 0;
+		};
+		// 表体的列表由 Table 决定，不看 RecycleList 的全局配置
+		VcInstance.configure({ RecycleList: { animated: true } });
+		expect(await remove()).toBe(false);
+
+		VcInstance.configure({ Table: { animated: true } });
+		expect(await remove()).toBe(true);
+
+		options.value = { ...props, animated: false };
+		await nextTick();
+		expect(await remove()).toBe(false);
+	});
+
+	it('moves, fades in and out', async () => {
 		const { data } = await setup();
 		data.value = [data.value[2], data.value[0], { id: 9, name: 'row-9' }, data.value[3]];
 		await Utils.sleep(0);
@@ -85,7 +114,7 @@ describe('Table animated', () => {
 		// 首行每次重新生成
 		const data = computed(() => [{ id: 1, ...form.value }, ...others.value]);
 		wrapper = mount(() => (
-			<Table data={data.value} {...props}>
+			<Table animated data={data.value} {...props}>
 				<TableColumn prop="name" label="name">
 					{{
 						default: ({ row, rowIndex }: any) => (rowIndex === 0
@@ -120,15 +149,9 @@ describe('Table animated', () => {
 		expect(motion.calls).toHaveLength(0);
 	});
 
-	it('skips paging and animated=false', async () => {
-		const { data, options } = await setup();
+	it('skips paging', async () => {
+		const { data } = await setup();
 		data.value = buildRows([5, 6, 7]);
-		await Utils.sleep(0);
-		expect(motion.calls).toHaveLength(0);
-
-		options.value = { animated: false };
-		await nextTick();
-		data.value = data.value.toReversed();
 		await Utils.sleep(0);
 		expect(motion.calls).toHaveLength(0);
 	});
@@ -142,7 +165,7 @@ describe('Table animated', () => {
 	});
 
 	it('expand, slides the rows below and fades the detail', async () => {
-		const { table } = await setup({}, buildRows([1, 2]), true);
+		const { table } = await setup({}, buildRows([1, 2]), { expand: true });
 		table.toggleRowExpansion(table.store.states.data[0]);
 		await Utils.sleep(0);
 		expect(motion.find('detail-1')!.keyframes).toEqual([{ opacity: 0 }, {}]);

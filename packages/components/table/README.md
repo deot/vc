@@ -1860,7 +1860,7 @@ const handleDragend = ({ dropped }) => {
 
 ### 过渡动画
 
-`animated` 默认开启：增删、排序、筛选、展开收起、拖拽落下后，行从原处滑到新的位置，移除的行原地淡出，新增的行淡入；列换位、显隐、固定变化时整列平移。连续操作从当时的位置继续，途中可以照常滚动、点击。
+设置 `animated` 后，增删、排序、筛选、展开收起、拖拽落下时，行从原处滑到新的位置，移除的行原地淡出，新增的行淡入；列换位、显隐、固定变化时整列平移。连续操作从当时的位置继续，途中可以照常滚动、点击。默认关闭，可以通过[全局配置](../vc/README.md#过渡动画全局配置)统一开启。
 
 :::playground
 <!--
@@ -3057,7 +3057,7 @@ const handleSize = (value) => {
 | virtualized | 虚拟化，`[行, 列]`，`true` 等于 `[true, false]`。行：无 `height`/`max-height` 时启用外部 viewport 行虚拟化，存在 `height` 或 `max-height` 时不改变原有渲染路径；列：只渲染视区附近的非固定列（固定列始终渲染），与纵向的各模式都可叠加，见「横向虚拟化」 | `boolean`、`[boolean, boolean]` | - | `false` |
 | loadData | 触底加载下一页根行，返回的行追加在 `data` 之后，见「触底加载」 | `(context: { page: number; loaded: number }) => any[] \| { data: any[]; finished?: boolean } \| Promise<any[] \| { data: any[]; finished?: boolean }>` | - | - |
 | lazyTail | 延迟展示 `append` slot，直到数据全部进入虚拟列表（`loadData` 时为远程全部加载完）；普通表格视为已到末尾，不影响合计行 | `boolean` | - | `false` |
-| animated | 行的增删、移动与列的换位、显隐是否带过渡，见[过渡动画](#过渡动画) | `boolean` | - | `true` |
+| animated | 行的增删、移动与列的换位、显隐是否带过渡，见[过渡动画](#过渡动画)。未传时读取全局 `Table.animated`，仍缺省为 `false` | `boolean` | - | `false` |
 | stripe | 是否为斑马纹 `table` | `boolean` | - | `false` |
 | border | 是否带有纵向边框 | `boolean` | - | `false` |
 | size | `Table` 的尺寸：调整字号与单元格的上下内边距 | `string` | `large` 、 `medium` 、 `small` 、 `mini` | `medium` |
@@ -3263,7 +3263,7 @@ VcInstance.configure({
 
 ### 行与列的过渡
 
-- 增删、排序、筛选、展开收起、拖拽落下与列变化默认带过渡，不需要时设 `:animated="false"`。
+- 增删、排序、筛选、展开收起、拖拽落下与列变化的过渡改为默认关闭（1.4.1 默认开启），需要时设 `animated`，或全局配置 `Table: { animated: true }`。
 
 ### 表头点击排序、勾选行底色
 

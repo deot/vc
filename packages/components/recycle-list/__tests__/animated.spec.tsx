@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
-import { RecycleList } from '@deot/vc-components';
+import { IndexBar, MCalendarPickerView, MRecycleList, RecycleList, VcInstance } from '@deot/vc-components';
 import { mount } from '@vue/test-utils';
-import { ref } from 'vue';
+import { nextTick, ref } from 'vue';
 import { Utils } from '@deot/dev-test';
 import { mockListMotion } from '../../transition/__tests__/fixtures/motion';
 
@@ -18,15 +18,16 @@ describe('RecycleList primaryKey & animated', () => {
 	afterEach(() => {
 		wrapper.unmount();
 		motion.restore();
+		VcInstance.configure({ RecycleList: {} });
 	});
 
-	const setup = async (props: Record<string, any> = {}, count = 10) => {
+	const setup = async (props: Record<string, any> = {}, count = 10, Component: any = RecycleList) => {
 		const data = ref<any[]>(buildItems(count));
 		const listRef = ref<any>();
 		wrapper = mount(() => (
-			<RecycleList ref={listRef} data={data.value} estimateSize={40} disabled {...props}>
+			<Component ref={listRef} data={data.value} estimateSize={40} disabled {...props}>
 				{{ default: ({ row }: any) => <div class="x">{row.id}</div> }}
-			</RecycleList>
+			</Component>
 		), { attachTo: document.body });
 		await Utils.sleep(20);
 		motion.calls.length = 0;
@@ -70,11 +71,28 @@ describe('RecycleList primaryKey & animated', () => {
 		expect(list.store.getKey(row)).toBe(row);
 	});
 
-	it('animated, false by default', async () => {
-		const { data } = await setup();
+	it.each([
+		['RecycleList', undefined, undefined, false],
+		['RecycleList', undefined, true, true],
+		['RecycleList', false, true, false],
+		['MRecycleList', undefined, undefined, false],
+		['MRecycleList', undefined, true, true]
+	])('%s, animated=%s, global=%s', async (name, animated, global, expected) => {
+		VcInstance.configure({ RecycleList: { animated: global } });
+		const { data } = await setup({ animated }, 10, name === 'MRecycleList' ? MRecycleList : RecycleList);
 		data.value = data.value.toReversed();
 		await Utils.sleep(0);
-		expect(motion.calls).toHaveLength(0);
+		expect(motion.calls.length > 0).toBe(expected);
+	});
+
+	it.each([
+		['IndexBar', RecycleList, () => <IndexBar data={[{ value: 'A', label: 'A', children: buildItems(3) }]} height={300} />],
+		['MCalendarPickerView', MRecycleList, () => <MCalendarPickerView />]
+	])('the list inside %s ignores the global option', async (_, List, render) => {
+		VcInstance.configure({ RecycleList: { animated: true } });
+		wrapper = mount(render, { attachTo: document.body });
+		await nextTick();
+		expect(wrapper.findComponent(List as any).props('animated')).toBe(false);
 	});
 
 	it('animated, moves, fades in and out', async () => {

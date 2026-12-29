@@ -396,6 +396,7 @@ export const useIndexBar = (
 			class="vc-index-bar__list"
 			data={flat.value.rows}
 			disabled={true}
+			animated={false}
 			fill={fill}
 			estimateSize={estimateSize}
 			{...listListeners}

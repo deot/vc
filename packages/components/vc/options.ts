@@ -80,10 +80,14 @@ export type Options = Partial<{
 		install?: (app: App) => any;
 	};
 	// RecycleList 与 MRecycleList 共用：渲染函数的第一个参数带 mobile（MRecycleList 为 true），renderRefresh 为 { status, type, mobile }
+	// animated：组件未传时使用，仍缺省为 false；内部用到它的组件（Table、Select 等）不受影响
 	RecycleList: Partial<Record<
 		'renderRefresh' | 'renderPlaceholder' | 'renderLoading' | 'renderComplete' | 'renderEmpty' | 'renderError',
 		CustomerRender
-	>>;
+	>> & { animated?: boolean };
+	// 行与列的过渡，组件未传 animated 时使用，仍缺省为 false；移动端读同名键，TreeSelect 随 Tree
+	Table: { animated?: boolean };
+	Tree: { animated?: boolean };
 	TableColumn: {
 		line?: number;
 		headerLine?: number;
@@ -175,7 +179,8 @@ export const defaults: ResolvedOptions = {
 		renderLoading: nil,
 		renderComplete: nil,
 		renderEmpty: nil,
-		renderError: nil
+		renderError: nil,
+		animated: nil
 	},
 	Chart: {
 		provider: nil
@@ -184,6 +189,9 @@ export const defaults: ResolvedOptions = {
 		provider: nil,
 		options: nil,
 		download: nil
+	},
+	Table: {
+		animated: nil
 	},
 	TableColumn: {
 		line: nil,
@@ -195,6 +203,9 @@ export const defaults: ResolvedOptions = {
 	},
 	Theme: {
 		variables: VARIABLES
+	},
+	Tree: {
+		animated: nil
 	},
 	TreeSelect: {
 		searchMatch: nil,

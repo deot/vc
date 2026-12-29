@@ -2,7 +2,7 @@ import { reactive, shallowReactive, computed, nextTick } from 'vue';
 import type { Nullable } from '@deot/helper-shared';
 import { IS_SERVER, Utils } from '@deot/vc-shared';
 import { parseHeight, getRowHeight, computeGridTemplateColumns, getColumnWidth, parseBooleanPair } from '../../utils';
-import { VcError } from '../../../vc';
+import { VcError, VcInstance } from '../../../vc';
 import type { Store } from '../store';
 import type { TableColumnNode } from '../../table-column/table-column-node';
 
@@ -90,6 +90,9 @@ export class Layout {
 	resizable = computed<[boolean, boolean]>(() => {
 		return this.store.mobile ? [false, false] : parseBooleanPair(this.table.props.resizable, 1);
 	});
+
+	// 行与列是否带过渡，表内都读它，不直接读 props
+	animated = computed<boolean>(() => this.table.props.animated ?? VcInstance.options.Table?.animated ?? false);
 
 	/**
 	 * 拖动调整过的行高（px），key 见 Row#getKey；按 key 订阅，改一行只让它所在的块重渲染。

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { MTree, Tree, TreeSelect } from '@deot/vc-components';
+import { MTree, Tree, TreeSelect, VcInstance } from '@deot/vc-components';
 import { mount } from '@vue/test-utils';
 import { nextTick, ref } from 'vue';
 import { Utils } from '@deot/dev-test';
@@ -23,12 +23,13 @@ describe('Tree animated', () => {
 		wrapper.unmount();
 		motion.restore();
 		document.body.innerHTML = '';
+		VcInstance.configure({ Tree: {}, RecycleList: {} });
 	});
 
 	const setup = async (props: Record<string, any> = {}, Component: any = Tree) => {
 		const data = ref<any[]>(buildData());
 		const treeRef = ref<any>();
-		wrapper = mount(() => (<Component ref={treeRef} data={data.value} {...props} />), { attachTo: document.body });
+		wrapper = mount(() => (<Component ref={treeRef} data={data.value} animated {...props} />), { attachTo: document.body });
 		await Utils.sleep(20);
 		motion.calls.length = 0;
 		return { data, tree: treeRef.value, toggle: () => wrapper.find('.vc-tree-node__expand-icon').trigger('click') };
@@ -96,7 +97,31 @@ describe('Tree animated', () => {
 		expect(motion.calls).toHaveLength(0);
 	});
 
-	it.each([[true], [false]])('TreeSelect, animated=%s', async (animated) => {
+	it.each([
+		['Tree', Tree, {}],
+		['Tree, virtualized', Tree, { virtualized: true }],
+		['MTree', MTree, {}]
+	])('%s, off by default, on by the global option', async (_, Component, props) => {
+		const { toggle } = await setup({ ...props, animated: undefined }, Component);
+		VcInstance.configure({ RecycleList: { animated: true } });
+		await toggle();
+		await Utils.sleep(20);
+		expect(motion.calls).toHaveLength(0);
+
+		VcInstance.configure({ Tree: { animated: true } });
+		await toggle();
+		await Utils.sleep(20);
+		expect(motion.calls.length).toBeGreaterThan(0);
+	});
+
+	// 没有传时随 Tree 的全局配置
+	it.each([
+		[true, false, true],
+		[false, true, false],
+		[undefined, true, true],
+		[undefined, undefined, false]
+	])('TreeSelect, animated=%s, global=%s', async (animated, global, expected) => {
+		VcInstance.configure({ Tree: { animated: global } });
 		await setup({ animated }, TreeSelect);
 		await wrapper.trigger('click');
 		await Utils.sleep(50);
@@ -104,6 +129,6 @@ describe('Tree animated', () => {
 		(document.querySelector('.vc-tree-node__expand-icon') as HTMLElement).click();
 		await Utils.sleep(20);
 		expect(document.querySelectorAll('.vc-select-list > .vc-tree-node').length).toBe(5);
-		expect(!!motion.find('n11')).toBe(animated);
+		expect(!!motion.find('n11')).toBe(expected);
 	});
 });

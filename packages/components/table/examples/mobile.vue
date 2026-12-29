@@ -1,4 +1,4 @@
-<!-- 移动端：750 稿列宽 / 高度、尺寸、固定列、多选、点表头排序、底部弹层筛选、点按提示、删除、树形、虚拟滚动、触底加载、配置写法与列布局；行的增删与移动带过渡 -->
+<!-- 移动端：750 稿列宽 / 高度、尺寸、固定列、多选、点表头排序、底部弹层筛选、点按提示、删除、树形、虚拟滚动、触底加载、配置写法与列布局；行的增删与移动带过渡（animated） -->
 <template>
 	<div class="table-mobile">
 		<p class="table-mobile__tip">
@@ -35,6 +35,7 @@
 			v-if="type === 'basic'"
 			key="basic"
 			v-model:sort="sort"
+			animated
 			:data="visibleRows"
 			:size="size"
 			primary-key="id"
@@ -102,6 +103,7 @@
 			v-else-if="type === 'tree'"
 			key="tree"
 			v-model:data="treeRows"
+			animated
 			draggable
 			:size="size"
 			primary-key="id"
@@ -129,6 +131,7 @@
 			<MTable
 				key="columns"
 				v-model:column-layout="columnLayout"
+				animated
 				:data="rows"
 				:columns="columns"
 				:size="size"
@@ -142,6 +145,7 @@
 			v-else
 			key="expand"
 			v-model:data="dragRows"
+			animated
 			:size="size"
 			primary-key="id"
 			divider

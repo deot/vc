@@ -64,10 +64,10 @@ const selectKeys = [
 
 export const props = {
 	...(pick(selectProps, selectKeys) as Pick<typeof selectProps, typeof selectKeys[number]>),
-	// 展开、收起、过滤、增删、拖拽落下时，节点滑到新的位置
+	// 展开、收起、过滤、增删、拖拽落下时，节点滑到新的位置。未传时读全局配置 Tree.animated，仍缺省为 false
 	animated: {
 		type: Boolean,
-		default: true
+		default: void 0
 	},
 	renderNodeLabel: renderType,
 	// 已废弃：铺平渲染后不再区分，保留以兼容

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { Table, TableColumn } from '@deot/vc-components';
+import { Table, TableColumn, VcInstance } from '@deot/vc-components';
 import { mount } from '@vue/test-utils';
 import { nextTick, ref } from 'vue';
 import { Utils } from '@deot/dev-test';
@@ -39,6 +39,7 @@ describe('Table column motion', () => {
 		wrapper.unmount();
 		layout.mockRestore();
 		motion.restore();
+		VcInstance.configure({ Table: {} });
 		Object.defineProperty(Element.prototype, 'clientWidth', clientWidth);
 	});
 
@@ -51,6 +52,7 @@ describe('Table column motion', () => {
 			<Table
 				data={data}
 				primaryKey="id"
+				animated
 				columnLayout={columnLayout.value}
 				onUpdate:columnLayout={(v: any) => (columnLayout.value = v)}
 				{...props.value}
@@ -187,6 +189,16 @@ describe('Table column motion', () => {
 		await nextTick();
 		await order(['y', 'x']);
 		expect(motion.calls.length).toBe(0);
+	});
+
+	it('off by default, on by the global option', async () => {
+		const { order } = await setup({ props: { animated: undefined } });
+		await order(['b', 'a', 'c', 'd']);
+		expect(motion.calls.length).toBe(0);
+
+		VcInstance.configure({ Table: { animated: true } });
+		await order(['a', 'b', 'c', 'd']);
+		expect(motion.calls.length).toBeGreaterThan(0);
 	});
 
 	it('unmount cancels the running motion', async () => {

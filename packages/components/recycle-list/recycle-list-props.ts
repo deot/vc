@@ -19,10 +19,11 @@ export const props = {
 	// 不设置时按数据对象本身认，重新请求后对象全是新的，就认不出
 	primaryKey: [String, Function] as PropType<PrimaryKey>,
 
-	// data 增删、排序后，行从原处滑到新的位置，移除的淡出、新增的淡入；整批换掉（没有共同的行）、loadData 追加、刷新时不播放
+	// data 增删、排序后，行从原处滑到新的位置，移除的淡出、新增的淡入；整批换掉（没有共同的行）、loadData 追加、刷新时不播放。
+	// 未传时读全局配置 RecycleList.animated，仍缺省为 false
 	animated: {
 		type: Boolean,
-		default: false
+		default: void 0
 	},
 
 	// 每次构建/测量的节点批次大小；有 placeholder 时亦作为预分配占位节点数

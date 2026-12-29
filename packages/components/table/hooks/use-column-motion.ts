@@ -8,7 +8,6 @@ import { flattenColumnNodes, getAllColumnNodes } from '../store/utils';
 import { getBodyRange, queryBlocks, queryHeaderCells } from '../utils';
 import type { Store } from '../store';
 import type { TableColumnNode } from '../table-column/table-column-node';
-import type { Props } from '../table-props';
 
 // 整列移动的距离短，用时比行（400ms）少
 const DURATION = 200;
@@ -16,7 +15,6 @@ const DURATION = 200;
 const EPSILON = 0.5;
 
 type Options = {
-	props: Props;
 	store: Store;
 	tableWrapper: Ref<Nullable<HTMLElement>>;
 	headerWrapper: Ref<Nullable<HTMLElement>>;
@@ -72,7 +70,7 @@ type Pending = {
  * @returns ~
  */
 export const useColumnMotion = (options: Options) => {
-	const { props, store, tableWrapper, headerWrapper, bottomWrapper, bodyXWrapper } = options;
+	const { store, tableWrapper, headerWrapper, bottomWrapper, bodyXWrapper } = options;
 
 	let pending: Nullable<Pending> = null;
 	let playing: { cell: Element; animation: Animation }[] = [];
@@ -85,6 +83,7 @@ export const useColumnMotion = (options: Options) => {
 			cell.removeAttribute(COVERING_ATTRIBUTE);
 		});
 		playing = [];
+		origin = null;
 	};
 
 	/**
@@ -117,7 +116,8 @@ export const useColumnMotion = (options: Options) => {
 
 	const capture = (columns: readonly TableColumnNode[]) => {
 		if (pending) return;
-		if (!props.animated || !store.isReady || !tableWrapper.value?.animate || document.hidden || prefersReducedMotion()) return clear();
+		if (!store.layout.animated.value || !store.isReady) return clear();
+		if (!tableWrapper.value?.animate || document.hidden || prefersReducedMotion()) return clear();
 		const positions = readPositions(columns);
 		if (!positions.size) return clear();
 		pending = { positions, leaves: flattenColumnNodes(columns).map(column => column.states.id) };
@@ -132,7 +132,6 @@ export const useColumnMotion = (options: Options) => {
 		const dropped = origin && getAllColumnNodes([origin.column]).map(column => column.states.id);
 		const shift = origin ? origin.left - (positions.get(origin.column.states.id)?.left ?? origin.left) : 0;
 		pending = null;
-		origin = null;
 		// 先取消再测量：测到的是最终位置
 		clear();
 
