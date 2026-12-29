@@ -185,8 +185,11 @@ const items = [
 内置图标按同一套规则绘制，任意两个图标可以互换，不需要单独调整字号：
 
 - 在 24 格的画布上四周留 2 格，线宽 2 格，图形居中。字号即画布大小，图形约占字号的 83%：需要 16px 高的图形时，字号约为 20px。
+- 字号建议 12px 以上，最小 10px。线宽是字号的 1/12，再小普通屏上会发虚；需要更小的图标时，按实际像素单独绘制 SVG。
 - 名称为完整的英文单词，用 `-` 连接。没有后缀的是线框，`-fill` 后缀的是实心，如 `success` 与 `success-fill`。
 - 同组图标的大小与位置一致，如 `left`、`right`、`up`、`down`，`align-left`、`align-center`、`align-right`。
+
+各类形状的尺寸、圆角、间隙与修改步骤见[图标绘制规则](https://github.com/deot/vc/blob/main/packages/components/icon/drawing-rules.md)。
 
 ### 图标集合与预设色
 
