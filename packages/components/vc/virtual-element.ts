@@ -51,6 +51,22 @@ export const toRect = (el?: Element | VirtualElement | null): RectLike | null =>
 	return !isElement || (width > 0 && height > 0) ? { left, top, width, height } : null;
 };
 
+// 由点击量出的替身对应的那个点；不放在实例上，只供组件内部使用
+const points = new WeakMap<Element | VirtualElement, RectLike>();
+
+/**
+ * 盒子收成一个点：由点击量出的替身取点下的位置，其余取盒子的中心
+ * @param el 元素或替身
+ * @param rect 它此刻的盒子
+ * @returns 宽高为 0 的盒子
+ */
+export const toPoint = (el: Element | VirtualElement, rect: RectLike): RectLike => points.get(el) || {
+	left: rect.left + rect.width / 2,
+	top: rect.top + rect.height / 2,
+	width: 0,
+	height: 0
+};
+
 // 最近一次点击：点中的按钮、链接（弱引用）和点下的那个点。点击时不读布局，用到时再量
 let click: Click | null = null;
 
@@ -93,7 +109,9 @@ export class VirtualElement {
 	 */
 	private static of(box: Element | null | undefined, point: RectLike | null) {
 		const rect = toRect(box) || point;
-		return rect ? new VirtualElement(rect, box) : null;
+		const element = rect && new VirtualElement(rect, box);
+		element && point && points.set(element, point);
+		return element;
 	}
 
 	private rect: Readonly<RectLike>;

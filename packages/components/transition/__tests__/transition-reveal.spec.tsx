@@ -367,14 +367,18 @@ describe('TransitionReveal', () => {
 		clickOn(null);
 	});
 
-	const mountReveal = (trigger?: Element | VirtualElement | null, delay?: number | { enter?: number; leave?: number }) => {
+	const mountReveal = (
+		trigger?: Element | VirtualElement | null,
+		delay?: number | { enter?: number; leave?: number },
+		offset?: number | 'auto'
+	) => {
 		const shown = ref(false);
 		const wrapper = mount({
-			setup: () => ({ shown, trigger, delay }),
+			setup: () => ({ shown, trigger, delay, offset }),
 			components: { TransitionReveal },
 			template: `
 				<div class="frame">
-					<TransitionReveal :trigger-element="trigger" :delay="delay">
+					<TransitionReveal :trigger-element="trigger" :delay="delay" :offset="offset">
 						<div v-show="shown" class="panel">内容</div>
 					</TransitionReveal>
 				</div>
@@ -407,6 +411,29 @@ describe('TransitionReveal', () => {
 		await nextTick();
 		expect(framesOf(frame, 'clipPath')[0][1]).toBe('inset(30px 170px 70px 30px)');
 		wrapper.unmount();
+	});
+
+	it('expands from the clicked point with offset auto when the trigger is larger than the picture', async () => {
+		// 点在比画面大的一行上
+		const row = document.createElement('div');
+		row.getBoundingClientRect = () => rectOf(0, 0, 200, 20);
+		document.body.append(row);
+		rects.set('frame', rectOf(0, 0, 200, 100));
+		rects.set('panel', rectOf(40, 30, 80, 40));
+		clickOn(row, { clientX: 30, clientY: 10 });
+		const clicked = mountReveal(undefined, undefined, 'auto');
+		clicked.shown.value = true;
+		await nextTick();
+		expect(framesOf(clicked.wrapper.find('.frame').element, 'clipPath')[0][0]).toBe('inset(10px 170px 90px 30px)');
+		expect(framesOf(clicked.wrapper.find('.panel').element, 'transform')[0][0]).toBe('translate3d(-10px, -20px, 0) scale(0)');
+		clicked.wrapper.unmount();
+
+		// 传入的元素没有点下的位置：取中心
+		const passed = mountReveal(row, undefined, 'auto');
+		passed.shown.value = true;
+		await nextTick();
+		expect(framesOf(passed.wrapper.find('.frame').element, 'clipPath')[0][0]).toBe('inset(10px 100px 90px 100px)');
+		passed.wrapper.unmount();
 	});
 
 	it('expands from the clicked button and returns along the same animation', async () => {

@@ -2,13 +2,27 @@ import { defineComponent, h, mergeProps, Transition } from 'vue';
 import type { PropType } from 'vue';
 import type { RectLike } from '../../vc';
 import { VirtualElement } from '../../vc';
-import { fade, reveal, toRect } from './reveal';
+import { toPoint, toRect } from '../../vc/virtual-element';
+import { fade, reveal } from './reveal';
 import type { RevealMotion } from './reveal';
 import { timingOf } from '../transition-props';
 import type { Timing } from '../transition-props';
 import type { DefaultSlots } from '../../vc/slots';
 
 const COMPONENT_NAME = 'vc-transition-reveal';
+
+/**
+ * 触发元素比画面大（点在蒙层、表格行、卡片上）时，铺满它要把画面放大到比静止时还大，打开像缩进来、关闭像胀开：
+ * 改从点下的那个点展开、缩回
+ * @param target 触发元素或替身
+ * @param el 画面
+ * @returns 展开的起点；量不到时为 null
+ */
+const triggerOf = (target: Element | VirtualElement | null | undefined, el: Element) => {
+	const rect = toRect(target);
+	const body = rect && toRect(el);
+	return body && (rect.width > body.width || rect.height > body.height) ? toPoint(target!, rect) : rect;
+};
 
 /**
  * 子元素从触发元素展开、缩回原处。父元素是裁切的窗口：动画期间写入 clip-path，
@@ -39,7 +53,7 @@ export const TransitionReveal = defineComponent({
 		},
 		/**
 		 * 打开时间轴上靠近触发元素的一段裁掉多少毫秒：打开立即从这一刻的姿态开始，关闭停在同一个姿态结束。
-		 * 'auto' 按布局算：从窗口刚离开触发元素的姿态开始，触发元素上不留残影
+		 * 'auto' 按布局算：从窗口刚离开触发元素的姿态开始，触发元素上不留残影；触发元素比画面大时从点下的那个点展开
 		 * {enter: 80, leave: 80}
 		 */
 		offset: {
@@ -67,12 +81,14 @@ export const TransitionReveal = defineComponent({
 			const { triggerElement } = props;
 			// 不传时打开取最近一次点击的位置；传 null、没有点击时淡入淡出
 			const target = triggerElement === undefined && !isLeave ? VirtualElement.fromClick() : triggerElement;
-			const trigger = toRect(target) || (isLeave && target !== null ? opened : null);
+			const phase = isLeave ? 'leave' : 'enter';
+			const offset = props.offset === 'auto' ? 'auto' : timingOf(props.offset, phase);
+			// 只有 'auto' 按布局选起点；其余从触发元素的盒子开始，与它严丝合缝（如缩略图）
+			const trigger = (offset === 'auto' ? triggerOf(target, el) : toRect(target))
+				|| (isLeave && target !== null ? opened : null);
 			isLeave || (opened = trigger);
 			const frame = el.parentElement;
-			const phase = isLeave ? 'leave' : 'enter';
 			const delay = timingOf(props.delay, phase);
-			const offset = props.offset === 'auto' ? 'auto' : timingOf(props.offset, phase);
 			const { opacity, companion } = props;
 			const motion = trigger && frame && reveal({ frame, body: el, trigger, isLeave, opacity, delay, offset, companion });
 			return motion || fade(el, isLeave, offset, companion);
