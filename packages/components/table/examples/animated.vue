@@ -1,5 +1,5 @@
 <!-- animated（默认开启）：删除、插入、排序、过滤、展开后行滑到新的位置，列换位、显隐时整列平移；连续操作从当时的位置继续。
-首行每次重新生成对象、又没有 primary-key 时算作原地更新，行里的输入框不丢焦点 -->
+首行每次重新生成对象、又没有 primary-key 时算作原地更新，行里的输入框不丢焦点；容器滚到底再删除，下方的按钮不跳动 -->
 <template>
 	<div class="table-animated">
 		<div class="table-animated__controls">
@@ -15,42 +15,48 @@
 			<Button v-for="item in ACTIONS" :key="item.label" @click="item.run">{{ item.label }}</Button>
 			<span>共 {{ data.length }} 行；拖动行首的图标、表头可以换位</span>
 		</div>
-		<Table
-			:key="`${controls.mode}-${controls.content}-${controls.count}`"
-			ref="tableRef"
-			v-model:column-layout="columnLayout"
-			v-model:sort="sort"
-			:data="tableData"
-			:animated="controls.animated === 'on'"
-			:height="controls.mode === 'height' ? 460 : void 0"
-			:virtualized="controls.mode === 'virtualized'"
-			:draggable="[false, true]"
-			:primary-key="controls.content === 'form' ? void 0 : 'id'"
-			border
-			@update:data="handleDataUpdate"
-		>
-			<TableColumn type="drag" fixed="left" />
-			<TableColumn v-if="controls.content === 'expand'" type="expand">
-				<template #default="{ row }">
-					<div class="table-animated__detail">{{ row.name }} 的明细：{{ row.note }}</div>
-				</template>
-			</TableColumn>
-			<TableColumn prop="name" label="名称" :width="200" fixed="left" />
-			<TableColumn prop="count" label="数量" :width="140" sortable />
-			<TableColumn prop="ratio" label="占比" :width="140" sortable />
-			<TableColumn prop="group" label="分组" :width="160" />
-			<TableColumn prop="note" label="说明" :min-width="260">
-				<template #default="{ row }">
-					<Input v-if="row.id === 0" v-model="form.note" placeholder="逐字输入，不丢焦点" />
-					<template v-else>{{ row.note }}</template>
-				</template>
-			</TableColumn>
-			<TableColumn prop="action" label="操作" :width="100" fixed="right">
-				<template #default="{ row }">
-					<a v-if="row.id" class="table-animated__link" @click="handleRemove(row)">删除</a>
-				</template>
-			</TableColumn>
-		</Table>
+		<div class="table-animated__scroller" :class="{ 'is-container': controls.scroller === 'container' }">
+			<Table
+				:key="`${controls.mode}-${controls.content}-${controls.count}-${controls.scroller}`"
+				ref="tableRef"
+				v-model:column-layout="columnLayout"
+				v-model:sort="sort"
+				:data="tableData"
+				:animated="controls.animated === 'on'"
+				:height="controls.mode === 'height' ? 460 : void 0"
+				:virtualized="controls.mode === 'virtualized'"
+				:draggable="[false, true]"
+				:primary-key="controls.content === 'form' ? void 0 : 'id'"
+				border
+				@update:data="handleDataUpdate"
+			>
+				<TableColumn type="drag" fixed="left" />
+				<TableColumn v-if="controls.content === 'expand'" type="expand">
+					<template #default="{ row }">
+						<div class="table-animated__detail">{{ row.name }} 的明细：{{ row.note }}</div>
+					</template>
+				</TableColumn>
+				<TableColumn prop="name" label="名称" :width="200" fixed="left" />
+				<TableColumn prop="count" label="数量" :width="140" sortable />
+				<TableColumn prop="ratio" label="占比" :width="140" sortable />
+				<TableColumn prop="group" label="分组" :width="160" />
+				<TableColumn prop="note" label="说明" :min-width="260">
+					<template #default="{ row }">
+						<Input v-if="row.id === 0" v-model="form.note" placeholder="逐字输入，不丢焦点" />
+						<template v-else>{{ row.note }}</template>
+					</template>
+				</TableColumn>
+				<TableColumn prop="action" label="操作" :width="100" fixed="right">
+					<template #default="{ row }">
+						<a v-if="row.id" class="table-animated__link" @click="handleRemove(row)">删除</a>
+					</template>
+				</TableColumn>
+			</Table>
+			<div class="table-animated__footer">
+				<Button @click="source = [...source, createRow()]">在末尾添加</Button>
+				<Button @click="source = source.slice(0, -1)">删除最后一行</Button>
+			</div>
+		</div>
 	</div>
 </template>
 <script setup>
@@ -82,6 +88,7 @@ const CONTROLS = [
 		]
 	},
 	{ key: 'count', label: '根行数', data: [10, 100, 1000, 10000].map(value => ({ value, label: `${value}` })) },
+	{ key: 'scroller', label: '滚动', data: [{ value: 'page', label: '页面' }, { value: 'container', label: '容器内' }] },
 	{ key: 'animated', label: 'animated', data: [{ value: 'on', label: 'true（默认）' }, { value: 'off', label: 'false' }] }
 ];
 const controls = reactive(Object.fromEntries(CONTROLS.map(({ key, data: options }) => [key, options[0].value])));
@@ -183,6 +190,17 @@ onBeforeUnmount(() => window.$perf?.disconnect());
 		.vc-select {
 			width: 240px;
 		}
+	}
+
+	&__scroller.is-container {
+		max-height: 400px;
+		overflow: auto;
+	}
+
+	&__footer {
+		display: flex;
+		padding: 12px 0;
+		gap: 12px;
 	}
 
 	&__detail {

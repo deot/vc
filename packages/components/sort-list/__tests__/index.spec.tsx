@@ -339,6 +339,24 @@ describe('index.ts', () => {
 			expect(motion.texts().sort()).toEqual(['1', '3', '4', '9']);
 		});
 
+		it('变矮时根元素的高度随之过渡', async () => {
+			const rows = ref(createRows());
+			wrapper = mount(() => (
+				<SortList modelValue={rows.value} mask={false}>
+					{({ row }) => row.id}
+				</SortList>
+			), { attachTo: document.body });
+			const el = wrapper.element;
+			const getHeight = () => el.querySelectorAll('.vc-sort-list__item').length * 40;
+			el.getBoundingClientRect = () => ({ left: 0, top: 0, width: 300, height: getHeight(), right: 300, bottom: getHeight() });
+			Object.defineProperty(el, 'offsetHeight', { get: getHeight });
+			const [from, to] = [getHeight(), getHeight() - 40];
+			rows.value.pop();
+			await nextTick();
+			await nextTick();
+			expect(motion.calls.find(call => call.el === el)!.keyframes.map(item => item.height)).toEqual([`${from}px`, `${to}px`]);
+		});
+
 		it('根元素不产生盒子时，离开的项放在父元素里', async () => {
 			const rows = ref(createRows());
 			wrapper = mount(() => (

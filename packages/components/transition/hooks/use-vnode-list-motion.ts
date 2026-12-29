@@ -53,7 +53,7 @@ const getVisibleElements = (vnodes: readonly (VNode | null)[], viewport: RectLik
 
 /**
  * 全部渲染（不虚拟化）的列表接入 useListMotion：元素从各行的 vnode 上取，不必给每行登记 ref；
- * 离开的行缺省放在各行所在的元素里淡出
+ * 离开的行缺省放在各行所在的元素里淡出，行变少时缺省由这个元素过渡高度
  * @param source 数据，变化时播放
  * @param options 见 ListMotionOptions
  * @returns 动画，与逐行渲染的函数
@@ -65,8 +65,10 @@ export const useVNodeListMotion = <T>(
 	// 已渲染的数据与各行的 vnode，下标一一对应；数据是一份副本，原地增删（push / splice）后仍是渲染时的内容
 	let rendered: { data: readonly T[]; vnodes: (VNode | null)[] } = { data: [], vnodes: [] };
 
+	const getContainer = () => getElements(rendered.vnodes[0])[0]?.parentElement;
 	const motion = useListMotion({
-		getContainer: () => getElements(rendered.vnodes[0])[0]?.parentElement,
+		getContainer,
+		getFrame: getContainer,
 		...options,
 		getItems: (viewport, container) => getVisibleElements(rendered.vnodes, viewport, container)
 			.map(({ index, els }) => ({ row: rendered.data[index], els })),

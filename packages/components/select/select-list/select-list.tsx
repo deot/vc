@@ -238,8 +238,7 @@ export const SelectList = defineComponent({
 			isEnabled: () => props.animated && !props.virtualized,
 			// 离开的行放在根节点之外：根节点的子元素按位置对应下标
 			getContainer: () => root.value?.parentElement,
-			getPrimaryKey: () => props.primaryKey,
-			getFrame: () => root.value
+			getPrimaryKey: () => props.primaryKey
 		});
 		// 指定某一行从哪里开始移动（拖拽落下），见 useListMotion
 		const setOrigin = (row: unknown, top: number) => {

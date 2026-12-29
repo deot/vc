@@ -45,7 +45,8 @@ type Pending = {
 	container: HTMLElement;
 	viewport: RectLike;
 	items: Map<unknown, Snapshot>;
-	frameSize: number;
+	// getFrame 的元素与它的高度；scrolls 为它之外各级滚动容器（含页面）的滚动位置，没有滚动过的不记
+	frame?: { el: HTMLElement; size: number; scrolls: [Element, number][] };
 	isFollow: boolean;
 };
 type Playing = { key: unknown; animation: Animation; isGhost: boolean };
@@ -203,6 +204,16 @@ export const useListMotion = (options: ListMotionOptions) => {
 		return el && getComputedStyle(el).display === 'contents' ? el.parentElement : el;
 	};
 
+	const readFrame = (): Pending['frame'] => {
+		const el = getFrame?.();
+		if (!el) return;
+		const scrolls: [Element, number][] = [];
+		for (let parent = el.parentElement; parent; parent = parent.parentElement) {
+			parent.scrollTop > 0 && scrolls.push([parent, parent.scrollTop]);
+		}
+		return { el, size: toRect(el).height, scrolls };
+	};
+
 	const readPending = () => {
 		// 拖拽途中（悬停展开节点、调整尺寸等）位置由指针决定，不播放；落下时已经移除这个类
 		if (!isEnabled() || document.hidden || prefersReducedMotion() || document.body.classList.contains(BODY_DRAGGING_CLASS)) return stop();
@@ -222,7 +233,7 @@ export const useListMotion = (options: ListMotionOptions) => {
 		playing.forEach(({ key }, el) => !items.has(key) && rest.set(key, [...(rest.get(key) || []), el]));
 		rest.forEach((els, key) => items.set(key, toSnapshot(els)));
 
-		pending = { container, viewport, items, frameSize: getFrame?.()?.getBoundingClientRect().height || 0, isFollow: true };
+		pending = { container, viewport, items, frame: readFrame(), isFollow: true };
 	};
 
 	/**
@@ -249,9 +260,37 @@ export const useListMotion = (options: ListMotionOptions) => {
 		!pending && session && readPending();
 	};
 
+	/**
+	 * 高度由内容撑开时一起变矮，不裁掉还在移动的行。只在变矮时过渡：变高时没有内容被裁，
+	 * 过渡反而会限制外层的可滚动范围，此时滚动到新的行（如 scrollToNode）会停在错误的位置。
+	 * 每一帧都要重新布局：底边一直在窗口之外时看不出区别，不必过渡。
+	 *
+	 * 滚动到底时内容变矮，浏览器已经把外层的滚动位置收回到新的底部：高度撑回去的同时放回原处，
+	 * 之后随着高度变矮由浏览器逐帧收回。期间主动滚动过的（不在新的底部）不动
+	 * @param frame 更新前记下的元素、高度与外层的滚动位置
+	 */
+	const shrinkFrame = (frame: Pending['frame']) => {
+		frameAnimation?.cancel();
+		frameAnimation = null;
+		if (!frame) return;
+		const { el: target, size, scrolls } = frame;
+		const rect = target.getBoundingClientRect();
+		if (size - rect.height < 1 || rect.top + rect.height >= window.innerHeight) return;
+
+		const scale = getScale(target, 'y', rect);
+		const clamped = scrolls.filter(([el, top]) => el.scrollTop < top && el.scrollTop + el.clientHeight >= el.scrollHeight - 1);
+		frameAnimation = target.animate([
+			// clip 不会让另一个方向变成可滚动
+			{ height: `${size / scale}px`, overflowY: 'clip' },
+			{ height: `${rect.height / scale}px`, overflowY: 'clip' }
+		], { duration: DURATION, easing: EASING });
+		// 不受 scroll-behavior: smooth 影响
+		clamped.forEach(([el, top]) => el.scrollTo?.({ top, behavior: 'instant' }));
+	};
+
 	const play = () => {
 		if (!pending) return;
-		const { container, items: from, viewport: oldViewport, frameSize } = pending;
+		const { container, items: from, viewport: oldViewport, frame } = pending;
 		pending = null;
 		if (!container.isConnected || !session || !from.size) return stop();
 
@@ -265,9 +304,10 @@ export const useListMotion = (options: ListMotionOptions) => {
 			container.insertBefore(layer, container.firstChild);
 		}
 
+		// 之后量到的是过渡开始时的位置
+		shrinkFrame(frame);
+
 		// ------------------------------- 读 -------------------------------
-		frameAnimation?.cancel();
-		frameAnimation = null;
 		const viewport = unite(oldViewport, getVisibleRect(container));
 		const scale = getScale(container);
 		const vertical = isVertical?.() ?? true;
@@ -381,8 +421,6 @@ export const useListMotion = (options: ListMotionOptions) => {
 		// 更新前后没有共同的项
 		if (!sources.size && !targets.size && !hasShared) return stop();
 
-		const frame = getFrame?.();
-		const frameRect = frame ? toRect(frame) : null;
 		const layerRect = layer && toRect(layer);
 		const ghosts: Ghost[] = [];
 
@@ -460,21 +498,6 @@ export const useListMotion = (options: ListMotionOptions) => {
 			animate(el, key, [toOpacity(opacity), { opacity: 0 }], FADE_DURATION, true);
 		});
 
-		/**
-		 * 高度由内容撑开时一起变矮，不裁掉还在移动的行。只在变矮时过渡：变高时没有内容被裁，
-		 * 过渡反而会限制外层的可滚动范围，此时滚动到新的行（如 scrollToNode）会停在错误的位置。
-		 * 每一帧都要重新布局：底边一直在窗口之外时看不出区别，不必过渡
-		 */
-		if (
-			frame && frameRect && frameSize - frameRect.height >= 1
-			&& frameRect.top + frameRect.height < window.innerHeight
-		) {
-			frameAnimation = frame.animate([
-				// clip 不会让另一个方向变成可滚动
-				{ height: `${frameSize / scale}px`, overflowY: 'clip' },
-				{ height: `${frameRect.height / scale}px`, overflowY: 'clip' }
-			], { duration: DURATION, easing: EASING });
-		}
 		origins.clear();
 		playing.size || removeLayer();
 	};

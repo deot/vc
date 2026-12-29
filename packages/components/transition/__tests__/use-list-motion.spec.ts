@@ -477,4 +477,34 @@ describe('use-list-motion.ts', () => {
 		expect(els.get(9)!.textContent).toBe('0');
 		expect(find(0)).toBeDefined();
 	});
+
+	it.each([
+		['taken back by the browser, restored', undefined, 60],
+		['scrolled meanwhile, left alone', 10, 10]
+	])('frame, scroll position of the outer container: %s', (_, scrolled, expected) => {
+		const { render, motion, calls, container } = setup({ getFrame: () => list.container });
+		const scroller = container.parentElement!;
+		let height = 60;
+		let scrollTop = 60;
+		// 过渡开始时撑在原来的高度
+		const getHeight = () => (calls.some(item => item.el === container) ? 60 : height);
+		container.getBoundingClientRect = () => ({ left: 0, top: 0, width: 200, height: getHeight(), right: 200, bottom: getHeight() }) as any;
+		// 滚动容器高 100，列表下方还有 100：总高变矮时，浏览器把滚动位置收回到最大值
+		Object.defineProperties(scroller, {
+			clientHeight: { get: () => 100 },
+			scrollHeight: { get: () => 100 + getHeight() },
+			scrollTop: { get: () => (scrollTop = Math.min(scrollTop, getHeight())) }
+		});
+		const scrollTo = vi.fn(({ top }: any) => (scrollTop = top));
+		scroller.scrollTo = scrollTo as any;
+
+		render([1, 2, 3]);
+		motion.capture();
+		render([1, 2]);
+		height = 40;
+		scrollTop = scrolled ?? scrollTop;
+		motion.play();
+		expect(scroller.scrollTop).toBe(expected);
+		expect(scrollTo.mock.calls).toEqual(scrolled === undefined ? [[{ top: 60, behavior: 'instant' }]] : []);
+	});
 });
