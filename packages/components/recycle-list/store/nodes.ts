@@ -1,5 +1,6 @@
 import { toRaw } from 'vue';
 import type { Store } from './store';
+import { filterUpdatedInPlace } from '../../vc/row-key';
 import { RecycleListItemNode } from './node';
 import type { RecycleListItemNodeRaw } from './base-watcher';
 
@@ -378,11 +379,13 @@ export class Nodes {
 	 * 整页替换（如切换分页）、过滤、插入因此不必重测。原来的位置上也没有尺寸时才清空待测。
 	 * 原 Store.setData 的节点重建段；复用/新建的选择原 Store.reuseOrCreateNode（private），此处内联为 existing ? rebind : create
 	 *
-	 * 播放动画且新旧数据有共同的项时，没有被认领的位置不复用旧节点：旧的行要留着原来的元素移开、淡出。新节点同样沿用旧尺寸作为估计值
-	 * @param isAnimated 这次变化是否播放动画
+	 * 播放动画且新旧数据有共同的项时，没有被认领的位置不复用旧节点：旧的行要留着原来的元素移开、淡出。新节点同样沿用旧尺寸作为估计值。
+	 * 没有 primaryKey 时，原地更新的行（见 filterUpdatedInPlace）也认领原来的节点，行里的组件状态与焦点不丢
+	 * @param from 变化之前的数据，这次变化播放动画时才有
 	 */
-	rebuild(isAnimated: boolean) {
+	rebuild(from?: readonly unknown[]) {
 		const { states, local, getKey } = this.store;
+		const { primaryKey } = toRaw(this.store.props);
 		const { builtBase: base, buildCount: count, originalData } = local;
 		const current = toRaw(states.rebuildData);
 		const items = originalData.slice(base, base + count);
@@ -420,7 +423,7 @@ export class Nodes {
 		});
 
 		// 有共同的项：已构建的区间里没有时，再看其余的数据
-		const isRetained = isAnimated && (
+		const isRetained = !!from && (
 			head + tail + claimed.size > 0
 			|| originalData.some((data, index) => (index < base || index >= base + count) && data && byKey.has(getKey(data)))
 		);
@@ -428,6 +431,16 @@ export class Nodes {
 		// 数据索引 -> 在旧节点数组中的下标：旧节点的索引是连续的，数组里可能有空洞
 		const first = current.findIndex(Boolean);
 		const offset = first === -1 ? 0 : current[first].raw.index - first;
+
+		// 原地更新的行同样认领原来的节点
+		if (isRetained && !primaryKey) {
+			const pairs: [unknown, unknown, number][] = [];
+			items.forEach((data, i) => {
+				const node = current[base + i - offset];
+				!owners[i] && data && node && !node.raw.isPlaceholder && pairs.push([getKey(node.raw.data), getKey(data), i]);
+			});
+			filterUpdatedInPlace(pairs, from, originalData).forEach(([,, i]) => (owners[i] = current[base + i - offset]));
+		}
 
 		this.clear();
 		states.rebuildData = items.map((data, i) => {

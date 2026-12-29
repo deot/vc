@@ -105,7 +105,7 @@ export class Store extends BaseWatcher {
 		} else if (!isAligned || !this.states.isLoading) {
 			this.motions.forEach(motion => motion.capture(originalData) && (isAnimated = true));
 		}
-		isAligned ? this.nodes.extend() : this.nodes.rebuild(isAnimated);
+		isAligned ? this.nodes.extend() : this.nodes.rebuild(isAnimated ? originalData : undefined);
 		// 沿用尺寸的节点跟着数据项换了位置：立即按已知尺寸重排，等待新项测量期间它们也在正确的位置上
 		this.layout.refresh();
 		return true;

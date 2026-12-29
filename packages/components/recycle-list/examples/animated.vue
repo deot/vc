@@ -1,4 +1,4 @@
-<!-- animated：增删、排序后行滑到新的位置，移除的淡出、新增的淡入；重新请求后对象全是新的，设置 primaryKey 才认得出同一条 -->
+<!-- animated：增删、排序后行滑到新的位置，移除的淡出、新增的淡入；重新请求后对象全是新的，设置 primaryKey 才认得出同一条；没有设置时，同一位置换成新对象算作原地更新 -->
 <template>
 	<div class="recycle-animated">
 		<div class="recycle-animated__controls">
@@ -87,6 +87,7 @@ const ACTIONS = [
 	{ label: '前 10 条打乱', run: () => (source.value = [...source.value.slice(0, 10).sort(() => Math.random() - 0.5), ...source.value.slice(10)]) },
 	{ label: '倒序', run: () => (source.value = source.value.toReversed()) },
 	{ label: '过滤 / 取消', run: () => (isFiltered.value = !isFiltered.value) },
+	{ label: '第 1 条换成新对象', run: () => (source.value = source.value.with(0, { ...source.value[0], color: `hsl(${Math.random() * 360}, 70%, 60%)` })) },
 	{ label: '重新请求（对象全是新的，去掉第 2 条）', run: () => (source.value = source.value.toSpliced(1, 1).map(row => ({ ...row }))) }
 ];
 

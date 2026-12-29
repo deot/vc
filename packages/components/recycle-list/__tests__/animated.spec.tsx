@@ -96,6 +96,31 @@ describe('RecycleList primaryKey & animated', () => {
 		expect(motion.calls).toHaveLength(0);
 	});
 
+	it('animated, a row updated in place keeps its node without a primaryKey', async () => {
+		const { data, states } = await setup({ animated: true });
+		const ids = states.rebuildData.map((node: any) => node.id);
+		data.value = [{ id: 0 }, ...data.value.slice(1, -1)];
+		await Utils.sleep(0);
+		expect(states.rebuildData.map((node: any) => node.id)).toEqual(ids.slice(0, -1));
+		expect(motion.find('0')).toBeUndefined();
+
+		// 位置相同，但原来的行还在数据里：不是原地更新
+		data.value = [{ id: 99 }, ...data.value.slice(1), data.value[0]];
+		await Utils.sleep(0);
+		expect(states.rebuildData[0].id).not.toBe(ids[0]);
+		expect(motion.find('99')!.keyframes[0]).toEqual({ opacity: 0 });
+	});
+
+	it('animated, a different row at the same place gets a new node with a primaryKey', async () => {
+		const { data, states } = await setup({ animated: true, primaryKey: 'id' });
+		const { id } = states.rebuildData[0];
+		data.value = [{ id: 99 }, ...data.value.slice(1)];
+		await Utils.sleep(0);
+		expect(states.rebuildData[0].id).not.toBe(id);
+		expect(motion.find('0')!.keyframes[1]).toEqual({ opacity: 0 });
+		expect(motion.find('99')!.keyframes[0]).toEqual({ opacity: 0 });
+	});
+
 	it('animated, refetched rows with a primaryKey', async () => {
 		const { data } = await setup({ animated: true, primaryKey: 'id' });
 		data.value = data.value.slice(1).map(row => ({ ...row }));

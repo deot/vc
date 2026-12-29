@@ -47,7 +47,7 @@ const Wrapper = defineComponent({
 const AnyModal = new Portal(Wrapper);
 const handleOpen = () => {
 	window.$perf?.reset();
-	AnyModal.popup();
+	AnyModal.popup().catch(() => {});
 };
 
 // 右下角的性能读数：每次打开弹层前清零

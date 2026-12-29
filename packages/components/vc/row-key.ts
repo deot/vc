@@ -27,3 +27,43 @@ export const createRowKeyGetter = (primaryKey?: PrimaryKey) => {
 		return (raw && getRowKey(raw, primaryKey)) ?? raw;
 	};
 };
+
+/**
+ * 若干标识在列表里的下标。数据可能有上万条：只遍历一次、找齐即停，不经响应式代理
+ * @param list 数据
+ * @param keys 要找的标识
+ * @param primaryKey 见 getRowKey
+ * @returns 标识 -> 下标，不在列表里的没有
+ */
+export const findRowIndexes = (list: readonly unknown[], keys: Iterable<unknown>, primaryKey?: PrimaryKey) => {
+	const indexes = new Map<unknown, number>();
+	const rest = new Set(keys);
+	const raw = toRaw(list);
+	const toKey = createRowKeyGetter(primaryKey);
+	for (let i = 0; i < raw.length && rest.size; i++) {
+		const key = toKey(raw[i]);
+		rest.delete(key) && indexes.set(key, i);
+	}
+	return indexes;
+};
+
+/**
+ * 同一个位置（元素、节点）上换了标识的项里，哪些是原地更新：没有 primaryKey、行对象每次重新生成时认不出是同一行，
+ * 但旧的已不在新数据里，新的也不在旧数据里。只要有一个还在，就是别的行换到了这个位置
+ * @param pairs 各个位置上的 [旧标识, 新标识]，之后可以附带其他内容
+ * @param from 变化之前的数据
+ * @param to 变化之后的数据
+ * @param primaryKey 见 getRowKey
+ * @returns 其中属于原地更新的
+ */
+export const filterUpdatedInPlace = <T extends [unknown, unknown, ...unknown[]]>(
+	pairs: T[],
+	from: readonly unknown[],
+	to: readonly unknown[],
+	primaryKey?: PrimaryKey
+) => {
+	const remaining = findRowIndexes(to, pairs.map(([oldKey]) => oldKey), primaryKey);
+	const replaced = pairs.filter(([oldKey]) => !remaining.has(oldKey));
+	const existed = findRowIndexes(from, replaced.map(([, key]) => key), primaryKey);
+	return replaced.filter(([, key]) => !existed.has(key));
+};

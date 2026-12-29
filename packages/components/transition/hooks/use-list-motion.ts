@@ -1,8 +1,8 @@
-import { nextTick, onBeforeUnmount, toRaw } from 'vue';
+import { nextTick, onBeforeUnmount } from 'vue';
 import { BODY_DRAGGING_CLASS } from '../../drag/drag-drop';
 import { getScale } from '../../scroller/utils';
 import { prefersReducedMotion } from '../../vc/reduced-motion';
-import { createRowKeyGetter } from '../../vc/row-key';
+import { createRowKeyGetter, filterUpdatedInPlace, findRowIndexes } from '../../vc/row-key';
 import type { PrimaryKey } from '../../vc/row-key';
 import type { RectLike } from '../../vc/virtual-element';
 import './list-motion.scss';
@@ -103,6 +103,7 @@ const getVisibleRect = (el: HTMLElement): RectLike => {
  * 	- 进入：在新位置淡入
  * 	- 只处理更新前后看得见的项，与数据量无关
  * 	- 更新前后没有共同的项（首次有数据、翻页）时不播放
+ * 	- 原地更新：同一个元素换成了新的行对象（见 filterUpdatedInPlace），不算离开与进入
  * 	- 播放途中再次更新：从当时的位置继续
  *
  * 用法：DOM 更新之前调用 capture()，更新之后调用 play()（或用 settle() 等更新完）；
@@ -274,8 +275,20 @@ export const useListMotion = (options: ListMotionOptions) => {
 		const toMain = (value: number): Offset => (vertical ? { x: 0, y: value } : { x: value, y: 0 });
 
 		const current = getKeyedItems(viewport, container);
-		// 一项的元素换了（如行有了展开内容，改为逐块动画）：原来的动画会带着新的元素一起动，先停下
 		const currentKeys = new Set(current.map(item => item.key));
+		// 更新前后有没有共同的项，原地更新的不算
+		const hasShared = current.some(({ key }) => from.has(key));
+		// 原地更新的项沿用旧项的位置与正在播放的动画
+		const oldKeys = new Map([...from].map(([key, { els }]) => [els[0], key]));
+		const pairs = current
+			.filter(({ key, els }) => !from.has(key) && oldKeys.has(els[0]))
+			.map(({ key, els }): [unknown, unknown] => [oldKeys.get(els[0]), key]);
+		filterUpdatedInPlace(pairs, session.list, getList(), getPrimaryKey()).forEach(([oldKey, key]) => {
+			from.set(key, from.get(oldKey)!);
+			from.delete(oldKey);
+			playing.forEach(record => record.key === oldKey && (record.key = key));
+		});
+		// 一项的元素换了（如行有了展开内容，改为逐块动画）：原来的动画会带着新的元素一起动，先停下
 		const used = new Set(current.flatMap(item => item.els));
 		[...playing].forEach(([el, { key, isGhost }]) => !isGhost && currentKeys.has(key) && !used.has(el) && cancel(el));
 
@@ -316,15 +329,7 @@ export const useListMotion = (options: ListMotionOptions) => {
 			const result = new Map<unknown, number>();
 			if (!keys.length) return result;
 
-			// 数据可能有上万条：只遍历一次，不经响应式代理
-			const raw = toRaw(list);
-			const toKey = createRowKeyGetter(getPrimaryKey());
-			const indexes = new Map<unknown, number>();
-			const rest = new Set([...keys, firstKey]);
-			for (let i = 0; i < raw.length && rest.size; i++) {
-				const key = toKey(raw[i]);
-				rest.delete(key) && indexes.set(key, i);
-			}
+			const indexes = findRowIndexes(list, [...keys, firstKey], getPrimaryKey());
 			const first = indexes.get(firstKey) ?? 0;
 
 			const [min, max] = [viewport[start], viewport[start] + viewport[size]];
@@ -374,7 +379,7 @@ export const useListMotion = (options: ListMotionOptions) => {
 			key => from.get(key)!.rects
 		);
 		// 更新前后没有共同的项
-		if (!sources.size && !targets.size && ![...rendered.keys()].some(key => from.has(key))) return stop();
+		if (!sources.size && !targets.size && !hasShared) return stop();
 
 		const frame = getFrame?.();
 		const frameRect = frame ? toRect(frame) : null;

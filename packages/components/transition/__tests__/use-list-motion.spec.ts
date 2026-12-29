@@ -414,4 +414,67 @@ describe('use-list-motion.ts', () => {
 		motion.play();
 		expect(calls.some(item => item.el === frame)).toBe(false);
 	});
+
+	// 元素不换、只换数据：没有 primaryKey 的列表里，同一位置的行对象重新生成
+	const replace = (els: Map<any, HTMLElement>, from: any, to: any) => {
+		els.set(to, els.get(from)!);
+		els.delete(from);
+	};
+
+	it('updated in place, keeps still', () => {
+		const { render, motion, els, calls, find } = setup();
+		render([1, 2, 3]);
+		motion.capture();
+		replace(els, 1, 'new-1');
+		render(['new-1', 4, 2, 3]);
+		motion.play();
+		expect(find(1)).toBeUndefined();
+		expect(find(4)!.keyframes).toEqual([{ opacity: 0 }, {}]);
+		expect(y(find(2))).toBe(-20);
+
+		// 只有原地更新、没有共同的项（翻页）：不播放
+		calls.length = 0;
+		motion.capture();
+		[['new-1', 5], [4, 6], [2, 7]].forEach(([from, to]) => replace(els, from, to));
+		render([5, 6, 7]);
+		motion.play();
+		expect(calls).toHaveLength(0);
+	});
+
+	it('updated in place while moving, goes on', () => {
+		const { render, update, motion, els, offsets, calls, find } = setup();
+		render([1, 2, 3]);
+		update([3, 1, 2]);
+		const moving = find(1)!;
+		offsets.set(els.get(1)!, -10);
+		calls.length = 0;
+
+		motion.capture();
+		replace(els, 1, 'new-1');
+		render([3, 'new-1', 2]);
+		motion.play();
+		expect(moving.cancel).not.toHaveBeenCalled();
+		expect(find(1)).toBeUndefined();
+	});
+
+	it('elements shared by position, only rows gone from the data count as updated in place', () => {
+		// 全部渲染、元素按位置复用（没有 primaryKey 的表格）：元素相同不等于同一项
+		const { render, motion, els, find } = setup();
+		render([0, 1, 2, 3, 4, 5, 6, 7]);
+		// 0 移到视口之外，7 从视口之外移入
+		motion.capture();
+		replace(els, 0, 7);
+		render([7, 1, 2, 3, 4, 5, 6, 0]);
+		motion.play();
+		expect(y(find(0))).not.toBe(0);
+
+		// 0 的位置换成新的一项，但 7 还在数据里
+		motion.stop();
+		motion.capture();
+		replace(els, 7, 9);
+		render([9, 1, 2, 3, 4, 5, 6, 0, 7]);
+		motion.play();
+		expect(els.get(9)!.textContent).toBe('0');
+		expect(find(0)).toBeDefined();
+	});
 });

@@ -2,7 +2,7 @@
 
 import { Table, TableColumn } from '@deot/vc-components';
 import { mount } from '@vue/test-utils';
-import { nextTick, ref } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 import { Utils } from '@deot/dev-test';
 import { mockListMotion } from '../../transition/__tests__/fixtures/motion';
 
@@ -70,6 +70,53 @@ describe('Table animated', () => {
 		motion.calls.length = 0;
 		data.value = data.value.slice(1).map(row => ({ ...row }));
 		await Utils.sleep(0);
+		expect(motion.calls).toHaveLength(0);
+	});
+
+	it.each([
+		['normal', '.vc-table__body-wrapper .vc-table__tr', {}],
+		['virtualized', '.vc-recycle-list__item', { height: 200, rowHeight: 40 }]
+	])('without a primaryKey, a row rebuilt on every change stays still: %s', async (_, selector, props) => {
+		// 虚拟滚动时参与过渡的是 RecycleList 的项
+		motion.restore();
+		motion = mockListMotion({ rows: selector });
+		const form = ref({ name: 'row-1' });
+		const others = ref<any[]>(buildRows([2, 3]));
+		// 首行每次重新生成
+		const data = computed(() => [{ id: 1, ...form.value }, ...others.value]);
+		wrapper = mount(() => (
+			<Table data={data.value} {...props}>
+				<TableColumn prop="name" label="name">
+					{{
+						default: ({ row, rowIndex }: any) => (rowIndex === 0
+							? <input value={row.name} onInput={(e: any) => (form.value = { name: e.target.value })} />
+							: row.name)
+					}}
+				</TableColumn>
+			</Table>
+		), { attachTo: document.body });
+		await Utils.sleep(50);
+		motion.calls.length = 0;
+		const input = wrapper.find('input').element;
+		input.focus();
+
+		// 新增、删除：首行不动
+		others.value = [...others.value, { id: 4, name: 'row-4' }];
+		await Utils.sleep(20);
+		others.value = others.value.slice(1);
+		await Utils.sleep(0);
+		expect(motion.calls.some(({ el }) => el.contains(input))).toBe(false);
+		expect(motion.find('row-3')).toBeDefined();
+
+		// 逐字输入：还是同一个输入框，焦点不丢
+		motion.calls.length = 0;
+		for (const value of ['a', 'ab']) {
+			await wrapper.find('input').setValue(value);
+			await Utils.sleep(0);
+		}
+		expect(form.value.name).toBe('ab');
+		expect(wrapper.find('input').element).toBe(input);
+		expect(document.activeElement).toBe(input);
 		expect(motion.calls).toHaveLength(0);
 	});
 
