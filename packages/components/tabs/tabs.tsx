@@ -7,6 +7,7 @@ import { props as tabsProps } from './tabs-props';
 import { Icon } from '../icon';
 import { CustomerProp } from '../customer/customer-prop';
 import { Scroller } from '../scroller';
+import { renderCloseCross } from '../vc/close-cross';
 import { useTabs, emits } from './use-tabs';
 import { useTabsScroll } from './use-tabs-scroll';
 
@@ -139,7 +140,7 @@ export const Tabs = defineComponent({
 										tabs.handleRemove(index);
 									}}
 								>
-									<Icon type="close" />
+									{renderCloseCross('vc-tabs__close-icon')}
 								</span>
 							)
 						}

@@ -519,6 +519,7 @@ describe('index.ts', () => {
 
 		const closes = wrapper.findAll('.vc-tabs__close');
 		expect(closes).toHaveLength(2);
+		expect(closes[0].find('.vc-tabs__close-icon').exists()).toBe(true);
 
 		await closes[1].trigger('click');
 		expect(onRemove).toHaveBeenCalledTimes(1);

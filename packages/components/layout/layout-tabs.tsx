@@ -16,6 +16,7 @@ import type {
 import { Scroller } from '../scroller';
 import { useLocale } from '../locale';
 import { useTabsScroll } from '../tabs/use-tabs-scroll';
+import { renderCloseCross } from '../vc/close-cross';
 import { useControlled } from '../vc/controlled';
 import { defineEvents } from '../vc/events';
 import { canMoveFocus } from '../vc/focus';
@@ -149,13 +150,6 @@ export const LayoutTabs = defineComponent({
 			}
 		});
 
-		// 专为 6px 绘制的粗叉：图标库的 close 缩到这个大小，线宽不足 1px，普通屏上发虚
-		const renderCloseIcon = () => (
-			<svg class="vc-layout-tabs__close-icon" aria-hidden="true" viewBox="0 0 6 6" xmlns="http://www.w3.org/2000/svg">
-				<path d="M0 1.09 1.91 3 0 4.91 1.09 6 3 4.09 4.91 6 6 4.91 4.09 3 6 1.09 4.91 0 3 1.91 1.09 0z" />
-			</svg>
-		);
-
 		const renderItem = (item: LayoutTabOption, index: number) => {
 			const { value, disabled, attrs } = item;
 			const active = value === current.value;
@@ -209,7 +203,7 @@ export const LayoutTabs = defineComponent({
 									requestClose([item], 'trigger', e);
 								}}
 							>
-								{slots.close ? slots.close(getProps()) : renderCloseIcon()}
+								{slots.close ? slots.close(getProps()) : renderCloseCross('vc-layout-tabs__close-icon')}
 							</button>
 						)
 					}
