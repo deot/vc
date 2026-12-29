@@ -1,6 +1,6 @@
 /** @jsxImportSource vue */
 
-import { defineComponent, computed, shallowRef, Fragment } from 'vue';
+import { defineComponent, computed, ref, shallowRef, watch, Fragment } from 'vue';
 import { useScrollbar } from '@deot/vc-hooks';
 import { toPx } from '@deot/vc-shared';
 import { Button } from '../button';
@@ -48,9 +48,17 @@ export const DrawerView = defineComponent({
 		});
 
 		const wrapper = shallowRef<HTMLElement>();
-		useScrollbar(isActive);
+		// 从打开到滑出结束：之后才恢复页面滚动，滚动条在关闭第一帧就占回位置时，抽屉会跟着横跳
+		const isPresent = ref(false);
+		watch(isActive, v => v && (isPresent.value = true), { flush: 'sync', immediate: true });
+		useScrollbar(isPresent);
 		const { t } = useLocale();
 		const dialog = useDialog({ isActive, element: wrapper, isModal: () => props.mask });
+
+		const handleAfterLeave = () => {
+			isPresent.value = false;
+			handleRemove();
+		};
 
 		const renderContent = () => {
 			return (
@@ -136,7 +144,7 @@ export const DrawerView = defineComponent({
 
 					<TransitionSlide
 						mode={props.placement}
-						onAfterLeave={handleRemove}
+						onAfterLeave={handleAfterLeave}
 					>
 						<div
 							ref={wrapper}

@@ -133,7 +133,7 @@ describe('DrawerView 基础渲染', () => {
 		wrapper.unmount();
 	});
 
-	it('useScrollbar: 打开时 body.overflow=hidden, 关闭时移除', async () => {
+	it('useScrollbar: 打开时 body.overflow=hidden, 离场动画结束后移除', async () => {
 		const wrapper = mount(DrawerView, {
 			attachTo: document.body,
 			props: { modelValue: true }
@@ -142,8 +142,12 @@ describe('DrawerView 基础渲染', () => {
 
 		expect(document.body.style.overflow).toBe('hidden');
 
+		// 滑出途中滚动条不回来，抽屉不横跳
 		await wrapper.setProps({ modelValue: false });
 		await flush();
+		expect(document.body.style.overflow).toBe('hidden');
+
+		await flushTransition();
 		expect(document.body.style.overflow).toBe('');
 
 		wrapper.unmount();
