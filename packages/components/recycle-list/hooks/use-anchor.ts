@@ -2,6 +2,7 @@ import { nextTick, onBeforeMount, onBeforeUnmount, toRaw } from 'vue';
 import type { RecycleListItemNodeRaw, Store } from '../store';
 import type { Viewport } from '../viewport';
 import type { useAlignment } from './use-alignment';
+import type { useSticky } from './use-sticky';
 
 /**
  * 浏览器写入滚动位置时会取整，行的位置则带小数（如内容的起点不是整数）：
@@ -18,6 +19,7 @@ const ROUNDING_DISTANCE = 1;
  * @param options.store 数据中枢
  * @param options.viewport 滚动源
  * @param options.alignment 定位之后的保持
+ * @param options.trackPinned 重排前后让正吸顶的标题留在原处，见 useSticky
  * @param options.onShift 刷新可见范围；补偿之前、之后各一次
  * @returns 平移滚动位置、首部变化时的补偿，与还没有补的位移
  */
@@ -25,9 +27,10 @@ export const useAnchor = (options: {
 	store: Store;
 	viewport: Viewport;
 	alignment: ReturnType<typeof useAlignment>;
+	trackPinned: ReturnType<typeof useSticky>['trackPinned'];
 	onShift: () => void;
 }) => {
-	const { store, viewport, alignment, onShift } = options;
+	const { store, viewport, alignment, trackPinned, onShift } = options;
 	const { layout, nodes } = store;
 
 	// 重排之后、DOM 更新之前，滚动位置还差多少没有补；base 为重排时的滚动位置（精确值，见 getOffset）
@@ -105,7 +108,8 @@ export const useAnchor = (options: {
 
 	/**
 	 * 重排之前记下锚点
-	 * 	- change（增删行）：压在视口起点的行，它之后插入的行（如展开这一行）才会露出来；它被删掉时以后面第一个还在的行为准
+	 * 	- change（增删行）：压在视口起点的行，它之后插入的行（如展开这一行）才会露出来；它被删掉时以后面第一个还在的行为准；
+	 * 	  由别的行代替时，正吸顶的标题仍留在原处（如点它收起这一组，后面的组接上来）
 	 * 	- resize（只是尺寸变了）：完整可见的第一行，压在起点的行自己变高时下面的行不动；一行比视口还高时仍以它为准
 	 * 	- inverted 从末端往起点增长，两种原因都以视口末端的行为准：上方插入、变高的行都往起点一侧撑开，停在顶部也一样；
 	 * 	  这一行压在视口末端时对齐它的起点，它自己变高（如正在逐字输出）往末端一侧撑开
@@ -155,14 +159,22 @@ export const useAnchor = (options: {
 			}
 		};
 
+		const pinned = isResize ? undefined : trackPinned(start);
+
 		return () => {
 			if (anchorIndex === -1) return;
 			// inverted 前面没有还在的行（收回首部的骨架）时，才看后面的
 			const anchor = (isReversed && findRetained(-1)) || findRetained(1);
-			if (!anchor) return;
-			// 看得见的行都删了：最近的还在的行放到视口的这一边
-			const { isEnd, offset } = edges.get(anchor) ?? { isEnd: isReversed, offset: isReversed ? end : start };
-			const delta = anchor.raw.position + (isEnd ? anchor.raw.size : 0) - offset;
+			const held = pinned && isRetained(pinned.title) ? pinned : undefined;
+			if (!anchor && !held) return;
+			let delta = 0;
+			if (anchor) {
+				// 看得见的行都删了：最近的还在的行放到视口的这一边
+				const { isEnd, offset } = edges.get(anchor) ?? { isEnd: isReversed, offset: isReversed ? end : start };
+				delta = anchor.raw.position + (isEnd ? anchor.raw.size : 0) - offset;
+			}
+			// 原来的行还在时它不动，哪怕吸顶的换成了别的标题（如在它前面插入新的标题）；压在视口起点的就是标题自己时，以它画出来的位置为准
+			if (held && (anchor !== rows[anchorIndex] || anchor === held.title)) delta = held.clamp(delta);
 			// inverted 的首部可能随这次重排一起变，要等 DOM 更新之后才量得到
 			if (!delta && !isReversed) return;
 			pending = { base: getOffset(), delta: delta + (pending?.delta || 0) };

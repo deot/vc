@@ -23,7 +23,7 @@ import { isSameSize } from '../../scroller/utils';
  * @param options.viewport 滚动源
  * @param options.keys 主轴相关的属性名
  * @param options.toLength 数字长度按平台换算
- * @returns 是否为吸顶的标题、渲染中的各组、舞台的渲染函数、滚动后的刷新，与定位时要让出的距离
+ * @returns 是否为吸顶的标题、渲染中的各组、舞台的渲染函数、滚动后的刷新、定位时要让出的距离，与重排前后让标题留在原处的函数
  */
 export const useSticky = (options: {
 	props: Props;
@@ -104,11 +104,21 @@ export const useSticky = (options: {
 	/**
 	 * 某个位置所属的一组
 	 * @param position 以 content 为原点的位置
+	 * @param list 各组的开头，默认为按现在的数据筛选的
 	 * @returns 在 starts 中的下标，在第一组之前时为 -1
 	 */
-	const findStart = (position: number) => {
-		const list = getStarts();
+	const findStart = (position: number, list = getStarts()) => {
 		return Utils.bisectLast(list.length, index => getPosition(list[index]) <= position);
+	};
+
+	/**
+	 * 一组的末端：下一组的开头，最后一组为内容的末端
+	 * @param index 在 starts 中的下标
+	 * @returns 以 content 为原点的位置
+	 */
+	const getEnd = (index: number) => {
+		const { contentMaxSize } = store.states;
+		return index + 1 < starts.length ? Math.min(getPosition(starts[index + 1]), contentMaxSize) : contentMaxSize;
 	};
 
 	/**
@@ -116,7 +126,7 @@ export const useSticky = (options: {
 	 * @returns 标题与所在的框；没有设置 sticky 时为空
 	 */
 	const getSections = () => {
-		const { rebuildData, firstItemIndex, lastItemIndex, contentMaxSize, layoutVersion } = store.states;
+		const { rebuildData, firstItemIndex, lastItemIndex, layoutVersion } = store.states;
 		const [first, last] = [rebuildData[firstItemIndex], rebuildData[lastItemIndex]];
 		if (!props.sticky || !layoutVersion || !first || !last || first.raw.column < 0) return [];
 
@@ -126,9 +136,8 @@ export const useSticky = (options: {
 			const start = getPosition(title);
 			if (start > last.raw.position) break;
 			if (!titles.has(title)) continue;
-			const end = i + 1 < starts.length ? Math.min(getPosition(starts[i + 1]), contentMaxSize) : contentMaxSize;
 			// 视作在内容起点的标题会盖住第一行：滚过起点才显示
-			sections.push({ title, start, size: end - start, isHidden: title.raw.column < 0 && isBeforeContent.value });
+			sections.push({ title, start, size: getEnd(i) - start, isHidden: title.raw.column < 0 && isBeforeContent.value });
 		}
 		return sections;
 	};
@@ -196,5 +205,27 @@ export const useSticky = (options: {
 		return getOffset() + (titles.has(title) && title !== node ? title.raw.size : 0);
 	};
 
-	return { isTitle, getSections, renderStage, update, getInset };
+	/**
+	 * 重排之前记下正吸顶的标题画在哪里：吸附线上，或被下一组的开头顶出一部分
+	 * @param start 视口起点，以 content 为原点
+	 * @returns 标题，与重排之后调用的函数：收窄滚动位置的平移量，使标题仍画在原处；没有标题时为 undefined
+	 */
+	const trackPinned = (start: number) => {
+		if (!props.sticky || !stage.value) return;
+		const line = start + getOffset();
+		// 行没变时就用画面上的这一份：行内写的 sticky 每次渲染都是新函数，不必为此多筛选一遍
+		const index = findStart(line, version === store.nodes.version ? starts : undefined);
+		const title = starts[index];
+		if (!titles.has(title)) return;
+		const offset = Math.min(line, getEnd(index) - title.raw.size);
+		const clamp = (delta: number) => {
+			const { position, size } = title.raw;
+			const end = getEnd(findStart(position));
+			// 平移得更少，标题离开吸附线；更多，被下一组的开头顶出。sticky 也变了、它不再是标题时不管
+			return titles.has(title) ? Math.max(position - offset, Math.min(end - size - offset, delta)) : delta;
+		};
+		return { title, clamp };
+	};
+
+	return { isTitle, getSections, renderStage, update, getInset, trackPinned };
 };

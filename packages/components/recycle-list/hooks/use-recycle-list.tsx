@@ -198,7 +198,7 @@ export const useRecycleList = (
 	);
 
 	// 行内吸顶（sticky）
-	const { isTitle, getSections, renderStage, update: updateSticky, getInset } = useSticky({
+	const { isTitle, getSections, renderStage, update: updateSticky, getInset, trackPinned } = useSticky({
 		props,
 		store,
 		viewport,
@@ -297,7 +297,7 @@ export const useRecycleList = (
 	// ---------------------------------------------------------------------
 	// 定位之后保持：scrollToIndex 保持一小段时间，inverted 停在末端时一直跟随
 	const alignment = useAlignment({ store, viewport, keys: K, onAlign: () => setVisibleItemRange() });
-	const { shift, syncHead, getPendingShift } = useAnchor({ store, viewport, alignment, onShift: () => setVisibleItemRange() });
+	const { shift, syncHead, getPendingShift } = useAnchor({ store, viewport, alignment, trackPinned, onShift: () => setVisibleItemRange() });
 
 	/**
 	 * 写入滚动位置

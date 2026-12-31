@@ -74,6 +74,77 @@ describe('RecycleList：增删行时画面不动', () => {
 		expect(topOf(52)).toBe(2 * ROW_SIZE - 10);
 	});
 
+	describe('正吸顶的标题所在的一组里删行（如点它收起），压在视口顶边的行也被删', () => {
+		// 每 10 行一组，组首是标题
+		const sticky = ({ row }: any) => row.id % 10 === 0;
+		const mountGroups = async (offset: number, props: any = {}) => {
+			const base = await mountRows(100, { sticky, ...props });
+			await base.scroll(offset);
+			// 删掉 [start, end]
+			return { ...base, remove: (start: number, end: number) => base.change(base.data.value.filter(item => item.id < start || item.id > end)) };
+		};
+
+		it.each([
+			['停在吸附线上', 25 * ROW_SIZE + 10, 0, 0],
+			['离视口起点有距离', 25 * ROW_SIZE + 10, 24, 24],
+			['被下一个标题顶出了一部分', 29 * ROW_SIZE + 10, 0, -10],
+			['它自己的位置还露着一部分', 20 * ROW_SIZE + 10, 0, 0]
+		])('整组都删了：标题留在原处，下一组紧跟其后（%s）', async (_, offset, stickyOffset, top) => {
+			const { remove, topOf } = await mountGroups(offset, { stickyOffset });
+			await remove(21, 29);
+			expect(topOf(20)).toBe(top);
+			expect(topOf(30)).toBe(top + ROW_SIZE);
+		});
+
+		it('最后一组都删了', async () => {
+			// 列表末尾有别的内容，滚动位置不会被收回
+			geometry.footer = 1000;
+			const { remove, topOf } = await mountGroups(95 * ROW_SIZE + 10);
+			await remove(91, 99);
+			expect(topOf(90)).toBe(0);
+		});
+
+		it('只删了一部分：标题不离开吸附线', async () => {
+			const { remove, topOf } = await mountGroups(25 * ROW_SIZE + 10);
+			await remove(24, 29);
+			expect(topOf(20)).toBe(0);
+			expect(topOf(30)).toBe(4 * ROW_SIZE);
+		});
+
+		it('只删了一部分、下一组还没露出来：标题不被它顶出', async () => {
+			const { remove, topOf } = await mountGroups(24 * ROW_SIZE);
+			await remove(24, 29);
+			// 下一组的开头在标题之后，标题停在吸附线上
+			expect(topOf(30)).toBe(ROW_SIZE);
+		});
+
+		it('剩下的行足够多：以后面第一个还在的行为准', async () => {
+			const { remove, topOf } = await mountGroups(25 * ROW_SIZE + 10);
+			await remove(22, 26);
+			// 标题自己的位置露出了一部分，也不再挪动
+			expect(topOf(27)).toBe(2 * ROW_SIZE - 10);
+		});
+
+		it('标题也一起删了：以后面第一个还在的行为准', async () => {
+			const { remove, topOf } = await mountGroups(25 * ROW_SIZE + 10);
+			await remove(20, 29);
+			expect(topOf(30)).toBe(5 * ROW_SIZE - 10);
+		});
+
+		it('inverted：看得见的行都删了，标题留在原处', async () => {
+			const { remove, topOf } = await mountGroups(22 * ROW_SIZE + 10, { inverted: true });
+			await remove(21, 29);
+			expect(topOf(20)).toBe(0);
+		});
+	});
+
+	it('在压着视口顶边的行之前插入新的标题：这一行不动，换成新的标题吸顶', async () => {
+		const { data, scroll, change, topOf } = await mountRows(100, { sticky: ({ row }: any) => row.id % 10 === 0 });
+		await scroll(25 * ROW_SIZE + 10);
+		await change([...data.value.slice(0, 23), { id: 1000 }, ...data.value.slice(23)]);
+		expect(topOf(25)).toBe(-10);
+	});
+
 	it('靠近末端时删除上方的行：滚动位置被浏览器收回后仍补到位', async () => {
 		const { data, el, scroll, change, topOf } = await mountRows(100);
 		await scroll(94 * ROW_SIZE);
