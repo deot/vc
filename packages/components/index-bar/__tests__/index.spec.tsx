@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { vi } from 'vitest';
-import { IndexBar, MIndexBar } from '@deot/vc-components';
+import { IndexBar, MIndexBar, RecycleList, Scroller } from '@deot/vc-components';
 import { mount } from '@vue/test-utils';
 import type { VueWrapper } from '@vue/test-utils';
 import { nextTick, ref } from 'vue';
@@ -32,6 +32,7 @@ const flush = async () => {
 
 /**
  * 外部滚动（window）下的几何：行容器从 100 开始，每个标题 32、每项 40，按 DATA 顺序排列；
+ * 停在吸附线上的标题不在原位，位置取自各组的框；
  * 舞台位于 window 顶部（即滚过了 scrollY），侧栏列表从 0 开始、每项 20
  * @param wrapper ~
  * @param scrollY 当前滚动位置
@@ -39,13 +40,14 @@ const flush = async () => {
  */
 const layout = (wrapper: VueWrapper<any>, scrollY = 0) => {
 	const content = wrapper.find('.vc-index-bar__content').element as HTMLElement;
-	const titles = wrapper.findAll('.vc-index-bar__content > .vc-index-bar__title');
+	const groups = wrapper.findAll('.vc-index-bar__content > .vc-index-bar__group');
 	const offsets: number[] = [];
 	let y = 0;
 	DATA.forEach((group, index) => {
+		const size = 32 + (group.children.length * 40);
 		offsets.push(y);
-		(titles[index].element as HTMLElement).getBoundingClientRect = rect(100 - scrollY + y, 32);
-		y += 32 + (group.children.length * 40);
+		(groups[index].element as HTMLElement).getBoundingClientRect = rect(100 - scrollY + y, size);
+		y += size;
 	});
 	content.getBoundingClientRect = rect(100 - scrollY, y);
 	Object.defineProperty(content, 'offsetHeight', { configurable: true, value: y });
@@ -65,7 +67,7 @@ describe('index-bar', () => {
 	it('flattens groups into title and item rows; default labels and value fallback', async () => {
 		const wrapper = mount(IndexBar, { props: { data: DATA }, attachTo: document.body });
 		await flush();
-		const titles = wrapper.findAll('.vc-index-bar__content > .vc-index-bar__title');
+		const titles = wrapper.findAll('.vc-index-bar__title');
 		expect(titles.map(it => it.text())).toEqual(['A 组', 'B', 'C 组', 'D']);
 		expect(wrapper.findAll('.vc-index-bar__item').map(it => it.text())).toEqual(['A1', 'A2', 'B1', 'D1']);
 		expect(wrapper.findAll('.vc-index-bar__sidebar-item').map(it => it.text())).toEqual(['A', 'B', 'C', 'D']);
@@ -87,8 +89,7 @@ describe('index-bar', () => {
 		expect(wrapper.findAll('.row').map(it => it.text())).toEqual(['A:0:A1', 'A:1:A2', 'B:0:B1', 'D:0:D1']);
 		// 默认插槽不套默认的项容器
 		expect(wrapper.find('.vc-index-bar__item').exists()).toBe(false);
-		expect(wrapper.find('.vc-index-bar__content > .vc-index-bar__title').text()).toBe('#A');
-		expect(wrapper.find('.vc-index-bar__sticky').text()).toBe('#A');
+		expect(wrapper.findAll('.vc-index-bar__title').map(it => it.text())).toEqual(['#A', '#B', '#C', '#D']);
 		expect(wrapper.findAll('.vc-index-bar__sidebar-item').map(it => it.text())).toEqual(['A*', 'B', 'C', 'D']);
 		wrapper.unmount();
 	});
@@ -132,7 +133,7 @@ describe('index-bar', () => {
 		wrapper.unmount();
 	});
 
-	it('scroll picks the group whose title reached the sticky line and pushes the sticky title', async () => {
+	it('scroll picks the group whose title reached the sticky line', async () => {
 		const wrapper = mount(IndexBar, { props: { data: DATA }, attachTo: document.body });
 		await flush();
 		const vm = wrapper.vm as any;
@@ -142,11 +143,6 @@ describe('index-bar', () => {
 		await flush();
 		expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['B']);
 		expect(wrapper.emitted('change')?.at(-1)).toEqual(['B']);
-		const sticky = wrapper.find('.vc-index-bar__sticky');
-		expect(sticky.text()).toBe('B');
-		expect(sticky.classes()).toContain('is-active');
-		// 吸附线 120，C 标题在 184：B 标题（高度在 jsdom 中为 0）不被顶出
-		expect((sticky.element as HTMLElement).style.transform).toBe('');
 
 		// D 标题恰好停在吸附线上
 		layout(wrapper, 100 + 216);
@@ -160,7 +156,6 @@ describe('index-bar', () => {
 		window.dispatchEvent(new Event('scroll'));
 		await flush();
 		expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['A']);
-		expect(wrapper.find('.vc-index-bar__sticky').classes()).not.toContain('is-active');
 		expect(vm.scrollTo).toBeTypeOf('function');
 		wrapper.unmount();
 	});
@@ -234,6 +229,51 @@ describe('index-bar', () => {
 		wrapper.unmount();
 	});
 
+	it('refresh() measures the group boxes again', async () => {
+		const wrapper = mount(IndexBar, { props: { data: DATA }, attachTo: document.body });
+		await flush();
+		layout(wrapper, 100 + 120);
+		window.dispatchEvent(new Event('scroll'));
+		await flush();
+		expect(wrapper.emitted('change')?.at(-1)).toEqual(['B']);
+
+		// 第一组变高 100：吸附线处仍是 A 组
+		const groups = wrapper.findAll('.vc-index-bar__group').map(it => it.element as HTMLElement);
+		groups.slice(1).forEach((el) => {
+			const { top, height } = el.getBoundingClientRect();
+			el.getBoundingClientRect = rect(top + 100, height);
+		});
+		window.dispatchEvent(new Event('scroll'));
+		await flush();
+		expect(wrapper.emitted('change')?.at(-1)).toEqual(['B']);
+		(wrapper.vm as any).refresh();
+		await flush();
+		expect(wrapper.emitted('change')?.at(-1)).toEqual(['A']);
+		wrapper.unmount();
+	});
+
+	it('scrollTo with duration animates in the page and in the inner Scroller', async () => {
+		Object.defineProperty(document.documentElement, 'scrollHeight', { configurable: true, value: 5000 });
+		const wrapper = mount(IndexBar, { props: { data: DATA }, attachTo: document.body });
+		await flush();
+		layout(wrapper, 0);
+		const scrollSpy = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+		(wrapper.vm as any).scrollTo('C', { duration: 30 });
+		expect(wrapper.emitted('change')?.at(-1)).toEqual(['C']);
+		await vi.waitFor(() => expect(scrollSpy).toHaveBeenLastCalledWith(0, 284));
+		scrollSpy.mockRestore();
+		wrapper.unmount();
+
+		const inner = mount(IndexBar, { props: { data: DATA, maxHeight: 100 }, attachTo: document.body });
+		await flush();
+		layout(inner, 0);
+		const scroller = inner.findComponent(Scroller);
+		Object.defineProperties(scroller.element, { scrollHeight: { value: 5000 }, clientHeight: { value: 100 } });
+		(inner.vm as any).scrollTo('C', { duration: 30 });
+		await vi.waitFor(() => expect(scroller.element.scrollTop).toBe(284));
+		inner.unmount();
+	});
+
 	it('data change keeps the current group when it still exists, otherwise falls back to the first', async () => {
 		const data = ref(DATA);
 		const wrapper = mount(() => (<IndexBar modelValue="B" data={data.value} />), { attachTo: document.body });
@@ -260,10 +300,62 @@ describe('index-bar', () => {
 		wrapper.unmount();
 	});
 
-	it('sticky=false renders no sticky title', async () => {
+	it('each group is a box with its own sticky title: the browser holds and pushes it, scrolling writes nothing', async () => {
+		const wrapper = mount(IndexBar, { props: { data: DATA, offset: 48 }, attachTo: document.body });
+		await flush();
+		const groups = wrapper.findAll('.vc-index-bar__content > .vc-index-bar__group');
+		expect(groups.map(it => it.findAll('.vc-index-bar__title, .vc-index-bar__item').map(row => row.text()))).toEqual([
+			['A 组', 'A1', 'A2'],
+			['B', 'B1'],
+			['C 组'],
+			['D', 'D1']
+		]);
+		// 只渲染一次，没有另外的浮层
+		expect(wrapper.findAll('.vc-index-bar__title').length).toBe(DATA.length);
+		const titles = wrapper.findAll('.vc-index-bar__title.is-sticky').map(it => it.element as HTMLElement);
+		expect(titles.map(el => el.style.top)).toEqual(['48px', '48px', '48px', '48px']);
+
+		const before = wrapper.find('.vc-index-bar__content').html();
+		layout(wrapper, 100 + 100);
+		window.dispatchEvent(new Event('scroll'));
+		await flush();
+		expect(wrapper.find('.vc-index-bar__content').html()).toBe(before);
+		await wrapper.setProps({ offset: 'var(--header)' });
+		expect(titles[0].style.top).toBe('var(--header)');
+		wrapper.unmount();
+	});
+
+	it('virtualized: the title rows are the sticky rows of RecycleList', async () => {
+		for (const props of [{ height: 300 }, { virtualized: true }]) {
+			const wrapper = mount(IndexBar, { props: { data: DATA, offset: 48, ...props }, attachTo: document.body });
+			await flush();
+			const list = wrapper.findComponent(RecycleList);
+			expect(list.props('stickyOffset')).toBe(48);
+			const rows = list.props('data') as any[];
+			expect(rows.filter((row, index) => list.props('sticky')!({ row, index })).map(row => row.group.value)).toEqual(['A', 'B', 'C', 'D']);
+			await wrapper.setProps({ sticky: false });
+			expect(list.props('sticky')).toBe(undefined);
+			wrapper.unmount();
+		}
+	});
+
+	it('virtualized: scrollTo uses the positions laid out by RecycleList', async () => {
+		const scrollSpy = vi.spyOn(document.documentElement, 'scrollTop', 'set');
+		Object.defineProperty(document.documentElement, 'scrollHeight', { configurable: true, value: 5000 });
+		const wrapper = mount(IndexBar, { props: { data: DATA, virtualized: true }, attachTo: document.body });
+		await flush();
+		(wrapper.find('.vc-recycle-list__content').element as HTMLElement).getBoundingClientRect = rect(100, 256);
+		(wrapper.vm as any).scrollTo('C');
+		expect(scrollSpy).toHaveBeenLastCalledWith(284);
+		scrollSpy.mockRestore();
+		wrapper.unmount();
+	});
+
+	it('sticky=false: titles scroll away', async () => {
 		const wrapper = mount(IndexBar, { props: { data: DATA, sticky: false }, attachTo: document.body });
 		await flush();
-		expect(wrapper.find('.vc-index-bar__sticky').exists()).toBe(false);
+		expect(wrapper.findAll('.vc-index-bar__title').length).toBe(DATA.length);
+		expect(wrapper.find('.vc-index-bar__title.is-sticky').exists()).toBe(false);
 		wrapper.unmount();
 	});
 });
@@ -278,5 +370,10 @@ describe('mobile', () => {
 		expect((wrapper.find('.vcm-affix').element as HTMLElement).style.top).toBe('calc(var(--vc-rem) * 88)');
 		expect(wrapper.find('.vcm-recycle-list').exists()).toBe(true);
 		wrapper.unmount();
+
+		const external = mount(MIndexBar, { props: { data: DATA, offset: 88 }, attachTo: document.body });
+		await flush();
+		expect((external.find('.vc-index-bar__title.is-sticky').element as HTMLElement).style.top).toBe('calc(var(--vc-rem) * 88)');
+		external.unmount();
 	});
 });

@@ -71,8 +71,7 @@ export const CalendarMonth = defineComponent({
 		// 迷你月（年视图）：只显示日期数字，不可点选，没有插槽与农历
 		mini: Boolean,
 		// 在网格上方显示星期
-		week: Boolean,
-		title: String
+		week: Boolean
 	},
 	setup(props) {
 		const calendar = useCalendarContext();
@@ -225,7 +224,6 @@ export const CalendarMonth = defineComponent({
 			const hoverable = calendar.hoverable && !props.mini;
 			return (
 				<div class={['vc-calendar__month', { 'is-mini': props.mini }]}>
-					{ props.title && <div class="vc-calendar__month-title">{ props.title }</div> }
 					{
 						props.week && (
 							<div class="vc-calendar__week">

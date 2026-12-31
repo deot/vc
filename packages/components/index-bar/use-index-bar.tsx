@@ -4,13 +4,12 @@ import { ref, shallowRef, computed, watch, onMounted, onBeforeUnmount, defineCom
 import type { SetupContext, SlotsType } from 'vue';
 import { Resize } from '@deot/helper-resize';
 import { scrollIntoView } from '@deot/helper-dom';
-import { toPx, toRem } from '@deot/vc-shared';
+import { toPx, toRem, Utils } from '@deot/vc-shared';
 import { Affix as DesktopAffix } from '../affix';
 import { RecycleList as DesktopRecycleList } from '../recycle-list';
 import { Scroller as DesktopScroller } from '../scroller';
 import { ExternalCarrier, getAxisKeys } from '../scroller/core/carrier';
-import { isWindow } from '../scroller/utils';
-import { findStickyIndex, getStickyTranslate } from '../scroller/core/sticky';
+import { getScale, isWindow } from '../scroller/utils';
 import { IndexBarSidebar } from './index-bar-sidebar';
 import type { Props, IndexBarGroup, IndexBarValue } from './index-bar-props';
 import { defineEvents } from '../vc/events';
@@ -54,8 +53,8 @@ const SIZES = {
 // 程序化滚动结束后再屏蔽滚动驱动的高亮多久（ms）：滚动事件晚一帧到达
 const LOCK_TAIL = 150;
 
-type TitleRow = { type: 'title'; group: IndexBarGroup; groupIndex: number };
-type ItemRow = { type: 'item'; group: IndexBarGroup; groupIndex: number; row: unknown; index: number };
+type TitleRow = { type: 'title'; group: IndexBarGroup };
+type ItemRow = { type: 'item'; group: IndexBarGroup; row: unknown; index: number };
 type Row = TitleRow | ItemRow;
 
 export type IndexBarOptions = {
@@ -73,10 +72,13 @@ export type IndexBarScrollToOptions = {
 /**
  * IndexBar 与 MIndexBar 共用
  *
- * 分组压平成一列行（标题行 + 项），普通模式直接渲染，虚拟模式交给 RecycleList，行的渲染只有一份；
+ * 普通模式每组渲染为一个框；虚拟模式把分组压平成一列行（标题行 + 项）交给 RecycleList；
  * 滚动模式同 Table：height → RecycleList 自带滚动；maxHeight → Scroller；都不设时依靠外部滚动（virtualized 时为 RecycleList fill=false）
  *
- * 吸顶标题与侧栏放在一层高度为 0 的「舞台」里，由 Affix（sticky）承载：舞台始终是真正滚动的那层内容的第一个子元素，
+ * 标题的停住与顶出由浏览器完成（position: sticky，到了所在分组的末端被带走；虚拟模式为 RecycleList 的 sticky），
+ * 不按滚动位置计算位移，原因见 recycle-list/hooks/use-sticky
+ *
+ * 侧栏放在一层高度为 0 的「舞台」里，由 Affix（sticky）承载：舞台始终是真正滚动的那层内容的第一个子元素，
  * 吸附偏移、滚动链订阅、所在滚动容器都取自 Affix；舞台的实际位置就是吸附线，各模式的计算相同
  * @param props ~
  * @param context ~
@@ -98,13 +100,10 @@ export const useIndexBar = (
 	const root = ref<HTMLElement>();
 	const content = ref<HTMLElement>(); // 普通模式的行容器
 	const stage = ref<HTMLElement>();
-	const sticky = ref<HTMLElement>();
 	const affix = shallowRef<any>();
 	const list = shallowRef<any>(); // RecycleList 实例
 
 	const current = ref<IndexBarValue | undefined>(props.modelValue ?? props.data[0]?.value);
-	// 吸附线所在的分组（下标）：吸顶标题显示它，始终随滚动；current 在侧栏、程序化滚动期间不跟随滚动
-	const stickyIndex = ref(0);
 
 	const usesList = computed(() => !!props.height || (!props.maxHeight && props.virtualized));
 
@@ -112,11 +111,11 @@ export const useIndexBar = (
 	const flat = computed(() => {
 		const rows: Row[] = [];
 		const titleRows: number[] = [];
-		props.data.forEach((group, groupIndex) => {
+		props.data.forEach((group) => {
 			titleRows.push(rows.length);
-			rows.push({ type: 'title', group, groupIndex });
+			rows.push({ type: 'title', group });
 			(group.children || []).forEach((row, index) => {
-				rows.push({ type: 'item', group, groupIndex, row, index });
+				rows.push({ type: 'item', group, row, index });
 			});
 		});
 		return { rows, titleRows };
@@ -140,13 +139,13 @@ export const useIndexBar = (
 		return root.value?.querySelector<HTMLElement>('.vc-recycle-list__content') || undefined;
 	};
 
-	// 普通模式：首次需要时量出全部标题并缓存，行容器尺寸或数据变化时作废
+	// 普通模式：首次需要时量出全部标题并缓存，行容器尺寸或数据变化时作废。标题停住时不在原位，取分组的框的顶部
 	let titleOffsets: number[] | null = null;
 	const measureTitles = (el: HTMLElement) => {
 		const rect = el.getBoundingClientRect();
-		const scale = (el.offsetHeight && rect.height / el.offsetHeight) || 1;
-		const titles = el.querySelectorAll<HTMLElement>(':scope > .vc-index-bar__title');
-		titleOffsets = Array.from(titles, title => (title.getBoundingClientRect().top - rect.top) / scale);
+		const scale = getScale(el, 'y', rect);
+		const groups = el.querySelectorAll<HTMLElement>(':scope > .vc-index-bar__group');
+		titleOffsets = Array.from(groups, group => (group.getBoundingClientRect().top - rect.top) / scale);
 		return titleOffsets;
 	};
 
@@ -165,7 +164,7 @@ export const useIndexBar = (
 	};
 
 	// -------------------------------------------------------------------
-	// 滚动驱动：当前分组、吸顶标题的顶出、侧栏可见段
+	// 滚动驱动：当前分组、侧栏可见段
 	// -------------------------------------------------------------------
 
 	let lockTimer: any;
@@ -176,14 +175,8 @@ export const useIndexBar = (
 		lockTimer = setTimeout(() => lockTimer = null, duration + LOCK_TAIL);
 	};
 
-	// 已写到 DOM 的值：吸顶标题不换元素（换组只换内容），写过的 transform / is-active 保留，只在变化时重写
+	// 已写到 DOM 的可见段高度，只在变化时重写
 	let visibleSize = -1;
-	let stickyTranslate = NaN;
-	let stickyActive: boolean | null = null;
-	watch(sticky, () => {
-		stickyTranslate = NaN;
-		stickyActive = null;
-	});
 
 	/**
 	 * 先集中读几何，再写样式；只在值变化时写
@@ -199,7 +192,7 @@ export const useIndexBar = (
 		if (!rect.height) return;
 		const stageRect = stageEl.getBoundingClientRect();
 		const rootRect = rootEl.getBoundingClientRect();
-		const scale = (el.offsetHeight && rect.height / el.offsetHeight) || 1;
+		const scale = getScale(el, 'y', rect);
 		const scroller = affix.value?.getScroller?.();
 		const viewportBottom = !scroller || isWindow(scroller)
 			? window.innerHeight
@@ -207,24 +200,10 @@ export const useIndexBar = (
 
 		// 吸附线在行容器中的位置：舞台的自然位置就是行容器顶部，被 sticky 带下来的距离即滚过的距离
 		const line = (stageRect.top - rect.top) / scale;
-		const active = line > 0.5;
 		// 允许 1px 误差：跳转到的标题恰好停在吸附线上
-		const index = Math.max(0, findStickyIndex(props.data.length, i => getTitleOffset(i, el), line + 1));
-		const next = index + 1 < props.data.length ? getTitleOffset(index + 1, el) : rect.height / scale;
-		const translate = getStickyTranslate(next, line, sticky.value?.offsetHeight || 0);
+		const index = Math.max(0, Utils.bisectLast(props.data.length, i => (getTitleOffset(i, el) ?? Infinity) <= line + 1));
 		const visible = Math.max(0, (Math.min(viewportBottom, rootRect.bottom) - stageRect.top) / scale);
 
-		stickyIndex.value = index;
-		if (sticky.value) {
-			if (translate !== stickyTranslate) {
-				stickyTranslate = translate;
-				sticky.value.style.transform = translate ? `translateY(${translate}px)` : '';
-			}
-			if (active !== stickyActive) {
-				stickyActive = active;
-				sticky.value.classList.toggle('is-active', active);
-			}
-		}
 		if (Math.abs(visible - visibleSize) >= 0.5) {
 			visibleSize = visible;
 			stageEl.style.setProperty('--vc-index-bar-visible', `${visible}px`);
@@ -327,16 +306,18 @@ export const useIndexBar = (
 	// 渲染
 	// -------------------------------------------------------------------
 
-	const renderTitleContent = (group: IndexBarGroup) => (
-		slots.title ? slots.title({ group }) : (group.label ?? group.value)
+	const renderTitle = (group: IndexBarGroup, isSticky?: boolean) => (
+		<div
+			class={['vc-index-bar__title', { 'is-sticky': isSticky }]}
+			style={isSticky ? { top: toLength(props.offset) } : undefined}
+		>
+			{ slots.title ? slots.title({ group }) : (group.label ?? group.value) }
+		</div>
 	);
 
-	const renderRow = (row: Row) => {
-		if (row.type === 'title') {
-			return (<div class="vc-index-bar__title">{ renderTitleContent(row.group) }</div>);
-		}
-		if (slots.default) return slots.default({ row: row.row, group: row.group, index: row.index });
-		const label = row.row && typeof row.row === 'object' ? (row.row as any).label : row.row;
+	const renderItem = (row: unknown, group: IndexBarGroup, index: number) => {
+		if (slots.default) return slots.default({ row, group, index });
+		const label = row && typeof row === 'object' ? (row as any).label : row;
 		return (<div class="vc-index-bar__item">{ label }</div>);
 	};
 
@@ -349,46 +330,38 @@ export const useIndexBar = (
 
 	const handleSelect = (value: IndexBarValue) => scrollTo(value);
 
-	// 舞台单独成组件：吸顶分组、当前分组变化只重绘舞台，不重绘整列行
+	// 舞台单独成组件：当前分组变化只重绘舞台，不重绘整列行
 	const Stage = defineComponent({
 		name: 'vc-index-bar-stage',
 		setup: () => () => renderStage()
 	});
 
-	const renderStage = () => {
-		const group = props.data[stickyIndex.value];
-		return (
-			<Affix ref={affix} fixed={false} offset={props.offset} zIndex={2} class="vc-index-bar__affix">
-				<div ref={stage} class="vc-index-bar__stage">
-					{
-						props.sticky && group && (
-							<div ref={sticky} class="vc-index-bar__title vc-index-bar__sticky">
-								{ renderTitleContent(group) }
-							</div>
-						)
-					}
-					<IndexBarSidebar
-						data={props.data}
-						modelValue={current.value}
-						tip={props.tip}
-						onSelect={handleSelect}
-						onDragstart={() => { dragging = true; }}
-						onDragend={() => {
-							dragging = false;
-							lock(0);
-						}}
-					>
-						{{
-							item: slots.sidebar,
-							tip: slots.tip
-						}}
-					</IndexBarSidebar>
-				</div>
-			</Affix>
-		);
-	};
+	const renderStage = () => (
+		<Affix ref={affix} fixed={false} offset={props.offset} zIndex={2} class="vc-index-bar__affix">
+			<div ref={stage} class="vc-index-bar__stage">
+				<IndexBarSidebar
+					data={props.data}
+					modelValue={current.value}
+					tip={props.tip}
+					onSelect={handleSelect}
+					onDragstart={() => { dragging = true; }}
+					onDragend={() => {
+						dragging = false;
+						lock(0);
+					}}
+				>
+					{{
+						item: slots.sidebar,
+						tip: slots.tip
+					}}
+				</IndexBarSidebar>
+			</div>
+		</Affix>
+	);
 
-	// 行尺寸校正后位置变了，吸顶与当前分组跟着更新（RecycleList 的 emits 写作 'row-resize'，JSX 类型只认 onRow-resize，经展开传入）
+	const isTitleRow = ({ row }: { row: Row }) => row.type === 'title';
+
+	// 行尺寸校正后位置变了，当前分组跟着更新（RecycleList 的 emits 写作 'row-resize'，JSX 类型只认 onRow-resize，经展开传入）
 	const listListeners = { onRowResize: update };
 	const renderList = (fill: boolean) => (
 		<RecycleList
@@ -399,10 +372,12 @@ export const useIndexBar = (
 			animated={false}
 			fill={fill}
 			estimateSize={estimateSize}
+			sticky={props.sticky ? isTitleRow : undefined}
+			stickyOffset={props.offset}
 			{...listListeners}
 		>
 			{{
-				default: ({ row }: { row: Row }) => renderRow(row),
+				default: ({ row }: { row: Row }) => (row.type === 'title' ? renderTitle(row.group) : renderItem(row.row, row.group, row.index)),
 				header: fill ? () => <Stage /> : undefined
 			}}
 		</RecycleList>
@@ -411,10 +386,11 @@ export const useIndexBar = (
 	const renderContent = () => (
 		<div ref={content} class="vc-index-bar__content">
 			{
-				flat.value.rows.map(row => (
-					<Fragment key={row.type === 'title' ? `t${row.groupIndex}` : `${row.groupIndex}-${row.index}`}>
-						{ renderRow(row) }
-					</Fragment>
+				props.data.map((group, groupIndex) => (
+					<div key={groupIndex} class="vc-index-bar__group">
+						{ renderTitle(group, props.sticky) }
+						{ (group.children || []).map((row, index) => <Fragment key={index}>{ renderItem(row, group, index) }</Fragment>) }
+					</div>
 				))
 			}
 		</div>

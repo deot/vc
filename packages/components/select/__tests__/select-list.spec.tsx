@@ -65,6 +65,31 @@ describe('select-list', () => {
 	});
 });
 
+describe('select-list sections', () => {
+	it('sticky：每组一个框，高亮、定位、指针所在的行仍按行的下标', async () => {
+		const listRef = ref<any>();
+		const onHover = vi.fn();
+		const data = ref(['T1', 'a', 'b', 'T2', 'c'].map(label => ({ id: label, label })));
+		const wrapper = mount(() => (
+			<SelectList ref={listRef} data={data.value} sticky={({ row }: any) => row.id[0] === 'T'} onHover={onHover}>
+				{{ default: renderRow }}
+			</SelectList>
+		));
+		const getSections = () => Array.from(wrapper.find('.vc-select-list').element.children, el => el.textContent);
+		expect(getSections()).toEqual(['T1ab', 'T2c']);
+		listRef.value.highlight(3);
+		expect(getActive(wrapper)).toBe('T2');
+		getRows(wrapper)[4].dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
+		expect(onHover).toHaveBeenLastCalledWith(4);
+
+		// 第一个开头之前的行也在框里
+		data.value = [{ id: 'z', label: 'z' }, ...data.value];
+		await nextTick();
+		expect(getSections()).toEqual(['z', 'T1ab', 'T2c']);
+		expect(getActive(wrapper)).toBe('b');
+	});
+});
+
 describe('select-list padded', () => {
 	it('滚到首、末行时露出列表的上下留白，其余行只滚到可视范围', async () => {
 		const listRef = ref<any>();

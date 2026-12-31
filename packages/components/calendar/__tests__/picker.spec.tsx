@@ -61,26 +61,29 @@ describe('MCalendarPicker', () => {
 	});
 
 	it('view: 星期固定在顶部，月份覆盖 yearRange，打开时定位到值所在的月份', async () => {
-		const scrollToIndex = vi.fn();
 		const wrapper = mount(MCalendarPickerView, {
 			props: { modelValue: '2024-03-02', yearRange: [2023, 2025] },
 			attachTo: document.body
 		});
-		(wrapper.findComponent({ name: 'vcm-recycle-list' }).vm as any).scrollToIndex = scrollToIndex;
 		const list = wrapper.findComponent({ name: 'vcm-recycle-list' });
 
 		expect(wrapper.classes()).toEqual(expect.arrayContaining(['vc-calendar', 'vcm-calendar', 'vcm-calendar-picker-view']));
 		expect(wrapper.findAll('.vc-calendar__weekday')).toHaveLength(7);
-		expect(list.props('data')).toHaveLength(36);
-		expect((list.props('estimateSize') as any)({ row: (list.props('data') as any[])[14] })).toBe(88 + 6 * 120);
-		expect(wrapper.find('.vcm-calendar-picker-view__title').text()).toBe('2024年3月');
+		// 每个月一行标题、一行日期，标题吸顶
+		const rows = list.props('data') as any[];
+		expect(rows).toHaveLength(72);
+		expect([28, 29].map(index => (list.props('estimateSize') as any)({ row: rows[index] }))).toEqual([88, 6 * 120]);
+		expect([28, 29].map(index => (list.props('sticky') as any)({ row: rows[index] }))).toEqual([true, false]);
 
+		// 停在月份的标题行；超出 yearRange 时取边界
+		const getScrollTop = () => list.find('.vc-recycle-list__wrapper').element.scrollTop;
+		const getPosition = (index: number) => (list.vm as any).store.nodes.get(index).raw.position;
+		await nextTick();
+		expect(getScrollTop()).toBe(getPosition(28));
 		(wrapper.vm as any).scrollToDate(new Date(2030, 5, 1));
-		await nextTick();
-		expect(wrapper.find('.vcm-calendar-picker-view__title').text()).toBe('2025年12月');
-		(wrapper.vm as any).scrollToDate(new Date(2000, 5, 1));
-		await nextTick();
-		expect(wrapper.find('.vcm-calendar-picker-view__title').text()).toBe('2023年1月');
+		expect(getScrollTop()).toBe(getPosition(70));
+		(wrapper.vm as any).scrollToDate(new Date(2020, 5, 1));
+		expect(getScrollTop()).toBe(0);
 	});
 
 	it('core: 区间两次点选（反向交换）后确定；confirm 为 false 时选完即提交', async () => {
@@ -149,20 +152,6 @@ describe('MCalendarPicker', () => {
 		expect(viewWrapper.props('modelValue')).toBe('2024-06-02');
 		viewWrapper.vm.$emit('date-click', { value: '2024-06-03' });
 		expect(core.emitted('date-click')![0]).toEqual([{ value: '2024-06-03' }]);
-
-		const wrapper = mount(MCalendarPickerView, { props: { yearRange: [2024, 2024], modelValue: '2024-01-05' }, attachTo: document.body });
-		const stage = wrapper.find('.vcm-calendar-picker-view__stage').element as HTMLElement;
-		const item = document.createElement('div');
-		item.dataset.index = '4';
-		stage.appendChild(item);
-		vi.spyOn(stage, 'getBoundingClientRect').mockReturnValue({ top: 100 } as DOMRect);
-		vi.spyOn(item, 'getBoundingClientRect').mockReturnValue({ top: 50, bottom: 300 } as DOMRect);
-		vi.spyOn(window, 'requestAnimationFrame').mockImplementation((fn: any) => (fn(0), 0));
-
-		wrapper.findComponent({ name: 'vcm-recycle-list' }).vm.$emit('scroll', {});
-		await nextTick();
-		expect(wrapper.find('.vcm-calendar-picker-view__title').text()).toBe('2024年5月');
-		wrapper.unmount();
 	});
 
 	it('trigger: 打开弹层，确定后写回并通知表单', async () => {

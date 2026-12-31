@@ -10,7 +10,7 @@
 
 `data` 为分组数组，每个分组为 `{ value, label?, children? }`：侧栏显示 `value`，分组标题显示 `label`（不传时取 `value`），`children` 为分组内的各项（为空时只显示标题）。`v-model` 绑定当前分组的 `value`，滚动或操作侧栏使当前分组改变时触发 `change`。
 
-点按侧栏跳到对应分组；按住后上下拖动连续切换，拖动时显示当前分组的提示。滚动时，标题到达吸附线的分组为当前分组，吸顶标题随之更换，下一个标题到达时把它顶出。通过组件 ref 调用 `scrollTo(value, { duration })` 滚动到指定分组。
+点按侧栏跳到对应分组；按住后上下拖动连续切换，拖动时显示当前分组的提示。滚动时，标题到达吸附线的分组为当前分组；标题停在吸附线上，下一个标题到达时被顶出。通过组件 ref 调用 `scrollTo(value, { duration })` 滚动到指定分组。
 
 :::playground
 <!--
@@ -98,7 +98,7 @@ const handleScrollTo = (value) => {
 
 依靠外部滚动时，吸附线位于滚动容器可视区顶部下方 `offset` 处（如页面顶部有固定的导航栏，传入它的高度）。侧栏在 IndexBar 可见的那一段中垂直居中，滚到底部时跟着收缩；放不下全部分组时各项等比压缩。
 
-吸顶标题与侧栏由 `Affix`（`fixed: false`，即 `position: sticky`）承载，所以 IndexBar 与滚动容器之间不能有 `overflow` 非 `visible` 的元素（包括不滚动的 `overflow: hidden`），否则不会吸附；只为裁剪内容时可改用 `overflow: clip`。
+标题的停住与顶出由浏览器完成（`position: sticky`），快速滚动也不会抖动；侧栏由 `Affix`（`fixed: false`）承载，同样是 `position: sticky`。所以 IndexBar 与滚动容器之间不能有 `overflow` 非 `visible` 的元素（包括不滚动的 `overflow: hidden`），否则不会吸附；只为裁剪内容时可改用 `overflow: clip`。
 
 下例左侧只设 `maxHeight`，并关闭标题吸顶（`sticky`）与拖动提示（`tip`）；右侧依靠外层容器滚动，容器顶部有 32px 的固定栏，传入 `offset`，并开启 `virtualized`。
 
@@ -177,7 +177,7 @@ const data = Array.from({ length: 26 }, (_, i) => {
 
 ### 自定义内容
 
-默认插槽渲染分组内的每一项（参数 `{ row, group, index }`，`index` 为项在分组内的下标），传入后不再套默认的项容器；`title` 渲染分组标题（行内与吸顶共用），`sidebar` 渲染侧栏的单项，`tip` 渲染拖动时的提示。项的高度改为 48px，`estimateSize` 传入相同的值。内容尺寸在组件之外变化后（如项内的图片加载完成），调用组件 ref 的 `refresh()` 重新测量。
+默认插槽渲染分组内的每一项（参数 `{ row, group, index }`，`index` 为项在分组内的下标），传入后不再套默认的项容器；`title` 渲染分组标题，`sidebar` 渲染侧栏的单项，`tip` 渲染拖动时的提示。项的高度改为 48px，`estimateSize` 传入相同的值。内容尺寸在组件之外变化后（如项内的图片加载完成），调用组件 ref 的 `refresh()` 重新测量。
 
 :::playground
 <!--
@@ -390,7 +390,7 @@ const data = Array.from({ length: 26 }, (_, i) => {
 | 名称 | 说明 | 参数 |
 | --- | --- | --- |
 | default | 分组内的一项；传入后不再套默认的项容器 | `{ row: unknown, group: IndexBarGroup, index: number }` |
-| title | 分组标题，行内与吸顶共用 | `{ group: IndexBarGroup }` |
+| title | 分组标题 | `{ group: IndexBarGroup }` |
 | sidebar | 侧栏的单项 | `{ group: IndexBarGroup, active: boolean }` |
 | tip | 拖动侧栏时的提示 | `{ group: IndexBarGroup }` |
 

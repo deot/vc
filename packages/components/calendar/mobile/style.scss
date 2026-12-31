@@ -71,7 +71,6 @@ $color-neutral-light: varfix(color-neutral-light, calendar);
 
 // MCalendarPicker
 // 弹层里的纵向月份列表（750 稿）：标题高 88、日期行高 120（与 calendar-picker-view.tsx 的预估尺寸一致）
-// 顶部的浮动标题显示视口顶部所在的月份（虚拟列表的项用 transform 定位，不能用 sticky）
 // 日期格沿用 MCalendar 的结构与局部变量，这里只调小日期圆、留出上方「开始 / 结束 / 今天」一行
 @include block(vcm-calendar-picker-view) {
 	@include localvars(calendar, (
@@ -90,14 +89,9 @@ $color-neutral-light: varfix(color-neutral-light, calendar);
 		border-bottom: 1px solid $color-neutral-light;
 	}
 
-	@include element(stage) {
-		position: relative;
+	@include element(list) {
 		flex: 1;
 		min-height: 0;
-	}
-
-	@include element(list) {
-		height: 100%;
 	}
 
 	.vc-calendar__month-title {
@@ -106,15 +100,5 @@ $color-neutral-light: varfix(color-neutral-light, calendar);
 		line-height: remfix(88);
 		background-color: $background-color-lightest;
 		box-sizing: border-box;
-	}
-
-	// 浮动标题：盖在列表顶部，与列表里的月份标题同样式
-	@include element(title) {
-		position: absolute;
-		top: 0;
-		right: 0;
-		left: 0;
-		z-index: 1;
-		pointer-events: none;
 	}
 }

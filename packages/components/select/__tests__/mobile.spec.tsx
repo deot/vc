@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { MSelect, MSelectView } from '@deot/vc-components';
+import { MRecycleList, MSelect, MSelectView } from '@deot/vc-components';
 import { mount } from '@vue/test-utils';
 import { h, nextTick, ref } from 'vue';
 import { vi } from 'vitest';
@@ -157,7 +157,7 @@ describe('MSelectView', () => {
 			<MSelectView data={groupedData} searchable searchPlaceholder="搜索条目" />
 		), { attachTo: document.body });
 		await flush();
-		const groups = () => Array.from(document.querySelectorAll('.vcm-select-view__group:not(.is-sticky)')).map(i => i.textContent);
+		const groups = () => Array.from(document.querySelectorAll('.vcm-select-view__group')).map(i => i.textContent);
 		expect(groups()).toEqual(['分组 A', '分组 B']);
 		const input = document.querySelector('.vcm-select-view__search input') as HTMLInputElement;
 		expect(input.placeholder).toBe('搜索条目');
@@ -267,51 +267,51 @@ describe('MSelectView', () => {
 		style.remove();
 	});
 
-	it('分组标题吸顶：按行的位置找到可视区顶边所在的分组，分组结束时被顶出，分组之后的顶层选项不显示', async () => {
-		const style = document.createElement('style');
-		style.textContent = '.vcm-select-view__options { overflow-y: auto; }';
-		document.head.appendChild(style);
-		const wrapper = mount(() => (
-			<MSelectView data={groupedData} />
-		), { attachTo: document.body });
+	it('分组标题吸顶：每组一个框，标题在框内停住、到末端被带走；分组之后的顶层选项另起一组，滚动时不写样式', async () => {
+		const wrapper = mount(() => (<MSelectView data={groupedData} />), { attachTo: document.body });
 		await flush();
-		// 行：分组 A(0) 条目甲(1) 条目乙(2) 分组 B(3) 条目丙(4) 独立条目(5)，每行 40px
-		const list = document.querySelector('.vcm-select-view__options') as HTMLElement;
-		const root = document.querySelector('.vc-select-list') as HTMLElement;
-		Array.from(root.children).forEach((el, i) => Object.defineProperty(el, 'offsetTop', { configurable: true, value: i * 40 }));
-		Object.defineProperty(root, 'offsetHeight', { configurable: true, value: 240 });
-		const rect = (top: number) => ({ top, bottom: top + 400, left: 0, right: 300, width: 300, height: 400 }) as DOMRect;
-		vi.spyOn(list, 'getBoundingClientRect').mockReturnValue(rect(100));
-		let line = 0;
-		vi.spyOn(root, 'getBoundingClientRect').mockImplementation(() => rect(100 - line));
-		const sticky = () => document.querySelector<HTMLElement>('.vcm-select-view__group.is-sticky')!;
-		Object.defineProperty(sticky(), 'offsetHeight', { configurable: true, value: 30 });
-		const scroll = async (value: number) => {
-			line = value;
-			list.dispatchEvent(new Event('scroll'));
-			await new Promise(r => requestAnimationFrame(r));
-		};
+		const getText = (el: Element) => (el.querySelector('.vcm-select-view__label') || el).textContent;
+		const sections = Array.from(document.querySelectorAll('.vc-select-list > *'));
+		expect(sections.map(el => Array.from(el.children, getText))).toEqual([
+			['分组 A', '条目甲', '条目乙'],
+			['分组 B', '条目丙'],
+			['独立条目']
+		]);
+		// 标题只渲染一次，没有另外的浮层
+		expect(document.querySelectorAll('.vcm-select-view__group').length).toBe(2);
 
-		// 顶边在条目乙：分组 A
-		await scroll(60);
-		expect(sticky().hidden).toBe(false);
-		expect(sticky().textContent).toBe('分组 A');
-		expect(sticky().getAttribute('aria-hidden')).toBe('true');
-		expect(sticky().style.transform).toBe('');
+		const options = document.querySelector('.vcm-select-view__options')!;
+		const before = options.innerHTML;
+		options.dispatchEvent(new Event('scroll'));
+		await new Promise(r => requestAnimationFrame(r));
+		expect(options.innerHTML.replace(' is-scrolling', '')).toBe(before);
 
-		// 分组 A 在 120 结束，浮层高 30：顶边到 100 时上移 10px
-		await scroll(100);
-		expect(sticky().style.transform).toBe('translateY(-10px)');
-
-		await scroll(130);
-		expect(sticky().textContent).toBe('分组 B');
-		expect(sticky().style.transform).toBe('');
-
-		// 分组 B 在 200 结束，之后是顶层的独立条目：不显示
-		await scroll(200);
-		expect(sticky().hidden).toBe(true);
+		// 点选仍按行对应
+		await clickOption('条目丙');
+		expect(getOption('条目丙').classList.contains('is-selected')).toBe(true);
 		wrapper.unmount();
-		style.remove();
+	});
+
+	it('没有分组时各行不分框；分组 + virtualized 时交给 RecycleList 的 sticky', async () => {
+		const plain = mount(() => (<MSelectView data={createData()} />), { attachTo: document.body });
+		await flush();
+		expect(document.querySelector('.vc-select-list')!.firstElementChild!.className).toContain('vcm-select-view__option');
+		plain.unmount();
+
+		const data = ref<any[]>(groupedData);
+		const wrapper = mount(() => (<MSelectView data={data.value} virtualized />), { attachTo: document.body });
+		await flush();
+		const list = wrapper.findComponent(MRecycleList);
+		const getStarts = () => {
+			const sticky = list.props('sticky');
+			return sticky && (list.props('data') as any[]).map((row, index) => [row.item.label, sticky({ row, index })]).filter(([, v]) => v);
+		};
+		// 分组之后的顶层选项自己不吸顶：上一个标题到此为止
+		expect(getStarts()).toEqual([['分组 A', true], ['分组 B', true], ['独立条目', 'end']]);
+		data.value = createData();
+		await flush();
+		expect(getStarts()).toBe(undefined);
+		wrapper.unmount();
 	});
 });
 

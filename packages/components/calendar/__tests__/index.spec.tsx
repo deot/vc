@@ -357,13 +357,12 @@ describe('index.ts', () => {
 			props: selectionProps,
 			setup(props, { slots, emit }) {
 				useCalendarSelection(props, { slots, emit, marks: true, Scroller: MScroller });
-				return () => h(CalendarMonth, { year: 2024, month: 4, adjacent: false, title: 'May' });
+				return () => h(CalendarMonth, { year: 2024, month: 4, adjacent: false });
 			}
 		});
 		const wrapper = mount(Host, { props: { type: 'daterange', modelValue: ['2024-05-10', '2024-05-10'] } });
 		const mark = (value: string) => cell(wrapper, value).find('.vc-calendar__mark').text();
 
-		expect(wrapper.find('.vc-calendar__month-title').text()).toBe('May');
 		expect(wrapper.findAll('.vc-calendar__row')).toHaveLength(5);
 		expect(wrapper.findAll('.is-placeholder')).toHaveLength(4);
 		expect(mark('2024-05-10')).toBe('开始/结束');

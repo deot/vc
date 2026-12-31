@@ -19,7 +19,7 @@ $sidebar-width: v(sidebar-width, unitfix(24));
 	position: relative;
 	background: $background-color-lightest;
 
-	// 自带滚动：滚动发生在内部，根节点裁掉吸顶层等溢出
+	// 自带滚动：滚动发生在内部，根节点裁掉侧栏等溢出
 	@include when(scrollable) {
 		overflow: hidden;
 	}
@@ -28,7 +28,12 @@ $sidebar-width: v(sidebar-width, unitfix(24));
 		height: 100%;
 	}
 
-	// 分组标题：行内与吸顶层共用
+	// 自成层叠上下文：标题盖在各项之上，又始终在侧栏之下
+	@include element(content) {
+		isolation: isolate;
+	}
+
+	// 分组标题
 	@include element(title) {
 		display: flex;
 		height: v(title-height, unitfix(32));
@@ -38,6 +43,12 @@ $sidebar-width: v(sidebar-width, unitfix(24));
 		background: v(title-background, $background-color-light);
 		box-sizing: border-box;
 		align-items: center;
+
+		// 停在吸附线（top，见 use-index-bar）上，到了所在分组的末端被带走
+		@include when(sticky) {
+			position: sticky;
+			z-index: 2;
+		}
 	}
 
 	// 默认的项：右侧让出侧栏
@@ -53,24 +64,10 @@ $sidebar-width: v(sidebar-width, unitfix(24));
 		align-items: center;
 	}
 
-	// 舞台：高度为 0，由 Affix（sticky）带着停在吸附线上；吸顶标题、侧栏以它为参照
+	// 舞台：高度为 0，由 Affix（sticky）带着停在吸附线上；侧栏以它为参照
 	@include element(stage) {
 		position: relative;
 		height: 0;
-	}
-
-	@include element(sticky) {
-		position: absolute;
-		top: 0;
-		right: 0;
-		left: 0;
-		visibility: hidden;
-		will-change: transform;
-
-		// 吸住后才显示：没吸住时与第一个标题重合
-		@include when(active) {
-			visibility: visible;
-		}
 	}
 
 	// 侧栏层：铺满可见段（--vc-index-bar-visible），本身不接收指针

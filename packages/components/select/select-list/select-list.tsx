@@ -3,7 +3,7 @@
 import { defineComponent, cloneVNode, isVNode, onMounted, ref, watch } from 'vue';
 import type { Component, PropType, VNode } from 'vue';
 import { useRem } from '@deot/vc-hooks';
-import { getLayoutSize, getPadding, getViewportRect } from '../../scroller/utils';
+import { getLayoutSize, getPadding } from '../../scroller/utils';
 import type { ExternalCarrier } from '../../scroller/core/carrier';
 import { RecycleList } from '../../recycle-list/index';
 import { isScrollOf, useScrollIdle } from '../../scroller/core/scroll-idle';
@@ -34,16 +34,14 @@ export interface SelectListExposed {
 	scrollToIndex: (index: number, align?: SelectListAlign) => void;
 	highlight: (index: number) => void;
 	scrollTo: (offset: number) => void;
-	getRowOffset: (index: number) => number | undefined;
-	getScrollLine: () => number;
 	setOrigin: (row: unknown, top: number) => void;
 }
 
 /**
  * Select / SelectPaths / Cascader 列 / Tree 共用的列表：每一行由默认插槽渲染为一个元素
- * 	- 默认全部渲染，行即根节点的子元素，按位置对应下标，不额外包装
+ * 	- 默认全部渲染，行即根节点的子元素，按位置对应下标，不额外包装；传入 sticky 时每组多一层框，供组内的标题吸顶
  * 	- virtualized 时交给 RecycleList（fill=false：沿用所在的滚动容器，如弹层或列的 Scroller），只渲染视口附近的行；
- * 	  行的根节点补上登记用的钩子，记下各行节点对应的下标
+ * 	  行不再是根节点的子元素（传入 sticky 时同理）：行的根节点补上登记用的钩子，记下各行节点对应的下标
  * 	- 虚拟化时行高按渲染出来的行估计（中位数）：各行等高（默认渲染）时，滚动条长度与定位从一开始就准确
  * 	- 滚动容器（所在的 VC Scroller 或原生滚动的元素）首次用到时找一次并缓存；滚动、定位都经它，调用方不直接改 scrollTop
  * 	- 高亮（data-active）直接写在行的节点上，不经过响应式状态：移动高亮不触发任何行的渲染；虚拟列表中尚未渲染的行挂载时补上
@@ -66,6 +64,9 @@ export const SelectList = defineComponent({
 		animated: Boolean,
 		// 行的标识，省略时为行数据本身
 		primaryKey: [String, Function] as PropType<PrimaryKey>,
+		// 内部使用：哪些行是吸顶的标题，'end' 为只结束上一组的行（MSelectView 分组之后的顶层选项），传入稳定的函数。
+		// 虚拟化时即 RecycleList 的 sticky；否则每组一个框，标题由调用方设为 position: sticky，到了框的末端被带走。不与 animated 同时使用
+		sticky: Function as PropType<(e: { row: any; index: number }) => boolean | 'end'>,
 		// 内部使用：移动端
 		mobile: Boolean,
 		// 内部使用：虚拟化时的列表组件，默认桌面端的 RecycleList
@@ -78,7 +79,9 @@ export const SelectList = defineComponent({
 	setup(props, { slots, emit, expose }) {
 		const root = ref<HTMLElement>();
 		let recycleList: any;
-		// 虚拟化时已渲染的行：下标 -> 节点，节点 -> 下标
+		// 行不是根节点的子元素时，靠登记对应下标
+		const isTracked = () => props.virtualized || !!props.sticky;
+		// 登记过的行：下标 -> 节点，节点 -> 下标
 		const rows = new Map<number, Element>();
 		const indexes = new WeakMap<Element, number>();
 		let active = -1;
@@ -93,7 +96,7 @@ export const SelectList = defineComponent({
 		};
 
 		const getRow = (index: number) => {
-			return (props.virtualized ? rows.get(index) : root.value?.children[index]) || null;
+			return (isTracked() ? rows.get(index) : root.value?.children[index]) || null;
 		};
 
 		const mark = (el: Element | null) => {
@@ -135,40 +138,14 @@ export const SelectList = defineComponent({
 			target && !target.isWindow && target.setMainOffset(offset);
 		};
 
-		/**
-		 * 第 index 行在列表中的位置（px，不受祖先缩放影响）：虚拟化时为 RecycleList 的排版结果（未渲染的行为估计值），
-		 * 否则为行的 offsetTop；index 为行数时是列表的总高度。未知时为 undefined
-		 * @param index ~
-		 * @returns ~
-		 */
-		const getRowOffset = (index: number) => {
-			const el = root.value;
-			if (!el) return;
-			if (index >= props.data.length) return el.offsetHeight;
-			if (props.virtualized) {
-				const raw = recycleList?.store?.states.rebuildData[index]?.raw;
-				return raw && raw.position >= 0 ? raw.position as number : undefined;
-			}
-			const row = el.children[index] as HTMLElement | undefined;
-			return row && row.offsetTop - el.offsetTop;
-		};
-
-		// 滚动容器可视区的顶边在列表中的位置（px，列表顶部在可视区之上时为正）
-		const getScrollLine = () => {
-			const el = root.value;
-			if (!el || getCarrier().isWindow) return 0;
-			const { top, scale } = getViewportRect(getCarrier().target as HTMLElement);
-			return (top - el.getBoundingClientRect().top) / scale;
-		};
-
 		// 默认渲染时上一次指针所在的行及其下标：在同一行内移动不必再在全部行中查找
 		let lastRow: Element | null = null;
 		let lastIndex = -1;
 
-		// 指针所在的行：虚拟化时为登记过的行节点，否则为根节点的哪一个子元素
+		// 指针所在的行：登记过的行节点，否则为根节点的哪一个子元素
 		const getIndex = (target: Element) => {
 			let el: Element | null = target;
-			if (props.virtualized) {
+			if (isTracked()) {
 				while (el && el !== root.value && !indexes.has(el)) el = el.parentElement;
 				return el && indexes.has(el) ? indexes.get(el)! : -1;
 			}
@@ -188,9 +165,9 @@ export const SelectList = defineComponent({
 			index !== -1 && index !== active && emit('hover', index);
 		};
 
-		// 数据变化后行随之增减、移动：高亮按下标重新对上（虚拟化时由行的钩子处理）；
+		// 数据变化后行随之增减、移动：高亮按下标重新对上（登记的行由行的钩子处理）；
 		// 挂载时同理：调用方的 ref 回调可能先于本组件的根节点就绪而设置了高亮
-		const sync = () => !props.virtualized && mark(getRow(active));
+		const sync = () => !isTracked() && mark(getRow(active));
 		watch(() => props.data, sync, { flush: 'post' });
 		onMounted(sync);
 
@@ -246,13 +223,13 @@ export const SelectList = defineComponent({
 			target?.setOrigin(row, top);
 		};
 
-		expose({ scrollToIndex, highlight, scrollTo, getRowOffset, getScrollLine, setOrigin } satisfies SelectListExposed);
+		expose({ scrollToIndex, highlight, scrollTo, setOrigin } satisfies SelectListExposed);
 
 		const renderRow = (row: unknown, index: number) => {
 			return slots.default?.({ row, index }).find(isVNode) || null;
 		};
 
-		// 虚拟化时行的根节点：补上登记用的钩子；下标随数据变化时（同一节点）在 updated 中重新登记
+		// 行的根节点：补上登记用的钩子；下标随数据变化时（同一节点）在 updated 中重新登记
 		const renderTrackedRow = (row: unknown, index: number) => {
 			const vnode = renderRow(row, index);
 			return vnode && cloneVNode(vnode, {
@@ -260,6 +237,16 @@ export const SelectList = defineComponent({
 				onVnodeUpdated: (v: VNode) => track(index, v.el as Element),
 				onVnodeBeforeUnmount: (v: VNode) => untrack(v.el as Element)
 			});
+		};
+
+		// 每组一个框；第一组之前的行也在框里
+		const renderSections = (sticky: NonNullable<typeof props.sticky>) => {
+			const sections: (VNode | null)[][] = [];
+			props.data.forEach((row, index) => {
+				(!index || sticky({ row, index })) && sections.push([]);
+				sections[sections.length - 1].push(renderTrackedRow(row, index));
+			});
+			return sections.map(items => (<div key={items[0]?.key ?? undefined}>{ items }</div>));
 		};
 
 		return () => {
@@ -277,12 +264,15 @@ export const SelectList = defineComponent({
 										animated={props.animated}
 										primaryKey={props.primaryKey}
 										estimateSize={getEstimateSize()}
+										sticky={props.sticky}
 										onRow-resize={handleRowResize}
 									>
 										{{ default: ({ row, index }: any) => renderTrackedRow(row, index) }}
 									</List>
 								)
-							: renderRows(props.data, renderRow)
+							: props.sticky
+								? renderSections(props.sticky)
+								: renderRows(props.data, renderRow)
 					}
 				</div>
 			);
