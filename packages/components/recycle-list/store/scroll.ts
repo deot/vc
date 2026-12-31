@@ -1,18 +1,24 @@
 /**
- * 共享同一 Store 的挂载实例最小结构（组件内部实例，通过 expose 暴露 scrollTo）
+ * 滚动位置：x / y 对应 scrollLeft / scrollTop
+ */
+export type ScrollPosition = { x: number; y: number };
+
+/**
+ * 共用同一 Store 的一个列表，见 hooks/use-scroll-leaf
  */
 export type ScrollLeaf = {
-	exposed: {
-		scrollTo: (opts: { x: number; y: number }) => void;
-	};
+	/**
+	 * 写入活动列表同步过来的滚动位置
+	 */
+	sync: (position: ScrollPosition) => void;
 };
 
 /**
- * 多实例滚动联动：登记 leaf，把滚动同步到除 currentLeaf 外的所有实例
+ * 多个列表的滚动联动：登记 leaf，把活动列表的滚动位置同步到其余列表
  */
 export class Scroll {
 	/**
-	 * 当前主动滚动的实例；广播时跳过它，避免回环
+	 * 活动列表：最近一次滚动的那个；同步时跳过它，避免回环
 	 */
 	currentLeaf: ScrollLeaf | null = null;
 	/**
@@ -22,10 +28,9 @@ export class Scroll {
 
 	/**
 	 * 登记一个挂载实例；首个实例自动成为 currentLeaf
-	 * @param leaf 组件实例
+	 * @param leaf 列表
 	 */
-	add(leaf: ScrollLeaf | null | undefined) {
-		if (!leaf) return;
+	add(leaf: ScrollLeaf) {
 		if (!this.currentLeaf) {
 			this.currentLeaf = leaf;
 		}
@@ -33,27 +38,26 @@ export class Scroll {
 	}
 
 	/**
-	 * 注销一个挂载实例
-	 * @param leaf 组件实例
+	 * 注销一个挂载实例；它是活动列表时由其余的接手
+	 * @param leaf 列表
 	 */
-	remove(leaf: ScrollLeaf | null | undefined) {
-		if (!leaf) return;
+	remove(leaf: ScrollLeaf) {
 		const index = this.leafs.indexOf(leaf);
 		if (index >= 0) this.leafs.splice(index, 1);
+		if (this.currentLeaf === leaf) this.currentLeaf = this.leafs[0] || null;
 	}
 
 	/**
-	 * 把滚动事件同步广播给除 currentLeaf 外的所有实例
+	 * 把滚动位置同步给除 currentLeaf 外的所有实例
 	 * @param e 滚动事件
 	 * @param e.target 滚动容器（读取 scrollLeft/scrollTop）
 	 */
 	broadcast(e: { target: { scrollLeft: number; scrollTop: number } | EventTarget | null }) {
-		if (!this.currentLeaf) return;
 		const target = e.target as { scrollLeft: number; scrollTop: number } | null;
 		if (!target) return;
 		for (let i = 0; i < this.leafs.length; i++) {
 			if (this.leafs[i] === this.currentLeaf) continue;
-			this.leafs[i].exposed.scrollTo({
+			this.leafs[i].sync({
 				x: target.scrollLeft,
 				y: target.scrollTop
 			});

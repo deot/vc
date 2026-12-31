@@ -25,13 +25,15 @@ import type { MScroller } from '../../scroller/mobile/scroller';
 import { ScrollState } from '../scroll-state';
 import { Container } from '../container';
 import { useListMotion } from '../../transition/hooks/use-list-motion';
+import { useAlignment } from './use-alignment';
 import { useDirectionKeys } from './use-direction-keys';
 import { useMeasure } from './use-measure';
 import { useRenderer } from './use-renderer';
+import { useScrollLeaf } from './use-scroll-leaf';
 import { useScrollLock } from './use-scroll-lock';
 import { useLoadEmitter, useLoadState } from './use-load-state';
 import { Store } from '../store';
-import type { RecycleListItemNodeRaw, ScrollLeaf } from '../store';
+import type { RecycleListItemNodeRaw } from '../store';
 import { Viewport } from '../viewport';
 import { Measuring } from '../../measuring';
 import { getPortalElement } from '../../portal/utils';
@@ -60,9 +62,6 @@ interface Events {
 
 export const emits = defineEvents<Events>({ 'scroll': null, 'row-resize': null, 'load-change': null });
 
-const isTouch = typeof document !== 'undefined' && 'ontouchend' in document;
-// scrollToIndex 定位后重排时重新定位目标项的时长（ms）：覆盖随后几帧内的渲染测量与预估值调整
-const TARGET_ANCHOR_HOLD = 500;
 // useRem 在服务端的读数（375 宽）
 const SERVER_REM = 0.5;
 
@@ -97,7 +96,6 @@ export const useRecycleList = (
 	const { slots, expose, emit } = context;
 
 	const instance = getCurrentInstance()!;
-	const leaf = instance as unknown as ScrollLeaf;
 	const store = props.store || new Store(props);
 	// 移动端的 gap / estimateSize 是 750 稿长度：store 按 unit（1 个单位的 px）换算
 	const rem = mobile ? useRem({ element: getPortalElement() }) : undefined;
@@ -281,12 +279,15 @@ export const useRecycleList = (
 	// ---------------------------------------------------------------------
 	// 滚动
 	// ---------------------------------------------------------------------
+	// 定位之后保持：scrollToIndex 保持一小段时间，inverted 停在末端时一直跟随
+	const alignment = useAlignment({ store, viewport, keys: K, onAlign: () => setVisibleItemRange() });
+
 	/**
-	 * 滚动到指定位置
+	 * 写入滚动位置
 	 * @param options 数字视为主轴位置；对象为 { x, y }，缺省轴归零
 	 * @param force 外部滚动源：相同值也写入
 	 */
-	const scrollTo = (options: any, force?: boolean) => {
+	const writeScroll = (options: any, force?: boolean) => {
 		const target = { x: 0, y: 0 };
 		if (typeof options === 'number') {
 			target[K.axis] = options;
@@ -296,6 +297,8 @@ export const useRecycleList = (
 
 		if (!wrapper.value) return;
 
+		// Scroller 写入后立即通知：先记下位置
+		viewport.markWritten({ main: target[K.axis], cross: target[K.crossAxis] });
 		if (!viewport.external) {
 			// 只由 Scroller 写入：先直接写位置，它认不出随后的 scroll 事件是自己引起的，会重复通知
 			scroller.value.scrollTo(target);
@@ -307,29 +310,44 @@ export const useRecycleList = (
 		scroller.value.scrollTo({ [K.crossAxis]: target[K.crossAxis] });
 	};
 
+	// 共用 store 的列表之间的滚动联动；对外的滚动方法先让本列表成为活动列表
+	const { activate, isFollowing } = useScrollLeaf({
+		store,
+		viewport,
+		scrollTo: (position) => {
+			alignment.release();
+			writeScroll(position);
+			alignment.pinIfAtEnd();
+		}
+	});
+
 	/**
-	 * 滚动到第 index 项；交叉轴保持原位
-	 * @param index 数据索引（rebuildData 下标）
-	 * @param options 数字视为 offset；对象：
-	 * 	- offset：额外偏移，加在滚动目标上
-	 * 	- align：start（默认）置顶；center 居中（比视口大时置顶）；nearest 贴近离得近的一边（比视口大时置顶）
-	 * 	- ifNeeded：已完整可见时不动（主轴与交叉轴都不动）；nearest 始终如此
+	 * 滚动到指定位置；参数见 writeScroll
+	 * @param options ~
+	 * @param force ~
 	 */
+	const scrollTo = (options: any, force?: boolean) => {
+		activate();
+		alignment.release();
+		writeScroll(options, force);
+		alignment.pinIfAtEnd();
+	};
+
 	/**
 	 * 把第 index 项按 align 定位到视口（scrollToIndex 的定位部分）
-	 * @param index ~
+	 * @param index 数据索引，与默认插槽的 index 相同（inverted 下不是 rebuildData 的下标）
 	 * @param align ~
 	 * @param offset ~
 	 * @param ifNeeded 已完整可见时不动（nearest 始终如此）
 	 * @returns 是否定位了
 	 */
 	const alignToIndex = (index: number, align: ScrollToIndexOptions['align'], offset: number, ifNeeded: boolean) => {
-		const raw = store.states.rebuildData[index]?.raw;
+		const raw = store.nodes.get(index)?.raw;
 		if (!raw || !(raw.position >= 0)) return false;
 		const state = viewport.state();
 		if (!state) return false;
-		// position 以 content 为原点；外部滚动源需换算到承载者坐标
-		const start = viewport.contentOrigin(state) + raw.position;
+		// position 以 content 为原点，换算成滚动坐标：content 之前可能有 header、加载状态，或外部容器的前置内容
+		const start = state.contentStart + raw.position;
 		const end = start + raw.size;
 		const isBelowStart = start >= state.viewportStart;
 		if ((ifNeeded || align === 'nearest') && isBelowStart && end <= state.viewportEnd) return false;
@@ -339,43 +357,24 @@ export const useRecycleList = (
 			align === 'center' && (target = Math.max(0, start - (state.clientSize - raw.size) / 2));
 		}
 		// 交叉轴保持原位（如表格横向滚动后定位某一行，不把横向滚动拉回开头）
-		scrollTo({ [K.axis]: target + offset, [K.crossAxis]: wrapper.value?.[K.crossScrollAxis] || 0 });
+		writeScroll({ [K.axis]: target + offset, [K.crossAxis]: viewport.crossOffset });
 		return true;
 	};
 
 	/**
-	 * 刚用 scrollToIndex 定位过的项与参数：之后短时间内，行尺寸校正、预估值调整后按同样的参数重新定位它（见 preserveAnchor）
-	 * 	- 定位时它与它之前的行可能还是估计尺寸，随后渲染出来逐个校正；按首个可见项补偿时，两者之间的行变高变矮会把它推离
-	 * 	  定位的位置（如居中的已选项偏到一边）
+	 * 滚动到第 index 项；交叉轴保持原位
+	 * @param index 数据索引，与默认插槽的 index 相同
+	 * @param options 数字视为 offset；对象：
+	 * 	- offset：额外偏移，加在滚动目标上
+	 * 	- align：start（默认）置顶；center 居中（比视口大时置顶）；nearest 贴近离得近的一边（比视口大时置顶）
+	 * 	- ifNeeded：已完整可见时不动（主轴与交叉轴都不动）；nearest 始终如此
 	 */
-	let pendingTarget: { index: number; align: ScrollToIndexOptions['align']; offset: number } | null = null;
-	let pendingTimer: ReturnType<typeof setTimeout> | undefined;
-	// 用户开始滚动（滚轮、按下）时放弃：不再把视口拉回定位的项
-	const releaseTarget = () => {
-		pendingTarget = null;
-		pendingTimer && clearTimeout(pendingTimer);
-		pendingTimer = void 0;
-	};
-	const holdTarget = (target: NonNullable<typeof pendingTarget>) => {
-		pendingTarget = target;
-		pendingTimer && clearTimeout(pendingTimer);
-		pendingTimer = setTimeout(releaseTarget, TARGET_ANCHOR_HOLD);
-	};
-
 	const scrollToIndex = (index: number, options: number | ScrollToIndexOptions = 0) => {
+		activate();
 		const { offset = 0, align = 'start', ifNeeded = false } = typeof options === 'number' ? { offset: options } : options;
-		alignToIndex(index, align, offset, ifNeeded) && holdTarget({ index, align, offset });
-	};
-
-	/**
-	 * 外部滚动源 + inverted：把视口贴到列表尾部（首屏展示最新内容）
-	 * @returns 是否贴底了；列表隐藏时为 false，留到显示后再贴（见 handleViewportShow）
-	 */
-	const alignToListEnd = () => {
-		const state = viewport.state();
-		if (!state) return false;
-		viewport.scrollTo(Math.max(0, state.listEnd - state.clientSize));
-		return true;
+		if (!alignToIndex(index, align, offset, ifNeeded)) return;
+		alignment.hold(() => alignToIndex(index, align, offset, false));
+		alignment.pinIfAtEnd();
 	};
 
 	// ---------------------------------------------------------------------
@@ -449,6 +448,8 @@ export const useRecycleList = (
 			syncVisibleRange();
 			return;
 		}
+		// 还没有内容：inverted 从末端开始展示
+		store.states.contentMaxSize === 0 && alignment.pin();
 		runningLayouts++;
 		const nodes = store.nodes.build(start, end, options);
 		// 只等自己这批节点进隐藏池：并发构建（挂载时的首批与懒构建的下一批）不该互相拖住，
@@ -468,6 +469,8 @@ export const useRecycleList = (
 		await viewport.settle();
 		viewport.invalidate();
 
+		// fill 刚变、还没换成对应的滚动源时不写
+		props.fill !== viewport.external && alignment.realignEnd();
 		setVisibleItemRange(true);
 		settleMotion();
 		measured.length > 0 && emit(
@@ -484,115 +487,44 @@ export const useRecycleList = (
 	/**
 	 * 整体重新测量已构建的节点并重排
 	 *
-	 * 正在渲染的行保留几何、按 DOM 重测（不进隐藏池，画面不空）；其余已构建的行清空后在隐藏池分片重测
+	 * 正在渲染的行保留几何、按 DOM 重测（不进隐藏池，画面不空）；其余已构建的行清空后在隐藏池分片重测，
+	 * 包括渲染着但还没有尺寸的（在隐藏的容器里打开，量到的都是 0）
 	 */
 	const refreshLayout = async () => {
 		viewport.invalidate();
-		const rendered = new Set(store.states.data.flat());
+		const rendered = new Set(store.states.data.flat().filter(node => node.raw.size));
 		const [start, end] = store.local.builtRange;
 		await layoutRange(start, end, { force: true, keep: rendered });
 		rendered.forEach(handleRowResize);
 	};
 
-	// ---------------------------------------------------------------------
-	// inverted 滚动补偿
-	// ---------------------------------------------------------------------
-
-	// 外部滚动源下是否已把初始内容贴到列表尾部
-	let invertedAligned = false;
-
 	/**
-	 * 外部滚动源 + inverted 首次拿到有尺寸的真实内容后贴底一次
-	 * 原 alignExternalInverted
-	 */
-	const alignInvertedOnce = async () => {
-		if (
-			!viewport.external
-			|| !store.props.inverted
-			|| invertedAligned
-			|| store.states.contentMaxSize <= 0
-			|| !hasRealNodes()
-		) return;
-
-		const rebound = viewport.mark();
-		await nextTick();
-		if (
-			!isMounted.value
-			|| rebound()
-			|| props.fill
-			|| !store.props.inverted
-		) return;
-
-		viewport.invalidate();
-		lock();
-		invertedAligned = alignToListEnd();
-		setVisibleItemRange();
-		unlock();
-	};
-
-	// 数据 load 前的主轴滚动位置，用于判断请求期间用户是否滚动过
-	let originalScrollPosition = 0;
-
-	/**
-	 * inverted 下补建的内容会向上撑开：构建期间锁定滚动，结束后补偿滚动距离保持视口不跳动
+	 * 构建加载方向末端的一批：骨架、远程的一页、本地数据的下一批
+	 *
+	 * inverted 下内容向上撑开：构建期间锁定滚动，结束后补偿滚动距离，视口保持不跳动；贴住末端时在 layoutRange 里已经贴好
 	 * @param start 区间起点
 	 * @param end 区间终点
-	 * @param options 补偿选项
+	 * @param options 构建选项
 	 * @param options.reversed 逆序补建
-	 * @param options.originalSize 构建前的内容尺寸，缺省取当前值
-	 * @param options.offset 构建后额外叠加的主轴偏移
 	 */
-	const layoutInvertedRange = async (
-		start: number,
-		end: number,
-		options: { reversed?: boolean; originalSize?: number; offset?: () => number } = {}
-	) => {
-		lock();
-		const originalSize = options.originalSize ?? store.states.contentMaxSize;
-		const originalOffset = viewport.offset;
-		const originalState = viewport.state();
-		await layoutRange(start, end, { reversed: options.reversed });
-		const delta = store.states.contentMaxSize - originalSize;
-
-		const state = viewport.state();
-		if (!viewport.external) {
-			viewport.scrollTo(delta + (options.offset?.() || 0));
-		} else if (originalSize === 0) {
-			// 首屏直接贴底
-			invertedAligned = alignToListEnd() && hasRealNodes();
-		} else if (state && originalState) {
-			// 在原位置上叠加内容增量与 content 起点的平移；期间隐藏过则没有可比的位置，不动承载者
-			viewport.scrollTo(Math.max(
-				0,
-				(options.offset?.() ?? originalOffset) + delta + state.contentStart - originalState.contentStart
-			));
-		}
-		setVisibleItemRange();
-		unlock();
-	};
-
-	/**
-	 * 远程分页落地后的布局刷新
-	 * @param page 第 N 次请求（从 1 开始）
-	 * @param start 区间起点
-	 * @param end 区间终点
-	 */
-	const layoutPage = async (page: number, start: number, end: number) => {
+	const layoutPage = async (start: number, end: number, options?: { reversed?: boolean }) => {
 		if (!store.props.inverted) {
 			await layoutRange(start, end);
 			return;
 		}
-
-		await layoutInvertedRange(start, end, {
-			originalSize: page === 1 ? 0 : store.states.contentMaxSize,
-			offset: () => {
-				if (page === 1) return 0;
-				const offset = viewport.offset;
-				if (viewport.external) return offset;
-				// 内部滚动源：请求期间用户滚动过才保留当前位置，否则只补内容增量
-				return offset !== originalScrollPosition ? offset : 0;
-			}
-		});
+		lock();
+		const originalSize = store.states.contentMaxSize;
+		const originalState = viewport.state();
+		await layoutRange(start, end, options);
+		const state = viewport.state();
+		// 外部滚动源下隐藏过则没有可比的位置，不动承载者
+		if (!alignment.isPinned() && state && originalState) {
+			// 外部滚动源还要叠加 content 起点的平移
+			const shift = viewport.external ? state.contentStart - originalState.contentStart : 0;
+			viewport.scrollTo(Math.max(0, viewport.offset + store.states.contentMaxSize - originalSize + shift));
+		}
+		setVisibleItemRange();
+		unlock();
 	};
 
 	// ---------------------------------------------------------------------
@@ -605,12 +537,7 @@ export const useRecycleList = (
 		if (isBuildingLocal || !store.local.hasMore) return false;
 		isBuildingLocal = true;
 		const { start, end, reversed } = store.local.consumePage()!;
-		reversed
-			? await layoutInvertedRange(start, end, {
-					reversed,
-					offset: () => viewport.offset
-				})
-			: await layoutRange(start, end);
+		await layoutPage(start, end, { reversed });
 		isBuildingLocal = false;
 		return true;
 	};
@@ -620,31 +547,10 @@ export const useRecycleList = (
 		syncVisibleRange(true);
 	};
 
-	/**
-	 * 请求期间先渲染一批骨架占位
-	 *
-	 * inverted 下占位在头部撑开，需要补偿滚动保持视口不动；外部滚动源的首屏占位则贴底
-	 */
+	// 请求期间先渲染一批骨架占位
 	const allocatePlaceholders = async () => {
 		const { start, end } = store.nodes.allocatePlaceholders();
-		const originalSize = store.states.contentMaxSize;
-		await layoutRange(start, end);
-		if (!store.props.inverted) return;
-
-		lock();
-		const position = store.states.contentMaxSize - originalSize + originalScrollPosition;
-		if (viewport.external && originalSize === 0) {
-			const rebound = viewport.mark();
-			await nextTick();
-			if (!props.fill && !rebound()) {
-				viewport.invalidate();
-				alignToListEnd();
-			}
-		} else {
-			viewport.scrollTo(position);
-		}
-		setVisibleItemRange();
-		unlock();
+		await layoutPage(start, end);
 	};
 
 	// 回收没有数据落地的骨架占位
@@ -699,12 +605,12 @@ export const useRecycleList = (
 		await waitForLayouts();
 		if (isStale()) return false;
 
-		const { page, response, start, end } = result;
+		const { response, start, end } = result;
 		if (!response || !response.data) {
 			stopScroll();
 			return false;
 		}
-		await layoutPage(page, start, end);
+		await layoutPage(start, end);
 
 		// 响应条数少于预分配的占位时，回收多余骨架，避免后续 id 漂移
 		await discardPlaceholders();
@@ -731,7 +637,6 @@ export const useRecycleList = (
 			const { isEnd, isLoading, isError } = store.states;
 			// 失败后不再自动请求，等 retry / reset
 			if (props.disabled || isEnd || isLoading || isError) return;
-			originalScrollPosition = viewport.offset;
 			if (hasPlaceholder.value) {
 				const isStale = trackReset();
 				await allocatePlaceholders();
@@ -741,8 +646,9 @@ export const useRecycleList = (
 			canContinue = await loadRemoteData(onBeforeCommit);
 		}
 
-		// 本次构建/加载完成后，内容不足一屏或视口仍停在加载边缘时，继续处理下一批
-		if (canContinue && (isContentUnderfilled() || isStillAtLoadEdge())) {
+		// 本次构建/加载完成后，内容不足一屏或视口仍停在加载边缘时，继续处理下一批；
+		// loadData 里更新的 data 正在构建时，由那一次构建完成后判断
+		if (canContinue && !isBuildingLocal && (isContentUnderfilled() || isStillAtLoadEdge())) {
 			loadData();
 		}
 	};
@@ -752,9 +658,11 @@ export const useRecycleList = (
 	 * @param silent 为 true 时保留旧内容直到新数据到达（下拉 / inverted 上拉刷新）
 	 */
 	const reset = async (silent = false) => {
+		activate();
 		store.reset(silent);
 		// inverted 的起点在尾部：不回到 0，旧内容保持原位直到新数据到达，由首批数据落地时贴到列表尾部
 		if (!store.props.inverted) {
+			alignment.release();
 			viewport.scrollTo(0);
 		}
 
@@ -780,20 +688,22 @@ export const useRecycleList = (
 		await reset(true);
 	};
 
-	// 只有主轴停在刷新一侧的端点才允许拉动：正序为起点，inverted 为终点（1px 容差：高分屏下 scrollTop 可能是小数）
-	const canPull = () => (store.props.inverted ? viewport.offset >= viewport.maxOffset - 1 : viewport.offset === 0);
+	// 只有主轴停在刷新一侧的端点才允许拉动：正序为起点，inverted 为终点
+	const canPull = () => (store.props.inverted ? viewport.isAtEnd : viewport.offset === 0);
 
 	// ---------------------------------------------------------------------
 	// 事件
 	// ---------------------------------------------------------------------
 	/**
-	 * 滚动处理；只有当前主动滚动的实例（currentLeaf）响应，其它共享 store 的实例只接收广播
+	 * 滚动处理；共用 store 时只有活动列表响应，其余列表跟随它的位置（见 useScrollLeaf）
 	 * @param e FakeUIEvent，避免读取 DOM 属性，该值是提前计算出来的
 	 */
 	const handleScroll = (e: any) => {
-		if (store.scroll.currentLeaf !== leaf || isLocked()) return;
+		alignment.track();
+		if (isLocked() || isFollowing()) return;
 		// 隐藏的列表不响应承载者的滚动：不加载、不广播、不触发 scroll
 		if (viewport.external && !viewport.state()) return;
+		activate();
 
 		isNearLoadEdge() && loadData();
 		setVisibleItemRange();
@@ -835,11 +745,10 @@ export const useRecycleList = (
 	 * @param update 改变布局的操作
 	 */
 	const preserveAnchor = async (update: () => unknown) => {
-		// 刚用 scrollToIndex 定位过：重排后按同样的参数重新定位它，见 holdTarget
-		if (pendingTarget) {
-			const { index, align, offset } = pendingTarget;
+		// 刚定位过、停在末端：重排后重新定位，见 useAlignment
+		if (alignment.isHeld()) {
 			await update();
-			pendingTarget && alignToIndex(index, align, offset, false);
+			alignment.realign();
 			return;
 		}
 		const anchorIndex = getAnchorIndex();
@@ -950,9 +859,11 @@ export const useRecycleList = (
 			const wasHidden = lastCrossSize <= 0;
 			lastCrossSize = crossSize;
 			wasHidden ? handleResize() : handleCrossResize();
+			alignment.realignEnd();
 			return;
 		}
 		syncClientSize();
+		alignment.realignEnd();
 		setVisibleItemRange();
 	};
 
@@ -964,6 +875,7 @@ export const useRecycleList = (
 	const handleViewportResize = () => {
 		viewport.invalidate();
 		lastClientSize = viewport.clientSize;
+		alignment.realignEnd();
 		setVisibleItemRange();
 		isContentUnderfilled() && loadData();
 	};
@@ -986,8 +898,8 @@ export const useRecycleList = (
 	 */
 	const handleViewportShow = async () => {
 		await nextTick();
-		await alignInvertedOnce();
 		if (!isMounted.value || props.fill) return;
+		alignment.realignEnd();
 		syncVisibleRange();
 		isNearLoadEdge() && loadData();
 	};
@@ -1023,7 +935,6 @@ export const useRecycleList = (
 	 * 原 bindExternalViewport / unbindExternalViewport
 	 */
 	const rebindViewport = () => {
-		invertedAligned = false;
 		// 换轴/换承载者后旧的兜底尺寸不再可信
 		lastClientSize = 0;
 		viewport.rebind(!props.fill, getRoot());
@@ -1033,9 +944,11 @@ export const useRecycleList = (
 			wrapper.value && (wrapper.value[K.scrollAxis] = 0);
 			lastClientSize = viewport.clientSize;
 		}
+		// inverted 从末端开始展示
+		alignment.pin();
+		alignment.realignEnd();
 		// 换了滚动源就按新的几何重算可见范围；挂载前已排好版的节点（有预估尺寸时不必等隐藏池）也在这里第一次按视口展示
 		setVisibleItemRange(true);
-		alignInvertedOnce();
 	};
 
 	// 设置初始数据（模拟分页，只构建已构建区间，剩余部分随滚动构建；全部有预估尺寸时一次构建完）
@@ -1051,7 +964,6 @@ export const useRecycleList = (
 		// 元素沿用、数据换了的行，尺寸只是估计值，而 DOM 尺寸没变时行监听不会回调：按 DOM 校正一次。
 		// 数据没换的行尺寸仍然有效，新渲染的行由行监听测量，都不必在这里再读一次布局
 		previous.forEach(({ node, data }) => node.raw.data !== data && handleRowResize(node));
-		await alignInvertedOnce();
 
 		// 追加数据时若已停在加载阈值内（如列表底部），无需再滚动即继续构建
 		wrapper.value && store.local.hasMore && isNearLoadEdge() && loadData();
@@ -1070,7 +982,7 @@ export const useRecycleList = (
 		store.clear();
 		// 同一个 data 数组也要能重新构建
 		store.local.source = null;
-		invertedAligned = false;
+		alignment.release();
 		viewport.scrollTo(0);
 		unlock();
 
@@ -1078,39 +990,27 @@ export const useRecycleList = (
 		await loadData();
 	};
 
-	const handleStoreLeafChange = () => {
-		store.scroll.currentLeaf = leaf;
-	};
-
 	// ---------------------------------------------------------------------
 	// 生命周期
 	// ---------------------------------------------------------------------
 	onBeforeMount(() => {
-		store.scroll.add(leaf);
 		store.motions.add(motion);
 	});
 
-	const moveEventName = isTouch ? 'touchstart' : 'mouseenter';
 	onMounted(() => {
 		Resize.on(wrapper.value, handleWrapperResize);
+		Resize.on(scroller.value.content, alignment.realign);
 		rebindViewport();
 		loadData();
 		isMounted.value = true;
-		wrapper.value.addEventListener(moveEventName, handleStoreLeafChange);
-		wrapper.value.addEventListener('wheel', releaseTarget, { passive: true });
-		wrapper.value.addEventListener('pointerdown', releaseTarget, { passive: true });
 	});
 
 	onBeforeUnmount(() => {
-		releaseTarget();
 		isMounted.value = false;
 		viewport.unbind();
 		Resize.off(wrapper.value, handleWrapperResize);
-		store.scroll.remove(leaf);
+		Resize.off(scroller.value.content, alignment.realign);
 		store.motions.delete(motion);
-		wrapper.value.removeEventListener(moveEventName, handleStoreLeafChange);
-		wrapper.value.removeEventListener('wheel', releaseTarget);
-		wrapper.value.removeEventListener('pointerdown', releaseTarget);
 	});
 
 	watch(
@@ -1257,7 +1157,7 @@ export const useRecycleList = (
 		<Fragment key={item.id}>
 			{
 				item.states.isPlaceholder && hasPlaceholder.value && (
-					<div>{ renderPlaceholder() }</div>
+					<div class="vc-recycle-list__placeholder">{ renderPlaceholder() }</div>
 				)
 			}
 			{
@@ -1290,7 +1190,6 @@ export const useRecycleList = (
 				}}
 				class={[{ 'is-inverted': store.props.inverted }, 'vc-recycle-list__column']}
 			>
-				{ store.props.inverted && (<div style={{ height: `${store.states.columnFillSize[columnIndex]}px` }} />) }
 				{ store.states.data[columnIndex].map(renderItem) }
 			</div>
 			{ !props.vertical && columnIndex < store.props.columns - 1 && (<br />) }
@@ -1351,6 +1250,8 @@ export const useRecycleList = (
 				{
 					...resolvedScrollerOptions.value
 				}
+				// 只有 inverted 跟随末端
+				{...(store.props.inverted && { onWheelPassive: alignment.handleWheel })}
 				onScroll={handleInnerScroll}
 			>
 				{ store.props.inverted && renderScrollState() }

@@ -177,6 +177,10 @@ export class ExternalViewport implements ScrollSource {
 		return this.cache;
 	}
 
+	get listEnd() {
+		return this.bounds()?.listEnd;
+	}
+
 	/**
 	 * 隐藏时不写：承载者的位置属于正在展示的内容
 	 * @param value 目标位置
@@ -205,15 +209,6 @@ export class ExternalViewport implements ScrollSource {
 	 */
 	reachedEnd(remain: number) {
 		return remain <= 0;
-	}
-
-	/**
-	 * item.position 以 content 为原点，需换算到承载者坐标
-	 * @param state 已取得的几何快照
-	 * @returns content 起点
-	 */
-	contentOrigin(state: ViewportState) {
-		return state.contentStart;
 	}
 
 	/**

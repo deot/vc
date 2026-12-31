@@ -25,6 +25,11 @@ export class Viewport {
 	 */
 	private epoch = 0;
 
+	/**
+	 * 程序最近一次写入的位置；只经 isWritten 使用
+	 */
+	private written = { main: 0, cross: 0 };
+
 	constructor(
 		private anchors: ViewportAnchors,
 		private handlers: ViewportHandlers,
@@ -59,8 +64,46 @@ export class Viewport {
 	 * @param force 为 true 时即使与当前值相同也写入
 	 */
 	scrollTo(value: number, force?: boolean) {
+		this.written.main = value;
 		if (!force && this.source.offset === value) return;
 		this.source.writeOffset(value);
+	}
+
+	/**
+	 * 记下程序写入的位置：由内部 Scroller 写入、不经过本类的 scrollTo 时使用
+	 * @param position 将要写入的位置；写入之后调用时不传，取当前位置
+	 */
+	markWritten(position = { main: this.source.offset, cross: this.crossOffset }) {
+		this.written = position;
+	}
+
+	/**
+	 * 是否停在程序最近一次写入的位置，据此区分滚动事件是写入引起的还是用户滚动的
+	 *
+	 * 超出可滚动范围的位置会被浏览器收到边界上（写入时，或之后内容变短时）；容差 1px 兼容小数取整
+	 * @returns 是否停在写入的位置
+	 */
+	get isWritten() {
+		const { offset } = this.source;
+		const { main, cross } = this.written;
+		return Math.abs(cross - this.crossOffset) < 1
+			&& (Math.abs(Math.max(0, main) - offset) < 1 || (main > offset && this.isAtEnd));
+	}
+
+	/**
+	 * 交叉轴的滚动位置：始终在内部 Scroller 的 wrapper 上，与滚动源无关
+	 * @returns 滚动位置
+	 */
+	get crossOffset() {
+		return this.anchors.wrapper()?.[this.keys.crossScrollAxis] || 0;
+	}
+
+	/**
+	 * 主轴是否在终点；容差 1px：高分屏下 scrollTop 可能是小数
+	 * @returns 是否在终点
+	 */
+	get isAtEnd() {
+		return this.source.offset >= this.maxOffset - 1;
 	}
 
 	// 以下原样转发给当前滚动源，语义与参数说明见 ScrollSource
@@ -69,13 +112,13 @@ export class Viewport {
 	get clientSize() { return this.source.clientSize; }
 	get fillSize() { return this.source.fillSize; }
 	get deferred() { return this.source.deferred; }
+	get listEnd() { return this.source.listEnd; }
 	invalidate() { this.source.invalidate(); }
 	createScrollEvent() { return this.source.createScrollEvent(); }
 	unbind() { this.source.unbind(); }
 	settle() { return this.source.settle(); }
 	intersects(state: ViewportState, threshold: number) { return this.source.intersects(state, threshold); }
 	reachedEnd(remain: number) { return this.source.reachedEnd(remain); }
-	contentOrigin(state: ViewportState) { return this.source.contentOrigin(state); }
 
 	/**
 	 * 按 fill 换掉滚动源；外部模式但根元素尚未挂载时退回内部滚动源

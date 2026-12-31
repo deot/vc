@@ -120,7 +120,7 @@ const handleScroll = (event) => {
 
 ### 本地数据、动态行高与定位
 
-使用 `data + disabled` 只构建本地数据；`scrollToIndex` 只能定位已构建的条目，示例中的第 10 项在首批 20 项内，`align: 'center'` 让它居中。行尺寸变化时触发 `row-resize`；`refreshLayout()` 重新测量全部已构建的行。
+使用 `data + disabled` 只构建本地数据；`scrollToIndex` 只能定位已构建的条目，示例中的第 10 项在首批 20 项内，`align: 'center'` 让它居中。行尺寸变化时触发 `row-resize`；`refreshLayout()` 重新测量全部已构建的行。行内容的外边距计入行的尺寸，相邻两行的外边距不合并。
 
 :::playground
 <!--
@@ -799,9 +799,9 @@ const handleMode = () => {
 
 ### inverted、pullable 与共享 Store
 
-- `fill=false + inverted` 保持首次对齐尾部、向起点加载和 prepend 后锚点稳定的现有行为。首次对齐可能主动移动整个外部滚动容器，这是内部模式尾部对齐在外部承载者上的等价行为。
+- `fill=false + inverted` 与内部模式一致：首次对齐尾部，向起点加载，prepend 后锚点稳定，视口停在列表末端时跟随末端。首次对齐与跟随会移动整个外部滚动容器；滚过列表末端、停在后置内容上时不跟随。
 - `pullable` 在正序与 `inverted` 下都可用，规则见下方「拉动刷新」。
-- 共享 `RecycleListStore` 可用于内部滚动、外部滚动或两者混合的列表。鼠标进入或触摸一个列表时，该列表成为活动实例，负责驱动可见范围和加载。
+- 共享 `RecycleListStore` 可用于内部滚动、外部滚动或两者混合的列表。正在滚动的列表是活动实例，负责驱动可见范围和加载，其余列表跟随它的位置；用键盘滚动、在某个列表上调用 `scrollTo`、`scrollToIndex`、`reset` 同样有效。活动实例卸载后由其余列表接手。
 
 ### 拉动刷新（pullable）
 
@@ -822,6 +822,12 @@ const handleMode = () => {
 ### 倒置消息列表与上拉刷新
 
 远程数据按新到旧返回，倒置列表将最新消息放在底部，后续历史页加入列表起点。观察轮次可以区分“加载历史页”和“重新刷新数据”。
+
+需要追加新消息时（如聊天），改用 `data` 保存全部消息，从旧到新排列，并设置 `primaryKey`：历史由 `loadData` 插到 `data` 的头部、只返回 `{ data: [], finished }`，新消息追加到尾部。打开时停在底部，之后：
+
+- 停在底部时一直跟随：追加新消息、最后一条逐字变长、图片加载后撑开、首尾插槽或视口的尺寸变化（如输入框变高），都仍然贴在底部。
+- 向上滚动就不再跟随，两端增加时正在看的内容都不动；滚回底部（向下滚到离底部 40px 以内也算），或用 `scrollTo`、`scrollToIndex` 回到底部后恢复。
+- 是否在底部、未读条数由使用方按 `scroll` 事件计算，见[聊天消息列表](./examples/chat.vue)。
 
 :::playground
 <!--
@@ -1141,6 +1147,7 @@ const store = new RecycleListStore({
 - [外部视口：Window / VC Scroller / 横向原生容器，前置内容—RecycleList—后置内容](./examples/external.vue)
 - [多个列表共用一个滚动容器：吸顶标签栏，切换后回到上次的位置](./examples/shared-scroll.vue)
 - [inverted 上拉刷新](./examples/inverted-pullable.vue)
+- [聊天消息列表：加载历史、跟随新消息、未读提示](./examples/chat.vue)
 - [预估尺寸](./examples/estimate-size.vue)
 - [过渡动画：单列、瀑布流、横向、倒序、外部视口](./examples/animated.vue)
 
@@ -1334,7 +1341,7 @@ const handleType = (value) => {
 | loadData | 获取更多数据，签名为 `({ page, loaded }) => response` | `Function` | - | `() => false` |
 | columns | 多列数量；不定高时支持瀑布流 | `number` | - | `1` |
 | gap | 多列间距，单位 px；`MRecycleList` 为 750 稿长度 | `number` | - | `0` |
-| inverted | 是否倒置 | `boolean` | - | `false` |
+| inverted | 是否倒置：从末端开始展示、向起点加载；停在末端时跟随末端的变化，滚动到别处就不再跟随 | `boolean` | - | `false` |
 | lazyTail | 是否延迟展示「加载方向末端」的 slot，直到列表到达末尾（远程全部加载完；`disabled` 时为本地数据全部构建完）；末端随 `inverted` 翻转 | `boolean` | - | `false` |
 | pullable | 是否启用拉动刷新：正序下拉（横向右拉），`inverted` 时上拉（横向左拉） | `boolean` | - | `false` |
 | vertical | 是否以 Y 轴为主轴 | `boolean` | - | `true` |
@@ -1389,7 +1396,7 @@ const handleType = (value) => {
 | refreshViewport | 刷新视口几何与可见范围，并按已渲染行的实际尺寸校正一次；代价只与当前渲染的行数相关 | - | `Promise<void>` |
 | refreshLayout | 重新测量全部已构建的行并刷新布局：正在渲染的行原地按实际尺寸重测，其余行在隐藏测量池中分片重测；代价随已构建行数增长 | - | `Promise<void>` |
 | scrollTo | 滚动到 wrapper 的绝对坐标，数字表示主轴位置，对象中缺省轴归零 | `options: number \| { x?: number; y?: number }, force?: boolean`；`force` 强制写入相同坐标 | `void` |
-| scrollToIndex | 定位当前已构建并具有布局位置的 item，交叉轴保持原位（如表格横向滚动后定位某一行）；尚未构建的索引不触发加载或滚动。`align` 为 `start` 时置顶；为 `center` 时居中（比视口大时置顶），如打开时把已选项滚到中间；为 `nearest` 时 item 已完整可见则不滚动（交叉轴也不动），否则贴近离得近的一边，比视口大时置顶，适合键盘逐项移动；`ifNeeded` 为 `true` 时 item 已完整可见则不滚动（交叉轴也不动），否则按 `align` 定位，如打开时滚动到已选项（`start` + `ifNeeded`）；`nearest` 始终如此，`ifNeeded` 对它没有影响；`offset` 加在滚动目标上。定位后 500ms 内行渲染出来校正尺寸、`estimateSize` 变化时按同样的参数重新定位（定位到的项与它之前的行起初可能只是估计尺寸），滚轮或按下时放弃 | `index: number, options?: number \| { offset?: number; align?: 'start' \| 'center' \| 'nearest'; ifNeeded?: boolean }`，数字视为 `offset`；`offset` 默认 `0`，`align` 默认 `'start'`，`ifNeeded` 默认 `false` | `void` |
+| scrollToIndex | 定位当前已构建并具有布局位置的 item，`index` 与默认插槽的 `index` 相同（`inverted` 时也是；`inverted` 的远程数据按返回顺序计，第 0 项是最新一条），`header` 插槽的高度会计入；交叉轴保持原位（如表格横向滚动后定位某一行）；尚未构建的索引不触发加载或滚动。`align` 为 `start` 时置顶；为 `center` 时居中（比视口大时置顶），如打开时把已选项滚到中间；为 `nearest` 时 item 已完整可见则不滚动（交叉轴也不动），否则贴近离得近的一边，比视口大时置顶，适合键盘逐项移动；`ifNeeded` 为 `true` 时 item 已完整可见则不滚动（交叉轴也不动），否则按 `align` 定位，如打开时滚动到已选项（`start` + `ifNeeded`）；`nearest` 始终如此，`ifNeeded` 对它没有影响；`offset` 加在滚动目标上。定位后 500ms 内行渲染出来校正尺寸、`estimateSize` 变化时按同样的参数重新定位（定位到的项与它之前的行起初可能只是估计尺寸），期间滚动到别处时放弃 | `index: number, options?: number \| { offset?: number; align?: 'start' \| 'center' \| 'nearest'; ifNeeded?: boolean }`，数字视为 `offset`；`offset` 默认 `0`，`align` 默认 `'start'`，`ifNeeded` 默认 `false` | `void` |
 
 实例还暴露 `scroller`（内部 Scroller 的实例）与 `store`（当前使用的 RecycleListStore）。
 

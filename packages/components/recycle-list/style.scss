@@ -107,6 +107,11 @@ $sizes: (
 		box-sizing: border-box;
 	}
 
+	// 行内容的外边距算进行的尺寸：否则它会穿出容器、量不到，行越多位置偏得越远，滚动时跳动。隐藏池里的写法与可见行一致
+	@include element((item, placeholder, hidden)) {
+		display: flow-root;
+	}
+
 	// scroll-state
 	@include element((loading, complete, empty, error)) {
 		padding: v(state-padding) 0;

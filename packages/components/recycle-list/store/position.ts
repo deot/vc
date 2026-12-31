@@ -86,11 +86,10 @@ export class Position {
 	 * @param tailPosition 视口下沿（content 坐标系）
 	 */
 	updateVisibleRange(headPosition: number, tailPosition: number) {
-		const { inverted, columns: cols } = this.store.props;
+		const { columns: cols } = this.store.props;
 		const { states } = this.store;
 		// 范围查询是命令式只读操作，绕过深层响应式代理可显著降低滚动热路径开销
 		const rebuildData = toRaw(states.rebuildData);
-		const columnFillSize = toRaw(states.columnFillSize);
 		const length = rebuildData.length;
 
 		if (length === 0) {
@@ -108,15 +107,13 @@ export class Position {
 		let lastIndex = -1;
 		for (let column = 0; column < columns.length; column++) {
 			const indices = columns[column];
-			// inverted 下每列相对最高列有底部填充，位置需整体下移
-			const fillSize = inverted ? columnFillSize[column] : 0;
 			const first = Utils.bisectFirst(indices.length, (i) => {
 				const item = rebuildData[indices[i]];
-				return item.raw.position + item.raw.size + fillSize >= headPosition;
+				return item.raw.position + item.raw.size >= headPosition;
 			});
 			const last = Utils.bisectLast(indices.length, (i) => {
 				const item = rebuildData[indices[i]];
-				return item.raw.position + fillSize <= tailPosition;
+				return item.raw.position <= tailPosition;
 			});
 
 			if (first <= last) {

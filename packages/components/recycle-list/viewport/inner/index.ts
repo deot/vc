@@ -1,4 +1,5 @@
 import type { DirectionKeys } from '../../hooks/use-direction-keys';
+import { getPadding } from '../../../scroller/utils';
 import type { Bounds, ScrollSource, ViewportAnchors, ViewportOptions } from '../types';
 
 /**
@@ -47,6 +48,18 @@ export class InnerViewport implements ScrollSource {
 		return this.el?.[this.keys.offsetSize] || 0;
 	}
 
+	/**
+	 * 行动画的位移、隐藏池里待测量的行会暂时撑大 scrollSize，随后收回：按它贴到末端，收回时位置跟着变，像是用户滚走了
+	 * @returns 滚动内容的布局尺寸；与 scrollSize 相差 1px 以内是取整，用 scrollSize
+	 */
+	get listEnd() {
+		const { el, scrollSize, keys } = this;
+		const box = this.anchors.content()?.parentElement;
+		if (!el || !box?.[keys.offsetSize]) return scrollSize;
+		const end = box[keys.offsetPosition] + box[keys.offsetSize] + getPadding(el)[keys.axis === 'y' ? 2 : 1];
+		return scrollSize - end > 1 ? end : scrollSize;
+	}
+
 	bounds(): Bounds | undefined {
 		if (!this.el) return;
 		return {
@@ -81,14 +94,6 @@ export class InnerViewport implements ScrollSource {
 	 */
 	reachedEnd(remain: number) {
 		return remain < 0;
-	}
-
-	/**
-	 * 滚动坐标即 content 坐标，无需换算
-	 * @returns 恒为 0
-	 */
-	contentOrigin() {
-		return 0;
 	}
 
 	async settle() {}

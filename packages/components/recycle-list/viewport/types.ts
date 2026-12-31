@@ -127,6 +127,10 @@ export interface ScrollSource {
 	 */
 	readonly deferred: boolean;
 	/**
+	 * 列表末端的位置，用于贴到末端；按布局尺寸取，不含动画位移等临时溢出。外部滚动源下列表隐藏时为 undefined
+	 */
+	readonly listEnd: number | undefined;
+	/**
 	 * 自行测量的几何；DOM 未就绪、外部滚动源下列表隐藏时为 undefined，Viewport 据此返回空快照
 	 */
 	bounds(): Bounds | undefined;
@@ -148,12 +152,6 @@ export interface ScrollSource {
 	 * @returns 是否触发
 	 */
 	reachedEnd(remain: number): boolean;
-	/**
-	 * item.position 的原点在滚动源坐标系中的位置
-	 * @param state 已取得的几何快照
-	 * @returns 原点偏移
-	 */
-	contentOrigin(state: ViewportState): number;
 	/**
 	 * 量几何前的等待；内部滚动源无需等待
 	 */

@@ -1312,6 +1312,60 @@ describe('index.ts', () => {
 			expect(wrapEl.scrollTop).toBe(0);
 		});
 
+		it('scrollToIndex accounts for the header before the rows', async () => {
+			const listRef = ref<any>();
+			const wrapper = mount(() => (
+				<RecycleList ref={listRef} data={buildItems(100)} estimateSize={40}>
+					{{
+						default: ({ row }: any) => <div class="x">{row.id}</div>,
+						header: () => <div class="header" />
+					}}
+				</RecycleList>
+			), { attachTo: document.body });
+			await sleep(20);
+
+			const wrapEl = wrapper.find('.vc-recycle-list__wrapper').element as HTMLElement;
+			mockSize(wrapEl, { clientHeight: 300 });
+			// 行之前有 120 高的 header：第 N 行在滚动容器里的位置为 120 + N * 40
+			defineGetter(wrapper.find('.vc-recycle-list__content').element, 'offsetTop', 120);
+
+			listRef.value.scrollToIndex(50);
+			expect(wrapEl.scrollTop).toBe(120 + 50 * 40);
+			listRef.value.scrollToIndex(60, { align: 'center' });
+			expect(wrapEl.scrollTop).toBe(120 + 60 * 40 - (300 - 40) / 2);
+
+			// 停在顶部时第 5 行还在视口下方（320 - 360），不能当成已可见
+			wrapEl.scrollTop = 0;
+			listRef.value.scrollToIndex(5, { align: 'nearest' });
+			expect(wrapEl.scrollTop).toBe(120 + 6 * 40 - 300);
+			wrapper.unmount();
+		});
+
+		it('scrollToIndex takes the index of the default slot when inverted, no matter how much is built', async () => {
+			const listRef = ref<any>();
+			const wrapper = mount(() => (
+				<RecycleList ref={listRef} data={buildItems(100)} inverted disabled estimateSize={({ index }: any) => (index < 50 ? undefined : 40)}>
+					{{ default: ({ row, index }: any) => <div class="x" data-index={index}>{row.id}</div> }}
+				</RecycleList>
+			), { attachTo: document.body });
+			await sleep(20);
+
+			const wrapEl = wrapper.find('.vc-recycle-list__wrapper').element as HTMLElement;
+			const { nodes, states } = listRef.value.store;
+			// 从尾部开始构建，开头的项还没有构建：数组下标与数据下标不同
+			expect(states.rebuildData.length).toBeLessThan(100);
+
+			listRef.value.scrollToIndex(70);
+			expect(nodes.get(70).raw.index).toBe(70);
+			expect(wrapEl.scrollTop).toBe(nodes.get(70).raw.position);
+
+			// 还没有构建的项：不滚动
+			wrapEl.scrollTop = 10;
+			listRef.value.scrollToIndex(0);
+			expect(wrapEl.scrollTop).toBe(10);
+			wrapper.unmount();
+		});
+
 		it('scrollToIndex keeps the target aligned while sizes change right after it (e.g. the estimate settles)', async () => {
 			const listRef = ref<any>();
 			const estimateSize = ref(50);
@@ -2188,6 +2242,12 @@ describe('index.ts', () => {
 			].forEach((next) => {
 				data = next();
 				store.setData(data);
+				// inverted 头部插入的等滚到那里才构建：先补建完再比较
+				while (props.inverted && store.local.hasMore) {
+					const { start, end, reversed } = store.local.consumePage()!;
+					store.nodes.build(start, end, { reversed });
+					store.layout.refresh();
+				}
 				// 按下标取节点，逐个核对数据项没有错位
 				store.states.rebuildData.forEach((node: any) => expect(node.raw.data).toBe(data[node.raw.index]));
 				// 已构建的进度会保留：新建的从相同的进度开始
@@ -2237,8 +2297,12 @@ describe('index.ts', () => {
 			expect(store.scroll.currentLeaf).toBe(a);
 			expect(store.scroll.leafs).toEqual([a, b]);
 
+			// 移除活动的一个：由其余的接手，不再引用已卸载的列表
 			store.scroll.remove(a);
 			expect(store.scroll.leafs).toEqual([b]);
+			expect(store.scroll.currentLeaf).toBe(b);
+			store.scroll.remove(b);
+			expect(store.scroll.currentLeaf).toBe(null);
 		});
 
 		it('Local.write places items at given start offset', () => {
@@ -2428,13 +2492,11 @@ describe('index.ts', () => {
 				const wrapEl = wrapper.find('.vc-recycle-list__wrapper').element as HTMLElement;
 				const triggerPosition = 80;
 				const anchor = store.states.rebuildData.find((item: any) => {
-					const head = item.raw.position + store.states.columnFillSize[item.raw.column];
+					const head = item.raw.position;
 					return head <= triggerPosition && head + item.raw.size >= triggerPosition;
 				});
 				expect(anchor).toBeDefined();
-				const anchorOffset = anchor.raw.position
-					+ store.states.columnFillSize[anchor.raw.column]
-					- triggerPosition;
+				const anchorOffset = anchor.raw.position - triggerPosition;
 
 				listRef.value.scrollTo(triggerPosition);
 				for (let i = 0; i < 30 && loadData.mock.calls.length < 2; i++) {
@@ -2447,9 +2509,7 @@ describe('index.ts', () => {
 				expect(wrapper.findAll('.vc-recycle-list__column .row').length).toBeGreaterThan(0);
 				expect(wrapEl.scrollTop).toBe(2080);
 				const pendingAnchor = store.states.rebuildData.find((item: any) => item.states.index === anchor.states.index);
-				const pendingOffset = pendingAnchor.raw.position
-					+ store.states.columnFillSize[pendingAnchor.raw.column]
-					- wrapEl.scrollTop;
+				const pendingOffset = pendingAnchor.raw.position - wrapEl.scrollTop;
 				expect(pendingOffset).toBe(anchorOffset);
 
 				resolveSecondPage(buildItems(20, 2, 20));
@@ -2459,9 +2519,7 @@ describe('index.ts', () => {
 				await nextTick();
 
 				const changedAnchor = store.states.rebuildData.find((item: any) => item.states.index === anchor.states.index);
-				const changedOffset = changedAnchor.raw.position
-					+ store.states.columnFillSize[changedAnchor.raw.column]
-					- wrapEl.scrollTop;
+				const changedOffset = changedAnchor.raw.position - wrapEl.scrollTop;
 				expect(changedOffset).toBe(anchorOffset);
 			} finally {
 				wrapper.unmount();
@@ -2610,8 +2668,7 @@ describe('index.ts', () => {
 			// 0 -> col0 size=10, 1 -> col1 size=20, 2 -> col0 size=10+30=40, 3 -> col1 size=20+40=60
 			// contentMaxSize = max(40, 60) = 60
 			expect(store.states.contentMaxSize).toBe(60);
-			expect(store.states.columnFillSize.length).toBe(2);
-			expect(store.states.columnFillSize[1]).toBe(0); // 最高的 column 不需要填充
+			expect(store.states.rebuildData.map(({ raw }: any) => [raw.column, raw.position])).toEqual([[0, 0], [1, 0], [0, 10], [1, 20]]);
 		});
 
 		it('re-lays out rebound nodes when re-measured sizes are unchanged (resize refresh)', () => {
@@ -2677,16 +2734,16 @@ describe('index.ts', () => {
 
 		it('Scroll.broadcast forwards to all leafs except currentLeaf', () => {
 			const store = new RecycleListStore({});
-			const a = { exposed: { scrollTo: vi.fn() } };
-			const b = { exposed: { scrollTo: vi.fn() } };
+			const a = { sync: vi.fn() };
+			const b = { sync: vi.fn() };
 
 			store.scroll.add(a);
 			store.scroll.add(b); // currentLeaf=a
 
 			store.scroll.broadcast({ target: { scrollLeft: 10, scrollTop: 20 } });
 
-			expect((a as any).exposed.scrollTo).not.toHaveBeenCalled();
-			expect((b as any).exposed.scrollTo).toHaveBeenCalledWith({ x: 10, y: 20 });
+			expect(a.sync).not.toHaveBeenCalled();
+			expect(b.sync).toHaveBeenCalledWith({ x: 10, y: 20 });
 		});
 
 		it('Scroll.broadcast no-ops when no currentLeaf', () => {
@@ -2740,12 +2797,11 @@ describe('index.ts', () => {
 		it('Position.updateVisibleRange handles non-monotonic inverted multi-column positions', () => {
 			const store = new RecycleListStore({ columns: 2, inverted: true, bufferCount: 0 });
 			store.states.rebuildData = [
-				layoutNode(store, 0, { position: 0, size: 10, column: 0 }),
-				layoutNode(store, 1, { position: 10, size: 10, column: 0 }),
-				layoutNode(store, 2, { position: 20, size: 10, column: 0 }),
+				layoutNode(store, 0, { position: 70, size: 10, column: 0 }),
+				layoutNode(store, 1, { position: 80, size: 10, column: 0 }),
+				layoutNode(store, 2, { position: 90, size: 10, column: 0 }),
 				layoutNode(store, 3, { position: 0, size: 100, column: 1 })
 			] as any;
-			store.states.columnFillSize = [70, 0];
 
 			store.position.updateVisibleRange(85, 85);
 
@@ -2759,7 +2815,6 @@ describe('index.ts', () => {
 				layoutNode(store, 0, { position: 0, size: 100 }),
 				layoutNode(store, 1, { position: 100, size: 100 })
 			] as any;
-			store.states.columnFillSize = [0];
 
 			store.position.updateVisibleRange(100, 100);
 
@@ -2779,7 +2834,6 @@ describe('index.ts', () => {
 				layoutNode(store, 0, { position: 0, size: 100 }),
 				layoutNode(store, 1, { position: 100, size: 100 })
 			] as any;
-			store.states.columnFillSize = [0];
 
 			const contentEl = wrapper.find('.vc-recycle-list__content').element as HTMLElement;
 			const restore = defineGetter(contentEl, 'offsetTop', 60);
@@ -2813,7 +2867,6 @@ describe('index.ts', () => {
 				layoutNode(store, 1, { position: 100, size: 100 }),
 				layoutNode(store, 2, { position: 200, size: 100 })
 			] as any;
-			store.states.columnFillSize = [0];
 			store.states.contentMaxSize = 300;
 
 			const wrapEl = wrapper.find('.vc-recycle-list__wrapper').element as HTMLElement;
@@ -2854,8 +2907,7 @@ describe('index.ts', () => {
 				const tailPosition = headPosition + 75;
 				const visible = store.states.rebuildData
 					.map((item: any, index: number) => {
-						const offset = inverted ? store.states.columnFillSize[item.raw.column] : 0;
-						const head = item.raw.position + offset;
+						const head = item.raw.position;
 						const tail = head + item.raw.size;
 						return head <= tailPosition && tail >= headPosition ? index : -1;
 					})
@@ -2927,8 +2979,9 @@ describe('index.ts', () => {
 			store.setData([{ id: 0 }, { id: 1 }, { id: 2 }, { id: 3 }]);
 			store.states.rebuildData.forEach((it: any) => { it.raw.size = 50; });
 			store.layout.refresh();
-			expect(store.states.contentMaxSize).toBeGreaterThan(0);
-			expect(store.states.columnFillSize.length).toBe(2);
+			expect(store.states.contentMaxSize).toBe(100);
+			// 从末端排起，最后一项在最后一列
+			expect(store.states.rebuildData.map(({ raw }: any) => [raw.column, raw.position])).toEqual([[0, 0], [1, 0], [0, 50], [1, 50]]);
 		});
 
 		it('Layout.refresh skips sparse holes in rebuildData', () => {
@@ -4505,38 +4558,6 @@ describe('index.ts', () => {
 			const wrapper = mount(() => (<RecycleList />), { attachTo: document.body });
 			await nextTick();
 			expect(() => wrapper.unmount()).not.toThrow();
-		});
-
-		it('mouseenter / touchstart on second wrapper switches currentLeaf in shared store', async () => {
-			const store = new RecycleListStore({});
-			const wrapper = mount(() => (
-				<>
-					<RecycleList class="list-a" store={store}>
-						{{ default: ({ row }: any) => <div>{row.id}</div> }}
-					</RecycleList>
-					<RecycleList class="list-b" store={store}>
-						{{ default: ({ row }: any) => <div>{row.id}</div> }}
-					</RecycleList>
-				</>
-			), { attachTo: document.body });
-
-			await nextTick();
-			await sleep(0);
-
-			expect(store.scroll.leafs.length).toBe(2);
-			const [leafA, leafB] = store.scroll.leafs;
-			expect(store.scroll.currentLeaf).toBe(leafA);
-
-			const wrappers = wrapper.findAll('.vc-recycle-list__wrapper');
-			const second = wrappers[1].element as HTMLElement;
-
-			// jsdom 中 'ontouchend' in document 为 true，组件实际监听的是 touchstart
-			const ev = new Event('touchstart') as any;
-			ev.touches = [{ screenX: 0, screenY: 0 }];
-			second.dispatchEvent(ev);
-
-			expect(store.scroll.currentLeaf).toBe(leafB);
-			wrapper.unmount();
 		});
 	});
 });

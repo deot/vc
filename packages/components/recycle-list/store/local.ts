@@ -1,5 +1,6 @@
 import { toRaw } from 'vue';
 import type { Store } from './store';
+import { findRowIndexes } from '../../vc/row-key';
 
 /**
  * 本地数据源与模拟分页游标
@@ -59,12 +60,22 @@ export class Local {
 	 */
 	setData(data: any[]): boolean {
 		if (data === this.source) return false;
+		// inverted 从尾部向前构建：换数据之前记下已构建的最早一条
+		const { getKey, props: { inverted, primaryKey } } = this.store;
+		const oldest = inverted && this.buildCount ? getKey(this.originalData[this.builtBase]) : undefined;
 		this.source = data;
 
 		// 复制一份，不与外部共享同一数组；从原始数组复制，不逐项经过响应式代理
 		this.originalData = Array.from(toRaw(data));
 
 		this.total = data.length;
+		// 仍构建到原来最早的那条为止：尾部追加的一起构建，不挤掉最早的几条；头部插入的等滚到那里再构建并补偿滚动，画面都不动。
+		// 它换到了靠后的位置（如倒序）时保留已构建的条数
+		const base = oldest !== undefined ? findRowIndexes(this.originalData, [oldest], primaryKey).get(oldest) : undefined;
+		if (base !== undefined) {
+			this.buildCount = Math.max(this.total - base, Math.min(this.buildCount, this.total));
+			return true;
+		}
 		// 模拟分页，初始只构建一批；数据变更时保留已构建进度，避免深滚动后内容塌缩
 		// 已构建进度覆盖了全部数据时不必再数首批（数的过程要逐项求预估尺寸）
 		this.buildCount = this.buildCount >= this.total

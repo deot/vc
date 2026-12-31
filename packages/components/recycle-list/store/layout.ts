@@ -51,7 +51,7 @@ export class Layout {
 	private laidSizes: number[] = [];
 
 	/**
-	 * inverted 下各扫描位"距列底"的原始位置，反转成视觉位置时需要
+	 * inverted 下各扫描位"距底部"的原始位置，反转成视觉位置时需要
 	 */
 	private laidOffsets: number[] = [];
 
@@ -145,7 +145,7 @@ export class Layout {
 	/**
 	 * 从 startScan 起按扫描序贪心放置，写 column（正序同时写 position，均经 raw）并续写列索引
 	 *
-	 * inverted 下此时算出的是"距列底"的偏移，先暂存到 laidOffsets，
+	 * inverted 下此时算出的是"距底部"的偏移，先暂存到 laidOffsets，
 	 * 等总高确定后由 resolveInvertedPositions 换算
 	 * @param rebuildData 当前节点列表
 	 * @param length rebuildData 长度
@@ -197,21 +197,21 @@ export class Layout {
 	}
 
 	/**
-	 * inverted：把"距列底"的偏移换算成视觉位置
+	 * inverted：把"距底部"的偏移换算成视觉位置，各列底边对齐
 	 *
 	 * 总高每次追加都会变，所以这一遍无法增量
 	 * @param rebuildData 当前节点列表
 	 * @param length rebuildData 长度
-	 * @param sizes 最终列高
+	 * @param contentSize 最高的列的高度
 	 * @returns 是否有节点的 position 变了
 	 */
-	private resolveInvertedPositions(rebuildData: RecycleListItemNodeRaw[], length: number, sizes: number[]) {
+	private resolveInvertedPositions(rebuildData: RecycleListItemNodeRaw[], length: number, contentSize: number) {
 		let changed = false;
 		for (let index = 0; index < length; index++) {
 			const node = rebuildData[index];
 			if (!node) continue;
 			const raw = node.raw;
-			const position = sizes[raw.column] - this.laidOffsets[length - 1 - index] - raw.size;
+			const position = contentSize - this.laidOffsets[length - 1 - index] - raw.size;
 			if (raw.position !== position) {
 				raw.position = position;
 				changed = true;
@@ -221,25 +221,7 @@ export class Layout {
 	}
 
 	/**
-	 * 提交 contentMaxSize 与 columnFillSize；仅在实际变化时写入，避免无效触发渲染
-	 * @param sizes 最终列高
-	 */
-	private commit(sizes: number[]) {
-		const { states } = this.store;
-		const contentMaxSize = sizes.length === 1 ? sizes[0] : Math.max(...sizes);
-		states.contentMaxSize = contentMaxSize;
-
-		const columnFillSize = states.columnFillSize;
-		if (
-			columnFillSize.length !== sizes.length
-			|| sizes.some((size, i) => columnFillSize[i] !== contentMaxSize - size)
-		) {
-			states.columnFillSize = sizes.map(size => contentMaxSize - size);
-		}
-	}
-
-	/**
-	 * 按扫描序增量重排 column / position，并同步 contentMaxSize、columnFillSize、列索引
+	 * 按扫描序增量重排 column / position，并同步 contentMaxSize、列索引
 	 * 原 Store.refreshItemPosition
 	 */
 	refresh() {
@@ -259,11 +241,12 @@ export class Layout {
 		// 正序下扫描位等于数组下标，列索引可以截断后续写；inverted 位置需整体换算，索引只能全量重建
 		const columns = inverted ? null : position.truncate(startScan, cols);
 		let changed = this.place(rebuildData, length, startScan, sizes, columns);
-		if (inverted) changed = this.resolveInvertedPositions(rebuildData, length, sizes) || changed;
+		const contentMaxSize = Math.max(...sizes);
+		if (inverted) changed = this.resolveInvertedPositions(rebuildData, length, contentMaxSize) || changed;
 		// 几何经 raw 写入：有变化时统一触发一次依赖几何的渲染
 		changed && states.layoutVersion++;
 
-		this.commit(sizes);
+		states.contentMaxSize = contentMaxSize;
 		columns
 			? position.set(columns, rebuildData)
 			: position.rebuild();

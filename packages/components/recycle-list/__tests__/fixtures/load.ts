@@ -1,6 +1,6 @@
 import { vi } from 'vitest';
 
-const sleep = (time = 0) => new Promise(resolve => setTimeout(resolve, time));
+export const sleep = (time = 0) => new Promise(resolve => setTimeout(resolve, time));
 
 /**
  * jsdom 不做布局：给虚拟列表的滚动容器固定的可视尺寸，配合已知行高得到真实的「不足一屏」与触底；

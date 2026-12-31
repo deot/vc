@@ -20,10 +20,6 @@ export type RecycleListStates = {
 	 */
 	contentMaxSize: number;
 	/**
-	 * 各列相对最高列的填充高度；inverted 下用于对齐视觉底部
-	 */
-	columnFillSize: number[];
-	/**
 	 * 远程数据已全部加载
 	 */
 	isEnd: boolean;
@@ -107,7 +103,6 @@ export class BaseWatcher {
 		loadings: [],
 
 		contentMaxSize: 0,
-		columnFillSize: [],
 
 		isEnd: false,
 		isSilentRefresh: false,

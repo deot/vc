@@ -931,11 +931,6 @@ describe('RecycleList fill=false', () => {
 		await nextTick();
 		expect(internal.scrollTop).toBe(80);
 
-		if ('ontouchend' in document) {
-			fireTouch(internal, 'touchstart', 0);
-		} else {
-			internal.dispatchEvent(new Event('mouseenter'));
-		}
 		internalRef.value.scrollTo({ x: 0, y: 125 });
 		expect(viewport.scrollTop).toBe(125);
 
@@ -1288,6 +1283,48 @@ describe('RecycleList fill=false: content before the list changes', () => {
 		observerOf(page).trigger(page);
 		await flush();
 		expect(viewport.scrollTop).toBe(700);
+
+		restore();
+		wrapper.unmount();
+	});
+
+	it('follows the end of an inverted list, but not once the viewport is past it on the content after the list', async () => {
+		const data = ref<any[]>(Array.from({ length: 20 }, (_, id) => ({ id })));
+		const listRef = ref<any>();
+		const wrapper = mount(() => (
+			<div class="viewport" style="overflow-y: auto; height: 200px;">
+				<RecycleList ref={listRef} fill={false} inverted disabled primaryKey="id" data={data.value} estimateSize={ITEM_SIZE}>
+					{{ default: ({ row }: any) => <div>{row.id}</div> }}
+				</RecycleList>
+				<div class="after" />
+			</div>
+		), { attachTo: document.body });
+		const viewport = wrapper.find('.viewport').element as HTMLElement;
+		const restore = mockVerticalGeometry(
+			viewport,
+			wrapper.find('.vc-recycle-list').element as HTMLElement,
+			wrapper.find('.vc-recycle-list__content').element as HTMLElement,
+			{ listSize: () => listRef.value.store.states.contentMaxSize, listStart: 0 }
+		);
+		const append = async () => {
+			data.value = [...data.value, { id: data.value.length }];
+			await flush();
+			await flush();
+		};
+		const scroll = async (top: number) => {
+			viewport.scrollTop = top;
+			viewport.dispatchEvent(new Event('scroll'));
+			await flush();
+		};
+
+		await scroll(20 * ITEM_SIZE - 200);
+		await append();
+		expect(viewport.scrollTop).toBe(21 * ITEM_SIZE - 200);
+
+		// 停在后置内容上
+		await scroll(21 * ITEM_SIZE - 100);
+		await append();
+		expect(viewport.scrollTop).toBe(21 * ITEM_SIZE - 100);
 
 		restore();
 		wrapper.unmount();

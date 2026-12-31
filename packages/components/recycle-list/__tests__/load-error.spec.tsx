@@ -5,18 +5,17 @@ import { mount, enableAutoUnmount } from '@vue/test-utils';
 import { nextTick, ref, shallowRef } from 'vue';
 import { vi } from 'vitest';
 import { VcInstance } from '../../vc';
-import { collectRejections, createRequests, mockViewport } from './fixtures/load';
+import { buildItems } from './fixtures/geometry';
+import { collectRejections, createRequests, mockViewport, sleep } from './fixtures/load';
 
 enableAutoUnmount(afterEach);
 
-const sleep = (time = 0) => new Promise(resolve => setTimeout(resolve, time));
 const settle = async (rounds = 12) => {
 	for (let i = 0; i < rounds; i++) {
 		await nextTick();
 		await sleep(0);
 	}
 };
-const buildItems = (count: number, start = 0) => Array.from({ length: count }, (_, i) => ({ id: start + i }));
 
 const rejections = collectRejections();
 mockViewport(500);
