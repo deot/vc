@@ -1,4 +1,4 @@
-<!-- 聊天消息列表：打开停在最新一条，向上滚动加载历史；停在底部时列表自动跟随新消息，看历史时画面不动、只提示未读条数 -->
+<!-- 聊天消息列表：打开停在最新一条，向上滚动加载历史；停在底部时列表自动跟随新消息，看历史时画面不动、只提示未读条数，当天的日期停在顶部 -->
 <template>
 	<div class="recycle-chat">
 		<div class="recycle-chat__controls">
@@ -18,13 +18,14 @@
 					class="recycle-chat__list"
 					inverted
 					primary-key="id"
-					:data="messages"
+					:data="rows"
 					:load-data="loadHistory"
+					:sticky="isDate"
 					@scroll="handleScroll"
 				>
 					<template #default="{ row }">
-						<div class="recycle-chat__row">
-							<div v-if="row.time" class="recycle-chat__time">{{ row.time }}</div>
+						<div v-if="isDate({ row })" class="recycle-chat__date"><span>{{ row.date }}</span></div>
+						<div v-else class="recycle-chat__row">
 							<div class="recycle-chat__message" :class="{ 'is-self': row.isSelf }">
 								<div class="recycle-chat__avatar">{{ row.isSelf ? '我' : '友' }}</div>
 								<div class="recycle-chat__bubble">
@@ -49,7 +50,7 @@
 	</div>
 </template>
 <script setup>
-import { onBeforeUnmount, reactive, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue';
 import { RecycleList } from '..';
 import { Button } from '../../button';
 import { Input } from '../../input';
@@ -84,10 +85,10 @@ const createImage = (seed) => {
 	const rect = `<rect width="100%" height="100%" fill="hsl(${seed * 47 % 360} 60% 70%)"/>`;
 	return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" ${size}>${rect}</svg>`)}`;
 };
-// 每条消息间隔一分钟
-const formatTime = (id) => {
-	const minutes = 1200 + id;
-	return [Math.floor(minutes / 60) % 24, minutes % 60].map(value => String(value).padStart(2, '0')).join(':');
+// 每天 12 条消息
+const getDate = (id) => {
+	const date = new Date(2026, 0, 1 + Math.floor(id / 12));
+	return `${date.getMonth() + 1} 月 ${date.getDate()} 日`;
 };
 // 序号由旧到新递增，历史消息为负数
 const createMessage = (id) => {
@@ -97,9 +98,17 @@ const createMessage = (id) => {
 		isSelf: seed % 3 === 0,
 		text: TEXTS[seed % TEXTS.length],
 		image: seed % 11 === 5 ? createImage(seed) : '',
-		time: seed % 8 === 0 ? formatTime(id) : ''
+		date: getDate(id)
 	};
 };
+
+// 每天的第一条消息之前加一行日期
+const isDate = ({ row }) => row.type === 'date';
+const rows = computed(() => messages.value.flatMap((message, index) => {
+	const { date } = message;
+	const isFirst = date !== messages.value[index - 1]?.date;
+	return isFirst ? [{ type: 'date', id: `date-${date}`, date }, message] : [message];
+}));
 
 let oldest = 0;
 let newest = 0;
@@ -213,12 +222,19 @@ onBeforeUnmount(() => {
 		padding: 8px 16px;
 	}
 
-	&__time {
-		margin-bottom: 8px;
-		font-size: 12px;
-		line-height: 20px;
-		color: var(--vc-color-dark-lighter);
+	&__date {
+		padding: 8px 0;
 		text-align: center;
+
+		span {
+			display: inline-block;
+			padding: 0 8px;
+			font-size: 12px;
+			line-height: 20px;
+			color: var(--vc-color-dark-lighter);
+			background: var(--vc-background-color-lightest);
+			border-radius: 10px;
+		}
 	}
 
 	&__message {

@@ -422,8 +422,10 @@ describe('index.ts', () => {
 			));
 
 			await nextTick();
+			expect(listRef.value.store.states.rebuildData.length).toBe(4);
 
-			// 初始一页(4) + 挂载时懒构建一页(4)
+			// 首批测完再构建下一批；jsdom 量不到尺寸，没有平均值可用，仍按批次
+			await sleep(20);
 			expect(listRef.value.store.local.buildCount).toBe(8);
 			expect(listRef.value.store.states.rebuildData.length).toBe(8);
 		});
@@ -1027,9 +1029,12 @@ describe('index.ts', () => {
 					rowSize = heightOf(to);
 					await nextTick();
 
-					// 本轮渲染（重测开始前）列表仍在：节点按旧尺寸（估计值）落到新的列里，渲染中的行覆盖视口
+					// 本轮渲染（重测开始前）列表仍在：节点按旧尺寸（估计值）落到新的列里
 					expect(errorHandler).not.toHaveBeenCalled();
 					expect(states.preData.length).toBe(0);
+					// 渲染中的行随即按 DOM 校正；到浏览器可以绘制时，行与 DOM 一致并覆盖视口
+					await sleep(0);
+					expect(errorHandler).not.toHaveBeenCalled();
 					expectConsistent(wrapper, states, to);
 					expectViewportCovered(wrapper, states);
 
@@ -2942,17 +2947,17 @@ describe('index.ts', () => {
 
 			store.position.updateVisibleRange(150, 150);
 			expect([store.states.firstItemIndex, store.states.lastItemIndex]).toEqual([1, 1]);
-			const positionSource = store.position.source;
+			const { columns } = store.position;
 
 			store.states.rebuildData[0].raw.size = 200;
 			store.states.rebuildData[1].raw.position = 200;
 			store.position.updateVisibleRange(150, 150);
 
-			expect(store.position.source).toBe(positionSource);
+			expect(store.position.columns).toBe(columns);
 			expect([store.states.firstItemIndex, store.states.lastItemIndex]).toEqual([0, 0]);
 		});
 
-		it('Position.updateVisibleRange rebuilds the column index after same-length source replacement', () => {
+		it('Position.updateVisibleRange rebuilds the column index after the nodes changed', () => {
 			const store = new RecycleListStore({ columns: 2, bufferCount: 0 });
 			store.states.rebuildData = [
 				layoutNode(store, 0, { position: 0, size: 10, column: 0 }),
@@ -2960,8 +2965,9 @@ describe('index.ts', () => {
 				layoutNode(store, 2, { position: 10, size: 10, column: 0 })
 			] as any;
 			store.position.updateVisibleRange(15, 15);
-			const positionSource = store.position.source;
+			expect(store.position.columns).toEqual([[0, 2], [1]]);
 
+			store.nodes.version++;
 			store.states.rebuildData = [
 				layoutNode(store, 0, { position: 0, size: 100, column: 0 }),
 				layoutNode(store, 1, { position: 0, size: 10, column: 1 }),
@@ -2969,7 +2975,6 @@ describe('index.ts', () => {
 			] as any;
 			store.position.updateVisibleRange(15, 15);
 
-			expect(store.position.source).not.toBe(positionSource);
 			expect(store.position.columns).toEqual([[0], [1, 2]]);
 			expect([store.states.firstItemIndex, store.states.lastItemIndex]).toEqual([0, 2]);
 		});
@@ -3598,6 +3603,9 @@ describe('index.ts', () => {
 			for (let i = 0; i < times; i++) await Promise.resolve();
 		};
 
+		// 逐项实测：不用已测过的行的平均尺寸预估其余的行
+		const MEASURED = { estimateSize: () => undefined };
+
 		/**
 		 * 挂载一个本地列表，等首批构建、测量并展示出来
 		 *
@@ -3687,7 +3695,7 @@ describe('index.ts', () => {
 		});
 
 		it('keeps shown rows on screen when the layout is refreshed', async () => {
-			const { list, states, shown, wrapper, restore } = await setup(30, 30);
+			const { list, states, shown, wrapper, restore } = await setup(30, 30, undefined, MEASURED);
 			const rows = wrapper.findAll(ROW).map((item: any) => item.element);
 
 			// 整体重测：渲染中的行保留几何、按 DOM 重测，原地不动；其余已构建的行在隐藏池分片重测
@@ -3706,7 +3714,7 @@ describe('index.ts', () => {
 
 		it('still slices a freshly built batch across tasks', async () => {
 			// setData 先构建一批，挂载时 loadData 再构建一批
-			const { states, pooled, restore, wrapper } = await setup(90, 30);
+			const { states, pooled, restore, wrapper } = await setup(90, 30, undefined, MEASURED);
 			expect(states.rebuildData.length).toBe(60);
 
 			const wrapEl = wrapper.find('.vc-recycle-list__wrapper').element as HTMLElement;
@@ -3800,7 +3808,7 @@ describe('index.ts', () => {
 
 			it('keeps reused rows on screen while only new items are being sliced', async () => {
 				// batchCount 大于条数：追加一条时会被构建出来，待测集合里只有这条全新的项，隐藏池照常分片
-				const { data, states, shown, restore } = await setup(30, 40, heightOf);
+				const { data, states, shown, restore } = await setup(30, 40, heightOf, MEASURED);
 
 				data.value = [...[...data.value].reverse(), buildItem(100)];
 				await flushMicrotasks();
@@ -3861,9 +3869,9 @@ describe('index.ts', () => {
 			});
 
 			it('keeps the nodes and builds only the new items when rows are appended', async () => {
-				const { data, states, wrapper, measuredIds, restore } = await setup(30, 30, heightOf);
-				const source = toRaw(states.rebuildData);
-				const nodes = [...source];
+				const { data, list, states, wrapper, measuredIds, restore } = await setup(30, 30, heightOf, MEASURED);
+				const nodes = [...states.rebuildData];
+				const rebuild = vi.spyOn(list.store.nodes, 'rebuild');
 				measuredIds.length = 0;
 
 				data.value = [...data.value, ...buildItems(5, 2, 30)];
@@ -3875,9 +3883,9 @@ describe('index.ts', () => {
 				for (let i = 0; i < 40 && states.preData.length > 0; i++) await sleep(0);
 
 				expect(states.rebuildData.length).toBe(35);
-				// 数组与节点都是原来的，不整体重建
-				expect(toRaw(states.rebuildData)).toBe(source);
-				expect(source.slice(0, 30)).toEqual(nodes);
+				// 节点都是原来的，不整体重建
+				expect(rebuild).not.toHaveBeenCalled();
+				expect(nodes.every((node, i) => states.rebuildData[i] === node)).toBe(true);
 				expect(measuredIds).toEqual([30, 31, 32, 33, 34]);
 				expectLaidOutByData(states);
 				restore();
@@ -4056,7 +4064,7 @@ describe('index.ts', () => {
 			});
 
 			it('re-measures everything when the list becomes visible', async () => {
-				const { list, wrapper, states, shown, restore } = await setup(30, 30);
+				const { list, wrapper, states, shown, restore } = await setup(30, 30, undefined, MEASURED);
 				const build = vi.spyOn(list.store.nodes, 'build');
 
 				// 宽度从 0 变为有值：隐藏期间量到的尺寸不可信，整体重测
@@ -4351,7 +4359,7 @@ describe('index.ts', () => {
 			});
 
 			it('re-lays out with the new estimate when estimateSize changes', async () => {
-				const options = reactive<Record<string, any>>({ estimateSize: undefined });
+				const options = reactive<Record<string, any>>({ ...MEASURED });
 				const { states, pooled, restore } = await setup(100, 20, () => 40, options);
 				expect(states.rebuildData.length).toBeLessThan(100);
 
@@ -4404,7 +4412,8 @@ describe('index.ts', () => {
 			});
 
 			it('applies the estimate to remotely loaded pages', async () => {
-				const offsetHeight = spyOffsetHeight(1000, 40);
+				// 行量不到尺寸：保留预估值
+				const offsetHeight = spyOffsetHeight(1000, 0);
 				const listRef = ref<any>();
 				const loadData = vi.fn(async ({ page }: any) => (page === 1 ? buildItems(5) : []));
 				const wrapper = mount(() => (

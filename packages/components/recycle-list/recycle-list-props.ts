@@ -1,5 +1,6 @@
 import type { ExtractPropTypes, PropType } from 'vue';
 import { renderType } from '../customer/customer-props';
+import type { GridSpanResult } from '../grid/types';
 import type { Props as ScrollerProps } from '../scroller/scroller-props';
 import type { Store } from './store';
 import type { PrimaryKey } from '../vc/row-key';
@@ -69,9 +70,23 @@ export const props = {
 		default: 0
 	},
 
+	// 多列时每项跨几列，返回值同 Table、Grid 的 getSpan：colspan 超过列数时按列数（整行写 [1, Infinity]），忽略 rowspan。
+	// 放在这几列都空出来的最靠前的位置，跨部分列时下方可能留空隙。调用时机同 estimateSize
+	getSpan: Function as PropType<(e: { row: any; index: number }) => GridSpanResult>,
+
 	inverted: {
 		type: Boolean,
 		default: false
+	},
+
+	// 哪些行吸顶：滚过去后停在 stickyOffset 处，下一个吸顶的行到来时被顶出。
+	// 'end' 为内部使用：顶出上一个标题，自己不吸顶（SelectList 分组之后的选项）
+	sticky: Function as PropType<(e: { row: any; index: number }) => boolean | 'end'>,
+
+	// 吸顶的位置离滚动区域起点的距离，数字为 px（MRecycleList 为 750 稿长度）
+	stickyOffset: {
+		type: [Number, String],
+		default: 0
 	},
 
 	pullable: {

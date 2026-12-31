@@ -1,4 +1,5 @@
 import type { DirectionKeys } from '../hooks/use-direction-keys';
+import { getScale } from '../../scroller/utils';
 import { ExternalViewport } from './external';
 import { InnerViewport } from './inner';
 import type {
@@ -70,6 +71,15 @@ export class Viewport {
 	}
 
 	/**
+	 * 平移主轴滚动位置：视口之前的内容变长、变短后补上，画面不动
+	 * @param delta 平移量
+	 */
+	shift(delta: number) {
+		this.written.main = this.source.offset + delta;
+		delta && this.source.shiftOffset(delta);
+	}
+
+	/**
 	 * 记下程序写入的位置：由内部 Scroller 写入、不经过本类的 scrollTo 时使用
 	 * @param position 将要写入的位置；写入之后调用时不传，取当前位置
 	 */
@@ -106,11 +116,27 @@ export class Viewport {
 		return this.source.offset >= this.maxOffset - 1;
 	}
 
+	/**
+	 * 内容之前的首部（header 插槽、inverted 的加载状态）的尺寸，即内容的起点在内部滚动容器里的位置
+	 *
+	 * 不用 offsetTop：它取整，与带小数的行位置会错开不到 1px；也不受下拉时容器的位移影响
+	 * @returns 尺寸；列表隐藏时为 0
+	 */
+	get headSize() {
+		const { start, axis, scrollAxis } = this.keys;
+		const content = this.anchors.content();
+		const wrapper = content?.offsetParent as HTMLElement | null | undefined;
+		if (!content || !wrapper) return 0;
+		const rect = wrapper.getBoundingClientRect();
+		return (content.getBoundingClientRect()[start] - rect[start]) / getScale(wrapper, axis, rect) + wrapper[scrollAxis];
+	}
+
 	// 以下原样转发给当前滚动源，语义与参数说明见 ScrollSource
 	get external() { return this.source.external; }
 	get offset() { return this.source.offset; }
 	get clientSize() { return this.source.clientSize; }
 	get fillSize() { return this.source.fillSize; }
+	get paddingStart() { return this.source.paddingStart; }
 	get deferred() { return this.source.deferred; }
 	get listEnd() { return this.source.listEnd; }
 	invalidate() { this.source.invalidate(); }

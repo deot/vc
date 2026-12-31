@@ -143,7 +143,6 @@ export const useAlignment = (options: { store: Store; viewport: Viewport; keys: 
 		hold,
 		release,
 		pin,
-		isPinned,
 		pinIfAtEnd,
 		// 是否有保持的定位
 		isHeld: () => !!current,

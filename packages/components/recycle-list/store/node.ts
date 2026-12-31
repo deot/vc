@@ -18,7 +18,7 @@ export class RecycleListItemNode {
 	/**
 	 * 节点状态（原始对象）：构建、重排的热路径直接读写它
 	 *
-	 * 几何（size / position / column）只经 raw 读写：重排与构建每轮都要遍历上万个节点，逐个经响应式代理的开销不可接受。
+	 * 几何（size / position / column / span）只经 raw 读写：重排与构建每轮都要遍历上万个节点，逐个经响应式代理的开销不可接受。
 	 * 依赖几何的渲染（可见节点分组、列的 translate）改为依赖 store.states.layoutVersion，重排结束时统一触发一次。
 	 * index / data / isPlaceholder 经 states 写入，行的内容依赖它们
 	 */
@@ -43,6 +43,19 @@ export class RecycleListItemNode {
 	 */
 	estimate = 0;
 
+	/**
+	 * 最近一次改为承载其他数据项，是在第几次换数据时（见 Nodes.trackRetained）
+	 */
+	reassignedAt = -1;
+
+	/**
+	 * 构建出来、还没有量（见 Nodes.build）：没有尺寸时排版跳过，量完才进列
+	 *
+	 * 按 0 排进去时，渲染出来的高度与记录不一致，它后面的行都会错位。
+	 * 与 Nodes.pending 不同：量过仍为 0 的（在隐藏的容器里）只留在 pending，照常排版，容器显示出来时才能感知到尺寸变化
+	 */
+	isMeasuring = false;
+
 	static of(options: Options) {
 		return new RecycleListItemNode(options);
 	}
@@ -56,6 +69,7 @@ export class RecycleListItemNode {
 			size: 0,
 			position: -1000,
 			column: -1,
+			span: 1,
 			isPlaceholder: !options.data
 		};
 	}
@@ -73,6 +87,7 @@ export class RecycleListItemNode {
 	 * @returns 节点自身
 	 */
 	reuse(options: Options) {
+		this.isMeasuring = false;
 		// 只在变了时写入：整体替换数据时多数节点认领回自己的数据项，逐个经代理写入相同的值也有开销
 		this.raw.index !== options.index && (this.states.index = options.index);
 		const data = options.data ? toRaw(options.data) : void 0;
@@ -109,6 +124,10 @@ export type RecycleListItemStates = {
 	 * 所属列；-1 表示尚未布局
 	 */
 	column: number;
+	/**
+	 * 跨几列，未按列数截断；大于 1 时 column 为起始列
+	 */
+	span: number;
 	/**
 	 * 没有数据的骨架占位
 	 */

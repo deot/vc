@@ -52,6 +52,8 @@ const drain = async (states: any) => {
 
 const buildItem = (id: number) => ({ id });
 const heightOf = (id: number) => 20 + id;
+// 逐项实测：不用已测过的行的平均尺寸预估其余的行
+const toUnknown = () => undefined;
 
 describe('RecycleList measurement', () => {
 	let restore: () => void;
@@ -79,7 +81,7 @@ describe('RecycleList measurement', () => {
 		const data = ref([buildItem(0)]);
 		const listRef = ref<any>();
 		const wrapper = mount(() => (
-			<RecycleList ref={listRef} data={data.value} batchCount={40} disabled>
+			<RecycleList ref={listRef} data={data.value} batchCount={40} estimateSize={toUnknown} disabled>
 				{{ default: ({ row }: any) => <div class="x">{row.id}</div> }}
 			</RecycleList>
 		), { attachTo: document.body });
@@ -115,7 +117,7 @@ describe('RecycleList measurement', () => {
 		const listRef = ref<any>();
 		// batchCount=10：挂载时 setData 建第一批，紧接着懒构建第二批，两批同时待测
 		const wrapper = mount(() => (
-			<RecycleList ref={listRef} data={data.value} batchCount={10} disabled>
+			<RecycleList ref={listRef} data={data.value} batchCount={10} estimateSize={toUnknown} disabled>
 				{{ default: ({ row }: any) => <div class="x">{row.id}</div> }}
 			</RecycleList>
 		), { attachTo: document.body });

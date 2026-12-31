@@ -1,4 +1,5 @@
 import type { DirectionKeys } from '../../hooks/use-direction-keys';
+import { shiftScroll } from '../../../scroller/core/carrier';
 import { getPadding } from '../../../scroller/utils';
 import type { Bounds, ScrollSource, ViewportAnchors, ViewportOptions } from '../types';
 
@@ -40,6 +41,10 @@ export class InnerViewport implements ScrollSource {
 		return this.el?.[this.keys.clientSize] || this.anchors.fallbackClientSize() || 0;
 	}
 
+	get paddingStart() {
+		return this.el ? getPadding(this.el)[this.keys.axis === 'y' ? 0 : 3] : 0;
+	}
+
 	/**
 	 * 不足一屏判定用 offsetSize（含边框），与内容总尺寸的口径一致
 	 * @returns 尺寸
@@ -77,6 +82,10 @@ export class InnerViewport implements ScrollSource {
 	writeOffset(value: number) {
 		const el = this.el;
 		if (el) el[this.keys.scrollAxis] = value;
+	}
+
+	shiftOffset(delta: number) {
+		this.el && shiftScroll(this.el, this.keys, delta);
 	}
 
 	/**

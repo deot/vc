@@ -3,7 +3,7 @@
 import { defineComponent, cloneVNode, isVNode, onMounted, ref, watch } from 'vue';
 import type { Component, PropType, VNode } from 'vue';
 import { useRem } from '@deot/vc-hooks';
-import { getPadding, getViewportRect } from '../../scroller/utils';
+import { getLayoutSize, getPadding, getViewportRect } from '../../scroller/utils';
 import type { ExternalCarrier } from '../../scroller/core/carrier';
 import { RecycleList } from '../../recycle-list/index';
 import { isScrollOf, useScrollIdle } from '../../scroller/core/scroll-idle';
@@ -225,7 +225,7 @@ export const SelectList = defineComponent({
 		const handleRowResize = () => {
 			const heights: number[] = [];
 			rows.forEach((el) => {
-				const value = (el as HTMLElement).offsetHeight;
+				const value = getLayoutSize(el as HTMLElement);
 				value && heights.push(value);
 			});
 			if (!heights.length) return;

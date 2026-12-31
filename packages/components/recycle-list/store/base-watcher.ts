@@ -77,7 +77,7 @@ export type RecycleListStates = {
 	 */
 	pendingVersion: number;
 	/**
-	 * 节点几何（column / position）的变更计数：几何经 raw 写入不触发响应式，重排有变化时加一，驱动 data 与列的 translate
+	 * 节点几何（column / position / span）的变更计数：几何经 raw 写入不触发响应式，重排有变化时加一，驱动 data 与列的 translate
 	 */
 	layoutVersion: number;
 	/**

@@ -11,6 +11,7 @@ import type { ScrollerInstance } from './manager';
 export const getAxisKeys = (vertical: boolean) => ({
 	axis: vertical ? 'y' : 'x',
 	scrollAxis: vertical ? 'scrollTop' : 'scrollLeft',
+	start: vertical ? 'top' : 'left',
 	clientSize: vertical ? 'clientHeight' : 'clientWidth',
 	scrollSize: vertical ? 'scrollHeight' : 'scrollWidth',
 	offsetSize: vertical ? 'offsetHeight' : 'offsetWidth'
@@ -24,6 +25,23 @@ export interface CarrierFrame {
 	scale: number;
 	offset: number;
 }
+
+/**
+ * 平移滚动位置：视口之前的内容变长、变短后补上，画面不动
+ *
+ * 不写 scrollTop：正在滚动时合成线程的位置可能还没同步过来，写入会把它覆盖（Firefox 里连续滚动滚轮会丢掉一格）；相对滚动与它合并
+ * @param el 滚动的元素
+ * @param keys 主轴键
+ * @param delta 平移量
+ */
+export const shiftScroll = (el: Element, keys: Pick<AxisKeys, 'start' | 'scrollAxis'>, delta: number) => {
+	// jsdom 没有 scrollBy
+	if (!el.scrollBy) {
+		el[keys.scrollAxis] += delta;
+		return;
+	}
+	el.scrollBy({ [keys.start]: delta, behavior: 'instant' });
+};
 
 /**
  * 滚动承载者：统一 Window / 滚动元素 / VC Scroller 的主轴读写（RecycleList 的外部滚动、拖拽的自动滚动、SelectList 的滚动到可视范围共用）
@@ -45,6 +63,11 @@ export class ExternalCarrier {
 
 	get isWindow() {
 		return isWindow(this.target);
+	}
+
+	// 实际滚动的元素
+	private get el() {
+		return isWindow(this.target) ? getScrollingElement(this.target) : this.target;
 	}
 
 	/**
@@ -70,9 +93,7 @@ export class ExternalCarrier {
 	}
 
 	get scrollSize() {
-		const { scrollSize } = this.keys;
-		if (!isWindow(this.target)) return this.target[scrollSize] || 0;
-		return getScrollingElement(this.target)[scrollSize] || 0;
+		return this.el[this.keys.scrollSize] || 0;
 	}
 
 	/**
@@ -85,8 +106,15 @@ export class ExternalCarrier {
 			this.scroller.scrollTo({ [axis]: value });
 			return;
 		}
-		const el = isWindow(this.target) ? getScrollingElement(this.target) : this.target;
-		el[scrollAxis] = value;
+		this.el[scrollAxis] = value;
+	}
+
+	/**
+	 * 平移主轴滚动位置，见 shiftScroll；VC Scroller 由原生 scroll 事件同步其自绘滚动条
+	 * @param delta 平移量
+	 */
+	shiftMainOffset(delta: number) {
+		shiftScroll(this.el, this.keys, delta);
 	}
 
 	/**

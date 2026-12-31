@@ -11,6 +11,7 @@ import type {
 } from '../types';
 import type { ScrollerScrollEvent } from '../../../scroller/types';
 import { ExternalCarrier, resolveExternalCarrier } from '../../../scroller/core/carrier';
+import { getPadding, isWindow } from '../../../scroller/utils';
 import { registerViewport, invalidateViewport } from './registry';
 
 const SHARED = { shared: true };
@@ -81,6 +82,10 @@ export class ExternalViewport implements ScrollSource {
 
 	get clientSize() {
 		return this.carrier.clientSize;
+	}
+
+	get paddingStart() {
+		return isWindow(this.target) ? 0 : getPadding(this.target)[this.keys.axis === 'y' ? 0 : 3];
 	}
 
 	/**
@@ -182,13 +187,20 @@ export class ExternalViewport implements ScrollSource {
 	}
 
 	/**
-	 * 隐藏时不写：承载者的位置属于正在展示的内容
-	 * @param value 目标位置
+	 * 能否写滚动位置；隐藏时不写：承载者的位置属于正在展示的内容
+	 * @returns 能否写
 	 */
-	writeOffset(value: number) {
+	private get isWritable() {
 		const root = this.anchors.root();
-		if (root && this.isHidden(root)) return;
-		this.carrier.setMainOffset(value);
+		return !root || !this.isHidden(root);
+	}
+
+	writeOffset(value: number) {
+		this.isWritable && this.carrier.setMainOffset(value);
+	}
+
+	shiftOffset(delta: number) {
+		this.isWritable && this.carrier.shiftMainOffset(delta);
 	}
 
 	/**

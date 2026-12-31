@@ -11,18 +11,37 @@ import type { RecycleListItemNodeRaw } from './base-watcher';
 const CHUNK_SIZE = 256;
 
 /**
- * 贪心选择当前最短的列
+ * 相邻几列里最高的一列的高度，跨这几列的项只能放在它之下
+ * @param sizes 各列累积高度
+ * @param column 起始列
+ * @param span 跨几列
+ * @returns 高度
+ */
+const getOffset = (sizes: number[], column: number, span: number) => {
+	let offset = sizes[column];
+	for (let i = 1; i < span; i++) {
+		offset = Math.max(offset, sizes[column + i]);
+	}
+	return offset;
+};
+
+/**
+ * 贪心选择能放得最靠前的位置：跨一列时即当前最短的列
  *
  * inverted 取最后一个最小列，与旧实现的 findIndex / findLastIndex 保持一致
  * @param sizes 各列累积高度
+ * @param span 跨几列
  * @param inverted 是否倒置
- * @returns 列下标
+ * @returns 起始列
  */
-const pickColumn = (sizes: number[], inverted: boolean) => {
+const pickColumn = (sizes: number[], span: number, inverted: boolean) => {
 	let column = 0;
-	for (let i = 1; i < sizes.length; i++) {
-		if (inverted ? sizes[i] <= sizes[column] : sizes[i] < sizes[column]) {
+	let min = getOffset(sizes, 0, span);
+	for (let i = 1; i + span <= sizes.length; i++) {
+		const offset = getOffset(sizes, i, span);
+		if (inverted ? offset <= min : offset < min) {
 			column = i;
+			min = offset;
 		}
 	}
 	return column;
@@ -75,14 +94,32 @@ export class Layout {
 	}
 
 	/**
-	 * 扫描序 -> 数组下标
+	 * 扫描序与数组下标互换
 	 * 新增（增量分块重排）
 	 * @param length rebuildData 长度
-	 * @param scan 扫描位
-	 * @returns 对应的数组下标
+	 * @param scan 扫描位（或数组下标）
+	 * @returns 对应的数组下标（或扫描位）
 	 */
 	private indexAt(length: number, scan: number) {
 		return this.laidInverted ? length - 1 - scan : scan;
+	}
+
+	/**
+	 * 上次重排时采用的尺寸，与此刻的 position 对应；raw.size 可能已经换成新量到的
+	 * @param index 数组下标
+	 * @returns 尺寸；没有排过时为 0
+	 */
+	sizeAt(index: number) {
+		return this.laidSizes[this.indexAt(this.store.rawStates.rebuildData.length, index)] || 0;
+	}
+
+	/**
+	 * 数组换成了只多出新节点的副本：已排过的扫描位不变，增量缓存继续有效
+	 * @param source 原来的数组（原始对象）
+	 * @param next 新的数组
+	 */
+	adopt(source: RecycleListItemNodeRaw[], next: RecycleListItemNodeRaw[]) {
+		this.laidSource === source && (this.laidSource = next);
 	}
 
 	/**
@@ -169,14 +206,16 @@ export class Layout {
 			}
 
 			const node = rebuildData[this.indexAt(length, scan)];
-			if (!node) {
+			// 还没有量的行（column 仍为 -1）量完再排
+			if (!node || (!node.raw.size && node.isMeasuring)) {
 				this.laidSizes[scan] = 0;
 				continue;
 			}
 
 			const raw = node.raw;
-			const column = pickColumn(sizes, inverted);
-			const offset = sizes[column];
+			const span = Math.min(raw.span, this.laidCols);
+			const column = pickColumn(sizes, span, inverted);
+			const offset = getOffset(sizes, column, span);
 
 			if (raw.column !== column) {
 				raw.column = column;
@@ -189,7 +228,9 @@ export class Layout {
 				changed = true;
 			}
 
-			sizes[column] = offset + raw.size;
+			for (let i = 0; i < span; i++) {
+				sizes[column + i] = offset + raw.size;
+			}
 			this.laidSizes[scan] = raw.size;
 			columns?.[column].push(scan);
 		}
@@ -209,7 +250,7 @@ export class Layout {
 		let changed = false;
 		for (let index = 0; index < length; index++) {
 			const node = rebuildData[index];
-			if (!node) continue;
+			if (!node || node.raw.column < 0) continue;
 			const raw = node.raw;
 			const position = contentSize - this.laidOffsets[length - 1 - index] - raw.size;
 			if (raw.position !== position) {
@@ -248,7 +289,7 @@ export class Layout {
 
 		states.contentMaxSize = contentMaxSize;
 		columns
-			? position.set(columns, rebuildData)
+			? position.set(columns)
 			: position.rebuild();
 	}
 }

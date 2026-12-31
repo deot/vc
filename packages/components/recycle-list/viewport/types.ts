@@ -119,6 +119,10 @@ export interface ScrollSource {
 	readonly scrollSize: number;
 	readonly clientSize: number;
 	/**
+	 * 滚动容器主轴起点一侧的内边距：position: sticky 从它之内算起
+	 */
+	readonly paddingStart: number;
+	/**
 	 * 判定"内容不足一屏"时用的尺寸；与 clientSize 的取法可能不同
 	 */
 	readonly fillSize: number;
@@ -139,6 +143,11 @@ export interface ScrollSource {
 	 * @param value 目标位置
 	 */
 	writeOffset(value: number): void;
+	/**
+	 * 平移主轴滚动位置，用于补偿，见 shiftScroll；外部滚动源下列表隐藏时不写
+	 * @param delta 平移量
+	 */
+	shiftOffset(delta: number): void;
 	/**
 	 * 视口是否与列表相交（不相交则无需加载）
 	 * @param state 已取得的几何快照

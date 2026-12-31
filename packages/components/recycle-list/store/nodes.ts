@@ -1,8 +1,15 @@
 import { toRaw } from 'vue';
 import type { Store } from './store';
+import { resolveSpan } from '../../grid/utils';
+import { isSameSize } from '../../scroller/utils';
 import { filterUpdatedInPlace } from '../../vc/row-key';
 import { RecycleListItemNode } from './node';
 import type { RecycleListItemNodeRaw } from './base-watcher';
+
+/**
+ * 平均尺寸取自最近实测的行数
+ */
+const SAMPLE_COUNT = 100;
 
 /**
  * 节点池：管理 rebuildData 中节点的创建、复用与回收
@@ -29,7 +36,72 @@ export class Nodes {
 	 */
 	real = new Set<RecycleListItemNodeRaw>();
 
+	/**
+	 * 节点增减、换了数据的次数：依赖"有哪些行"的派生结果据此判断是否过期
+	 */
+	version = 0;
+
+	/**
+	 * 最近实测的行尺寸，见 average
+	 */
+	private samples: number[] = [];
+
+	/**
+	 * samples 的平均值；取样变化后为 0，用到时再算：一次构建上万行时每行都要取
+	 */
+	private sampleAverage = 0;
+
+	/**
+	 * 换数据（rebuild）的次数，与上一次换数据时保留下来的数据项相对顺序是否没变，见 trackRetained
+	 */
+	private generation = 0;
+	private isOrdered = true;
+
 	constructor(private store: Store) {}
+
+	/**
+	 * 没有配置 estimateSize 时，其余的行能否按平均尺寸预估
+	 *
+	 * 多列（瀑布流）校正尺寸会让后面的项换列；inverted 向上滚动时要不断校正并补偿滚动位置，会打断滚动：都逐项实测
+	 * @returns 能否预估
+	 */
+	get isEstimable() {
+		const { estimateSize, columns, inverted } = this.store.rawProps;
+		return !estimateSize && columns === 1 && !inverted;
+	}
+
+	/**
+	 * 最近实测的行的平均尺寸（px）；不能预估、还没有实测过时为 0
+	 *
+	 * 各行等高时就是这个高度，其余的行渲染出来不必校正；不等高时取整，本来就只是估计值，不给整数的行高带进小数。
+	 * 每行构建时取一次，渲染出来再校正；不随平均值变化重估，内容尺寸不会来回变
+	 * @returns 平均尺寸
+	 */
+	get average() {
+		const { samples } = this;
+		if (!samples.length || !this.isEstimable) return 0;
+		this.sampleAverage ||= samples.every(size => isSameSize(size, samples[0]))
+			? samples[0]
+			: Math.round(samples.reduce((sum, size) => sum + size, 0) / samples.length);
+		return this.sampleAverage;
+	}
+
+	/**
+	 * 重新取样
+	 * @param sizes 行的实测尺寸
+	 */
+	resample(sizes: number[]) {
+		this.samples = sizes.slice(-SAMPLE_COUNT);
+		this.sampleAverage = 0;
+	}
+
+	/**
+	 * 已构建的全部节点，按排版顺序，不含空洞
+	 * @returns 节点（原始数组的拷贝）
+	 */
+	get list() {
+		return this.store.rawStates.rebuildData.filter(Boolean);
+	}
 
 	/**
 	 * 同步节点在 pending / real 集合中的归属；写入 size 或 data 后调用即可自洽
@@ -55,18 +127,20 @@ export class Nodes {
 	/**
 	 * 登记节点到 byIndex 并同步集合归属
 	 *
-	 * 还没有尺寸的数据节点先取预估尺寸：有预估尺寸就不算待测，不进隐藏池，渲染后由实测校正
+	 * 还没有尺寸的数据节点先取预估尺寸（没有配置时为已测过的行的平均尺寸）：有预估尺寸就不算待测，不进隐藏池，渲染后由实测校正
 	 * 原 nodeByIndex.set + markPending 内联
 	 * @param index 数据索引
 	 * @param node 目标节点
 	 * @returns 登记后的节点
 	 */
 	attach(index: number, node: RecycleListItemNodeRaw) {
+		this.version++;
 		this.byIndex.set(index, node);
 		if (!node.raw.size && !node.raw.isPlaceholder) {
 			node.estimate = this.estimate(node.raw.data, index);
-			node.estimate && (node.raw.size = node.estimate);
+			node.raw.size = node.estimate || this.average;
 		}
+		node.raw.span = node.raw.isPlaceholder ? 1 : this.getSpan(node.raw.data, index);
 		this.sync(node);
 		return node;
 	}
@@ -79,10 +153,42 @@ export class Nodes {
 	 */
 	estimate(data: any, index: number) {
 		// 构建时逐项调用：读原始对象，不经响应式代理（estimateSize 的变化由组件同步后调用 reestimate）
-		const { estimateSize } = toRaw(this.store.props);
+		const { estimateSize } = this.store.rawProps;
 		if (!estimateSize || !data) return 0;
 		const size = typeof estimateSize === 'function' ? estimateSize({ row: data, index }) : estimateSize;
-		return typeof size === 'number' && size > 0 ? size * toRaw(this.store.states).unit : 0;
+		return typeof size === 'number' && size > 0 ? size * this.store.rawStates.unit : 0;
+	}
+
+	/**
+	 * 数据项跨几列（props.getSpan），至少为 1；不按列数截断，列数变化后不必重新求
+	 * @param data 行数据
+	 * @param index 数据索引
+	 * @returns 列数
+	 */
+	getSpan(data: any, index: number) {
+		const { getSpan } = this.store.rawProps;
+		if (!getSpan) return 1;
+		return Math.max(1, Math.floor(resolveSpan(getSpan({ row: data, index })).colspan || 1));
+	}
+
+	/**
+	 * getSpan 变化后重新求已构建节点的跨列数
+	 * @returns 是否有节点占的列数变了
+	 */
+	respan() {
+		const { columns } = this.store.rawProps;
+		let isChanged = false;
+		this.version++;
+		this.list.forEach(({ raw }) => {
+			const span = raw.isPlaceholder ? 1 : this.getSpan(raw.data, raw.index);
+			if (Math.min(span, columns) !== Math.min(raw.span, columns)) {
+				// 视为还没有排过，从这里开始重排
+				raw.column = -1;
+				isChanged = true;
+			}
+			raw.span = span;
+		});
+		return isChanged;
 	}
 
 	/**
@@ -103,21 +209,22 @@ export class Nodes {
 	}
 
 	/**
-	 * 从 byIndex / pending / real 三处移除节点
-	 * 原 Store.trimPlaceholders 内三连删
+	 * 从各个集合里移除节点
 	 * @param node 目标节点
 	 */
 	detach(node: RecycleListItemNodeRaw) {
+		this.version++;
 		this.byIndex.delete(node.raw.index);
 		this.real.delete(node);
 		if (this.pending.delete(node)) this.store.states.pendingVersion++;
 	}
 
 	/**
-	 * 清空三个集合并 bump pendingVersion
+	 * 清空各个集合并 bump pendingVersion
 	 * 原 Store.setData 内清空 nodeByIndex / pendingNodes / realNodes
 	 */
 	clear() {
+		this.version++;
 		this.byIndex.clear();
 		this.pending.clear();
 		this.real.clear();
@@ -130,9 +237,9 @@ export class Nodes {
 	 * @returns 节点；不存在时为 undefined
 	 */
 	get(index: number) {
-		return toRaw(this.store.props).inverted
+		return this.store.rawProps.inverted
 			? this.byIndex.get(index)
-			: toRaw(this.store.states.rebuildData)[index];
+			: this.store.rawStates.rebuildData[index];
 	}
 
 	/**
@@ -166,6 +273,7 @@ export class Nodes {
 	 */
 	setSize(node: RecycleListItemNodeRaw, size: number) {
 		node.raw.size = size;
+		size && !node.raw.isPlaceholder && this.resample([...this.samples, size]);
 		this.sync(node);
 	}
 
@@ -178,7 +286,7 @@ export class Nodes {
 	 */
 	reestimate() {
 		let isChanged = false;
-		toRaw(this.store.states.rebuildData).forEach((node) => {
+		this.store.rawStates.rebuildData.forEach((node) => {
 			if (!node || node.raw.isPlaceholder) return;
 			if (!this.reestimateNode(node)) return;
 			isChanged = true;
@@ -222,7 +330,7 @@ export class Nodes {
 	 * 构建 [start, end) 区间的节点，返回待测量的节点
 	 *
 	 * 有数据且已有尺寸（实测或预估）的节点跳过（force 时不跳过）；其余的复用 rebind，不存在的新建。
-	 * inverted 下新建节点整批插到头部，并把可见范围下标同步后移
+	 * inverted 下新建节点整批插到头部
 	 * @param start 区间起点（含）
 	 * @param end 区间终点（不含）
 	 * @param options 构建选项
@@ -236,13 +344,16 @@ export class Nodes {
 		end: number,
 		options: { reversed?: boolean; force?: boolean; keep?: Set<RecycleListItemNodeRaw> } = {}
 	) {
-		const { states, props, local } = this.store;
+		const { local } = this.store;
 		const { reversed, force, keep } = options;
 		const nodes: RecycleListItemNodeRaw[] = [];
 		const created: RecycleListItemNodeRaw[] = [];
-		// 逐项循环里不经响应式代理读取：rebuildData 的写入仍经 states（会触发更新）
-		const inverted = toRaw(props).inverted;
-		const rebuildData = toRaw(states.rebuildData);
+		const add = (node: RecycleListItemNodeRaw) => {
+			node.isMeasuring = true;
+			nodes.push(node);
+		};
+		// 逐项循环里不经响应式代理读写：新建的节点最后一次性放进数组，只触发一次更新（同 prepend）
+		const { rawProps: { inverted }, rawStates: { rebuildData } } = this.store;
 
 		for (let step = start; step < end; step++) {
 			const index = reversed ? end - 1 - (step - start) : step;
@@ -254,26 +365,22 @@ export class Nodes {
 			if (force && existing && this.isSettled(existing, index)) continue;
 
 			if (existing) {
-				nodes.push(this.rebind(existing, index, local.originalData[index]));
+				add(this.rebind(existing, index, local.originalData[index]));
 				continue;
 			}
 			const node = this.create(index, local.originalData[index]);
-			inverted
-				? created.push(node)
-				: (states.rebuildData[index] = node);
-			nodes.push(node);
+			created.push(node);
+			add(node);
 		}
 
-		// 数组下标只因插到头部的新节点而后移，复用的节点不改变数组长度；
-		// 插入前没有行（首次挂载、clear 之后）时没有可见行可跟随，后移只会把范围推出数组
-		if (props.inverted && created.length) {
-			const hasRows = states.rebuildData.length > 0;
+		if (!created.length) return nodes;
+		if (inverted) {
 			this.prepend(created);
-			if (hasRows) {
-				states.firstItemIndex += created.length;
-				states.lastItemIndex += created.length;
-			}
+			return nodes;
 		}
+		const next = rebuildData.slice();
+		created.forEach(node => (next[node.raw.index] = node));
+		this.replace(next);
 		return nodes;
 	}
 
@@ -300,7 +407,7 @@ export class Nodes {
 	}
 
 	/**
-	 * inverted 下新节点整批插到头部
+	 * inverted 下新节点整批插到头部，可见范围的下标同步后移，仍指向原来的行
 	 *
 	 * 逐个 unshift 在响应式数组上是 O(n) 搬移加 O(n) 代理触发，按批构建会退化成 O(n²)；
 	 * 一次性替换数组只触发一次更新。逆序还原逐个 unshift 的最终顺序
@@ -308,8 +415,23 @@ export class Nodes {
 	 */
 	private prepend(created: RecycleListItemNodeRaw[]) {
 		if (!created.length) return;
+		const { states, rawStates: { rebuildData } } = this.store;
 		created.reverse();
-		this.store.states.rebuildData = created.concat(toRaw(this.store.states.rebuildData));
+		this.replace(created.concat(rebuildData));
+		// 插入前没有行（首次挂载、clear 之后）时没有可见行可跟随，后移只会把范围推出数组
+		if (!rebuildData.length) return;
+		states.firstItemIndex += created.length;
+		states.lastItemIndex += created.length;
+	}
+
+	/**
+	 * 换成只多出新节点的数组：只触发一次更新，已排过的行不必重排
+	 * @param next 新的数组
+	 */
+	private replace(next: RecycleListItemNodeRaw[]) {
+		const { layout, states, rawStates } = this.store;
+		layout.adopt(rawStates.rebuildData, next);
+		states.rebuildData = next;
 	}
 
 	/**
@@ -337,12 +459,24 @@ export class Nodes {
 	}
 
 	/**
+	 * 重排之前调用，记下此刻的数据
+	 * @returns 重排之后判断节点是否还承载着原来的数据项，可以用来对照前后的位置；期间换过数据、保留下来的数据项相对顺序变了（排序、拖拽）时都不算
+	 */
+	trackRetained() {
+		const { generation } = this;
+		return (node: RecycleListItemNodeRaw) => {
+			if (this.generation !== generation && (!this.isOrdered || node.reassignedAt === this.generation)) return false;
+			return this.byIndex.get(node.raw.index) === node;
+		};
+	}
+
+	/**
 	 * 现有节点是否仍与数据一一对应：第 i 个节点承载的就是第 base + i 条数据，新数据只可能多在末尾
 	 * @returns 是否都没变
 	 */
 	isAligned() {
 		const { builtBase, buildCount, originalData } = this.store.local;
-		const nodes = toRaw(this.store.states.rebuildData);
+		const nodes = this.store.rawStates.rebuildData;
 		if (nodes.length > buildCount) return false;
 		// 逐个下标比较：every 会跳过数组里的空洞（尚未补齐的占位）
 		for (let i = 0; i < nodes.length; i++) {
@@ -356,15 +490,15 @@ export class Nodes {
 	 * 数据只在末尾追加时（见 isAligned）：现有节点原样保留，只新建多出来的
 	 */
 	extend() {
-		const { states, local } = this.store;
+		const { local } = this.store;
 		const { builtBase, buildCount, originalData } = local;
-		const current = toRaw(states.rebuildData);
+		const current = this.store.rawStates.rebuildData;
 		const created: RecycleListItemNodeRaw[] = [];
 		for (let index = builtBase + current.length; index < builtBase + buildCount; index++) {
 			created.push(this.create(index, originalData[index]));
 		}
 		// 一次性替换数组只触发一次更新（同 prepend）
-		created.length && (states.rebuildData = current.concat(created));
+		created.length && this.replace(current.concat(created));
 	}
 
 	/**
@@ -374,9 +508,9 @@ export class Nodes {
 	 * 沿用尺寸与几何、不再重测，id 不变，渲染时只是移动位置；删除、插入、排序因此只需测量新出现的数据项。
 	 * 标识相同、对象换了新的：内容可能变了，沿用的尺寸只是估计值，预估值变了则换成新的预估值。
 	 * 没有被认领的位置优先复用同索引的旧节点（保持 id 稳定），旧节点已被认领时新建；
-	 * 尺寸取新数据的预估值，没有预估时沿用原来在这个位置的行的尺寸作为估计值，都不进隐藏池：
-	 * 这些行不等测量就参与排列，正在渲染的行不会先消失，渲染出来（或内容变了）时再按实际尺寸校正。
-	 * 整页替换（如切换分页）、过滤、插入因此不必重测。原来的位置上也没有尺寸时才清空待测。
+	 * 尺寸取新数据的预估值，没有预估时沿用被它替换掉的行的尺寸作为估计值，都不进隐藏池：
+	 * 这些行不等测量就参与排列，画面不会先空掉，渲染出来（或内容变了）时再按实际尺寸校正。整页替换（如切换分页）因此不必重测。
+	 * 原来在这个位置的行还在（只是移开了）时，这一项是插入的，没有可沿用的尺寸：清空待测，同一批插入的行量完后一起出现。
 	 * 原 Store.setData 的节点重建段；复用/新建的选择原 Store.reuseOrCreateNode（private），此处内联为 existing ? rebind : create
 	 *
 	 * 播放动画且新旧数据有共同的项时，没有被认领的位置不复用旧节点：旧的行要留着原来的元素移开、淡出。新节点同样沿用旧尺寸作为估计值。
@@ -385,9 +519,9 @@ export class Nodes {
 	 */
 	rebuild(from?: readonly unknown[]) {
 		const { states, local, getKey } = this.store;
-		const { primaryKey } = toRaw(this.store.props);
+		const { primaryKey } = this.store.rawProps;
 		const { builtBase: base, buildCount: count, originalData } = local;
-		const current = toRaw(states.rebuildData);
+		const current = this.store.rawStates.rebuildData;
 		const items = originalData.slice(base, base + count);
 
 		// 头、尾没有变的数据项直接认领原来的节点，只有中间变化的一段才按标识查找：从上万条里增删几条时不必逐条取标识
@@ -413,14 +547,20 @@ export class Nodes {
 
 		// 先认领：同一个数据项出现多次时只有第一次认领到原节点
 		const claimed = new Set<RecycleListItemNodeRaw>();
+		let isOrdered = true;
+		let lastIndex = -1;
 		const owners = items.map((data, i) => {
 			if (i < head) return current[i];
 			if (i >= itemsEnd) return current[i - itemsEnd + currentEnd];
 			const node = data ? byKey.get(getKey(data)) : undefined;
 			if (!node || claimed.has(node)) return;
 			claimed.add(node);
+			node.raw.index < lastIndex && (isOrdered = false);
+			lastIndex = node.raw.index;
 			return node;
 		});
+		this.generation++;
+		this.isOrdered = isOrdered;
 
 		// 有共同的项：已构建的区间里没有时，再看其余的数据
 		const isRetained = !!from && (
@@ -454,13 +594,14 @@ export class Nodes {
 				return this.attach(index, owner);
 			}
 
-			// 新的数据项：预估值优先，其次沿用原来在这个位置的行的尺寸作为估计值；占位节点的尺寸是骨架的，不沿用
+			// 新的数据项：预估值优先，其次沿用被它替换掉的行的尺寸作为估计值；占位节点的尺寸是骨架的，不沿用
 			const position = index - offset;
-			const previous = current[position];
-			const isClaimed = position < head || position >= currentEnd || claimed.has(previous);
-			const existing = previous && !isRetained && !isClaimed ? previous : void 0;
+			const isClaimed = position < head || position >= currentEnd || claimed.has(current[position]);
+			const replaced = isClaimed ? void 0 : current[position];
+			const existing = isRetained ? void 0 : replaced;
+			existing && (existing.reassignedAt = this.generation);
 			const estimate = data ? this.estimate(data, index) : 0;
-			const size = estimate || (data && previous && !previous.raw.isPlaceholder ? previous.raw.size : 0);
+			const size = estimate || (data && replaced && !replaced.raw.isPlaceholder ? replaced.raw.size : 0);
 			if (!size) return existing ? this.rebind(existing, index, data) : this.create(index, data);
 			const node = existing ? existing.reuse({ index, data }) : RecycleListItemNode.of({ index, data });
 			node.estimate = estimate;

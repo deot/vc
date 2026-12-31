@@ -12,11 +12,12 @@ import {
 	getCurrentInstance,
 	shallowRef
 } from 'vue';
-import type { SetupContext, VNode, SlotsType } from 'vue';
+import type { CSSProperties, SetupContext, VNode, SlotsType } from 'vue';
 import { throttle } from '@deot/helper-utils';
 import { Resize } from '@deot/helper-resize';
 import { Interrupter } from '@deot/helper-scheduler';
 import { useRem } from '@deot/vc-hooks';
+import { toPx, toRem } from '@deot/vc-shared';
 import type { Props } from '../recycle-list-props';
 import { Defer } from '../../defer';
 import { Customer } from '../../customer';
@@ -26,11 +27,13 @@ import { ScrollState } from '../scroll-state';
 import { Container } from '../container';
 import { useListMotion } from '../../transition/hooks/use-list-motion';
 import { useAlignment } from './use-alignment';
+import { useAnchor } from './use-anchor';
 import { useDirectionKeys } from './use-direction-keys';
 import { useMeasure } from './use-measure';
 import { useRenderer } from './use-renderer';
 import { useScrollLeaf } from './use-scroll-leaf';
 import { useScrollLock } from './use-scroll-lock';
+import { useSticky } from './use-sticky';
 import { useLoadEmitter, useLoadState } from './use-load-state';
 import { Store } from '../store';
 import type { RecycleListItemNodeRaw } from '../store';
@@ -122,10 +125,11 @@ export const useRecycleList = (
 	const loadState = useLoadState(props, store);
 
 	const { renderer, hasPlaceholder, renderEdgeSlot } = useRenderer(props, slots, store, loadState);
-	const { placeholder, visibleEls, observeRow, unobserveRow, trackPooled, isPooled, measure, remeasureVisible } = useMeasure(
+	const { placeholder, visibleEls, observeRow, unobserveRow, trackPooled, isPooled, measure, remeasureVisible, resample } = useMeasure(
 		store,
 		K,
 		hasPlaceholder,
+		() => !!props.sticky,
 		node => handleRowResize(node)
 	);
 
@@ -186,14 +190,24 @@ export const useRecycleList = (
 			onScroll: () => handleExternalScroll(),
 			onResize: () => handleViewportResize(),
 			onShift: () => handleViewportShift(),
-			onDisplace: delta => handleDisplace(delta),
+			// 列表被之前的内容整体推走、视口原本在列表里：滚动位置随之平移，列表在视口中保持不动
+			onDisplace: delta => shift(delta),
 			onShow: () => handleViewportShow()
 		},
 		K
 	);
 
+	// 行内吸顶（sticky）
+	const { isTitle, getSections, renderStage, update: updateSticky, getInset } = useSticky({
+		props,
+		store,
+		viewport,
+		keys: K,
+		toLength: mobile ? toRem : toPx
+	});
+
 	// 程序化滚动期间屏蔽滚动处理，避免误触发 loadData / 广播
-	const { isLocked, isRunning, lock, unlock } = useScrollLock();
+	const { isLocked, lock, unlock } = useScrollLock();
 
 	const hasRealNodes = () => store.nodes.real.size > 0;
 
@@ -214,11 +228,13 @@ export const useRecycleList = (
 		const state = viewport.state();
 		if (!state) return;
 		const overscan = Math.max(0, props.overscan);
-		// 换算到 content 坐标系（item.position 的原点）
+		// 换算到 content 坐标系（item.position 的原点）；DOM 更新后还要平移的，先按平移后的位置算
+		const origin = state.contentStart - getPendingShift();
 		store.position.updateVisibleRange(
-			state.viewportStart - state.contentStart - overscan,
-			state.viewportEnd - state.contentStart + overscan
+			state.viewportStart - origin - overscan,
+			state.viewportEnd - origin + overscan
 		);
+		updateSticky(state);
 	};
 
 	/**
@@ -281,6 +297,7 @@ export const useRecycleList = (
 	// ---------------------------------------------------------------------
 	// 定位之后保持：scrollToIndex 保持一小段时间，inverted 停在末端时一直跟随
 	const alignment = useAlignment({ store, viewport, keys: K, onAlign: () => setVisibleItemRange() });
+	const { shift, syncHead, getPendingShift } = useAnchor({ store, viewport, alignment, onShift: () => setVisibleItemRange() });
 
 	/**
 	 * 写入滚动位置
@@ -342,22 +359,26 @@ export const useRecycleList = (
 	 * @returns 是否定位了
 	 */
 	const alignToIndex = (index: number, align: ScrollToIndexOptions['align'], offset: number, ifNeeded: boolean) => {
-		const raw = store.nodes.get(index)?.raw;
-		if (!raw || !(raw.position >= 0)) return false;
+		const node = store.nodes.get(index);
+		if (!node || !(node.raw.position >= 0)) return false;
+		const { raw } = node;
 		const state = viewport.state();
 		if (!state) return false;
+		// 起点一侧被吸顶的标题盖住的部分不算可见
+		const inset = getInset(node);
+		const visibleSize = state.clientSize - inset;
 		// position 以 content 为原点，换算成滚动坐标：content 之前可能有 header、加载状态，或外部容器的前置内容
 		const start = state.contentStart + raw.position;
 		const end = start + raw.size;
-		const isBelowStart = start >= state.viewportStart;
+		const isBelowStart = start >= state.viewportStart + inset;
 		if ((ifNeeded || align === 'nearest') && isBelowStart && end <= state.viewportEnd) return false;
 		let target = start;
-		if (raw.size <= state.clientSize) {
-			align === 'nearest' && isBelowStart && (target = end - state.clientSize);
-			align === 'center' && (target = Math.max(0, start - (state.clientSize - raw.size) / 2));
+		if (raw.size <= visibleSize) {
+			align === 'nearest' && isBelowStart && (target = end - visibleSize);
+			align === 'center' && (target = Math.max(inset, start - (visibleSize - raw.size) / 2));
 		}
 		// 交叉轴保持原位（如表格横向滚动后定位某一行，不把横向滚动拉回开头）
-		writeScroll({ [K.axis]: target + offset, [K.crossAxis]: viewport.crossOffset });
+		writeScroll({ [K.axis]: target - inset + offset, [K.crossAxis]: viewport.crossOffset });
 		return true;
 	};
 
@@ -437,11 +458,12 @@ export const useRecycleList = (
 	 * @param options.reversed inverted 本地翻页时逆序补建更早的数据
 	 * @param options.force 已测量的节点也重新构建，用于整体重测
 	 * @param options.keep force 时仍然跳过的节点（正在渲染的行）
+	 * @param options.anchor 重排后画面保持不动，以哪一行为准见 useAnchor；不传时不补偿（在末尾接着构建）
 	 */
 	const layoutRange = async (
 		start: number,
 		end: number,
-		options: { reversed?: boolean; force?: boolean; keep?: Set<RecycleListItemNodeRaw> } = {}
+		options: { reversed?: boolean; force?: boolean; keep?: Set<RecycleListItemNodeRaw>; anchor?: 'change' | 'resize' } = {}
 	) => {
 		if (start === end) {
 			commitBuildState();
@@ -463,7 +485,7 @@ export const useRecycleList = (
 			.map(measure)
 			.filter(Boolean) as RecycleListItemNodeRaw[];
 		measured.length > 0 && followMotion();
-		store.layout.refresh();
+		options.anchor ? store.relayout(options.anchor) : store.layout.refresh();
 
 		// 外部滚动源的边界依赖真实 DOM 尺寸，等 patch 完成后再量
 		await viewport.settle();
@@ -482,26 +504,32 @@ export const useRecycleList = (
 		if (--runningLayouts > 0) return;
 		commitBuildState();
 		layoutInterrupter.next();
+		// 有了平均尺寸，其余的本地数据不必实测：接着构建完，内容尺寸从首屏起就完整
+		store.nodes.average && buildLocalPage();
 	};
+
+	// 正在渲染的行（含即将渲染出来的）：可见范围内的，加上位置在它之外的吸顶标题
+	const getRendered = () => [...store.states.data.flat(), ...getSections().map(({ title }) => title)];
 
 	/**
 	 * 整体重新测量已构建的节点并重排
 	 *
 	 * 正在渲染的行保留几何、按 DOM 重测（不进隐藏池，画面不空）；其余已构建的行清空后在隐藏池分片重测，
-	 * 包括渲染着但还没有尺寸的（在隐藏的容器里打开，量到的都是 0）
+	 * 包括渲染着但还没有尺寸的（在隐藏的容器里打开，量到的都是 0）。
+	 * 能按平均尺寸预估时其余的行不进隐藏池：渲染着的行变了就按新的平均尺寸重新预估，没变则保留
 	 */
 	const refreshLayout = async () => {
 		viewport.invalidate();
-		const rendered = new Set(store.states.data.flat().filter(node => node.raw.size));
+		const rendered = new Set(getRendered().filter(node => node.raw.size));
 		const [start, end] = store.local.builtRange;
-		await layoutRange(start, end, { force: true, keep: rendered });
+		await layoutRange(start, end, { force: resample() || !store.nodes.isEstimable, keep: rendered, anchor: 'resize' });
 		rendered.forEach(handleRowResize);
 	};
 
 	/**
 	 * 构建加载方向末端的一批：骨架、远程的一页、本地数据的下一批
 	 *
-	 * inverted 下内容向上撑开：构建期间锁定滚动，结束后补偿滚动距离，视口保持不跳动；贴住末端时在 layoutRange 里已经贴好
+	 * inverted 下内容向上撑开：构建期间不响应滚动，重排时补偿滚动距离，视口保持不跳动
 	 * @param start 区间起点
 	 * @param end 区间终点
 	 * @param options 构建选项
@@ -513,17 +541,7 @@ export const useRecycleList = (
 			return;
 		}
 		lock();
-		const originalSize = store.states.contentMaxSize;
-		const originalState = viewport.state();
-		await layoutRange(start, end, options);
-		const state = viewport.state();
-		// 外部滚动源下隐藏过则没有可比的位置，不动承载者
-		if (!alignment.isPinned() && state && originalState) {
-			// 外部滚动源还要叠加 content 起点的平移
-			const shift = viewport.external ? state.contentStart - originalState.contentStart : 0;
-			viewport.scrollTo(Math.max(0, viewport.offset + store.states.contentMaxSize - originalSize + shift));
-		}
-		setVisibleItemRange();
+		await layoutRange(start, end, { ...options, anchor: 'change' });
 		unlock();
 	};
 
@@ -536,8 +554,10 @@ export const useRecycleList = (
 	const buildLocalPage = async () => {
 		if (isBuildingLocal || !store.local.hasMore) return false;
 		isBuildingLocal = true;
-		const { start, end, reversed } = store.local.consumePage()!;
-		await layoutPage(start, end, { reversed });
+		// 首批还在测量：等它测完，其余的按平均尺寸预估，不必再实测一批
+		store.nodes.isEstimable && !store.nodes.average && await waitForLayouts();
+		const page = store.local.consumePage();
+		page && await layoutPage(page.start, page.end, page);
 		isBuildingLocal = false;
 		return true;
 	};
@@ -553,25 +573,9 @@ export const useRecycleList = (
 		await layoutPage(start, end);
 	};
 
-	// 回收没有数据落地的骨架占位
+	// 回收没有数据落地的骨架占位（请求失败时为预分配的骨架）
 	const discardPlaceholders = async () => {
-		if (!store.nodes.trimPlaceholders()) return;
-		store.layout.refresh();
-		await syncVisibleRange(true);
-	};
-
-	/**
-	 * 请求失败：收回为它预分配的骨架；inverted 的骨架在头部，收回后滚动位置随之退回
-	 * @returns 收回完成
-	 */
-	const handleLoadError = async () => {
-		if (!store.props.inverted) return discardPlaceholders();
-		const { contentMaxSize } = store.states;
-		const { offset } = viewport;
-		lock();
-		await discardPlaceholders();
-		viewport.scrollTo(Math.max(0, offset - (contentMaxSize - store.states.contentMaxSize)));
-		unlock();
+		store.trim() && await syncVisibleRange(true);
 	};
 
 	/**
@@ -594,7 +598,7 @@ export const useRecycleList = (
 		try {
 			result = await store.fetchPage(onBeforeCommit);
 		} catch (e) {
-			!isStale() && await handleLoadError();
+			!isStale() && await discardPlaceholders();
 			throw e;
 		}
 		if (!result) return false;
@@ -700,7 +704,10 @@ export const useRecycleList = (
 	 */
 	const handleScroll = (e: any) => {
 		alignment.track();
-		if (isLocked() || isFollowing()) return;
+		if (isLocked() || isFollowing()) {
+			updateSticky();
+			return;
+		}
 		// 隐藏的列表不响应承载者的滚动：不加载、不广播、不触发 scroll
 		if (viewport.external && !viewport.state()) return;
 		activate();
@@ -721,47 +728,6 @@ export const useRecycleList = (
 		e && handleScroll(e);
 	};
 
-	/**
-	 * 滚动补偿的锚点：渲染范围内第一个起点不早于视口起点的项，找不到时取首个渲染项
-	 *
-	 * 首个渲染项常在视口上方的 overscan 区：它自身变高时位置不变，视口里的内容却被推走，拿它当锚点就补偿不到
-	 * @returns 锚点在 rebuildData 中的下标
-	 */
-	const getAnchorIndex = () => {
-		const { firstItemIndex, lastItemIndex, rebuildData } = store.states;
-		viewport.invalidate();
-		const state = viewport.state();
-		if (!state) return firstItemIndex;
-		const start = state.viewportStart - state.contentStart;
-		for (let i = firstItemIndex; i <= lastItemIndex; i++) {
-			const position = rebuildData[i]?.raw.position;
-			if (typeof position === 'number' && position >= start) return i;
-		}
-		return firstItemIndex;
-	};
-
-	/**
-	 * 执行会改变布局的操作，并按锚点的位移补偿滚动，画面保持不动
-	 * @param update 改变布局的操作
-	 */
-	const preserveAnchor = async (update: () => unknown) => {
-		// 刚定位过、停在末端：重排后重新定位，见 useAlignment
-		if (alignment.isHeld()) {
-			await update();
-			alignment.realign();
-			return;
-		}
-		const anchorIndex = getAnchorIndex();
-		const oldPosition = store.states.rebuildData[anchorIndex]?.raw.position;
-		await update();
-		const newPosition = store.states.rebuildData[anchorIndex]?.raw.position;
-
-		// item 尚未完成初始定位（position = -1000）时不补偿
-		if (typeof oldPosition === 'number' && oldPosition >= 0 && typeof newPosition === 'number') {
-			viewport.scrollTo(viewport.offset + (newPosition - oldPosition));
-		}
-	};
-
 	// 视口尺寸变了：记下新的主轴尺寸，几何缓存作废
 	const syncClientSize = () => {
 		lastClientSize = viewport.state()?.clientSize || wrapper.value[K.clientSize];
@@ -774,7 +740,7 @@ export const useRecycleList = (
 		syncClientSize();
 		if (!hasRealNodes()) return;
 
-		await preserveAnchor(refreshLayout);
+		await refreshLayout();
 	}, 50, {
 		leading: false,
 		trailing: true
@@ -785,13 +751,11 @@ export const useRecycleList = (
 	 *
 	 * 两种来源：行渲染出来时的首次测量（如在原对象上改了视口外某行影响尺寸的字段，渲染出来才能读到真实尺寸），
 	 * 以及已渲染的行自身内容变化（展开、编辑、图片撑开等）。
-	 * 同一个微任务内的变化合并处理，只重排一次；变化的行在锚点之前时补偿滚动
+	 * 同一个微任务内的变化合并处理，只重排一次；变化的行在锚点之前时补偿滚动。
+	 * 不等正在进行的 layoutRange：行按实际高度依次排列，记录还没改过来时后面的行都偏了，隐藏池的分片之间浏览器可能绘制
 	 */
 	const renderedRows = new Set<RecycleListItemNodeRaw>();
 	const correctRenderedRows = async () => {
-		while (runningLayouts > 0) {
-			await layoutInterrupter;
-		}
 		const nodes = [...renderedRows];
 		renderedRows.clear();
 		if (!isMounted.value) return;
@@ -803,8 +767,8 @@ export const useRecycleList = (
 		if (!changed.length) return;
 
 		followMotion();
-		// 写回尺寸不改位置，锚点的原位置在重排前读取仍然有效
-		await preserveAnchor(() => store.layout.refresh());
+		store.relayout('resize');
+		await nextTick();
 		syncVisibleRange();
 		settleMotion();
 		emit('row-resize', changed.map(node => ({ size: node.raw.size, index: node.raw.index })));
@@ -820,7 +784,7 @@ export const useRecycleList = (
 	};
 
 	// 按 DOM 校正正在渲染的行：记录的尺寸可能只是估计值，而 DOM 尺寸没变时行监听不会回调
-	const correctRendered = () => store.states.data.flat().forEach(handleRowResize);
+	const correctRendered = () => getRendered().forEach(handleRowResize);
 
 	/**
 	 * 刷新视口几何与可见范围，并按已渲染行的实际尺寸校正一次
@@ -867,6 +831,13 @@ export const useRecycleList = (
 		setVisibleItemRange();
 	};
 
+	// 滚动内容（含首部、末尾插槽）的尺寸变化
+	const handleContentResize = () => {
+		syncHead();
+		updateSticky();
+		alignment.realign();
+	};
+
 	/**
 	 * 外部承载者尺寸变化
 	 *
@@ -905,32 +876,6 @@ export const useRecycleList = (
 	};
 
 	/**
-	 * 列表被之前的内容整体推走、视口原本在列表里（见 ExternalViewport.refreshBounds）：滚动位置随之平移，列表在视口中保持不动
-	 *
-	 * 例如倒序列表刚贴到末尾，前置内容随即收起：不平移的话视口会越过列表末端。
-	 * 程序化滚动的流程进行中不处理：倒序补建、贴底等流程已按 content 起点的变化换算目标位置，再平移会重复；
-	 * 流程结束后屏蔽 scroll 事件的那一帧照常处理，贴底后紧接着的平移就落在这一帧里。
-	 *
-	 * 滚动位置写入后会被取整：不足 1px 的部分留到下一次一起补，连续的小平移（如前置内容的展开动画）不会越积越偏，
-	 * 来回的亚像素抖动相互抵消，不写滚动位置
-	 * @param delta 列表起点的平移量
-	 */
-	let displaceRemainder = 0;
-	const handleDisplace = (delta: number) => {
-		if (isRunning()) return;
-		const offset = viewport.offset;
-		const target = offset + delta + displaceRemainder;
-		if (Math.abs(target - offset) < 1) {
-			displaceRemainder += delta;
-			return;
-		}
-		viewport.scrollTo(target);
-		// 写入被夹到边界时差值会很大，不再累计
-		const rest = target - viewport.offset;
-		displaceRemainder = Math.abs(rest) < 1 ? rest : 0;
-	};
-
-	/**
 	 * 按当前 fill 重建滚动源；挂载、fill / vertical 变化时调用
 	 * 原 bindExternalViewport / unbindExternalViewport
 	 */
@@ -951,16 +896,16 @@ export const useRecycleList = (
 		setVisibleItemRange(true);
 	};
 
-	// 设置初始数据（模拟分页，只构建已构建区间，剩余部分随滚动构建；全部有预估尺寸时一次构建完）
+	// 设置初始数据（模拟分页，只构建已构建区间，其余见 buildLocalPage）
 	const setDataSource = async (v: any, oldV: any) => {
 		if (!Array.isArray(v) || oldV === v) return;
 
 		const previous = [...visibleEls.keys()].map(node => ({ node, data: node.raw.data }));
-		if (!store.setData(v)) return;
+		if (!store.relayout('change', () => store.setData(v))) return;
 
 		// 有新的行要先在隐藏池里测量：不等它们，已有的行先动
 		store.nodes.pending.size && settleMotion();
-		await layoutRange(...store.local.builtRange);
+		await layoutRange(...store.local.builtRange, { anchor: 'change' });
 		// 元素沿用、数据换了的行，尺寸只是估计值，而 DOM 尺寸没变时行监听不会回调：按 DOM 校正一次。
 		// 数据没换的行尺寸仍然有效，新渲染的行由行监听测量，都不必在这里再读一次布局
 		previous.forEach(({ node, data }) => node.raw.data !== data && handleRowResize(node));
@@ -999,7 +944,7 @@ export const useRecycleList = (
 
 	onMounted(() => {
 		Resize.on(wrapper.value, handleWrapperResize);
-		Resize.on(scroller.value.content, alignment.realign);
+		Resize.on(scroller.value.content, handleContentResize);
 		rebindViewport();
 		loadData();
 		isMounted.value = true;
@@ -1009,7 +954,7 @@ export const useRecycleList = (
 		isMounted.value = false;
 		viewport.unbind();
 		Resize.off(wrapper.value, handleWrapperResize);
-		Resize.off(scroller.value.content, alignment.realign);
+		Resize.off(scroller.value.content, handleContentResize);
 		store.motions.delete(motion);
 	});
 
@@ -1035,10 +980,10 @@ export const useRecycleList = (
 	const relayoutColumns = async () => {
 		if (!isMounted.value) return void store.layout.refresh();
 		// 尺寸整体变化（rem 变了等）：两步都保持首个可见项不动
-		await preserveAnchor(() => store.layout.refresh());
-		syncVisibleRange();
+		store.relayout('resize');
 		await nextTick();
-		isMounted.value && preserveAnchor(refreshLayout);
+		syncVisibleRange();
+		isMounted.value && refreshLayout();
 	};
 
 	// 1 个单位的 px 变了（旋转屏幕、视口跨过封顶宽度、业务调整 --rem）：预估尺寸与列间距都按新值换算，再走列宽变化的流程
@@ -1066,9 +1011,10 @@ export const useRecycleList = (
 			async (v) => {
 				store.syncProps({ estimateSize: v });
 				if (!isMounted.value) return;
-				let changed = false;
-				await preserveAnchor(() => (changed = store.nodes.reestimate()) && store.layout.refresh());
-				if (!changed || !isMounted.value) return;
+				if (!store.nodes.reestimate()) return;
+				store.relayout('resize');
+				await nextTick();
+				if (!isMounted.value) return;
 				await refreshViewport();
 				isMounted.value && store.local.hasMore && loadData();
 			}
@@ -1083,6 +1029,15 @@ export const useRecycleList = (
 			() => {
 				store.syncProps({ columns: props.columns, gap: props.gap });
 				return relayoutColumns();
+			}
+		);
+
+		// 占的列数没变时什么都不做，理由同 estimateSize
+		watch(
+			() => props.getSpan,
+			(v) => {
+				store.syncProps({ getSpan: v });
+				return store.nodes.respan() ? relayoutColumns() : undefined;
 			}
 		);
 
@@ -1153,48 +1108,87 @@ export const useRecycleList = (
 		</ScrollState>
 	);
 
-	const renderItem = (item: RecycleListItemNodeRaw) => (
+	const renderContent = (item: RecycleListItemNodeRaw) => slots.default?.({ row: item.states.data || {}, index: item.states.index });
+
+	// 多列且可以跨列：各项的宽度、同列两项之间的距离不一定相同
+	const isSpanned = computed(() => !!store.props.getSpan && store.props.columns > 1);
+
+	/**
+	 * 跨列项的交叉轴尺寸：几列之和，加上跨过的列间距
+	 * @param node 节点
+	 * @returns 样式；只占一列时为 undefined
+	 */
+	const getSpanStyle = (node: RecycleListItemNodeRaw) => {
+		const span = Math.min(node.raw.span, store.props.columns);
+		return span > 1 ? { [K.size]: `calc(${span * 100}% + ${(span - 1) * store.states.gap}px)` } : undefined;
+	};
+
+	// 行只是普通元素：尺寸经 Resize 的共用模式监听，单行变化只校正该行（见 use-measure）
+	const renderRow = (item: RecycleListItemNodeRaw, style?: CSSProperties, className = 'vc-recycle-list__item') => (
+		<div
+			key={item.id}
+			class={className}
+			style={style}
+			// vnode 钩子不在元素的 JSX 类型里：经展开传入
+			{...{
+				onVnodeMounted: (vnode: VNode) => observeRow(item, vnode.el as HTMLElement),
+				onVnodeBeforeUnmount: (vnode: VNode) => unobserveRow(item, vnode.el as HTMLElement)
+			}}
+		>
+			{ renderContent(item) }
+		</div>
+	);
+
+	// 吸顶的标题渲染在舞台上（见 use-sticky），列里只留等长的空位
+	const renderSpace = (item: RecycleListItemNodeRaw, style?: CSSProperties) => (
+		<div style={{ ...style, [K.contentSize]: `${item.raw.size}px` }} />
+	);
+
+	const renderItem = (item: RecycleListItemNodeRaw, style?: CSSProperties) => (
 		<Fragment key={item.id}>
 			{
 				item.states.isPlaceholder && hasPlaceholder.value && (
-					<div class="vc-recycle-list__placeholder">{ renderPlaceholder() }</div>
+					<div class="vc-recycle-list__placeholder" style={style}>{ renderPlaceholder() }</div>
 				)
 			}
-			{
-				!item.states.isPlaceholder && (
-					// 行只是普通元素：尺寸经 Resize 的共用模式监听，单行变化只校正该行（见 use-measure）
-					<div
-						class="vc-recycle-list__item"
-						// vnode 钩子不在元素的 JSX 类型里：经展开传入
-						{...{
-							onVnodeMounted: (vnode: VNode) => observeRow(item, vnode.el as HTMLElement),
-							onVnodeBeforeUnmount: (vnode: VNode) => unobserveRow(item, vnode.el as HTMLElement)
-						}}
-					>
-						{ slots.default?.({ row: item.states.data || {}, index: item.states.index }) }
-					</div>
-				)
-			}
+			{ !item.states.isPlaceholder && (isTitle(item) ? renderSpace(item, style) : renderRow(item, style)) }
 		</Fragment>
 	);
 
-	// 每列一个容器，用 translate 定位到该列首个可见项的位置；列内元素按流式排布
-	const renderColumn = (column: { index: number; offset: number[] }, columnIndex: number) => (
-		<Fragment key={columnIndex}>
-			<div
-				style={{
-					[K.columnSize]: store.states.columnSize,
-					[K.paddingColumnHead]: `${column.offset[0]}px`,
-					[K.paddingColumnTail]: `${column.offset[1]}px`,
-					transform: `${K.translateAxis}(${store.states.data[columnIndex][0]?.raw.position || 0}px)`
-				}}
-				class={[{ 'is-inverted': store.props.inverted }, 'vc-recycle-list__column']}
-			>
-				{ store.states.data[columnIndex].map(renderItem) }
-			</div>
-			{ !props.vertical && columnIndex < store.props.columns - 1 && (<br />) }
-		</Fragment>
-	);
+	// 有跨列的项时，同列的两项之间隔着从别的列伸过来的项：按位置补上这段距离
+	const renderItems = (items: RecycleListItemNodeRaw[]) => {
+		if (!isSpanned.value) return items.map(item => renderItem(item));
+		return items.map((item, index) => {
+			const previous = items[index - 1]?.raw;
+			const distance = previous ? item.raw.position - previous.position - previous.size : 0;
+			return renderItem(item, { ...getSpanStyle(item), [K.marginStart]: distance ? `${distance}px` : undefined });
+		});
+	};
+
+	// 每列一个容器，用 translate 定位到该列首个可见项的位置；列内元素按流式排布。
+	// 只平移整数像素，小数部分留给布局：布局绘制时对齐物理像素，平移不对齐，文字与边线会发虚
+	const renderColumn = (column: { index: number; offset: number[] }, columnIndex: number) => {
+		const items = store.states.data[columnIndex];
+		const position = items[0]?.raw.position || 0;
+		const translate = Math.floor(position);
+		return (
+			<Fragment key={columnIndex}>
+				<div
+					style={{
+						[K.columnSize]: store.states.columnSize,
+						[K.paddingColumnHead]: `${column.offset[0]}px`,
+						[K.paddingColumnTail]: `${column.offset[1]}px`,
+						[K.paddingStart]: position > translate ? `${position - translate}px` : undefined,
+						transform: `${K.translateAxis}(${translate}px)`
+					}}
+					class={[{ 'is-inverted': store.props.inverted }, 'vc-recycle-list__column']}
+				>
+					{ renderItems(items) }
+				</div>
+				{ !props.vertical && columnIndex < store.props.columns - 1 && (<br />) }
+			</Fragment>
+		);
+	};
 
 	// 隐藏测量池：待测量节点与骨架在这里先渲染一次以读取真实尺寸
 	// 隐藏池只为量尺寸而渲染：整个池包在一个 Measuring 里，池里的组件可据此跳过图片请求等与尺寸无关的副作用
@@ -1215,8 +1209,9 @@ export const useRecycleList = (
 							<div
 								ref={v => trackPooled(item, v)}
 								class="vc-recycle-list__hidden"
+								style={getSpanStyle(item)}
 							>
-								{ slots.default?.({ row: item.states.data || {}, index: item.states.index }) }
+								{ renderContent(item) }
 							</div>
 						)
 					}}
@@ -1234,7 +1229,8 @@ export const useRecycleList = (
 				'vcm-recycle-list': mobile,
 				'is-horizontal': !props.vertical,
 				'is-external': !props.fill,
-				'is-inverted': store.props.inverted
+				'is-inverted': store.props.inverted,
+				'is-span': isSpanned.value
 			}]}
 			pullable={props.pullable}
 			inverted={store.props.inverted}
@@ -1244,6 +1240,7 @@ export const useRecycleList = (
 			render={renderer.value.refresh}
 			onRefresh={handleRefresh}
 		>
+			{ !props.fill && renderStage(renderRow) }
 			<Scroller
 				ref={scroller}
 				class="vc-recycle-list__wrapper"
@@ -1261,6 +1258,7 @@ export const useRecycleList = (
 					class="vc-recycle-list__content"
 					style={{ [K.contentSize]: store.states.contentMaxSize + 'px' }}
 				>
+					{ props.fill && renderStage(renderRow) }
 					{ store.states.columns.map(renderColumn) }
 					{ renderPool() }
 				</div>

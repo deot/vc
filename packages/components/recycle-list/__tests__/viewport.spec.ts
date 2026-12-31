@@ -1,26 +1,13 @@
 // @vitest-environment jsdom
 
-import { ExternalCarrier, resolveExternalCarrier } from '../../scroller/core/carrier';
+import { ExternalCarrier, getAxisKeys, resolveExternalCarrier } from '../../scroller/core/carrier';
 import { invalidateViewport, registerViewport } from '../viewport/external/registry';
 import { ScrollerManager } from '../../scroller/core/manager';
 import type { ScrollerInstance } from '../../scroller/core/manager';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const verticalKeys = {
-	axis: 'y' as const,
-	scrollAxis: 'scrollTop' as const,
-	clientSize: 'clientHeight' as const,
-	scrollSize: 'scrollHeight' as const,
-	offsetSize: 'offsetHeight' as const
-};
-
-const horizontalKeys = {
-	axis: 'x' as const,
-	scrollAxis: 'scrollLeft' as const,
-	clientSize: 'clientWidth' as const,
-	scrollSize: 'scrollWidth' as const,
-	offsetSize: 'offsetWidth' as const
-};
+const verticalKeys = getAxisKeys(true);
+const horizontalKeys = getAxisKeys(false);
 
 const restorers: Array<() => void> = [];
 

@@ -67,6 +67,42 @@ export const getPadding = (el: Element) => {
 };
 
 /**
+ * 元素的布局尺寸：与 offsetHeight / offsetWidth 一样含 padding 与边框、不受 transform 影响，但不取整
+ *
+ * 多个元素首尾相接时用它：行高带小数（移动端多数屏宽、浏览器缩放时）时，取整的误差会逐行累积
+ * @param el 目标元素
+ * @param vertical 取高度还是宽度
+ * @returns 尺寸，单位 px；没有渲染时为 0
+ */
+export const getLayoutSize = (el: HTMLElement, vertical = true) => {
+	const rounded = vertical ? el.offsetHeight : el.offsetWidth;
+	if (!rounded) return 0;
+	const style = getComputedStyle(el);
+	const size = parseFloat(vertical ? style.height : style.width);
+	// 行内元素没有计算后的尺寸（auto）
+	if (Number.isNaN(size)) return rounded;
+	if (style.boxSizing === 'border-box') return size;
+	const extras = vertical
+		? [style.paddingTop, style.paddingBottom, style.borderTopWidth, style.borderBottomWidth]
+		: [style.paddingLeft, style.paddingRight, style.borderLeftWidth, style.borderRightWidth];
+	return extras.reduce((sum, extra) => sum + (parseFloat(extra) || 0), size);
+};
+
+/**
+ * 浏览器布局时取整的最大误差：以 1/64px（Firefox 为 1/60px）为单位，页面缩小到 50% 时翻倍
+ */
+const LAYOUT_PRECISION = 1 / 32;
+
+/**
+ * 两个布局尺寸是否相同；默认只差在浏览器的取整上也算
+ * @param a 尺寸
+ * @param b 尺寸
+ * @param precision 相差多少以内算相同
+ * @returns 是否视为相同
+ */
+export const isSameSize = (a: number, b: number, precision = LAYOUT_PRECISION) => Math.abs(a - b) < precision;
+
+/**
  * 元素受祖先 transform（如 scale）影响的缩放比例：视口中的尺寸与 CSS 尺寸之比
  * @param el 目标元素
  * @param axis 按哪个方向的尺寸计算

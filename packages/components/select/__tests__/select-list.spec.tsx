@@ -158,6 +158,33 @@ describe('select-list virtualized', () => {
 		expect(spy).toHaveBeenLastCalledWith(49, { align: 'center', offset: 0, ifNeeded: false });
 		wrapper.unmount();
 	});
+	it('行高带小数时，预估值与渲染出来的行一样高，不取整', async () => {
+		const origin = window.getComputedStyle.bind(window);
+		vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) {
+			return this.closest('.vc-recycle-list__item') ? 33 : 0;
+		});
+		vi.stubGlobal('getComputedStyle', (el: Element, pseudo?: string) => {
+			const style = origin(el, pseudo);
+			if (!el.closest('.vc-recycle-list__item')) return style;
+			// 行自己带留白：计算样式的高度不含它
+			const overrides: any = el.classList.contains('row')
+				? { height: '20.6px', boxSizing: 'content-box', paddingTop: '6px', paddingBottom: '6px' }
+				: { height: '32.6px', boxSizing: 'border-box' };
+			return new Proxy(style, { get: (target: any, key) => overrides[key] ?? target[key] });
+		});
+		const wrapper = mount(() => (
+			<SelectList data={Array.from({ length: 100 }, (_, id) => ({ id, label: `L${id}` }))} virtualized>
+				{{ default: renderRow }}
+			</SelectList>
+		), { attachTo: document.body });
+		await new Promise(resolve => setTimeout(resolve, 100));
+		const { store } = wrapper.findComponent(RecycleList).vm as any;
+		expect(store.states.contentMaxSize).toBeCloseTo(3260, 2);
+		wrapper.unmount();
+		vi.restoreAllMocks();
+		vi.unstubAllGlobals();
+	});
+
 	it('滚动期间根节点带 is-scrolling（只算带动了列表的滚动），停下后移除，重渲染不丢', async () => {
 		vi.useFakeTimers();
 		const data = ref<any[]>([{ id: 1, label: 'A' }]);

@@ -35,8 +35,13 @@ $sizes: (
 		transition: transform 300ms ease-out;
 	}
 
-	// inverted 在尾部上拉：提示条贴在底部之外（横向由后面的 is-horizontal 覆盖）
 	@include when(inverted) {
+		// 首部变高变矮时由组件补偿滚动位置（见 use-anchor），浏览器不再重复补偿
+		@include element(wrapper) {
+			overflow-anchor: none;
+		}
+
+		// 在尾部上拉：提示条贴在底部之外（横向由后面的 is-horizontal 覆盖）
 		@include element(pull) {
 			top: 100%;
 			bottom: auto;
@@ -83,6 +88,24 @@ $sizes: (
 		}
 	}
 
+	// 行内吸顶：舞台不占排版位置；每组一个等长的框，标题停在吸附线上，到了框的末端被带走
+	@include element(stage) {
+		position: relative;
+		z-index: 1;
+		height: 0;
+	}
+
+	@include element(section) {
+		position: absolute;
+		inset-inline: 0;
+		pointer-events: none;
+	}
+
+	@include element(sticky) {
+		position: sticky;
+		pointer-events: auto;
+	}
+
 	@include element(pool) {
 		position: absolute;
 		top: -1000px;
@@ -102,8 +125,19 @@ $sizes: (
 		width: 100%;
 	}
 
-	// 可见行的容器，尺寸即行的尺寸
-	@include element(item) {
+	// 跨列的项伸进后面几列的范围：列的空白处不挡住它的点击
+	@include when(span) {
+		@include element(column) {
+			pointer-events: none;
+		}
+
+		@include element((item, placeholder)) {
+			pointer-events: auto;
+		}
+	}
+
+	// 可见行的容器、隐藏池里的行，尺寸即行的尺寸
+	@include element((item, hidden)) {
 		box-sizing: border-box;
 	}
 
@@ -155,6 +189,23 @@ $sizes: (
 				display: inline-flex;
 				height: 100%;
 			}
+		}
+
+		// 浮动使它不占位置，又取得到列表的高度
+		@include element(stage) {
+			float: left;
+			width: 0;
+			height: 100%;
+		}
+
+		@include element(section) {
+			display: flex;
+			inset-inline: auto;
+			inset-block: 0;
+		}
+
+		@include element(sticky) {
+			flex: none;
 		}
 
 		@include element(pool) {

@@ -14,7 +14,9 @@ import type { ListMotion } from '../../transition/hooks/use-list-motion';
 /**
  * 被 store 接管的 props：共享同一 Store 的多个实例以 store.props 为准，而非各自的组件 props
  */
-export const STORE_PROP_KEYS = ['primaryKey', 'batchCount', 'bufferCount', 'estimateSize', 'inverted', 'columns', 'gap', 'loadData'] as const;
+export const STORE_PROP_KEYS = [
+	'primaryKey', 'batchCount', 'bufferCount', 'estimateSize', 'inverted', 'columns', 'gap', 'getSpan', 'loadData'
+] as const;
 
 /**
  * 按组件 props 定义生成带默认值的响应式 store.props
@@ -74,8 +76,18 @@ export class Store extends BaseWatcher {
 	 * 使用这个 store 的各个列表的动画（animated）
 	 */
 	motions = new Set<ListMotion>();
+	/**
+	 * 使用这个 store 的各个列表：重排前记下锚点，返回值在重排后补偿自己的滚动位置（见 useAnchor）
+	 */
+	anchors = new Set<(type: 'change' | 'resize') => () => void>();
 
 	props = createStoreProps();
+
+	/**
+	 * 逐行循环里读取用：每次 toRaw 也要经过一次代理
+	 */
+	rawProps = toRaw(this.props);
+	rawStates = toRaw(this.states);
 
 	constructor(options: Partial<Props>) {
 		super();
@@ -96,6 +108,8 @@ export class Store extends BaseWatcher {
 	 */
 	setData(data: any[]): boolean {
 		const { originalData } = this.local;
+		// 清空后换上的可能是另一种内容：重新实测
+		!data.length && this.nodes.resample([]);
 		if (!this.local.setData(data)) return false;
 		const isAligned = this.nodes.isAligned();
 		let isAnimated = false;
@@ -112,18 +126,31 @@ export class Store extends BaseWatcher {
 	}
 
 	/**
+	 * 重排，各个列表的画面保持不动
+	 * @param type 增删了行，还是只有尺寸变了
+	 * @param update 改变布局的操作（同步），返回是否有变化；不传时按现有的尺寸重排
+	 * @returns update 的返回值
+	 */
+	relayout(type: 'change' | 'resize', update: () => boolean | void = () => this.layout.refresh()) {
+		const restores = [...this.anchors].map(capture => capture(type));
+		const result = update();
+		restores.forEach(restore => restore());
+		return result;
+	}
+
+	/**
 	 * 取数据项标识的函数，见 createRowKeyGetter
 	 * @returns 取标识的函数
 	 */
 	get getKey() {
-		return createRowKeyGetter(toRaw(this.props).primaryKey);
+		return createRowKeyGetter(this.rawProps.primaryKey);
 	}
 
 	/**
 	 * 同步被 store 接管的属性；只覆盖传入的键
 	 *
 	 * 组件自建 store 时由组件属性驱动；共享 store 时以 store.props 为准，由使用方直接改。
-	 * 传入的键即使值为 undefined 也会写入：estimateSize 没有默认值，撤掉时要能回到逐项测量
+	 * 传入的键即使值为 undefined 也会写入：estimateSize 没有默认值，撤掉时要能回到默认的预估方式
 	 * @param next 待同步的属性
 	 */
 	syncProps(next: Partial<Props>) {
@@ -175,12 +202,23 @@ export class Store extends BaseWatcher {
 	}
 
 	/**
-	 * 终止加载，回收无效占位并重排
+	 * 回收没有数据落地的占位并重排；inverted 的占位在头部，收回后滚动位置随之退回
+	 * @returns 是否有占位被回收
+	 */
+	trim() {
+		return this.relayout('change', () => {
+			if (!this.nodes.trimPlaceholders()) return false;
+			this.layout.refresh();
+			return true;
+		});
+	}
+
+	/**
+	 * 终止加载，回收无效占位
 	 */
 	stop() {
 		this.states.isEnd = true;
-		this.nodes.trimPlaceholders();
-		this.layout.refresh();
+		this.trim();
 	}
 
 	/**

@@ -1,7 +1,6 @@
 import { toRaw } from 'vue';
 import { Utils } from '@deot/vc-shared';
 import type { Store } from './store';
-import type { RecycleListItemNodeRaw } from './base-watcher';
 
 /**
  * 列索引与可见范围查询
@@ -15,13 +14,9 @@ export class Position {
 	 */
 	columns: number[][] = [];
 	/**
-	 * 构建索引时的 rebuildData 身份，用于判断缓存是否仍有效
+	 * 构建索引时节点的版本：之后节点增减过，或重建过（位置已清空，要等重排，不能再参与二分）时，索引已失效
 	 */
-	source: RecycleListItemNodeRaw[] | null = null;
-	/**
-	 * 构建索引时 rebuildData 的长度
-	 */
-	sourceLength = 0;
+	private version = -1;
 
 	constructor(private store: Store) {}
 
@@ -29,12 +24,10 @@ export class Position {
 	 * 写入列索引缓存
 	 * 原 Store.setPositionIndex
 	 * @param columns 每列的数组下标列表
-	 * @param source 构建时的 rebuildData 原始引用
 	 */
-	set(columns: number[][], source: RecycleListItemNodeRaw[]) {
+	set(columns: number[][]) {
 		this.columns = columns;
-		this.source = source;
-		this.sourceLength = source.length;
+		this.version = this.store.nodes.version;
 	}
 
 	/**
@@ -52,7 +45,7 @@ export class Position {
 				columns[item.raw.column].push(index);
 			}
 		}
-		this.set(columns, rebuildData);
+		this.set(columns);
 		return columns;
 	}
 
@@ -79,7 +72,7 @@ export class Position {
 	/**
 	 * 按视口位置二分计算可见范围，写入 firstItemIndex / lastItemIndex
 	 *
-	 * rebuildData 可能在两次 layout.refresh 之间被增删（占位预分配、裁剪），
+	 * rebuildData 可能在两次 layout.refresh 之间被增删（占位预分配、裁剪）、其中的节点被重建（等待测量），
 	 * 此时列索引相对当前数组已失效，先全量重建再查
 	 * 原 Store.setRangeByPosition
 	 * @param headPosition 视口上沿（content 坐标系）
@@ -98,9 +91,7 @@ export class Position {
 			return;
 		}
 
-		const stale = this.source !== rebuildData
-			|| this.sourceLength !== length
-			|| this.columns.length !== cols;
+		const stale = this.version !== this.store.nodes.version || this.columns.length !== cols;
 		const columns = stale ? this.rebuild() : this.columns;
 
 		let firstIndex = length;

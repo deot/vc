@@ -10,31 +10,34 @@ export const ROW_SIZE = 40;
 export const CLIENT_SIZE = 200;
 
 /**
- * jsdom 不做布局：滚动内容的高度随列表的内容尺寸变化，滚动位置同浏览器一样限制在可滚动范围内。
+ * jsdom 不做布局：滚动内容的高度随列表的内容尺寸变化，滚动位置同浏览器一样限制在可滚动范围内；
+ * 行高可以带小数，同浏览器一样 offsetHeight 取整、计算样式不取整。
  * 行的内容写成 `<div class="row" data-id={id} />`。在用例文件顶层调用
- * @returns 每个用例可改的几何，与触发某个元素尺寸回调的函数
+ * @returns 每个用例可改的几何、触发某个元素尺寸回调的函数，与读取各行画在哪里的函数
  */
 export const mockGeometry = () => {
-	// 视口高、视口宽、行高（按 id）、列表末尾插槽的高度、动画位移等临时撑大的滚动高度
-	const geometry = { client: CLIENT_SIZE, width: 300, rows: {} as Record<number, number>, footer: 0, overflow: 0 };
+	// 视口高、视口宽、行高（按 id）、内容之前（inverted 的加载状态）与列表末尾插槽的高度、动画位移等临时撑大的滚动高度
+	const geometry = { client: CLIENT_SIZE, width: 300, rows: {} as Record<number, number>, header: 0, footer: 0, overflow: 0 };
 
 	const rowSizeOf = (el: Element) => {
-		const row = el.querySelector(el.classList.contains('vc-recycle-list__sticky') ? '.row' : ':scope > .row') as HTMLElement | null;
+		const row = el.querySelector(':scope > .row') as HTMLElement | null;
 		return row ? geometry.rows[Number(row.dataset.id)] ?? ROW_SIZE : 0;
 	};
 	const contentSizeOf = (el: Element) => {
 		const content = el.querySelector('.vc-recycle-list__content') as HTMLElement | null;
-		return parseFloat(content?.style.height || '0') + geometry.footer;
+		return geometry.header + parseFloat(content?.style.height || '0') + geometry.footer;
 	};
+	const computeStyle = window.getComputedStyle.bind(window);
 	const isWrapper = (el: Element) => el.classList.contains('vc-recycle-list__wrapper');
 
 	const sizes: Record<string, (el: HTMLElement) => number> = {
+		offsetTop: el => (el.classList.contains('vc-recycle-list__content') ? Math.round(geometry.header) : 0),
 		clientWidth: el => (isWrapper(el) ? geometry.width : 0),
 		offsetWidth: el => (isWrapper(el) ? geometry.width : 0),
 		clientHeight: el => (isWrapper(el) ? geometry.client : 0),
 		offsetHeight: (el) => {
 			if (isWrapper(el)) return geometry.client;
-			return el.classList.contains('vc-scroller__content') ? contentSizeOf(el) : rowSizeOf(el);
+			return Math.round(el.classList.contains('vc-scroller__content') ? contentSizeOf(el) : rowSizeOf(el));
 		},
 		scrollHeight: el => (isWrapper(el) ? Math.max(geometry.client, contentSizeOf(el) + geometry.overflow) : 0)
 	};
@@ -50,19 +53,28 @@ export const mockGeometry = () => {
 	const resize = (el: Element) => observers.filter(ro => ro.targets.has(el)).forEach(ro => ro.trigger(el));
 
 	beforeEach(() => {
-		Object.assign(geometry, { client: CLIENT_SIZE, width: 300, rows: {}, footer: 0, overflow: 0 });
+		Object.assign(geometry, { client: CLIENT_SIZE, width: 300, rows: {}, header: 0, footer: 0, overflow: 0 });
 		Object.keys(sizes).forEach(key => define(HTMLElement.prototype, key, {
 			get(this: HTMLElement) { return sizes[key](this); }
 		}));
-		// 只有内容与吸顶的舞台有位置：舞台在内容最前面，被 sticky 限制在吸附线之下
+		define(HTMLElement.prototype, 'offsetParent', {
+			get(this: HTMLElement) { return this.classList.contains('vc-recycle-list__content') ? this.closest('.vc-recycle-list__wrapper') : null; }
+		});
+		// 只有内容有位置
 		define(HTMLElement.prototype, 'getBoundingClientRect', {
 			value(this: HTMLElement) {
 				const scrolled = (this.closest('.vc-recycle-list__wrapper') as HTMLElement | null)?.scrollTop || 0;
 				const isContent = this.classList.contains('vc-recycle-list__content');
-				const isStage = this.classList.contains('vc-recycle-list__stage');
-				const top = isStage ? Math.max(-scrolled, parseFloat(this.style.top) || 0) : (isContent ? -scrolled : 0);
+				const top = isContent ? geometry.header - scrolled : 0;
 				return { top, bottom: top, left: 0, right: 0, width: 0, height: 0 };
 			}
+		});
+		vi.stubGlobal('getComputedStyle', (el: Element, pseudo?: string) => {
+			const style = computeStyle(el, pseudo);
+			const size = rowSizeOf(el);
+			if (!size) return style;
+			const overrides: any = { height: `${size}px`, boxSizing: 'border-box' };
+			return new Proxy(style, { get: (target: any, key) => overrides[key] ?? target[key] });
 		});
 		const tops = new WeakMap<Element, number>();
 		define(Element.prototype, 'scrollTop', {
@@ -86,7 +98,24 @@ export const mockGeometry = () => {
 		vi.unstubAllGlobals();
 	});
 
-	return { geometry, resize };
+	/**
+	 * 正在渲染的行（含吸顶标题留的空位，它没有 id）画在哪里：列的起点加上前面各行的实际高度，不看记录的位置
+	 * @param wrapper 单列的列表
+	 * @param wrapper.element ~
+	 * @returns 各行，start 以内容的起点为原点
+	 */
+	const getDrawnRows = ({ element }: { element: Element }) => {
+		const { style, children } = element.querySelector('.vc-recycle-list__column') as HTMLElement;
+		let end = parseFloat(style.transform.slice('translateY('.length)) + (parseFloat(style.paddingTop) || 0);
+		return (Array.from(children) as HTMLElement[]).map((el) => {
+			const start = end;
+			const row = el.querySelector<HTMLElement>(':scope > .row');
+			end += row ? rowSizeOf(el) : parseFloat(el.style.height);
+			return { id: row ? Number(row.dataset.id) : undefined, start };
+		});
+	};
+
+	return { geometry, resize, getDrawnRows };
 };
 
 export const settle = async () => {

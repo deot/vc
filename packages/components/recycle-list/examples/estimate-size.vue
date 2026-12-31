@@ -5,9 +5,9 @@
 		<p>已构建 {{ loaded }} / {{ data.length }} · 内容高度 {{ contentSize }}px</p>
 		<ul class="demo__note">
 			<li>预估值只用于还没渲染过的项：项渲染出来后仍会测量，与预估不一致时按实际尺寸校正（按锚点补偿，视口内容不跳）</li>
+			<li>不设置：首批进隐藏池实测，其余按平均尺寸（54px）预估，同样一次构建全部</li>
 			<li>数字：每 5 项一个较高的项（76px）被估成 48px，滚到它们时内容高度随校正增长</li>
 			<li>函数：按项给出 48 / 76，估得准就不需要校正；返回 undefined 的项照常进隐藏池测量</li>
-			<li>不设置：逐项测量、按 batchCount 分批构建，滚到已构建末尾才构建下一批</li>
 			<li>点击任意项展开：内容变化同样按实际高度校正</li>
 		</ul>
 		<RecycleList
@@ -36,7 +36,7 @@ import { Select } from '../../select';
 const MODES = [
 	{ value: 'function', label: '函数：按项给出 48 / 76' },
 	{ value: 'number', label: '数字：48' },
-	{ value: 'none', label: '不设置' }
+	{ value: 'none', label: '不设置：按平均尺寸' }
 ];
 
 const mode = ref('function');

@@ -2,7 +2,7 @@
 
 只渲染视口附近节点的高性能列表，支持动态尺寸、瀑布流、横向列表、倒置列表和异步加载。
 
-移动端入口导出的 `MRecycleList` 与 `RecycleList` 的属性、事件、插槽、方法相同，数字 `gap`、`estimateSize` 按 750 稿缩放，见 [移动端](#移动端)。
+移动端入口导出的 `MRecycleList` 与 `RecycleList` 的属性、事件、插槽、方法相同，数字 `gap`、`estimateSize`、`stickyOffset` 按 750 稿缩放，见 [移动端](#移动端)。
 
 ### 何时使用
 
@@ -120,7 +120,7 @@ const handleScroll = (event) => {
 
 ### 本地数据、动态行高与定位
 
-使用 `data + disabled` 只构建本地数据；`scrollToIndex` 只能定位已构建的条目，示例中的第 10 项在首批 20 项内，`align: 'center'` 让它居中。行尺寸变化时触发 `row-resize`；`refreshLayout()` 重新测量全部已构建的行。行内容的外边距计入行的尺寸，相邻两行的外边距不合并。
+使用 `data + disabled` 只构建本地数据；首批实测之后其余的行按平均尺寸预估，`scrollToIndex` 可以定位到任意一项，示例用 `align: 'center'` 让第 10 项居中。行尺寸变化时触发 `row-resize`；`refreshLayout()` 重新测量布局。行内容的外边距计入行的尺寸，相邻两行的外边距不合并。
 
 :::playground
 <!--
@@ -234,7 +234,14 @@ const handleRowResize = () => {
 
 ### 预估尺寸
 
-默认每一项都要先在隐藏池里完整渲染一次、量出尺寸才能排版，所以本地数据按 `batchCount` 分批构建，滚到已构建内容的末尾才构建下一批。尺寸事先可知（如固定行高）时传入 `estimateSize`：这些项跳过隐藏池，数据一次构建全部，滚动条从一开始就是完整长度；项渲染出来后仍按实际尺寸校正。
+不传 `estimateSize` 时，首批（`batchCount` 项）先在隐藏池里渲染一次、量出尺寸，其余的项按最近测过的行的平均尺寸预估，不必每项渲染两遍；每一项渲染出来时按实际尺寸校正，画面不跳，滚动条从首屏起就接近完整长度。
+
+以下两种列表仍逐项实测，本地数据按 `batchCount` 分批构建，滚到已构建内容的末尾才构建下一批：
+
+- 多列（`columns` 大于 1）：校正尺寸会让后面的项换列；
+- `inverted`：向上滚动时要不断校正并补偿滚动位置。
+
+尺寸事先可知（如固定行高）时传入 `estimateSize`：首批也不必实测，多列与 `inverted` 同样一次构建全部；返回 `undefined` 的项照常实测。
 
 下例 1000 项中除每第 10 项外都给出 48px 的预估尺寸，因此可以直接定位到第 800 项。`batchCount` 为每批构建 / 测量的数量，`bufferCount` 在可见范围前后多渲染的节点数，`overscan` 为视口外额外预渲染的距离（px）；`scrollerOptions` 传给内部 Scroller，这里改为滚轮驱动，`overscan` 可以调小。
 
@@ -317,7 +324,7 @@ const handleLocate = () => {
 
 ### 测量时跳过副作用
 
-没有预估尺寸的项会先在隐藏的测量池里渲染一遍来量尺寸，再在列表里渲染展示的那一份。项内组件有挂载即触发的副作用（发请求、登记等）时，用 [useMeasuring()](../measuring) 判断自己是否在测量池里，跳过与尺寸无关的工作；`Image`、`Text` 已内置这一处理。
+需要实测的项（首批，或逐项实测的列表）会先在隐藏的测量池里渲染一遍来量尺寸，再在列表里渲染展示的那一份。项内组件有挂载即触发的副作用（发请求、登记等）时，用 [useMeasuring()](../measuring) 判断自己是否在测量池里，跳过与尺寸无关的工作；`Image`、`Text` 已内置这一处理。
 
 ```ts
 import { useMeasuring } from '@deot/vc';
@@ -409,6 +416,78 @@ const handleColumns = () => {
 </style>
 ```
 :::
+
+### 跨列项
+
+`getSpan` 返回每项占几列，写法与 `Table`、`Grid` 的同名属性一致：`[rowspan, colspan]` 或 `{ colspan }`，不返回则占一列。整行写 `[1, Infinity]`，超过列数时按列数处理，列数变化后不用跟着改；高度由内容决定，`rowspan` 不起作用。
+
+:::playground
+<!--
+<config lang="json5">
+{
+	previewInset: 16
+}
+</config>
+-->
+```vue
+<template>
+	<RecycleList
+		class="recycle-span-demo"
+		:data="data"
+		:columns="3"
+		:gap="12"
+		:get-span="getSpan"
+		:sticky="({ row }) => row.isTitle"
+		disabled
+	>
+		<template #default="{ row }">
+			<div v-if="row.isTitle" class="recycle-span-demo__title">{{ row.label }}</div>
+			<div v-else class="recycle-span-demo__card" :style="{ height: `${row.height}px` }">{{ row.label }}</div>
+		</template>
+	</RecycleList>
+</template>
+
+<script setup>
+import { RecycleList } from '@deot/vc';
+
+// 每 13 项一组：标题占满整行，其余每 6 项有一项跨两列
+const data = Array.from({ length: 390 }, (_, index) => ({
+	isTitle: index % 13 === 0,
+	isWide: index % 13 % 6 === 2,
+	label: index % 13 === 0 ? `第 ${index / 13 + 1} 组` : `卡片 ${index}`,
+	height: 80 + index % 4 * 24
+}));
+
+const getSpan = ({ row }) => {
+	if (row.isTitle) return [1, Infinity];
+	return row.isWide ? [1, 2] : undefined;
+};
+</script>
+
+<style>
+.recycle-span-demo {
+	height: 320px;
+}
+
+.recycle-span-demo__title {
+	padding: 8px 0;
+	font-weight: 500;
+	background: var(--vc-background-color-lightest);
+}
+
+/* 卡片的下边距负责纵向间隔，属于被测量的行尺寸 */
+.recycle-span-demo__card {
+	padding: 12px;
+	margin-bottom: 12px;
+	border: 1px solid var(--vc-color-light-deeper);
+	border-radius: 8px;
+	box-sizing: border-box;
+}
+</style>
+```
+:::
+
+跨多列的项放在这几列都空出来的最靠前的位置，几列原来高低不齐时，较矮的列在它前面会留出空隙。整行的项之前同理。
 
 ### 骨架屏与空状态
 
@@ -896,6 +975,82 @@ const loadData = async ({ page }) => {
 ```
 :::
 
+### 分组标题吸顶
+
+`sticky` 返回 `true` 的行，滚过去后停在顶部，下一个吸顶的行到来时把它顶出。标题可以是任意高度，也不要求渲染过：直接跳到列表中间同样显示所属的标题。`stickyOffset` 让出顶部已被占用的高度（如 `fill=false` 时页面上固定的导航栏）。
+
+:::playground
+<!--
+<config lang="json5">
+{
+	previewInset: 16
+}
+</config>
+-->
+```vue
+<template>
+	<div class="recycle-sticky-demo">
+		<Button @click="list.scrollToIndex(505)">定位到第 505 行</Button>
+		<RecycleList ref="list" class="recycle-sticky-demo__list" :data="data" :sticky="({ row }) => row.isTitle" disabled>
+			<template #default="{ row }">
+				<div :class="row.isTitle ? 'recycle-sticky-demo__title' : 'recycle-sticky-demo__item'">{{ row.label }}</div>
+			</template>
+		</RecycleList>
+	</div>
+</template>
+
+<script setup>
+import { ref } from 'vue';
+import { Button, RecycleList } from '@deot/vc';
+
+const list = ref();
+// 每 12 行一组，组内第一行是标题
+const data = Array.from({ length: 1200 }, (_, index) => ({
+	isTitle: index % 12 === 0,
+	label: index % 12 === 0 ? `第 ${index / 12 + 1} 组` : `第 ${index} 行`
+}));
+</script>
+
+<style>
+.recycle-sticky-demo__list {
+	height: 280px;
+	margin-top: 12px;
+}
+
+.recycle-sticky-demo__title {
+	padding: 8px 12px;
+	font-weight: 500;
+	background: var(--vc-background-color-light);
+}
+
+.recycle-sticky-demo__item {
+	padding: 12px;
+	border-bottom: 1px solid var(--vc-color-light-deeper);
+}
+</style>
+```
+:::
+
+- 多列时，只有占满整行的行（见[跨列项](#跨列项)）才吸顶。
+- 传入新的函数时会重新筛选一遍全部的行：数据上万行、父组件又频繁重新渲染时，不要在模板里写内联函数。
+- 停住与顶出由浏览器完成（CSS `position: sticky`），滚动时不经过脚本，快速滚动也不会抖动。标题的背景由行内容给出，否则会透出下面的行。
+- `fill=false` 时标题在列表的滚动容器之外，不随交叉轴（如横向）滚动。
+- `scrollToIndex` 定位时让出标题的高度；`nearest`、`ifNeeded` 不把被标题盖住的行当成可见。
+- 列表与滚动容器之间不能有裁切（`overflow` 不为 `visible`）的元素，否则 `fill=false` 时停不住。
+
+### 增删行时画面不动
+
+列表停在中间时，在视口上方插入或删除行，滚动位置随之补偿，正在看的行留在原处。以压在视口顶边的那一行为准：在它之后插入的行（如展开这一行得到的子行）会露出来；它被删掉时，以后面第一个还在的行为准。
+
+`inverted` 从末端往起点增长，反过来以压在视口末端的那一行为准：加载更早的内容、上方的图片撑开时，正在看的行都不动，停在顶部时也一样，新的内容在上方等着滚动过去。
+
+需要认得出哪些行还在：数据项的引用不变，或设置了 `primaryKey`。以下情况不补偿：
+
+- 停在顶部（`inverted` 除外）：插在最前面的行直接露出来；
+- 行的先后顺序变了（排序、拖拽），或整批换掉；
+- `inverted` 停在末端，或刚用 `scrollToIndex` 定位过：继续贴住末端、对齐目标行；
+- 同时用 `scrollTo` 滚动到了别处。
+
 ### 过渡动画
 
 设置 `animated` 后，`data` 增删、排序时行从原处滑到新的位置，移除的淡出，新增的淡入；横向、多列瀑布流、`inverted` 与外部视口同样适用。默认关闭：列表常用于信息流与下拉选项，换一批数据时直接显示结果更合适；需要统一开启时见[全局配置](../vc/README.md#过渡动画全局配置)。
@@ -1147,15 +1302,18 @@ const store = new RecycleListStore({
 - [外部视口：Window / VC Scroller / 横向原生容器，前置内容—RecycleList—后置内容](./examples/external.vue)
 - [多个列表共用一个滚动容器：吸顶标签栏，切换后回到上次的位置](./examples/shared-scroll.vue)
 - [inverted 上拉刷新](./examples/inverted-pullable.vue)
-- [聊天消息列表：加载历史、跟随新消息、未读提示](./examples/chat.vue)
+- [聊天消息列表：加载历史、跟随新消息、未读提示、日期吸顶](./examples/chat.vue)
 - [预估尺寸](./examples/estimate-size.vue)
 - [过渡动画：单列、瀑布流、横向、倒序、外部视口](./examples/animated.vue)
+- [分组标题吸顶：内部与外部滚动、横向、吸顶位置、定位](./examples/sticky.vue)
+- [跨列项：整行的分组标题、跨两列的图片](./examples/span.vue)
+- [增删行时画面不动：在上方插入、删除、展开，显示正在看的行的偏移](./examples/keep-position.vue)
 
 ## 移动端
 
 `MRecycleList` 与 `RecycleList` 结构相同，根节点另有标记类 `.vcm-recycle-list`（`.vc-recycle-list.vcm-recycle-list`），属性、事件、插槽和方法一致。虚拟滚动本身两端通用，不同之处有四点：
 
-- 数字 `gap`、`estimateSize`（含函数的返回值）是 750 稿长度，按 `--vc-rem` 当前的 px 换算（375 宽下 `gap=24` 即 12px）；`--vc-rem` 变化（旋转屏幕、视口跨过 480px、业务调整 `--rem`）时自动重新换算并重排。`overscan`、`threshold` 两端都以 px 为单位。
+- 数字 `gap`、`stickyOffset`、`estimateSize`（含函数的返回值）是 750 稿长度，按 `--vc-rem` 当前的 px 换算（375 宽下 `gap=24` 即 12px）；`--vc-rem` 变化（旋转屏幕、视口跨过 480px、业务调整 `--rem`）时自动重新换算并重排。`overscan`、`threshold` 两端都以 px 为单位。
 - 方法与事件里的尺寸、位置都是实测的 px：`scrollTo` / `scrollToIndex` 的 `offset`、`row-resize` 的尺寸等。
 - 内部滚动容器为 `MScroller`：未设置 `always` 时使用原生滚动条，`scrollerOptions` 的数字 `height`、`maxHeight` 是 750 稿长度。
 - 默认内容按 750 稿：刷新提示条高 88（也是触发刷新的拉动距离），加载中 / 已全部加载 / 空状态上下留白 24、行高 44，文字 28、次要文字色。对应的局部变量见下表，可在 `.vcm-recycle-list` 或外层覆盖。
@@ -1327,7 +1485,7 @@ const handleType = (value) => {
 
 | 属性 | 说明 | 类型 | 可选值 | 默认值 |
 | --- | --- | --- | --- | --- |
-| data | 本地数据；按 `batchCount` 分批构建（设置 `estimateSize` 时一次构建全部）。替换数组时，与旧数组中为同一条（引用相同，或 `primaryKey` 相同）的数据项沿用已测尺寸，只测量新出现的数据项（删除、插入、排序不会整体重测）；换成新对象的数据项沿用同位置旧项的尺寸作为估计值（设置了 `estimateSize` 时取预估值），不进隐藏池，行渲染出来时按实际尺寸校正（整页替换因此不必重测已构建的行）；在原对象上修改了影响尺寸的字段也无需处理，行渲染出来时会按实际尺寸自动校正 | `unknown[]` | - | `[]` |
+| data | 本地数据；首批按 `batchCount` 实测，其余一次构建（多列、`inverted` 且没有 `estimateSize` 时分批构建，见[预估尺寸](#预估尺寸)）。替换数组时，与旧数组中为同一条（引用相同，或 `primaryKey` 相同）的数据项沿用已测尺寸（删除、插入、排序不会整体重测），新出现的数据项取预估尺寸；换成新对象的数据项沿用同位置旧项的尺寸作为估计值（设置了 `estimateSize` 时取预估值），不进隐藏池，行渲染出来时按实际尺寸校正（整页替换因此不必重测已构建的行）；在原对象上修改了影响尺寸的字段也无需处理，行渲染出来时会按实际尺寸自动校正 | `unknown[]` | - | `[]` |
 | store | 可选的共享 RecycleListStore | `RecycleListStore` | - | - |
 | primaryKey | 数据项的唯一标识：字段名（支持 `a.b`）或取值函数。用来在 `data` 换成新对象后认出同一条，使它沿用原来的行与已测尺寸，并在 `animated` 时带过渡；不设置时按对象本身判断，同一位置换成新对象、原来的对象不在了，算作原地更新，沿用原来的行 | `string \| ((row: any) => any)` | - | - |
 | animated | `data` 增删、排序时行的移动是否带过渡，见[过渡动画](#过渡动画)。未传时读取全局 `RecycleList.animated`，仍缺省为 `false` | `boolean` | - | `false` |
@@ -1335,13 +1493,16 @@ const handleType = (value) => {
 | disabled | 是否禁止触发远程 `loadData`；不阻止本地 `data` 分批构建 | `boolean` | - | `false` |
 | batchCount | 每次构建/测量的节点批次大小；有 placeholder 时亦作为请求期间预分配的占位节点数 | `number` | - | `20` |
 | bufferCount | 在可见数据索引前后额外渲染的节点数量 | `number` | - | `0` |
-| estimateSize | 预估尺寸（主轴，px；`MRecycleList` 为 750 稿长度），数字或 `({ row, index }) => number \| undefined`（`row` 为 `data` 中的一项，`index` 为它的下标，与默认插槽一致）。给出尺寸的项不进隐藏池测量，本地数据一次构建全部，内容尺寸从一开始就完整；渲染出来后按实际尺寸校正（按锚点补偿，画面不跳）。返回 `undefined` 的项照常测量。取值或函数变化时，只有预估值变了的项换用新值（之前测过的尺寸也随之作废），预估值没变的项不动，因此可以直接写内联函数。函数在构建、重估时调用，函数里读取的响应式数据不会被订阅：这些数据变化后不会重估，需要立即生效时换一个函数 | `number \| Function` | - | - |
+| estimateSize | 预估尺寸（主轴，px；`MRecycleList` 为 750 稿长度），不传时按已测过的行的平均尺寸预估（见[预估尺寸](#预估尺寸)）。数字或 `({ row, index }) => number \| undefined`（`row` 为 `data` 中的一项，`index` 为它的下标，与默认插槽一致）。给出尺寸的项不进隐藏池测量，本地数据一次构建全部，内容尺寸从一开始就完整；渲染出来后按实际尺寸校正（按锚点补偿，画面不跳）。返回 `undefined` 的项照常测量。取值或函数变化时，只有预估值变了的项换用新值（之前测过的尺寸也随之作废），预估值没变的项不动，因此可以直接写内联函数。函数在构建、重估时调用，函数里读取的响应式数据不会被订阅：这些数据变化后不会重估，需要立即生效时换一个函数 | `number \| Function` | - | - |
 | overscan | 视口上下（横向时左右）额外预渲染距离，单位 px；默认原生滚动时 scroll 事件晚于实际滚动，留出余量避免快速滚动时边缘露白，滚轮驱动（`scrollerOptions.wheel`）时可调小 | `number` | - | `300` |
 | threshold | 距离列表加载边缘小于等于该值时触发加载，单位 px | `number` | - | `100` |
 | loadData | 获取更多数据，签名为 `({ page, loaded }) => response` | `Function` | - | `() => false` |
 | columns | 多列数量；不定高时支持瀑布流 | `number` | - | `1` |
 | gap | 多列间距，单位 px；`MRecycleList` 为 750 稿长度 | `number` | - | `0` |
+| getSpan | 多列时每项跨几列，见[跨列项](#跨列项)；`colspan` 超过列数时按列数，忽略 `rowspan` | `({ row, index }) => [rowspan, colspan] \| { rowspan?, colspan? }` | - | - |
 | inverted | 是否倒置：从末端开始展示、向起点加载；停在末端时跟随末端的变化，滚动到别处就不再跟随 | `boolean` | - | `false` |
+| sticky | 哪些行吸顶，见[分组标题吸顶](#分组标题吸顶) | `({ row, index }) => boolean` | - | - |
+| stickyOffset | 吸顶的位置离滚动区域起点的距离：数字为 px（`MRecycleList` 为 750 稿长度），字符串原样作为 CSS 长度 | `number \| string` | - | `0` |
 | lazyTail | 是否延迟展示「加载方向末端」的 slot，直到列表到达末尾（远程全部加载完；`disabled` 时为本地数据全部构建完）；末端随 `inverted` 翻转 | `boolean` | - | `false` |
 | pullable | 是否启用拉动刷新：正序下拉（横向右拉），`inverted` 时上拉（横向左拉） | `boolean` | - | `false` |
 | vertical | 是否以 Y 轴为主轴 | `boolean` | - | `true` |
@@ -1375,7 +1536,7 @@ const handleType = (value) => {
 | 事件名 | 说明 | 回调参数 | 参数说明 |
 | --- | --- | --- | --- |
 | scroll | 主轴或交叉轴滚动 | `event` | `event.target` 含 `scrollLeft`、`scrollTop` |
-| row-resize | 行尺寸变化：已渲染的行内容变化（展开、编辑、图片撑开等），或行渲染出来时按实际尺寸校正了记录；只校正变化的行，不整体重测 | `rows: Array<{ size, index }>` | 本次尺寸变化的行：`size` 为实测后的主轴尺寸（px），`index` 为行索引 |
+| row-resize | 行尺寸变化：已渲染的行内容变化（展开、编辑、图片撑开等），或行渲染出来时按实际尺寸校正了记录；只校正变化的行，不整体重测 | `rows: Array<{ size, index }>` | 本次尺寸变化的行：`size` 为实测后的主轴尺寸（px，不取整，可能带小数），`index` 为行索引 |
 | load-change | 加载状态变化；每批数据构建并完成布局后也会推送 | `state: RecycleListLoadState` | `{ isEnd, isLoading, isSilentRefresh, isError, isEmpty, loaded }`，`loaded` 为 `number`，其余为 `boolean` |
 
 #### load-change
@@ -1394,7 +1555,7 @@ const handleType = (value) => {
 | --- | --- | --- | --- |
 | reset | 清空列表全部内容并重置数据和主轴滚动位置；`silent` 为 `true` 时保留旧内容直到新数据到达（拉动刷新即此模式）；`inverted` 下不改变滚动位置，首批数据到达后贴到列表尾部 | `silent?: boolean`，默认 `false` | `Promise<void>` |
 | refreshViewport | 刷新视口几何与可见范围，并按已渲染行的实际尺寸校正一次；代价只与当前渲染的行数相关 | - | `Promise<void>` |
-| refreshLayout | 重新测量全部已构建的行并刷新布局：正在渲染的行原地按实际尺寸重测，其余行在隐藏测量池中分片重测；代价随已构建行数增长 | - | `Promise<void>` |
+| refreshLayout | 重新测量布局：正在渲染的行原地按实际尺寸重测，它们的尺寸变了时，其余的行按新的平均尺寸重新预估；多列、`inverted`、设置了 `estimateSize` 时，其余的行在隐藏测量池中分片重测，代价随已构建行数增长 | - | `Promise<void>` |
 | scrollTo | 滚动到 wrapper 的绝对坐标，数字表示主轴位置，对象中缺省轴归零 | `options: number \| { x?: number; y?: number }, force?: boolean`；`force` 强制写入相同坐标 | `void` |
 | scrollToIndex | 定位当前已构建并具有布局位置的 item，`index` 与默认插槽的 `index` 相同（`inverted` 时也是；`inverted` 的远程数据按返回顺序计，第 0 项是最新一条），`header` 插槽的高度会计入；交叉轴保持原位（如表格横向滚动后定位某一行）；尚未构建的索引不触发加载或滚动。`align` 为 `start` 时置顶；为 `center` 时居中（比视口大时置顶），如打开时把已选项滚到中间；为 `nearest` 时 item 已完整可见则不滚动（交叉轴也不动），否则贴近离得近的一边，比视口大时置顶，适合键盘逐项移动；`ifNeeded` 为 `true` 时 item 已完整可见则不滚动（交叉轴也不动），否则按 `align` 定位，如打开时滚动到已选项（`start` + `ifNeeded`）；`nearest` 始终如此，`ifNeeded` 对它没有影响；`offset` 加在滚动目标上。定位后 500ms 内行渲染出来校正尺寸、`estimateSize` 变化时按同样的参数重新定位（定位到的项与它之前的行起初可能只是估计尺寸），期间滚动到别处时放弃 | `index: number, options?: number \| { offset?: number; align?: 'start' \| 'center' \| 'nearest'; ifNeeded?: boolean }`，数字视为 `offset`；`offset` 默认 `0`，`align` 默认 `'start'`，`ifNeeded` 默认 `false` | `void` |
 
@@ -1404,7 +1565,7 @@ const handleType = (value) => {
 
 | 名称 | 说明 | 参数 |
 | --- | --- | --- |
-| default | 行内容；尺寸未知的项会先在隐藏测量池中渲染一次，避免在渲染过程中执行副作用 | `{ row, index }`，`index` 为当前数据索引 |
+| default | 行内容；需要实测的项（首批，或逐项实测的列表）会先在隐藏测量池中渲染一次，避免在渲染过程中执行副作用 | `{ row, index }`，`index` 为当前数据索引 |
 | placeholder | 未加载数据时的占位内容，如骨架屏 | `{ mobile }` |
 | loading | 加载更多提示 | `{ mobile }` |
 | error | 请求失败提示 | `{ retry, mobile }` |

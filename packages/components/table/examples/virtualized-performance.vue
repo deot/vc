@@ -3,11 +3,11 @@
 		<h3>虚拟化 Table 性能：富单元格</h3>
 		<ol class="virtualized-performance__steps">
 			<li>快速滚动：新行晚于画面出现会露白。「bufferCount」让可见行前后多渲染几行，中速滚动不再露白；甩得极快时仍可能短暂露白，单元格越轻越好（「文字」切到 JS 测量对比每行的挂载成本）</li>
-			<li>分批：「行高」固定时全部行一次构建，滚动不停顿；不固定时逐行测量、按批构建，每到第 100 / 200 / 300… 行会顶住停一下（看底部「已构建」）</li>
-			<li>切页：滚到底后切页，看右下角 longtask（切页时自动清零）。固定行高时不再测量；不固定时只重测视口附近的行，滚动位置保留</li>
+			<li>构建：「行高」固定时全部行一次构建；不固定时先测量首批 100 行，其余的行随后按平均行高一次构建（看底部「已构建」），渲染出来再按实际高度校正</li>
+			<li>切页：滚到底后切页，看右下角 longtask（切页时自动清零）。固定行高时不再测量；不固定时只校正视口附近的行，滚动位置保留</li>
 			<li>内存：DevTools 网络调成 Slow 4G，滚到底后连续点「下一页」，Memory 面板手动 GC 后看右下角 heap；「图片」切到不渲染作为对照</li>
 			<li>「滚动容器」切换页面滚动与 VC Scroller 内滚动，以上各项在两种容器下表现一致</li>
-			<li>综合能力：分页栏选 10000 或 100000 条/页，再点表头排序、删除、倒序，看行的过渡是否顺畅、右下角 longtask 有多长；「animated」切到 false 作为对照。这时「行高」请选固定，否则要逐行测量</li>
+			<li>综合能力：分页栏选 10000 或 100000 条/页，再点表头排序、删除、倒序，看行的过渡是否顺畅、右下角 longtask 有多长；「animated」切到 false 作为对照</li>
 			<li>「前置内容」展开或收起会把表格在滚动容器里整体下推 / 上提 240px：之后无论是否继续滚动，行都应铺满表头与分页栏之间，不露白</li>
 		</ol>
 		<div class="virtualized-performance__controls">
@@ -165,7 +165,7 @@ const columns = [
 // 对照项：每项一个 Select
 const CONTROLS = [
 	{ key: 'container', label: '滚动容器', data: [{ value: 'window', label: 'window（页面滚动）' }, { value: 'scroller', label: 'Scroller' }] },
-	{ key: 'rowMode', label: '行高', data: [{ value: 'fixed', label: '固定 96' }, { value: 'auto', label: '不固定（逐行测量）' }] },
+	{ key: 'rowMode', label: '行高', data: [{ value: 'fixed', label: '固定 96' }, { value: 'auto', label: '不固定（按平均行高预估）' }] },
 	{ key: 'bufferCount', label: 'bufferCount', data: [0, 5, 10].map(value => ({ value, label: String(value) })) },
 	{
 		key: 'textMode',

@@ -20,6 +20,11 @@ const getKeys = (v: boolean) => {
 		paddingColumnHead: v ? 'paddingLeft' : 'paddingTop',
 		paddingColumnTail: v ? 'paddingRight' : 'paddingBottom',
 
+		// 主轴起点一侧的内外边距
+		paddingStart: v ? 'paddingTop' : 'paddingLeft',
+		marginStart: v ? 'marginTop' : 'marginLeft',
+		scrollMarginStart: v ? 'scrollMarginTop' : 'scrollMarginLeft',
+
 		// 拉动方向（STATUS_MAP 的键）：起点一侧下拉 / 右拉，终点一侧上拉 / 左拉
 		pullHead: v ? 'DOWN' : 'RIGHT',
 		pullTail: v ? 'UP' : 'LEFT',
