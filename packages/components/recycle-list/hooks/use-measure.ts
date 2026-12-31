@@ -2,12 +2,10 @@ import { shallowRef, onBeforeUnmount } from 'vue';
 import type { ComputedRef } from 'vue';
 import { Resize } from '@deot/helper-resize';
 import type { Store, RecycleListItemNodeRaw } from '../store';
-import { getLayoutSize, isSameSize } from '../../scroller/utils';
+import { EXACT_PRECISION, getLayoutSize, isSameSize } from '../../scroller/utils';
 import type { DirectionKeys } from './use-direction-keys';
 
 const SHARED = { shared: true };
-// 要求精确时的容差：只排除计算样式转成数字的误差
-const EXACT_PRECISION = 0.001;
 
 /**
  * 节点尺寸测量：按节点登记已渲染 / 隐藏池中的元素，并把真实尺寸写回 store

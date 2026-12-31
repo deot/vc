@@ -2,7 +2,7 @@
 
 import { Customer, Scroller } from '@deot/vc-components';
 import { MScroller } from '../index.m';
-import { SCROLLER_REG, getPadding, getScroller, getViewportRect } from '../utils';
+import { SCROLLER_REG, getLayoutSize, getPadding, getScale, getScroller, getViewportRect } from '../utils';
 import { ScrollerManager } from '../core/manager';
 import { Bar } from '../scroller-bar/bar';
 import { Track } from '../scroller-bar/track';
@@ -2160,6 +2160,37 @@ describe('index.ts', () => {
 			expect(getViewportRect(el)).toEqual({ top: 106, right: 191.5, bottom: 186, left: 71.5, scale: 0.5 });
 
 			restores.forEach(fn => fn());
+			el.remove();
+		});
+
+		it('getScale compares with the layout size, not with the rounded offsetHeight', () => {
+			const el = document.createElement('div');
+			el.style.cssText = 'box-sizing: border-box; height: 399.4px;';
+			document.body.appendChild(el);
+			const restore = defineGetter(el, 'offsetHeight', 399);
+			const measure = (height: number) => getScale(el, 'y', { height } as DOMRect);
+			// 没有缩放；计算样式转成数字有误差
+			expect(measure(399.4)).toBe(1);
+			expect(measure(399.4004)).toBe(1);
+			// 有缩放，再接近 1 也算（弹层展开动画的末尾）
+			expect(measure(199.7)).toBeCloseTo(0.5, 8);
+			expect(measure(399.4 * 0.999)).toBeCloseTo(0.999, 8);
+			expect(measure(0)).toBe(1);
+			restore();
+			el.remove();
+		});
+
+		it('getLayoutSize includes the scrollbar, which Chrome leaves out of the computed size of a content-box', () => {
+			const el = document.createElement('div');
+			el.style.cssText = 'box-sizing: content-box; padding: 5px; border: 1px solid;';
+			document.body.appendChild(el);
+			const restores = [defineGetter(el, 'offsetHeight', 212), defineGetter(el, 'clientHeight', 195)];
+			el.style.height = '185.4px';
+			expect(getLayoutSize(el)).toBeCloseTo(212.4, 8);
+			// Firefox：已经含了
+			el.style.height = '200.4px';
+			expect(getLayoutSize(el)).toBeCloseTo(212.4, 8);
+			restores.forEach(restore => restore());
 			el.remove();
 		});
 

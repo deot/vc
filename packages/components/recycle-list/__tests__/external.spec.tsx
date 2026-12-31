@@ -462,6 +462,26 @@ describe('RecycleList fill=false', () => {
 		wrapper.unmount();
 	});
 
+	it('keeps the scroll position when the size of the viewport is fractional, however far it is scrolled', async () => {
+		const listRef = ref<any>();
+		const { wrapper, viewport, root, content } = await mountInViewport(listRef);
+		const restores = [
+			mockVerticalGeometry(viewport, root, content, { listStart: 300, listSize: 3600 }),
+			// 高 200.4，offsetHeight 取整为 200：不是缩放，否则滚得越远，量出来的位置偏得越多
+			setRect(viewport, () => rect(100, 0, 600, 200.4))
+		];
+		viewport.style.height = '200.4px';
+		await listRef.value.refreshLayout();
+		for (const top of [1000, 2000, 3500]) {
+			viewport.scrollTop = top;
+			viewport.dispatchEvent(new Event('scroll'));
+			await flush();
+			expect(viewport.scrollTop).toBe(top);
+		}
+		restores.reverse().forEach(restore => restore());
+		wrapper.unmount();
+	});
+
 	it('measures bounds in scroll coordinates when an ancestor is scaled (e.g. an opening popup)', async () => {
 		const listRef = ref<any>();
 		const { wrapper, viewport, root, content } = await mountInViewport(listRef);

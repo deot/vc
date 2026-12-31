@@ -5,6 +5,7 @@ import type { PropType } from 'vue';
 import { useDrag } from '@deot/vc-hooks';
 import type { DragPoint } from '@deot/vc-hooks';
 import type { IndexBarGroup, IndexBarValue } from './index-bar-props';
+import { getScale } from '../scroller/utils';
 import { defineEvents } from '../vc/events';
 
 interface Events {
@@ -73,12 +74,11 @@ export const IndexBarSidebar = defineComponent({
 				const el = list.value;
 				if (!el || !props.data.length) return false;
 				const rect = el.getBoundingClientRect();
-				const scale = (el.offsetHeight && rect.height / el.offsetHeight) || 1;
 				measure = {
 					top: rect.top,
 					layerTop: layer.value!.getBoundingClientRect().top,
 					itemSize: rect.height / props.data.length,
-					scale
+					scale: getScale(el, 'y', rect)
 				};
 				lastIndex = -1;
 				dragging.value = true;
