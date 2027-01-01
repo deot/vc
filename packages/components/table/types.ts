@@ -180,6 +180,11 @@ export type TableGetSummary = (context: {
 export type TableSortState = { prop?: string; order?: string };
 
 /**
+ * sort 的值：对象为单列排序，数组为多列排序（顺序即优先级）
+ */
+export type TableSortValue = TableSortState | TableSortState[];
+
+/**
  * 列的 sortable：true 只做交互，由外部排序；'local' 由表格按内置规则排序；
  * 函数为自定义的比较规则，只写升序，参数为两行原始数据
  */

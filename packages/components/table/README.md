@@ -834,7 +834,7 @@ const handleClearCurrent = () => {
 | `sortable="local"` | 表格：按内置规则比较 `prop` 的值 |
 | `:sortable="(a, b) => number"` | 表格：按给出的规则比较两行，只写升序，降序由表格反转 |
 
-点表头单元格的任意位置按 升序 → 降序 → 取消 循环，点上、下三角直接指定方向；点筛选、说明图标，以及自定义表头里的按钮、输入框、链接或带 class `vc-drag-ignore` 的元素不排序。开启 `range-selectable` 时点表头是选列，只能点三角排序。排序条件用 `v-model:sort` 读写；不传 `sort` 时由表格自己记录，传了但不写回则不生效。同一时间只按一列排序。
+点表头单元格的任意位置按 升序 → 降序 → 取消 循环，点上、下三角直接指定方向；点筛选、说明图标，以及自定义表头里的按钮、输入框、链接或带 class `vc-drag-ignore` 的元素不排序。开启 `range-selectable` 时点表头是选列，只能点三角排序。排序条件用 `v-model:sort` 读写；不传 `sort` 时由表格自己记录，传了但不写回则不生效。`sort` 为对象时同一时间只按一列排序，需要同时按几列排时传数组，见[多列排序](#多列排序)。
 
 #### 本地排序
 
@@ -901,7 +901,7 @@ const handleSortChange = ({ prop, order }) => {
 - 排序期间不能拖拽行（把手置灰），取消排序后恢复；列拖拽不受影响。排序的列被隐藏时继续生效。
 - 只排已有的行：使用 `load-data` 或由后端分页时，用 `sortable` 加后端排序，否则新到的行会插到中间。
 
-进阶示例（树形、合并、受控与非受控、1 万行）：[本地排序](./examples/sort.vue)
+进阶示例（多列、树形、合并、受控与非受控、1 万行）：[本地排序](./examples/sort.vue)
 
 #### 外部排序
 
@@ -914,6 +914,67 @@ const handleSortChange = ({ prop, order }) => {
 	</Table>
 </template>
 ```
+
+#### 多列排序
+
+`sort` 传数组（初始可为空数组）即可同时按几列排序，数组的顺序就是优先级：先按第一列，相等的行再按第二列。
+
+:::playground
+<!--
+<config lang="json5">
+{
+	previewInset: 16
+}
+</config>
+-->
+```vue
+<template>
+	<div class="table-demo">
+		<Table v-model:sort="sort" :data="rows" primary-key="id">
+			<TableColumn prop="name" label="名称" min-width="140" />
+			<TableColumn prop="type" label="类型" width="140" sortable="local" />
+			<TableColumn prop="count" label="数量" width="140" sortable="local" />
+			<TableColumn prop="date" label="日期" width="160" sortable="local" />
+		</Table>
+		<p class="table-demo__result">sort：{{ sort }}</p>
+	</div>
+</template>
+
+<script setup>
+import { ref } from 'vue';
+import { Table, TableColumn } from '@deot/vc';
+
+const sort = ref([
+	{ prop: 'type', order: 'ascending' },
+	{ prop: 'count', order: 'descending' }
+]);
+const rows = ref([
+	{ id: 1, name: '条目 1', type: 'B', count: 20, date: '2011-11-02' },
+	{ id: 2, name: '条目 2', type: 'A', count: 35, date: '2011-11-04' },
+	{ id: 3, name: '条目 3', type: 'B', count: 50, date: '2011-11-01' },
+	{ id: 4, name: '条目 4', type: 'A', count: 35, date: '2011-11-03' },
+	{ id: 5, name: '条目 5', type: 'A', count: 10, date: '2011-11-05' }
+]);
+</script>
+
+<style scoped>
+.table-demo {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}
+
+.table-demo__result {
+	margin: 0;
+}
+</style>
+```
+:::
+
+- 点没有排序的列，加到数组末尾；点已排序的列只改方向，优先级不变；取消的列从数组移除，后面的依次前移。
+- 排序的列不少于两个时，三角右侧显示优先级。
+- `update:sort`、`sort-change` 的参数是完整的新数组，不修改传入的数组。
+- 参与排序的列都是 `'local'` 或比较函数时由表格排序；只要有一列是 `sortable`（`true`），行的顺序就整体以 `data` 为准，由外部按整个数组排序。
 
 ### 列布局
 
@@ -3060,7 +3121,7 @@ const handleSize = (value) => {
 
 筛选的选项采用 `12px` 字号，单选行高 `32px`、多选 `26px`；底色由 `--vc-table-filter-hover-background`、`-inset`（`6px`）、`-gap`（`1px`）、`-radius`（`6px`）控制；重置和确认复用 Button 的 `small` 尺寸，按钮颜色通过 `--vc-button-<参数>` 覆盖。
 
-排序三角的大小由 `--vc-table-sort-unit`（`1px`，三角按它的倍数绘制）控制；筛选图标的高度、字号由 `--vc-table-filter-size`（`20px`）、`--vc-table-filter-font-size`（`14px`）控制。移动端的取值见[移动端](#移动端)。
+排序三角与多列排序的优先级数字的大小由 `--vc-table-sort-unit`（`1px`，按它的倍数绘制）控制；筛选图标的高度、字号由 `--vc-table-filter-size`（`20px`）、`--vc-table-filter-font-size`（`14px`）控制。移动端的取值见[移动端](#移动端)。
 
 ## API
 
@@ -3109,7 +3170,7 @@ const handleSize = (value) => {
 | getSummarySpan | 合计行的合并，参数与返回值同 `getSpan`；`row` 为 `getSummary` 返回的那一行，`rowIndex` 为合计行自己的行号，`rows` 为全部合计行 | `(context: { row: any; column: any; rowIndex: number; columnIndex: number; rows: any[] }) => number[] \| { rowspan?: number; colspan?: number } \| undefined` | - | - |
 | getSpan | 合并行或列的计算方法；开启 / 关闭（传入与否）立即生效，换成另一个函数时在 data 或列变化后按新规则生效；`rows` 为当前显示的行（`rows[rowIndex]` 即 `row`），用来与相邻的行比较 | `(context: { row: any; column: any; rowIndex: number; columnIndex: number; rows: any[] }) => number[] \| { rowspan?: number; colspan?: number } \| undefined` | - | - |
 | indeterminate | 在多选表格中，当仅有部分行被选中时，点击表头的多选框时的行为。若为 `true`，则选中所有行；若为 `false`，则取消选择所有行 | `boolean` | - | `true` |
-| sort | 当前排序状态，支持 `v-model:sort`；不传时由表格记录，传了以外部为准。由谁排序见列的 `sortable` | `{ prop?: string; order?: string }` | `ascending`、`descending`、`''` | - |
+| sort | 当前排序状态，支持 `v-model:sort`；对象为单列排序，数组为[多列排序](#多列排序)，顺序即优先级。不传时由表格记录（单列），传了以外部为准。由谁排序见列的 `sortable` | `TableSortState \| TableSortState[]`，`TableSortState` 为 `{ prop?: string; order?: string }` | `ascending`、`descending`、`''` | - |
 | resizable | 拖动调整尺寸，数组依次为 `[行高, 列宽]`，`true` 等于 `[false, true]`（只调整列宽）；缺省都不开启，不随 `border` 开启。行高拖动表体单元格的下缘，见[调整行高](#调整行高)；列宽拖动表头右缘，还需列本身 `resizable=true`。拖动时显示当前尺寸。触屏不支持 | `boolean`、`[boolean, boolean]` | - | `false` |
 | affix | 流式高度下（含 `virtualized` 外部虚拟化，未设置 `height`/`max-height`）表头吸顶、底部 dock（横向滚动条 + 合计行）吸底。`boolean` 同时作用于两端；`array` 为 `[top, bottom]`，每项可为 `boolean` 或 [Affix](../affix) 配置对象；`object` 同时作用于两端。没有合计行时 bottom 项只控制横向滚动条。设置了 `height`/`max-height` 时强制失效。 | `boolean \| object \| [boolean \| object, boolean \| object]` | - | `false` |
 | columns | 列配置：与 TableColumn 等价的配置写法，每项的字段与 TableColumn 的属性同名（含 `renderCell`、`renderHeader`、`renderExpand`），`children` 为分组表头的子列，`class` / `style` 落在列上；数组增删、重排、改字段都生效。与模板中的 TableColumn 同时使用时，配置的列在前 | `(TableColumnProps & { children?: [], class?: any; style?: any })[]` | - | `[]` |
@@ -3147,9 +3208,9 @@ const handleSize = (value) => {
 | column-resize | 拖动表头边缘改变列宽，松开且列宽有变化时触发 | `({ column, width, oldWidth }) => void 0` | `column`：所在列；`width`：拖拽后的宽度；`oldWidth`：拖拽前的宽度 |
 | row-resize | 拖动单元格下缘改变行高，松开且行高有变化时触发 | `({ row, rowIndex, height, oldHeight }) => void 0` | `row`：所在行；`rowIndex`：行号；`height`：拖拽后的行高；`oldHeight`：拖拽前的行高 |
 | expand-change | 展开或收起某一行时触发（展开行与树形表格共用） | 展开行：`({ type: 'expand', row, expanded, expandedRows }) => void 0`；树形：`({ type: 'tree', row, expanded, maxLevel }) => void 0` | `type`：`expand` 为展开行（`type="expand"` 的列），`tree` 为树形节点；`row`：展开或收起的行；`expanded`：是否展开；`expandedRows`：当前展开的行（按显示顺序）；`maxLevel`：当前可见行的最大层级（根为 `0`） |
-| update:sort | 排序交互后同步状态 | `(sort) => void` | `{ prop, order }` |
+| update:sort | 排序交互后同步状态 | `(sort) => void` | `{ prop, order }`；多列排序时为它的数组 |
 | update:columnLayout | 列布局变化时触发：列增删、重排、显隐、固定，以及拖动列宽 | `(columnLayout) => void` | `{ key, label, prop, type, hidden, fixed, width }[]` |
-| sort-change | 当表格的排序条件发生变化的时候会触发该事件 | `({ prop, order }) => void 0` | `prop`：排序的列；`order`：排序方式 |
+| sort-change | 当表格的排序条件发生变化的时候会触发该事件 | `(sort) => void 0` | `{ prop, order }`，`prop`：排序的列；`order`：排序方式。多列排序时为它的数组 |
 | load-change | 加载状态变化（单向推送，无对应属性）；挂载即推送一次，之后每批行构建完成推送一次 | `({ isEnd, isLoading, isSilentRefresh, isError, isEmpty, loaded }) => void 0` | `isEnd`：数据已全部进入虚拟列表（普通表格恒为 `true`），`loadData` 时为远程没有更多；`isError`：最近一次 `loadData` 失败，等待重试；`isEmpty`：已结束且无数据；`loaded`：已构建并完成布局的行数（合并单元格按行计，树形表格为展开后的可见行，普通表格为全部行数） |
 | update:data | 拖拽排序松手且顺序变化时触发（`v-model:data`），树形表格在原地修改数据之后触发；`loadData` 每次追加、`reset` 清空时触发 | `(data: Array) => void 0` | `data`：新的数组，元素为外部数组中存放的原始行，行对象的引用不变；树形表格为原地修改后根数组的副本 |
 | block-dragstart | 拖拽开始时触发（鼠标移动超过阈值，或触摸长按后） | `({ rows, rowIndex }) => void 0` | `rows`：被拖动块的行（普通表格长度为 1）；`rowIndex`：块首行的行号 |
@@ -3289,6 +3350,7 @@ VcInstance.configure({
 - 列的 `sortable` 增加 `'local'` 与比较函数，由表格排序；`sortable`（`true`）仍只发事件。
 - 不传 `sort` 时由表格记录排序状态：点表头后箭头高亮，按 升序 → 降序 → 取消 循环；此前没有高亮，点单元格每次都发出 `ascending`。
 - `get-span`、`get-summary-span` 的参数增加 `rows`。
+- `sort` 可以传数组，同时按几列排序。传对象时不变；TypeScript 中 `update:sort`、`sort-change` 的参数类型变为 `TableSortState | TableSortState[]`，直接解构 `{ prop, order }` 的处理函数需先判断是否为数组。
 
 ### 表头点击排序、勾选行底色
 

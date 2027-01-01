@@ -1,4 +1,4 @@
-<!-- 本地排序：sortable="local" 用内置比较，传函数则自定义；树形逐层排序，get-span 按显示的行合并，排序期间行的把手置灰 -->
+<!-- 本地排序：sortable="local" 用内置比较，传函数则自定义；sort 传数组为多列排序；树形逐层排序，get-span 按显示的行合并，排序期间行的把手置灰 -->
 <template>
 	<div class="table-sort-demo">
 		<div class="table-sort-demo__controls">
@@ -13,7 +13,7 @@
 		<div class="table-sort-demo__controls">
 			<Button @click="handleInsert">添加一行</Button>
 			<Button @click="handleEdit">第 1 行的数量改为 0</Button>
-			<Button @click="sort = { prop: 'level', order: 'descending' }">写入：等级降序</Button>
+			<Button @click="sort = isMultiple ? [LEVEL_SORT] : LEVEL_SORT">写入：等级降序</Button>
 			<span>{{ result }}</span>
 		</div>
 		<Table
@@ -58,7 +58,8 @@ const CONTROLS = [
 		key: 'state',
 		label: 'sort',
 		data: [
-			{ value: 'controlled', label: 'v-model:sort' },
+			{ value: 'controlled', label: '对象（单列）' },
+			{ value: 'multiple', label: '数组（多列）' },
 			{ value: 'uncontrolled', label: '不传，由表格记录' },
 			{ value: 'rejected', label: '传入但不写回（不生效）' }
 		]
@@ -93,6 +94,8 @@ const createRow = (hasChildren) => {
 };
 
 const rows = ref([]);
+const LEVEL_SORT = { prop: 'level', order: 'descending' };
+const isMultiple = computed(() => controls.state === 'multiple');
 const sort = ref({});
 const result = ref('点表头排序');
 const sortProps = computed(() => {
@@ -104,12 +107,13 @@ const sortProps = computed(() => {
 const scene = computed(() => `${controls.content}-${controls.state}-${controls.count}`);
 watch(scene, () => {
 	count = 0;
-	sort.value = {};
+	sort.value = isMultiple.value ? [] : {};
 	rows.value = Array.from({ length: controls.count }, (_, i) => createRow(controls.content === 'tree' && i % 2 === 0));
 }, { immediate: true });
 
-const handleSortChange = ({ prop, order }) => {
-	result.value = `sort-change：${prop} / ${order || '取消'}`;
+const handleSortChange = (value) => {
+	const items = [value].flat().map(({ prop, order }) => `${prop} / ${order || '取消'}`);
+	result.value = `sort-change：${items.join('，') || '无'}`;
 };
 const handleInsert = () => rows.value.push(createRow());
 // 原地修改字段不重排，下一次增删或换排序条件时才排到新的位置

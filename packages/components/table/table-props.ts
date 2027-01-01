@@ -25,7 +25,7 @@ import type {
 	TableSelectAllPayload,
 	TableSelectPayload,
 	TableSelectionChangePayload,
-	TableSortState
+	TableSortValue
 } from './types';
 import type { TableRowHeight, TableVirtualized } from './utils';
 import type { Props as RecycleListProps } from '../recycle-list/recycle-list-props';
@@ -52,8 +52,8 @@ interface Events {
 	'column-resize': [payload: TableColumnResizePayload];
 	'row-resize': [payload: TableRowResizePayload];
 	'expand-change': [payload: TableExpandChangePayload];
-	'sort-change': [sort: TableSortState];
-	'update:sort': [sort: TableSortState];
+	'sort-change': [sort: TableSortValue];
+	'update:sort': [sort: TableSortValue];
 	'update:columnLayout': [layout: TableColumnLayout[]];
 	'load-change': [state: RecycleListLoadState];
 	'update:data': [data: any[]];
@@ -248,10 +248,11 @@ export const props = {
 		default: '-'
 	},
 	/**
-	 * 排序条件，列与列之间互斥；传了即为受控，不传时由表格记录（默认值须为 undefined，见 useControlled）。
+	 * 排序条件：对象为单列排序，列与列之间互斥；数组（含空数组）为多列排序，顺序即优先级。
+	 * 传了即为受控，不传时由表格记录单列（默认值须为 undefined，见 useControlled）。
 	 * 是否由表格排序取决于列的 sortable
 	 */
-	sort: Object as PropType<TableSortState>,
+	sort: [Object, Array] as PropType<TableSortValue>,
 
 	/**
 	 * 拖动调整尺寸：[行高, 列宽]，缺省都不开启；boolean 只作用于列宽（列宽最常用）。

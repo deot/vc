@@ -16,6 +16,24 @@ $unit: localfix(table-sort, unit, 1px);
 	flex-direction: column;
 	flex-shrink: 0;
 
+	// 多列排序：右侧始终留出序号的位置，序号出现、消失时表头不抖动
+	@include when(multiple) {
+		position: relative;
+		margin-right: calc(#{$unit} * 8);
+	}
+
+	// 优先级；点它等同点表头单元格
+	@include element(priority) {
+		position: absolute;
+		top: 0;
+		left: 100%;
+		font-size: calc(#{$unit} * 11);
+		font-variant-numeric: tabular-nums;
+		line-height: calc(#{$unit} * 20);
+		color: $color-primary;
+		pointer-events: none;
+	}
+
 	// 上下各占一半，整块可点；三角（可见约 7.3 × 4.8）贴近中线，间隔约 2
 	@include element(icon) {
 		display: flex;

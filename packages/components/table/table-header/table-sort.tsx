@@ -11,7 +11,11 @@ const emits = defineEvents<Events>({ click: null });
 export const TableSort = defineComponent({
 	name: 'vc-table-sort',
 	props: {
-		order: String
+		order: String,
+		// 多列排序：预留序号的宽度
+		multiple: Boolean,
+		// 优先级，0 为不显示
+		priority: Number
 	},
 	emits,
 	setup(props, { emit }) {
@@ -21,7 +25,7 @@ export const TableSort = defineComponent({
 
 		return () => {
 			return (
-				<span class="vc-table-sort vc-drag-ignore">
+				<span class={[{ 'is-multiple': props.multiple }, 'vc-table-sort vc-drag-ignore']}>
 					<span
 						class={[
 							{ 'is-ascending': props.order === 'ascending' },
@@ -41,6 +45,8 @@ export const TableSort = defineComponent({
 					>
 						<Icon type="triangle-down" />
 					</span>
+
+					{props.priority ? <span class="vc-table-sort__priority">{props.priority}</span> : null}
 				</span>
 			);
 		};

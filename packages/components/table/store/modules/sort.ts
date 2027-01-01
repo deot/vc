@@ -5,7 +5,7 @@ import { createRawReader } from '../rows-tracker';
 import { flattenColumnNodes } from '../utils';
 import type { Store } from '../store';
 import type { Props } from '../../table-props';
-import type { TableSortState } from '../../types';
+import type { TableSortable, TableSortState, TableSortValue } from '../../types';
 
 // 写成文本的数字，如后端返回的金额
 const NUMERIC_REGEX = /^[+-]?\d+(?:\.\d+)?$/;
@@ -37,6 +37,11 @@ const createCollator = (lang?: string) => {
 	}
 };
 
+type SortItem = Required<TableSortState>;
+type SortRule = SortItem & { sortable: Exclude<TableSortable, boolean> };
+// 比较两行，参数为行的下标
+type SortCompare = (a: number, b: number) => number;
+
 /**
  * 排序：记录排序条件；列的 sortable 为 'local' 或比较函数时由表格排序，为 true 时只发事件
  *
@@ -58,19 +63,37 @@ export class Sort {
 	}
 
 	/**
-	 * 当前的排序条件
+	 * 当前的排序条件：列的 prop -> 条件，顺序即优先级；单列排序时最多一项。没有方向的项忽略，同一列取第一项
 	 */
-	state = computed<TableSortState>(() => this.controlled.current.value || {});
+	private items = computed(() => {
+		const { value } = this.controlled.current;
+		const items = new Map<string, SortItem>();
+		(Array.isArray(value) ? value : [value]).forEach((item) => {
+			const { prop, order } = item || {};
+			if (!prop || items.has(prop) || (order !== 'ascending' && order !== 'descending')) return;
+			items.set(prop, { prop, order });
+		});
+		return items;
+	});
 
 	/**
-	 * 由表格排序的列：sort 指向的叶子列（隐藏时仍生效），sortable 为 'local' 或比较函数；否则为 null
+	 * 由表格排序的规则：条件指向的叶子列（隐藏时仍生效，已移除的跳过），sortable 都为 'local' 或比较函数。
+	 * 有一列由外部排序时整体交给外部：表格只排其余的列会打乱外部给出的顺序
 	 */
-	private column = computed(() => {
-		const { prop, order } = this.state.value;
-		if (!prop || (order !== 'ascending' && order !== 'descending')) return null;
-		const column = flattenColumnNodes(this.store.states._columns).find(({ states }) => states.prop === prop);
-		const sortable = column?.states.sortable;
-		return sortable === 'local' || typeof sortable === 'function' ? column! : null;
+	private rules = computed<SortRule[]>(() => {
+		const items = this.items.value;
+		if (!items.size) return [];
+
+		const columns = flattenColumnNodes(this.store.states._columns);
+		const rules: SortRule[] = [];
+		for (const item of items.values()) {
+			const column = columns.find(({ states }) => states.prop === item.prop);
+			if (!column) continue;
+			const { sortable } = column.states;
+			if (sortable !== 'local' && typeof sortable !== 'function') return [];
+			rules.push({ ...item, sortable });
+		}
+		return rules;
 	});
 
 	/**
@@ -78,10 +101,9 @@ export class Sort {
 	 * 比较函数只看有无，不看引用：模板里的内联函数每次渲染都是新引用。换一套规则在数据或排序条件变化时生效
 	 */
 	condition = computed(() => {
-		const column = this.column.value;
-		if (!column) return '';
-		const { prop, order } = this.state.value;
-		return JSON.stringify([prop, order, typeof column.states.sortable, this.lang.value]);
+		const rules = this.rules.value;
+		if (!rules.length) return '';
+		return JSON.stringify([this.lang.value, rules.map(({ prop, order, sortable }) => [prop, order, typeof sortable])]);
 	});
 
 	/**
@@ -95,6 +117,14 @@ export class Sort {
 	});
 
 	/**
+	 * 是否为多列排序：sort 传的是数组（含空数组）
+	 * @returns ~
+	 */
+	get isMultiple() {
+		return Array.isArray(this.controlled.current.value);
+	}
+
+	/**
 	 * 是否正由表格排序：渲染行的顺序与 data 不同
 	 * @returns ~
 	 */
@@ -103,13 +133,39 @@ export class Sort {
 	}
 
 	/**
-	 * 设置排序条件并发出事件；受控时等外部写回才生效
+	 * 列的排序方式
+	 * @param prop 列的 prop
+	 * @returns 没有按该列排序时为空字符串
+	 */
+	getOrder(prop = '') {
+		return this.items.value.get(prop)?.order || '';
+	}
+
+	/**
+	 * 列的优先级，从 1 开始
+	 * @param prop 列的 prop
+	 * @returns 没有按该列排序，或只按一列排序（无需区分先后）时为 0
+	 */
+	getPriority(prop = '') {
+		const items = this.items.value;
+		return items.size > 1 ? [...items.keys()].indexOf(prop) + 1 : 0;
+	}
+
+	/**
+	 * 设置一列的排序方式并发出事件；受控时等外部写回才生效。
+	 * 多列排序时新的列排在最后，已有的列只改方向、优先级不变，取消的列移除
 	 * @param prop 列的 prop
 	 * @param order 排序方式，空字符串为取消
 	 */
 	set(prop: string, order: string) {
 		const { table } = this.store;
-		const value = { prop, order };
+		let value: TableSortValue = { prop, order };
+		if (this.isMultiple) {
+			// Map 改写已有的键时位置不变，新的键排在最后
+			const items = new Map(this.items.value);
+			order ? items.set(prop, { prop, order }) : items.delete(prop);
+			value = [...items.values()];
+		}
 		this.controlled.set(value);
 		table.emit('update:sort', value);
 		table.emit('sort-change', value);
@@ -134,24 +190,39 @@ export class Sort {
 	}
 
 	private sort(rows: any[]) {
-		const { prop, sortable } = this.column.value!.states;
-		const direction = this.state.value.order === 'descending' ? -1 : 1;
+		const compares = this.rules.value.map(rule => this.createCompare(rows, rule));
+		return rows
+			.map((_, index) => index)
+			.sort((a, b) => {
+				// 前一列分不出先后才看下一列；都相等时保持原顺序
+				for (const compare of compares) {
+					const result = compare(a, b);
+					if (result) return result;
+				}
+				return 0;
+			})
+			.map(index => rows[index]);
+	}
+
+	private createCompare(rows: any[], { prop, order, sortable }: SortRule): SortCompare {
+		const direction = order === 'descending' ? -1 : 1;
 		if (typeof sortable === 'function') {
-			return [...rows].sort((a, b) => sortable(toRaw(a), toRaw(b)) * direction);
+			return (a, b) => sortable(toRaw(rows[a]), toRaw(rows[b])) * direction;
 		}
 
-		const read = createRawReader(prop!);
+		const read = createRawReader(prop);
 		const { compare } = this.collator.value;
-		return rows
-			.map(row => ({ row, key: toSortKey(read(row)) }))
-			.sort(({ key: a }, { key: b }) => {
-				// 空值不论升序、降序都在最后
-				if (a === null || b === null) return Number(a === null) - Number(b === null);
-				if (typeof a === 'number' && typeof b === 'number') return (a - b) * direction;
-				if (typeof a === 'string' && typeof b === 'string') return compare(a, b) * direction;
-				// 数字在文本前
-				return (typeof a === 'number' ? -1 : 1) * direction;
-			})
-			.map(({ row }) => row);
+		const keys = rows.map(row => toSortKey(read(row)));
+		return (x, y) => {
+			const a = keys[x];
+			const b = keys[y];
+			// 空值不论升序、降序都在最后
+			if (a === null || b === null) return Number(a === null) - Number(b === null);
+			if (typeof a === 'number' && typeof b === 'number') return (a - b) * direction;
+			// 类别、状态这类列有大量相同的文本，不必交给 collator
+			if (typeof a === 'string' && typeof b === 'string') return a === b ? 0 : compare(a, b) * direction;
+			// 数字在文本前
+			return (typeof a === 'number' ? -1 : 1) * direction;
+		};
 	}
 }

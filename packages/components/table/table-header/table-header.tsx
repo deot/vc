@@ -111,14 +111,10 @@ export const TableHeader = defineComponent({
 		};
 
 		const SORT_ORDERS = ['', 'ascending', 'descending'];
-		const getSortOrder = (column: TableColumnStates) => {
-			const { prop, order } = table.store.sort.state.value;
-			return column.prop === prop ? order : '';
-		};
 		// 点表头单元格是否排序：开启区域选择时点表头是选列，只能点三角排序
 		const isSortTarget = (column: TableColumnStates) => !!column.sortable && !!column.prop && !table.store.range.enabled;
 		const toggleSort = (column: TableColumnStates) => {
-			const index = SORT_ORDERS.indexOf(getSortOrder(column) || '');
+			const index = SORT_ORDERS.indexOf(table.store.sort.getOrder(column.prop));
 			table.store.sort.set(column.prop!, SORT_ORDERS[(index + 1) % SORT_ORDERS.length]);
 		};
 
@@ -212,7 +208,9 @@ export const TableHeader = defineComponent({
 						columnStates.sortable
 							? (
 									<TableSort
-										order={getSortOrder(columnStates)}
+										order={table.store.sort.getOrder(columnStates.prop)}
+										multiple={table.store.sort.isMultiple}
+										priority={table.store.sort.getPriority(columnStates.prop)}
 										onClick={(order: string) => table.store.sort.set(columnStates.prop!, order)}
 									/>
 								)
@@ -276,7 +274,7 @@ export const TableHeader = defineComponent({
 						attrs: {
 							// 起始叶子列：区域选择据此刷新表头的高亮
 							'data-column': gridColumnIndex,
-							'aria-sort': column.states.sortable ? (getSortOrder(column.states) || 'none') : void 0,
+							'aria-sort': column.states.sortable ? (table.store.sort.getOrder(column.states.prop) || 'none') : void 0,
 							'onClick': (e: MouseEvent) => handleHeaderClick(e, column),
 							'onContextmenu': (e: MouseEvent) => handleHeaderContextMenu(e, column)
 						},

@@ -200,6 +200,135 @@ describe('Table local sort: state', () => {
 	});
 });
 
+describe('Table sort: multiple columns', () => {
+	const A = (order: string) => ({ prop: 'a', order });
+	const B = (order: string) => ({ prop: 'b', order });
+	const createRows = (values: any[][]) => values.map(([a, b], id) => ({ id, a, b }));
+	const createColumns = (a: any = 'local', b: any = 'local') => () => [
+		<TableColumn key="a" prop="a" label="A" sortable={a} />,
+		<TableColumn key="b" prop="b" label="B" sortable={b} />
+	];
+	const data = createRows([[2, 1], [1, 1], [2, 2], [1, 2]]);
+	const priorities = (wrapper: any) => wrapper.findAll('.vc-table__th')
+		.map((th: any) => th.findAll('.vc-table-sort__priority').map((item: any) => item.text()).join());
+
+	// v-model:sort
+	const setupModel = async (initial: any, columns = createColumns(), Component: any = Table) => {
+		const sort = ref<any>(initial);
+		const onSortChange = vi.fn();
+		const result = await setup(() => ({
+			data,
+			'sort': sort.value,
+			'onUpdate:sort': (value: any) => (sort.value = value),
+			onSortChange
+		}), columns, Component);
+		const click = async (index: number, selector?: string) => {
+			const th = result.th(index);
+			await (selector ? th.find(selector) : th).trigger('click');
+			await flush();
+		};
+		return { ...result, sort, onSortChange, click };
+	};
+
+	it.each([['Table', Table], ['MTable', MTable]])('%s: clicking appends, changes the order in place and removes', async (_, Component) => {
+		const { sort, ids, th, click, wrapper, onSortChange } = await setupModel([], createColumns(), Component);
+		const steps: [number, any[], number[], string[]][] = [
+			[0, [A(ASC)], [1, 3, 0, 2], ['', '']],
+			[1, [A(ASC), B(ASC)], [1, 3, 0, 2], ['1', '2']],
+			[1, [A(ASC), B(DESC)], [3, 1, 2, 0], ['1', '2']],
+			[0, [A(DESC), B(DESC)], [2, 0, 3, 1], ['1', '2']],
+			[0, [B(DESC)], [2, 3, 0, 1], ['', '']],
+			[0, [B(DESC), A(ASC)], [3, 2, 1, 0], ['2', '1']],
+			[1, [A(ASC)], [1, 3, 0, 2], ['', '']],
+			[0, [A(DESC)], [0, 2, 1, 3], ['', '']],
+			[0, [], [0, 1, 2, 3], ['', '']]
+		];
+		for (const [index, value, order, texts] of steps) {
+			const previous = sort.value;
+			const snapshot = JSON.stringify(previous);
+			await click(index);
+			expect(sort.value).toEqual(value);
+			expect(onSortChange).toHaveBeenLastCalledWith(value);
+			// 每次都是新数组，不修改传入的
+			expect(sort.value).not.toBe(previous);
+			expect(JSON.stringify(previous)).toBe(snapshot);
+			expect(ids()).toEqual(order);
+			expect(priorities(wrapper)).toEqual(texts);
+		}
+		expect(th(0).attributes('aria-sort')).toBe('none');
+	});
+
+	it('the triangles set the order of their own column', async () => {
+		const { sort, click } = await setupModel([A(ASC)]);
+		await click(1, '.vc-table-sort__icon--descending');
+		expect(sort.value).toEqual([A(ASC), B(DESC)]);
+		await click(0, '.vc-table-sort__icon--descending');
+		expect(sort.value).toEqual([A(DESC), B(DESC)]);
+		await click(0, '.vc-table-sort__icon--descending');
+		expect(sort.value).toEqual([B(DESC)]);
+	});
+
+	it('keeps empty values last within each group, and equal rows in their original order', async () => {
+		const rows = createRows([[1, null], [null, 2], [1, 3], [1, 3], [null, 1], [1, 4]]);
+		const { ids } = await setup({ data: rows, sort: [A(DESC), B(DESC)] }, createColumns());
+		expect(ids()).toEqual([5, 2, 3, 0, 1, 4]);
+	});
+
+	it('mixes the built-in comparison with comparators', async () => {
+		const compare = vi.fn((x: any, y: any) => x.b - y.b);
+		const { ids } = await setup({ data, sort: [A(ASC), B(DESC)] }, createColumns('local', compare));
+		expect(ids()).toEqual([3, 1, 2, 0]);
+		// 前一列已分出先后的行不再比较
+		compare.mock.calls.forEach(([x, y]) => expect(x.a).toBe(y.a));
+	});
+
+	it('leaves the rows alone when any sorted column is sorted externally', async () => {
+		const { ids, th, click, sort, wrapper } = await setupModel([A(ASC)], createColumns('local', true));
+		expect(ids()).toEqual([1, 3, 0, 2]);
+		await click(1);
+		expect(sort.value).toEqual([A(ASC), B(ASC)]);
+		expect(ids()).toEqual([0, 1, 2, 3]);
+		expect(th(0).attributes('aria-sort')).toBe(ASC);
+		expect(priorities(wrapper)).toEqual(['1', '2']);
+	});
+
+	it('ignores items without an order and repeated columns, and drops them from the next value', async () => {
+		const { ids, wrapper, click, sort } = await setupModel([{ prop: 'b', order: '' }, {}, A(DESC), A(ASC)]);
+		expect(ids()).toEqual([0, 2, 1, 3]);
+		expect(priorities(wrapper)).toEqual(['', '']);
+		await click(1);
+		expect(sort.value).toEqual([A(DESC), B(ASC)]);
+	});
+
+	it('skips a removed column and sorts by the rest', async () => {
+		const exists = ref(true);
+		const { ids } = await setup({ data, sort: [A(ASC), B(DESC)] }, () => [
+			exists.value && <TableColumn key="a" prop="a" sortable="local" />,
+			<TableColumn key="b" prop="b" sortable="local" />
+		]);
+		expect(ids()).toEqual([3, 1, 2, 0]);
+		exists.value = false;
+		await flush();
+		expect(ids()).toEqual([2, 3, 0, 1]);
+	});
+
+	it('switches between an array and an object, and follows in-place changes of the array', async () => {
+		const { sort, ids, wrapper, click } = await setupModel([A(ASC), B(DESC)]);
+		expect(wrapper.findAll('.vc-table-sort.is-multiple')).toHaveLength(2);
+		sort.value.reverse();
+		await flush();
+		expect(ids()).toEqual([3, 2, 1, 0]);
+
+		sort.value = B(DESC);
+		await flush();
+		expect(ids()).toEqual([2, 3, 0, 1]);
+		expect(wrapper.find('.vc-table-sort.is-multiple').exists()).toBe(false);
+		expect(priorities(wrapper)).toEqual(['', '']);
+		await click(0);
+		expect(sort.value).toEqual(A(ASC));
+	});
+});
+
 describe('Table local sort: data', () => {
 	const sort = { prop: 'value', order: ASC };
 	const columns = () => <TableColumn prop="value" sortable="local" />;
