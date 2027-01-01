@@ -10,5 +10,6 @@ export { Range } from './range';
 export { Row } from './row';
 export { Selection } from './selection';
 export { Sheet, toCellText } from './sheet';
+export { Sort } from './sort';
 export { Summary } from './summary';
 export { Tree } from './tree';

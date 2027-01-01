@@ -106,7 +106,7 @@ export const cellForced: Record<string, Partial<TableColumnStates>> = {
 		resizable: false,
 		class: 'vc-table__expand-column'
 	},
-	// 拖拽排序的把手：从把手按下拖动所在的块；块不可拖动（allowDrag、树形表格）时置灰
+	// 拖拽排序的把手：从把手按下拖动所在的块；块不可拖动（见 Drag#canDrag）时置灰
 	drag: {
 		renderHeader({ column }) {
 			return column.label || '';

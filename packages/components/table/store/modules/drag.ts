@@ -109,11 +109,14 @@ export class Drag {
 	}
 
 	/**
-	 * 整张表格不可拖拽：树形表格同时配置了 getSpan（合并块在树中的语义不明确）
+	 * 整张表格的行不可拖拽：
+	 * 	- 树形表格同时配置了 getSpan（合并块在树中的语义不明确）；
+	 * 	- 正由表格排序（显示的顺序不是 data 的顺序，落点没有对应的位置）
 	 * @returns 是否不可拖拽
 	 */
 	get disabled() {
-		return this.store.tree.isTree && typeof this.store.table.props.getSpan === 'function';
+		const { sort, tree, table } = this.store;
+		return sort.isActive || (tree.isTree && typeof table.props.getSpan === 'function');
 	}
 
 	/**

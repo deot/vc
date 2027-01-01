@@ -13,11 +13,11 @@ const findSelectionColumn = (columns: TableColumnNodeRaw[]) => {
 
 export type TableStates = {
 	/**
-	 * 表格的数据（即 table 的 data；排序、过滤由外部完成）
+	 * 表格的数据（即 table 的 data，保持外部传入的顺序；过滤由外部完成）
 	 */
 	data: any[];
 	/**
-	 * 参与渲染的行，行号即其下标：树形表格为按展开状态铺平后的可见行，否则同 data
+	 * 参与渲染的行，行号即其下标：树形表格为按展开状态铺平后的可见行，否则同 data；本地排序时为排好的顺序
 	 */
 	renderData: any[];
 	list: any[];

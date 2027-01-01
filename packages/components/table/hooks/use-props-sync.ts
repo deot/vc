@@ -86,20 +86,18 @@ export const usePropsSync = (props: Props, store: Store, options: Options) => {
 		{ immediate: true }
 	);
 
-	// 树节点的默认展开状态变化：重建可见行
+	// 行的顺序、可见行或合并变了：重建渲染块
 	watch(
-		() => props.defaultExpandAll,
-		() => {
-			store.updateList();
-			isReady.value && nextTick(updateLayout);
-		}
-	);
-
-	// 开启 / 关闭合并：立即重建渲染块
-	// 只看有无，不看函数引用：模板里的内联函数每次渲染都是新引用，按引用监听会让每次父级渲染都整表重算；
-	// 换一套合并规则会在 data / 列变化时生效（Block 按 getSpan 引用判断缓存是否失效）
-	watch(
-		() => typeof props.getSpan === 'function',
+		[
+			// 本地排序的条件。列在 data 之后才收集，初始的 sort 也由这里生效
+			store.sort.condition,
+			// 树节点的默认展开状态
+			() => props.defaultExpandAll,
+			// 开启 / 关闭合并
+			// 只看有无，不看函数引用：模板里的内联函数每次渲染都是新引用，按引用监听会让每次父级渲染都整表重算；
+			// 换一套合并规则会在 data / 列变化时生效（Block 按 getSpan 引用判断缓存是否失效）
+			() => typeof props.getSpan === 'function'
+		],
 		() => {
 			store.updateList();
 			isReady.value && nextTick(updateLayout);

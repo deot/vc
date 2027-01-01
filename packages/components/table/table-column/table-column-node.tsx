@@ -9,7 +9,7 @@ import { cellStarts, cellForced, defaultRenderCell, defaultRenderHeader, getColu
 import { parseWidth, parseMinWidth, scaleLength } from '../utils';
 import type { TableColumnProps } from './table-column-props';
 import type { CustomerData } from '../../customer/types';
-import type { TableProvide } from '../types';
+import type { TableProvide, TableSortable } from '../types';
 import type { Store } from '../store/store';
 import type { TreeNode } from '../store/modules/tree';
 import type { TableFilterOptions } from '../table-header/table-filter';
@@ -40,7 +40,7 @@ export type TableColumnStates = {
 	selectable?: (row: Record<string, unknown>, rowIndex: number) => boolean;
 	reserveSelection?: boolean;
 	index?: number | ((rowIndex: number) => number);
-	sortable?: boolean;
+	sortable?: TableSortable;
 	filterOptions?: TableFilterOptions;
 	tooltip?: string | CustomerData | ((data: Pick<TableColumnRenderData, 'column' | 'store'>) => string);
 

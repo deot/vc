@@ -826,9 +826,17 @@ const handleClearCurrent = () => {
 
 ### 排序
 
-Table 只维护排序交互，数据排序由调用方处理。下面通过 `v-model:sort` 和计算属性完成本地排序，取消排序后恢复原顺序；排序条件变化时同时触发 `sort-change`。
+列的 `sortable` 决定由谁排序：
 
-点表头单元格的任意位置按 升序 → 降序 → 取消 循环，点上、下三角直接指定方向；点筛选、说明图标，以及自定义表头里的按钮、输入框、链接或带 class `vc-drag-ignore` 的元素不排序。开启 `range-selectable` 时点表头是选列，只能点三角排序。
+| 写法 | 谁来排序 |
+| ---- | ---- |
+| `sortable` | 外部：表格只发出 `sort-change`，适合后端排序、分页 |
+| `sortable="local"` | 表格：按内置规则比较 `prop` 的值 |
+| `:sortable="(a, b) => number"` | 表格：按给出的规则比较两行，只写升序，降序由表格反转 |
+
+点表头单元格的任意位置按 升序 → 降序 → 取消 循环，点上、下三角直接指定方向；点筛选、说明图标，以及自定义表头里的按钮、输入框、链接或带 class `vc-drag-ignore` 的元素不排序。开启 `range-selectable` 时点表头是选列，只能点三角排序。排序条件用 `v-model:sort` 读写；不传 `sort` 时由表格自己记录，传了但不写回则不生效。同一时间只按一列排序。
+
+#### 本地排序
 
 :::playground
 <!--
@@ -841,34 +849,31 @@ Table 只维护排序交互，数据排序由调用方处理。下面通过 `v-m
 ```vue
 <template>
 	<div class="table-demo">
-		<Table v-model:sort="sort" :data="sortedData" @sort-change="handleSortChange">
-			<TableColumn prop="date" label="日期" sortable min-width="180" />
-			<TableColumn prop="name" label="名称" width="180" sortable />
-			<TableColumn prop="desc" label="说明" width="880" />
+		<Table v-model:sort="sort" :data="rows" primary-key="id" @sort-change="handleSortChange">
+			<TableColumn prop="name" label="名称" min-width="140" sortable="local" />
+			<TableColumn prop="level" label="等级" width="140" :sortable="compareLevel" />
+			<TableColumn prop="count" label="数量" width="140" sortable="local" />
+			<TableColumn prop="date" label="日期" width="160" sortable="local" />
 		</Table>
 		<p class="table-demo__result">sort-change：{{ log }}</p>
 	</div>
 </template>
 
 <script setup>
-import { computed, ref } from 'vue';
+import { ref } from 'vue';
 import { Table, TableColumn } from '@deot/vc';
 
+const LEVELS = ['低', '中', '高'];
 const sort = ref({ prop: 'date', order: 'descending' });
 const log = ref('-');
-const tableData = ref([
-	{ date: '2011-11-02', name: '条目 1', desc: '这是条目 1 的说明文字，用于展示较长内容的换行与截断。' },
-	{ date: '2011-11-04', name: '条目 2', desc: '这是条目 2 的说明文字，用于展示较长内容的换行与截断。' },
-	{ date: '2011-11-01', name: '条目 3', desc: '这是条目 3 的说明文字，用于展示较长内容的换行与截断。' },
-	{ date: '2011-11-03', name: '条目 4', desc: '这是条目 4 的说明文字，用于展示较长内容的换行与截断。' }
+const rows = ref([
+	{ id: 1, name: '条目 1', level: '中', count: 9, date: '2011-11-02' },
+	{ id: 2, name: '条目 10', level: '高', count: null, date: '2011-11-04' },
+	{ id: 3, name: '条目 9', level: '低', count: 120, date: '2011-11-01' },
+	{ id: 4, name: '条目 2', level: '中', count: 35, date: '2011-11-03' }
 ]);
 
-const sortedData = computed(() => {
-	const { prop, order } = sort.value;
-	if (!prop || !order) return tableData.value;
-	const direction = order === 'ascending' ? 1 : -1;
-	return [...tableData.value].sort((a, b) => String(a[prop]).localeCompare(String(b[prop])) * direction);
-});
+const compareLevel = (a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level);
 
 const handleSortChange = ({ prop, order }) => {
 	log.value = `${prop || '-'} / ${order || '取消'}`;
@@ -888,6 +893,27 @@ const handleSortChange = ({ prop, order }) => {
 </style>
 ```
 :::
+
+- 内置规则：数字、`Date` 按大小比较，写成文本的数字（如 `"12.50"`）也按数字；其余文本按当前语言比较，其中的数字按大小（`条目 9` 在 `条目 10` 前）；数字在文本前；`null`、`undefined`、`''`、`NaN` 升序、降序都在最后。
+- 只改变显示的顺序，不修改 `data`，取消后恢复原顺序。勾选、合计、`selectable` 的行号都按原数据；`rowIndex`、`get-span`、导出按显示的顺序。
+- 树形表格逐层排序，子行始终跟随父行。
+- 行的增删、换成新的数组后重新排列；原地修改某个字段不会让行立即移动。
+- 排序期间不能拖拽行（把手置灰），取消排序后恢复；列拖拽不受影响。排序的列被隐藏时继续生效。
+- 只排已有的行：使用 `load-data` 或由后端分页时，用 `sortable` 加后端排序，否则新到的行会插到中间。
+
+进阶示例（树形、合并、受控与非受控、1 万行）：[本地排序](./examples/sort.vue)
+
+#### 外部排序
+
+`sortable` 不带值时，表头只切换状态，行的顺序以 `data` 为准。在 `sort-change` 里重新请求即可；配合 `load-data` 的写法见[触底加载](#触底加载)。
+
+```vue
+<template>
+	<Table v-model:sort="sort" :data="rows" @sort-change="fetchRows">
+		<TableColumn prop="date" label="日期" sortable />
+	</Table>
+</template>
+```
 
 ### 列布局
 
@@ -1095,7 +1121,7 @@ VcInstance.configure({
 
 ### 筛选
 
-在列上设置 `filter-options` 后，表头显示筛选图标。表格只负责交互，选中的值通过 `onChange` / `onUpdate:modelValue` 交给外部，数据过滤由外部完成（与排序一致）。`filter-options` 会原样传给表头的筛选组件（`v-bind`），字段见下方 [filter-options](#filter-options)。
+在列上设置 `filter-options` 后，表头显示筛选图标。表格只负责交互，选中的值通过 `onChange` / `onUpdate:modelValue` 交给外部，数据过滤由外部完成。`filter-options` 会原样传给表头的筛选组件（`v-bind`），字段见下方 [filter-options](#filter-options)。
 
 - `max` 为可选数量上限，默认 `1`：
   - `max` 为 `1` 时是单选：点选即生效，「全部」清空。
@@ -1692,7 +1718,7 @@ const handleDragend = ({ dropped }) => {
 - 子树末尾的间隙可以接在多个层级，由指针在树形列上的横向位置决定，插入线缩进到对应层级。
 - 不能拖进自身或自己的子孙；没有主键值的行、尚未加载的懒加载节点（`lazy-tree` 下带 `hasChildren`）不能作为子行的目标，中间区域按上下两半处理。
 - 放进收起的节点或叶子行时，目标节点随之展开；叶子行会新建子行数组（字段名随 `key-value`）。
-- 同时配置了 `get-span` 时不能拖拽。
+- 同时配置了 `get-span` 时不能拖拽；本地排序期间也不能拖拽。
 
 树形表格先**原地修改**数据（与 Tree 组件一致），再发出事件：
 
@@ -2445,7 +2471,7 @@ const getSummarySpan = ({ columnIndex }) => (columnIndex === 0 ? [1, 2] : undefi
 
 ### 合并单元格
 
-`get-span` 返回 `[rowspan, colspan]` 或 `{ rowspan, colspan }`。此例将相邻两行的分组列合并；设置 `height` 后，合并块作为整体参与虚拟滚动。`row-height` 给出固定行高，虚拟化表格按行高直接算出尺寸，跳过测量。
+`get-span` 返回 `[rowspan, colspan]` 或 `{ rowspan, colspan }`；参数 `rows` 为当前显示的行，合并内容相同的相邻行时用它比较，排序后仍然正确。此例将相邻两行的分组列合并；设置 `height` 后，合并块作为整体参与虚拟滚动。`row-height` 给出固定行高，虚拟化表格按行高直接算出尺寸，跳过测量。
 
 :::playground
 <!--
@@ -2888,10 +2914,10 @@ const handleToggle = () => {
 				{{ item }}
 			</MButton>
 		</div>
-		<MTable v-model:sort="sort" :data="rows" :size="size" primary-key="id" divider>
+		<MTable :data="rows" :size="size" primary-key="id" divider>
 			<MTableColumn type="selection" fixed="left" />
 			<MTableColumn prop="name" label="名称" :width="160" fixed="left" />
-			<MTableColumn prop="count" label="数量" :width="180" align="right" sortable />
+			<MTableColumn prop="count" label="数量" :width="180" align="right" sortable="local" />
 			<MTableColumn prop="remark" label="备注" :width="320" :line="1" />
 			<MTableColumn prop="date" label="日期" :min-width="240" />
 		</MTable>
@@ -2899,25 +2925,18 @@ const handleToggle = () => {
 </template>
 
 <script setup>
-import { computed, ref } from 'vue';
+import { ref } from 'vue';
 import { MButton, MTable, MTableColumn } from '@deot/vc';
 
 const SIZES = ['mini', 'small', 'medium', 'large'];
 const size = ref('medium');
-const data = Array.from({ length: 8 }).map((_, index) => ({
+const rows = Array.from({ length: 8 }).map((_, index) => ({
 	id: index + 1,
 	name: `条目 ${index + 1}`,
 	count: (index * 37) % 200,
 	remark: `这是第 ${index + 1} 条的备注，内容较长时按行数截断并省略`,
 	date: `2026-01-${String(index + 1).padStart(2, '0')}`
 }));
-const sort = ref({});
-// 排序只给出状态，数据由外部处理
-const rows = computed(() => {
-	const { prop, order } = sort.value;
-	if (!prop || !order) return data;
-	return [...data].sort((a, b) => (a[prop] - b[prop]) * (order === 'ascending' ? 1 : -1));
-});
 
 const handleSize = (value) => {
 	size.value = value;
@@ -3087,10 +3106,10 @@ const handleSize = (value) => {
 | expandSelectable | 树形子行是否可选择；为 `false` 时子行的勾选框隐藏，全选只作用于根行 | `boolean` | - | `true` |
 | showSummary | 是否在表尾显示合计行 | `boolean` | - | `false` |
 | getSummary | 自定义合计，返回由行组成的数组，按列的 `prop` 取值，见[合计与自定义统计](#合计与自定义统计) | `(context: { data: any[]; columns: any[]; sum: Record<string, any> }) => Record<string, any>[]` | - | - |
-| getSummarySpan | 合计行的合并，参数与返回值同 `getSpan`；`row` 为 `getSummary` 返回的那一行，`rowIndex` 为合计行自己的行号 | `(context: { row: any; column: any; rowIndex: number; columnIndex: number }) => number[] \| { rowspan?: number; colspan?: number } \| undefined` | - | - |
-| getSpan | 合并行或列的计算方法；开启 / 关闭（传入与否）立即生效，换成另一个函数时在 data 或列变化后按新规则生效 | `(context: { row: any; column: any; rowIndex: number; columnIndex: number }) => number[] \| { rowspan?: number; colspan?: number } \| undefined` | - | - |
+| getSummarySpan | 合计行的合并，参数与返回值同 `getSpan`；`row` 为 `getSummary` 返回的那一行，`rowIndex` 为合计行自己的行号，`rows` 为全部合计行 | `(context: { row: any; column: any; rowIndex: number; columnIndex: number; rows: any[] }) => number[] \| { rowspan?: number; colspan?: number } \| undefined` | - | - |
+| getSpan | 合并行或列的计算方法；开启 / 关闭（传入与否）立即生效，换成另一个函数时在 data 或列变化后按新规则生效；`rows` 为当前显示的行（`rows[rowIndex]` 即 `row`），用来与相邻的行比较 | `(context: { row: any; column: any; rowIndex: number; columnIndex: number; rows: any[] }) => number[] \| { rowspan?: number; colspan?: number } \| undefined` | - | - |
 | indeterminate | 在多选表格中，当仅有部分行被选中时，点击表头的多选框时的行为。若为 `true`，则选中所有行；若为 `false`，则取消选择所有行 | `boolean` | - | `true` |
-| sort | 当前排序状态，支持 `v-model:sort`；数据排序由外部处理 | `{ prop?: string; order?: string }` | `ascending`、`descending`、`''` | `{}` |
+| sort | 当前排序状态，支持 `v-model:sort`；不传时由表格记录，传了以外部为准。由谁排序见列的 `sortable` | `{ prop?: string; order?: string }` | `ascending`、`descending`、`''` | - |
 | resizable | 拖动调整尺寸，数组依次为 `[行高, 列宽]`，`true` 等于 `[false, true]`（只调整列宽）；缺省都不开启，不随 `border` 开启。行高拖动表体单元格的下缘，见[调整行高](#调整行高)；列宽拖动表头右缘，还需列本身 `resizable=true`。拖动时显示当前尺寸。触屏不支持 | `boolean`、`[boolean, boolean]` | - | `false` |
 | affix | 流式高度下（含 `virtualized` 外部虚拟化，未设置 `height`/`max-height`）表头吸顶、底部 dock（横向滚动条 + 合计行）吸底。`boolean` 同时作用于两端；`array` 为 `[top, bottom]`，每项可为 `boolean` 或 [Affix](../affix) 配置对象；`object` 同时作用于两端。没有合计行时 bottom 项只控制横向滚动条。设置了 `height`/`max-height` 时强制失效。 | `boolean \| object \| [boolean \| object, boolean \| object]` | - | `false` |
 | columns | 列配置：与 TableColumn 等价的配置写法，每项的字段与 TableColumn 的属性同名（含 `renderCell`、`renderHeader`、`renderExpand`），`children` 为分组表头的子列，`class` / `style` 落在列上；数组增删、重排、改字段都生效。与模板中的 TableColumn 同时使用时，配置的列在前 | `(TableColumnProps & { children?: [], class?: any; style?: any })[]` | - | `[]` |
@@ -3195,7 +3214,7 @@ const handleSize = (value) => {
 | selectable | 仅对 `type=selection` 的列有效，类型为 `Function`，`Function` 的返回值用来决定这一行的 `CheckBox` 是否可以勾选；`index` 为行在可选择行中的下标（树形表格按展开前的全部行计，与展开状态无关）；行对象需唯一，同一对象在数据中重复出现时，下标取最后一次出现的位置 | `(row: any, rowIndex: number) => boolean` | - | - |
 | reserveSelection | 仅对 `type=selection` 的列有效，类型为 `boolean`，为 `true` 则会在数据更新之后保留之前选中的数据（需指定 `primary-key`），新数据中没有的行不保留；跨页保留使用 Table 的 `selected-values`，此时该属性不起作用 | `boolean` | - | `false` |
 | filterOptions | 表头筛选的配置，原样传给筛选组件，字段见下方 [filter-options](#filter-options) | `Object` | - | - |
-| sortable | 显示排序箭头，selection/expand/drag 列不支持 | `boolean` | - | `false` |
+| sortable | 显示排序箭头：`true` 只发出事件，由外部排序；`'local'` 由表格按内置规则排序；函数为自定义的比较规则（只写升序，参数为两行原始数据；换成另一个函数时在数据或排序条件变化后生效），见[排序](#排序)。selection/index/expand/drag 列不支持 | `boolean \| 'local' \| ((a: any, b: any) => number)` | - | `false` |
 | tooltip | 表头帮助图标的提示内容。字符串按文本渲染，需要 HTML 时传 `{ type: 'html', value }`；也可传函数，函数返回的字符串同样按文本渲染 | `string \| { type: string; value: any } \| ((context: { column: any; store: any }) => string)` | - | - |
 
 ### TableColumn 插槽
@@ -3264,6 +3283,12 @@ VcInstance.configure({
 ### 行与列的过渡
 
 - 增删、排序、筛选、展开收起、拖拽落下与列变化的过渡改为默认关闭（1.4.1 默认开启），需要时设 `animated`，或全局配置 `Table: { animated: true }`。
+
+### 本地排序
+
+- 列的 `sortable` 增加 `'local'` 与比较函数，由表格排序；`sortable`（`true`）仍只发事件。
+- 不传 `sort` 时由表格记录排序状态：点表头后箭头高亮，按 升序 → 降序 → 取消 循环；此前没有高亮，点单元格每次都发出 `ascending`。
+- `get-span`、`get-summary-span` 的参数增加 `rows`。
 
 ### 表头点击排序、勾选行底色
 

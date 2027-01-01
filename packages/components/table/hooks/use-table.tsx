@@ -538,7 +538,6 @@ export const useTable = (
 							>
 								<TableHeader
 									border={props.border}
-									sort={props.sort}
 									style={bodyWidthStyle.value}
 								/>
 							</div>

@@ -40,7 +40,7 @@ type MergeCell = { rowIndex: number; columnIndex: number; rowspan: number; colsp
 
 /**
  * 按 getSpan 切块，表体、合计行与导出共用：跨行合并连在一起的若干行为一块，其余每行一块
- * @param data 行（外部已完成排序 / 过滤）
+ * @param data 行（已排好顺序）
  * @param columns 叶子列
  * @param getSpan 合并规则，缺省时每行一块
  * @returns 块（按行号递增）；块内的合并按行、列升序，超出边界的跨度已裁剪
@@ -61,7 +61,7 @@ export const resolveMergeBlocks = (data: any[], columns: TableColumnNode[], getS
 		const row = columnCount ? data[rowIndex] : void 0;
 		for (let columnIndex = 0; columnIndex < columnCount; columnIndex++) {
 			if (coveredTo[columnIndex] >= rowIndex) continue;
-			const span = normalizeSpan(getSpan!({ row, column: columnStates[columnIndex], rowIndex, columnIndex }));
+			const span = normalizeSpan(getSpan!({ row, column: columnStates[columnIndex], rowIndex, columnIndex, rows: data }));
 			const removed = span.rowspan < 1 || span.colspan < 1;
 			const rowspan = removed ? 0 : Math.min(span.rowspan, rowTotal - rowIndex);
 			const colspan = removed ? 0 : Math.min(span.colspan, columnCount - columnIndex);

@@ -175,14 +175,27 @@ export type TableGetSummary = (context: {
 }) => TableSummaryRow[];
 
 /**
+ * 排序条件；order 为空字符串时不排序
+ */
+export type TableSortState = { prop?: string; order?: string };
+
+/**
+ * 列的 sortable：true 只做交互，由外部排序；'local' 由表格按内置规则排序；
+ * 函数为自定义的比较规则，只写升序，参数为两行原始数据
+ */
+export type TableSortable = boolean | 'local' | ((a: any, b: any) => number);
+
+/**
  * getSpan / getSummarySpan：单元格的跨行、跨列。
- * getSummarySpan 的 row 为 getSummary 返回的那一行，rowIndex 为合计行自己的行号
+ * rows 为当前显示的行（rows[rowIndex] 即 row），用来与相邻的行比较。
+ * getSummarySpan 的 row 为 getSummary 返回的那一行，rowIndex 为合计行自己的行号，rows 为全部合计行
  */
 export type TableGetSpan = (context: {
 	row: any;
 	column: TableColumnStates;
 	rowIndex: number;
 	columnIndex: number;
+	rows: any[];
 }) => number[] | { rowspan?: number; colspan?: number } | undefined;
 
 /**

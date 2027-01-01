@@ -12,6 +12,7 @@ import {
 	Sheet,
 	Row,
 	Selection,
+	Sort,
 	Summary,
 	Tree
 } from './modules';
@@ -31,6 +32,7 @@ class Store extends BaseWatcher {
 	selection: Selection;
 	range: Range;
 	sheet: Sheet;
+	sort: Sort;
 	summary: Summary;
 
 	/**
@@ -59,6 +61,7 @@ class Store extends BaseWatcher {
 
 		this.row = new Row(this);
 		this.expand = new Expand(this);
+		this.sort = new Sort(this);
 		this.tree = new Tree(this);
 		this.block = new Block(this);
 		this.column = new Column(this);
@@ -158,11 +161,11 @@ class Store extends BaseWatcher {
 	}
 
 	/**
-	 * 重建渲染块：树形表格按展开状态铺平可见行，行号即铺平后的下标
-	 * data 变化、树节点展开 / 收起 / 加载、树形数据原地增删后调用
+	 * 重建渲染块：先排好顺序（本地排序），树形表格再按展开状态铺平可见行，行号即铺平后的下标
+	 * data、排序条件变化、树节点展开 / 收起 / 加载、树形数据原地增删后调用
 	 */
 	updateList() {
-		this.states.renderData = this.tree.flatten()?.data || this.states.data;
+		this.states.renderData = this.tree.flatten()?.data || this.sort.apply(this.states.data);
 		this.block.rebuild();
 		// 行数、合并变了：区域钳到边界
 		this.range.sync();

@@ -15,12 +15,7 @@ import type { PortalLeaf } from '../../portal/portal-leaf';
 export const TableHeader = defineComponent({
 	name: 'vc-table-header',
 	props: {
-		border: Boolean,
-		// 排序全部交给外部处理，内部不处理数据，只做交互
-		sort: {
-			type: Object,
-			default: () => ({})
-		}
+		border: Boolean
 	},
 
 	setup(props) {
@@ -115,20 +110,16 @@ export const TableHeader = defineComponent({
 			table.emit('header-contextmenu', { column: column.states, event: e } satisfies TableHeaderEventPayload);
 		};
 
-		const handleSort = (prop: string, order: string) => {
-			const v = { prop, order };
-
-			table.emit('update:sort', v);
-			table.emit('sort-change', v);
-		};
-
 		const SORT_ORDERS = ['', 'ascending', 'descending'];
-		const getSortOrder = (column: TableColumnStates) => (column.prop === props.sort.prop ? props.sort.order : '');
+		const getSortOrder = (column: TableColumnStates) => {
+			const { prop, order } = table.store.sort.state.value;
+			return column.prop === prop ? order : '';
+		};
 		// 点表头单元格是否排序：开启区域选择时点表头是选列，只能点三角排序
 		const isSortTarget = (column: TableColumnStates) => !!column.sortable && !!column.prop && !table.store.range.enabled;
 		const toggleSort = (column: TableColumnStates) => {
 			const index = SORT_ORDERS.indexOf(getSortOrder(column) || '');
-			handleSort(column.prop!, SORT_ORDERS[(index + 1) % SORT_ORDERS.length]);
+			table.store.sort.set(column.prop!, SORT_ORDERS[(index + 1) % SORT_ORDERS.length]);
 		};
 
 		// 移动端：说明弹层与它的触发图标，用来识别「再点同一个图标」
@@ -222,7 +213,7 @@ export const TableHeader = defineComponent({
 							? (
 									<TableSort
 										order={getSortOrder(columnStates)}
-										onClick={(order: string) => handleSort(columnStates.prop!, order)}
+										onClick={(order: string) => table.store.sort.set(columnStates.prop!, order)}
 									/>
 								)
 							: null

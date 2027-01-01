@@ -24,7 +24,8 @@ import type {
 	TableRowResizePayload,
 	TableSelectAllPayload,
 	TableSelectPayload,
-	TableSelectionChangePayload
+	TableSelectionChangePayload,
+	TableSortState
 } from './types';
 import type { TableRowHeight, TableVirtualized } from './utils';
 import type { Props as RecycleListProps } from '../recycle-list/recycle-list-props';
@@ -51,8 +52,8 @@ interface Events {
 	'column-resize': [payload: TableColumnResizePayload];
 	'row-resize': [payload: TableRowResizePayload];
 	'expand-change': [payload: TableExpandChangePayload];
-	'sort-change': [sort: { prop?: string; order?: string }];
-	'update:sort': [sort: { prop?: string; order?: string }];
+	'sort-change': [sort: TableSortState];
+	'update:sort': [sort: TableSortState];
 	'update:columnLayout': [layout: TableColumnLayout[]];
 	'load-change': [state: RecycleListLoadState];
 	'update:data': [data: any[]];
@@ -247,13 +248,10 @@ export const props = {
 		default: '-'
 	},
 	/**
-	 * 排序全部交给外部处理，内部不处理数据，只做交互
-	 * 列与列之间互斥
+	 * 排序条件，列与列之间互斥；传了即为受控，不传时由表格记录（默认值须为 undefined，见 useControlled）。
+	 * 是否由表格排序取决于列的 sortable
 	 */
-	sort: {
-		type: Object,
-		default: () => ({})
-	},
+	sort: Object as PropType<TableSortState>,
 
 	/**
 	 * 拖动调整尺寸：[行高, 列宽]，缺省都不开启；boolean 只作用于列宽（列宽最常用）。

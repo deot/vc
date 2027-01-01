@@ -34,7 +34,6 @@
 		<MTable
 			v-if="type === 'basic'"
 			key="basic"
-			v-model:sort="sort"
 			animated
 			:data="visibleRows"
 			:size="size"
@@ -48,7 +47,7 @@
 				label="数量"
 				:width="180"
 				align="right"
-				sortable
+				sortable="local"
 				tooltip="点表头按 升序 → 降序 → 取消 循环"
 			/>
 			<MTableColumn prop="status" label="状态" :width="160" :filter-options="statusFilter" />
@@ -184,7 +183,6 @@ const CATEGORY = ['类别 A', '类别 B', '类别 C', '类别 D'];
 
 const type = ref('basic');
 const size = ref('medium');
-const sort = ref({});
 
 const buildRows = (length, prefix = '') => Array.from({ length }).map((_, index) => ({
 	id: `${prefix}${index + 1}`,
@@ -256,18 +254,14 @@ const statusFilter = createFilter(STATUS, 1);
 // 多选：最多 2 项，「清空」后「确定」即取消筛选
 const categoryFilter = createFilter(CATEGORY, 2);
 
-// 排序、筛选只给出状态，数据由外部处理
+// 筛选只给出状态，数据由外部处理；排序由表格完成（sortable="local"）
 const visibleRows = computed(() => {
 	const status = statusFilter.value.modelValue;
 	const category = categoryFilter.value.modelValue;
-	const result = rows.value.filter((row) => {
+	return rows.value.filter((row) => {
 		return (!status.length || status.includes(row.status))
 			&& (!category.length || category.includes(row.category));
 	});
-	const { prop, order } = sort.value;
-	if (!prop || !order) return result;
-	const direction = order === 'ascending' ? 1 : -1;
-	return [...result].sort((a, b) => (a[prop] - b[prop]) * direction);
 });
 </script>
 

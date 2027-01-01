@@ -1,6 +1,7 @@
 import type { ExtractPropTypes, PropType } from 'vue';
 import type { TableColumnStates } from './table-column-node';
 import type { TableFilterOptions } from '../table-header/table-filter';
+import type { TableSortable } from '../types';
 
 // 内置类型，或 VcInstance 的 TableColumn.types 中注册的名称（保留内置名称的补全）
 export type TableColumnType = 'default' | 'selection' | 'index' | 'expand' | 'drag' | (string & {});
@@ -38,8 +39,8 @@ export const tableColumnProps = {
 	selectable: Function as PropType<TableColumnStates['selectable']>,
 	reserveSelection: Boolean,
 	index: [Number, Function] as PropType<number | ((rowIndex: number) => number)>,
-	// 头部是否展示排序
-	sortable: Boolean,
+	// 排序：true 只做交互，由外部排序；'local' 或比较函数由表格排序。Boolean 在 String 之前，无值写法才是 true
+	sortable: [Boolean, String, Function] as PropType<TableSortable>,
 	// 表头筛选：原样传给 TableFilter（data / max / icon / portalClass / modelValue / onChange 等）
 	filterOptions: Object as PropType<TableFilterOptions>,
 

@@ -215,12 +215,13 @@ export class Tree {
 	}
 
 	/**
-	 * 铺平树形数据（不改动状态），子行紧随父行；同一行值只展开首次出现的行
+	 * 铺平树形数据（不改动状态），子行紧随父行，本地排序时逐层排列；同一行值只展开首次出现的行
 	 * @param all 是否忽略展开状态，铺平全部行（含折叠的子行，导出用）
 	 * @returns 行、对应的层级与最深层级；非树形表格返回 null
 	 */
 	collect(all = false) {
 		if (isEmpty(this.normalized.value.nodes)) return null;
+		const { sort } = this.store;
 		const data: any[] = [];
 		const levels: number[] = [];
 		let maxLevel = 0;
@@ -234,10 +235,10 @@ export class Tree {
 				const id = this.getKey(row);
 				if ((!all && !this.isExpanded(id)) || expanded.has(`${id}`)) return;
 				expanded.add(`${id}`);
-				walk(toRaw(this.getChildren(row, id)), level + 1);
+				walk(sort.apply(toRaw(this.getChildren(row, id))), level + 1);
 			});
 		};
-		walk(toRaw(this.store.states.data), 0);
+		walk(sort.apply(toRaw(this.store.states.data)), 0);
 		return { data, levels, maxLevel };
 	}
 
