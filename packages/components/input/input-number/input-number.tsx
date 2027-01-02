@@ -19,7 +19,7 @@ export const InputNumber = defineComponent({
 	slots: Object as Slots,
 	setup(props, context) {
 		const { slots, attrs } = context;
-		const { input, displayValue, limits, listeners, plusDisabled, minusDisabled, handleStepper } = useInputNumber(props, context);
+		const { input, displayValue, limits, listeners, plusDisabled, minusDisabled, steppable, handleStepper } = useInputNumber(props, context);
 		return () => {
 			// 只读文字：直接输出 span（不再套一层输入框组件），内容同 Input，不带步进按钮
 			if (props.plaintext) {
@@ -47,7 +47,7 @@ export const InputNumber = defineComponent({
 						prepend: slots.prepend && (() => slots.prepend?.()),
 						append: slots.append
 							? () => slots.append?.()
-							: props.step
+							: steppable.value
 								? () => {
 										return (
 											<div class="vc-input-number__icon">

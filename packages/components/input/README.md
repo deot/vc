@@ -1045,9 +1045,9 @@ const handleCancel = () => {
 
 | 属性 | 说明 | 类型 | 可选值 | 默认值 |
 | --- | --- | --- | --- | --- |
-| min | 最小值 | `number` | - | `0` |
-| max | 最大值 | `number` | - | `Number.MAX_SAFE_INTEGER` |
-| step | 步长；0 或 false 隐藏按钮，true 按 1 计算 | `number \| boolean` | - | `1` |
+| min | 最小值 | `number \| string` | - | `0` |
+| max | 最大值；未设置时为 `Number.MAX_SAFE_INTEGER`，`output="string"` 时不限制 | `number \| string` | - | - |
+| step | 步长；0 或 false 隐藏按钮，true 按 1 计算 | `number \| string \| boolean` | - | `1` |
 | required | 失焦或回车归整空值时使用 min | `boolean` | - | `false` |
 | precision | 输入的小数位数上限；为 `0` 时忽略输入的小数点，粘贴的小数部分整个丢弃 | `number` | - | `0` |
 | separator | 千分位分隔符，空字符串不分组；只能是一个字符，不能是小数点、负号或数字 | `string` | - | `''` |
@@ -1061,7 +1061,9 @@ const handleCancel = () => {
 | theme | 填充方案：`fill` 按钮与输入区为浅灰底；`border` 透明底加 1px 边框（方角时整体外框、输入区两侧分隔线，圆形时每个按钮各自描边） | `string` | `'fill'`、`'border'` | `'fill'` |
 | shape | 步进按钮的形状：`square` 方角；`circle` 圆形按钮、输入区透明 | `string` | `'square'`、`'circle'` | `'square'` |
 
-`output="string"` 的空值结果为 `''`。自定义 `output(value)` 接收字符串或数字，返回值作为输出。初始值不会自动归整，范围校正在失焦、回车和步进时执行。
+`output="string"` 的空值结果为 `''`。`modelValue` 为 `null` 且没有编辑时，失焦或回车保持 `null`（`required` 时归整为 `min`）。自定义 `output(value)` 接收字符串或数字（步进结果超出数字精度时为字符串），返回值作为输出。初始值不会自动归整，范围校正在失焦、回车和步进时执行。
+
+步进按十进制精确计算，`0.1` 加 `0.2` 得到 `0.3`；很小或很大的数字不显示为指数形式。数字本身只能准确表示约 15 位有效数字，更长的数值使用 `output="string"`，并以字符串传入 `modelValue`：输入、失焦、步进与边界比较都不转为数字，不丢失精度；`min`、`max`、`step` 本身超出数字精度时同样传字符串。
 
 设置 `separator` 后，`maxlength` 仍只限制数字本身，分隔符不占长度；`indicator` 按显示的文字计数（含分隔符），上限随分隔符个数增加。原生 input 的值是分组后的文字，直接提交原生表单时需自行处理。需要文本类型的 input，`type="number"` 不能显示分隔符。分组会改写输入框的文字，改写后浏览器自带的撤销（⌘Z / Ctrl+Z）不起作用。
 
@@ -1073,7 +1075,7 @@ const handleCancel = () => {
 | --- | --- | --- | --- |
 | tip | 超出边界或无法继续步进 | `({ type, message, value?, tag })` | type 为 `'max' \| 'min'`；message 为本地化提示；value 为校正前的值（已到边界的按钮操作不传）；tag 为 `'input' \| 'button'` |
 | before | 步进更新前回调，对应 onBefore | `(value)` | 接收转换后的值，可返回 Promise；返回 false 或 Promise 拒绝时阻止本次更新 |
-| after | 失焦、回车或步进停止 500ms 后回调，对应 onAfter | `(value)` | 失焦/回车接收归整结果，步进接收校正前的计算值；返回 false 或 Promise 拒绝时回滚 |
+| after | 失焦、回车或步进停止 500ms 后回调，对应 onAfter | `(value)` | 失焦/回车接收归整结果，步进接收最后一次校正并转换后的值；返回 false 或 Promise 拒绝时回滚 |
 | plus / minus | 覆盖默认增减逻辑，对应 onPlus / onMinus | `()` | 直接执行调用方逻辑，跳过内部边界判断、before 和 after |
 
 before、after、plus、minus 是读取 attrs 后调用的回调，不是普通通知事件。桌面端到达边界的按钮由 CSS 禁止指针事件，移动端由处理函数发出 tip。

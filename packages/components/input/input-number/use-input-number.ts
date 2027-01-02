@@ -6,6 +6,7 @@ import { emits as inputEmits } from '../hooks/use-input';
 import { useLocale } from '../../locale';
 import { defineEvents, forwardEvents } from '../../_internal/events';
 import { separate } from '../../counter/utils';
+import { add, compare, expand } from './decimal';
 
 export type Slots = SlotsType<{
 	prepend?: () => any;
@@ -58,16 +59,24 @@ export const useInputNumber = (props: Props, context: SetupContext<typeof emits,
 		{ immediate: true }
 	);
 
+	const min = computed(() => expand(props.min));
+	// 未设置 max 时，数字输出以安全整数为上限；字符串输出不丢精度，不限制
+	const max = computed(() => expand(props.max ?? (props.output === 'string' ? Infinity : Number.MAX_SAFE_INTEGER)));
+
+	// 是否显示步进按钮：0、'0'、false、null 时不显示
+	const steppable = computed(() => !!Number(props.step));
+
 	const plusDisabled = computed(() => {
-		return props.disabled || (currentValue.value as number) >= props.max;
+		return props.disabled || compare(currentValue.value, max.value) >= 0;
 	});
 
 	const minusDisabled = computed(() => {
-		return props.disabled || (currentValue.value as number) <= props.min;
+		return props.disabled || compare(currentValue.value, min.value) <= 0;
 	});
 
-	// 按千分位分组；非数字、指数形式及输入中的 '-' 原样返回
-	const format = (value: Value): Value => {
+	// 指数形式展开，并按千分位分组；非数字及输入中的 '-' 原样返回
+	const format = (raw: Value): Value => {
+		const value = expand(raw);
 		const matched = props.separator && /^(-?\d+)(\.\d*)?$/.exec(String(value));
 		return matched ? separate(matched[1], props.separator) + (matched[2] || '') : value;
 	};
@@ -98,7 +107,7 @@ export const useInputNumber = (props: Props, context: SetupContext<typeof emits,
 		}
 
 		if (props.output === 'string') {
-			return isNaN(+v) || v === '' ? '' : `${v}`;
+			return isNaN(+v) || v === '' ? '' : `${expand(v)}`;
 		}
 	};
 
@@ -139,39 +148,40 @@ export const useInputNumber = (props: Props, context: SetupContext<typeof emits,
 
 	const compareWithBoundary = (value: number | string, tag: 'input' | 'button') => {
 		let $value = value;
-		if (+value > props.max) {
-			$value = props.max;
+		if (compare(value, max.value) > 0) {
+			$value = max.value;
 
 			emit('tip', {
 				type: 'max',
-				message: t('vc.InputNumber.maxExceeded', { max: props.max }),
+				message: t('vc.InputNumber.maxExceeded', { max: max.value }),
 				value,
 				tag
 			});
 		}
 
-		if (+value < props.min) {
-			$value = props.min;
+		if (compare(value, min.value) < 0) {
+			$value = min.value;
 
 			emit('tip', {
 				type: 'min',
-				message: t('vc.InputNumber.minExceeded', { min: props.min }),
+				message: t('vc.InputNumber.minExceeded', { min: min.value }),
 				value,
 				tag
 			});
 		}
 		return $value;
 	};
-	const composeValue = (value: string, tag: 'input' | 'button'): any => {
-		// 失焦时，只留一个'-'或为''
-		let $value = /^(-|)$/.test(value)
+	const composeValue = (value: string | null, tag: 'input' | 'button'): any => {
+		// 失焦时，只留一个'-'或为''；null 是没有编辑过的空值
+		let $value = value === null || /^(-|)$/.test(value)
 			? ''
 			: compareWithBoundary(value, tag);
-		$value = props.required && !$value
-			? String(props.min)
+		$value = props.required && !$value && $value !== 0
+			? String(min.value)
 			: $value;
 
-		return transformValue($value);
+		// 没有编辑过的 null 保持不变
+		return value === null && $value === '' ? null : transformValue($value);
 	};
 
 	const handleEnter = async (e: KeyboardEvent) => {
@@ -197,29 +207,12 @@ export const useInputNumber = (props: Props, context: SetupContext<typeof emits,
 	 * @returns 未分组的文字
 	 */
 	const sanitize = (value: string, isPaste: boolean) => {
-		value = value.trim().replace(/。/g, '.');
-		if (Number.isNaN(+value)) { // `[A-Za-z]` -> ''
-			let hasDoubleDot = false;
-			let hasDoubleDash = false;
-			value = value
-				.replace(/[^0-9\.\-]/g, '')
-				.replace(/-/g, function (_, index) {
-					if (hasDoubleDash || index !== 0) {
-						return '';
-					} else {
-						hasDoubleDash = true;
-						return '-';
-					}
-				})
-				.replace(/\./g, () => {
-					if (hasDoubleDot) {
-						return '';
-					} else {
-						hasDoubleDot = true;
-						return '.';
-					}
-				});
-		}
+		value = expand(value.trim().replace(/。/g, '.'));
+		// 只留数字、开头的负号、第一个小数点
+		value = value
+			.replace(/[^\d.-]/g, '')
+			.replace(/(?!^)-/g, '')
+			.replace(/\./g, (dot, index, text) => (text.indexOf('.') === index ? dot : ''));
 
 		if (value !== '') {
 			const regex = props.precision
@@ -296,7 +289,7 @@ export const useInputNumber = (props: Props, context: SetupContext<typeof emits,
 		}, 500);
 	};
 
-	const handleStepper = async (e: any, base: number) => {
+	const handleStepper = async (e: any, base: 1 | -1) => {
 		const plus = attrs.onPlus;
 		const minus = attrs.onMinus;
 
@@ -319,8 +312,8 @@ export const useInputNumber = (props: Props, context: SetupContext<typeof emits,
 			return;
 		}
 
-		const value: number = +(currentValue.value || 0) + (props.step as number) * base;
-		const value$ = transformValue(compareWithBoundary(isNaN(value) ? '' : value, 'button'));
+		const value = add(currentValue.value || 0, props.step, base);
+		const value$ = transformValue(compareWithBoundary(Number.isNaN(value) ? '' : value, 'button'));
 
 		const before = attrs.onBefore as any;
 		// 与 onAfter 一致：返回 false 或拒绝时不步进
@@ -331,7 +324,7 @@ export const useInputNumber = (props: Props, context: SetupContext<typeof emits,
 		// 每次点击都是一次新的请求
 		requested = null;
 		state && sync(value$, {});
-		afterDebounce(e, value);
+		afterDebounce(e, value$);
 	};
 
 	// 声明了 emits 后这些监听不再经 attrs 传给 Input，未接管的事件在这里原样转发
@@ -360,6 +353,7 @@ export const useInputNumber = (props: Props, context: SetupContext<typeof emits,
 		minusDisabled,
 		displayValue,
 		limits,
+		steppable,
 		handleStepper
 	};
 };

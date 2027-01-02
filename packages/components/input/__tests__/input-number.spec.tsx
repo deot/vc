@@ -803,7 +803,7 @@ describe('InputNumber separator', () => {
 		expect(el.value).toBe('');
 
 		expect(setup(component, { modelValue: 'any' }).el.value).toBe('any');
-		expect(setup(component, { modelValue: 1e21 }).el.value).toBe('1e+21');
+		expect(setup(component, { modelValue: 1e21 }).el.value).toBe('1,000,000,000,000,000,000,000');
 	});
 
 	it.each(COMPONENTS)('自定义分隔符与 plaintext：$name', async (component) => {

@@ -4,16 +4,18 @@ import { props as inputProps, plaintextProps } from '../input-props';
 export const props = {
 	...inputProps,
 	...plaintextProps,
+	// min、max、step 超出数字精度时传字符串
 	min: {
-		type: Number,
+		type: [Number, String],
 		default: 0,
 	},
+	// 未设置时为 Number.MAX_SAFE_INTEGER；output 为 'string' 时不限制
 	max: {
-		type: Number,
-		default: Number.MAX_SAFE_INTEGER,
+		type: [Number, String],
+		default: void 0,
 	},
 	step: {
-		type: [Number, Boolean],
+		type: [Number, Boolean, String],
 		default: 1, // 为0时不展示
 	},
 	required: {
