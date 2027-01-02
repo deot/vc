@@ -255,6 +255,7 @@ export const usePickerTrigger = (context: EmitContext, options: PickerTriggerOpt
  * @param portal ~
  * @returns ~
  */
+/* @__NO_SIDE_EFFECTS__ */
 export const createPickerOpen = (portal: Portal<any>) => {
 	return (options: Record<string, any> = {}) => {
 		const { value, modelValue, ...rest } = options;

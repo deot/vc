@@ -193,6 +193,7 @@ $component-name: vc-card;
 - 组件实现一律使用 `.tsx`；**仅** `examples/*` 使用 `.vue`（`<script setup>` 语法糖，保持 JS 写法，不加 `lang="ts"`）。
 - 使用 `defineComponent({ name, props, emits, slots, setup })`，`setup` 返回渲染函数（JSX）。
 - props 必须从独立的 `<name>-props.ts` 导入。
+- 合并、`pick`、`omit` props 都写在 `<name>-props.ts` 里，返回组件或方法的工厂函数要加标记，见 7.1。
 - `emits` 必须用 `defineEvents<Events>({ … })`（`packages/components/_internal/events.ts`）显式声明，不写数组：`Events` 的键为短横线事件名，值为参数元组；漏写或多写事件名时类型报错。TSX 里短横线事件可写成驼峰（`onVisibleChange`）。
 - 有插槽的组件声明 `slots`：只有无参数的默认插槽时用 `DefaultSlots`（`packages/components/_internal/slots.ts`），否则写 `export type Slots = SlotsType<{ icon?: (e: { hover: boolean }) => any }>`（必须导出，否则构建声明文件时报 TS4023）。
 - 桌面端与移动端共用的 `emits`、`Slots` 从共用的 `use-<name>` 或 `<name>-props.ts` 导出，hook 的参数写 `SetupContext<typeof emits, Slots>`。
@@ -202,6 +203,28 @@ $component-name: vc-card;
   <div class={['vc-card', { 'is-border': props.border, 'is-shadow': props.shadow }]} />
   ```
 - 对外暴露实例方法通过 `expose({ ... })`（见 `recycle-list.tsx` 中的 `reset` / `scrollTo` / `refreshLayout`）。
+
+### 7.1 按需引入：`@__PURE__` 与 `@__NO_SIDE_EFFECTS__`
+
+打包工具不知道一个顶层调用有没有副作用，所以即使结果没有用到也会保留。例如只引入一个组件时，同一入口的其它组件会因为顶层的 `defineComponent(...)`、`defineEvents(...)` 一起被打包。下面两个注释用来说明“结果没有用到时，这次调用可以删除”。它们不是 JS 标准，是打包工具的通用约定（[规范草案](https://github.com/javascript-compiler-hints/compiler-notations-spec)），不影响运行。
+
+| 标记 | 写在哪里 | 作用 | 谁来加 |
+| --- | --- | --- | --- |
+| `/* @__PURE__ */` | 调用处 | 只对这一次调用有效 | 顶层的 `defineComponent`、`Object.assign`、`new Portal` 由 `z.build.config.ts` 的 `pure()` 统一加，不用手写 |
+| `/* @__NO_SIDE_EFFECTS__ */` | 函数定义前 | 对这个函数的所有调用有效 | 在模块顶层调用的工厂函数（如 `createUpload`、`defineEvents`）手写 |
+
+```ts
+/* @__NO_SIDE_EFFECTS__ */
+export const createUpload = (feedback: UploadFeedback) => defineComponent({ /* … */ });
+
+// 构建后，每个调用处会自动补上标记
+const Upload$ = /* @__PURE__ */ createUpload({ /* … */ });
+```
+
+- 构建（rolldown）会把 `@__NO_SIDE_EFFECTS__` 换算成每个调用处的 `@__PURE__`，所以使用方的打包工具只需要认识 `@__PURE__`。esbuild 只在定义与调用位于同一文件时才认 `@__NO_SIDE_EFFECTS__`，不能只依赖它。
+- 只标记没有副作用的函数：除了返回结果，还会注册事件、修改全局或外部变量的不能加，否则结果没有用到时这些操作也会被删除。
+- 顶层的 `const X = Object.assign(Y, { … })` 会被统一标记，之后要通过 `X` 使用新增的方法；直接用 `Y` 时，这次赋值可能已被删除。
+- 标记只对调用本身有效，不包括参数：参数里有展开或函数调用时，esbuild 会保留整个组件，rolldown 能确认参数没有副作用才会删除。所以 `defineComponent` 的参数里不要合并 props，放到 `<name>-props.ts`（入口只导出一个组件时没有影响）。
 
 ## 8. 测试规则（Vitest + @vue/test-utils）
 

@@ -8,6 +8,7 @@ import type { ScrollerInstance } from './manager';
  * @param vertical 是否纵向
  * @returns 属性名映射
  */
+/* @__NO_SIDE_EFFECTS__ */
 export const getAxisKeys = (vertical: boolean) => ({
 	axis: vertical ? 'y' : 'x',
 	scrollAxis: vertical ? 'scrollTop' : 'scrollLeft',

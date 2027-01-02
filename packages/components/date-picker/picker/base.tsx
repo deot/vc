@@ -10,6 +10,7 @@ import { useLocale } from '../../locale';
 import { useBase, emits } from './use-base';
 import type { DefaultSlots } from '../../_internal/slots';
 
+/* @__NO_SIDE_EFFECTS__ */
 export const createPicker = (name: string, pickerProps: object, usePicker: Function) => defineComponent({
 	name,
 	props: Object.assign({}, baseProps, pickerProps),

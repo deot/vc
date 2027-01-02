@@ -1,14 +1,12 @@
 /** @jsxImportSource vue */
 
 import { defineComponent, ref, watch } from 'vue';
-import { pick } from 'lodash-es';
 import { Portal } from '../../portal';
 import { useLocale } from '../../locale';
 import { MPickerPopup } from '../../picker/index.m';
-import { props as pickerPopupProps } from '../../picker/mobile/picker-popup-props';
-import { pickerCoreProps, pickerCoreEmits, usePickerCore } from '../../picker/mobile/use-picker-portal';
+import { pickerCoreEmits, usePickerCore } from '../../picker/mobile/use-picker-portal';
 import { MCalendarPickerView } from './calendar-picker-view';
-import { props as viewProps } from './calendar-picker-view-props';
+import { props as coreProps } from './calendar-picker-core-props';
 import { defineEvents } from '../../_internal/events';
 import type { CalendarDateClickEvent } from '../types';
 import type { Slots } from './calendar-picker-view';
@@ -21,24 +19,9 @@ const emits = { ...pickerCoreEmits, ...defineEvents<Events>({ 'date-click': null
 
 const COMPONENT_NAME = 'vcm-calendar-picker-core';
 
-const popupKeys = [
-	'title',
-	'cancelText',
-	'okText'
-] as const;
-
 export const MCalendarPickerCore = defineComponent({
 	name: COMPONENT_NAME,
-	props: {
-		...(pick(pickerPopupProps, popupKeys) as Pick<typeof pickerPopupProps, typeof popupKeys[number]>),
-		...viewProps,
-		// 弹层高，「确定」默认放在底部
-		confirm: {
-			...pickerPopupProps.confirm,
-			default: 'bottom'
-		},
-		...pickerCoreProps
-	},
+	props: coreProps,
 	emits,
 	slots: Object as Slots,
 	setup(props, setupContext) {

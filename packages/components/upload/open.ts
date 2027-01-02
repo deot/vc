@@ -3,6 +3,7 @@ import { Portal } from '../portal';
 import type { UploadOpenOptions } from './upload-props';
 import type { UploadCallback } from './types';
 
+/* @__NO_SIDE_EFFECTS__ */
 export const createOpen = (component: Component, portalName: string) => {
 	const portal = new Portal(component, {
 		leaveDelay: 0,

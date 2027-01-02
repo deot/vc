@@ -2,7 +2,7 @@
 
 import { defineComponent, withModifiers } from 'vue';
 import { useAttrs } from '@deot/vc-hooks';
-import { props as inputProps, rightProps, plaintextProps } from '../input-props';
+import { props as inputProps } from './input-props';
 
 import { MIcon } from '../../icon/index.m';
 import { MTransitionFade } from '../../transition/index.m';
@@ -15,11 +15,7 @@ const COMPONENT_NAME = 'vcm-input';
 export const MInput = defineComponent({
 	name: COMPONENT_NAME,
 	inheritAttrs: false,
-	props: {
-		...inputProps,
-		...rightProps,
-		...plaintextProps
-	},
+	props: inputProps,
 	emits,
 	slots: Object as Slots,
 	setup(props, context) {

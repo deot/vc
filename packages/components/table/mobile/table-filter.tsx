@@ -4,7 +4,8 @@ import { defineComponent, computed, onBeforeUnmount } from 'vue';
 import { Icon } from '../../icon/index';
 import { useLocale } from '../../locale';
 import { MSelect } from '../../select/index.m';
-import { filterProps, filterEmits, useTableFilter } from '../table-header/use-table-filter';
+import { props as filterProps } from './table-filter-props';
+import { filterEmits, useTableFilter } from '../table-header/use-table-filter';
 
 const COMPONENT_NAME = 'vcm-table-filter';
 
@@ -18,11 +19,7 @@ const ALL = '__vc_table_filter_all__';
  */
 export const MTableFilter = defineComponent({
 	name: COMPONENT_NAME,
-	props: {
-		...filterProps,
-		// 弹层的标题，表头传入列的 label
-		title: String
-	},
+	props: filterProps,
 	emits: filterEmits,
 	setup(props, context) {
 		const { t } = useLocale();

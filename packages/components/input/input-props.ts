@@ -95,3 +95,10 @@ export const rightProps = {
 		default: false
 	}
 };
+
+// Input：另有计数与只读文字
+export const desktopProps = {
+	...props,
+	...indicatorProps,
+	...plaintextProps
+};

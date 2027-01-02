@@ -24,9 +24,27 @@ const getEntry = () => {
 	return entry;
 };
 
+// 标记可以丢弃的顶层调用，只引入一个组件时不会带上同一入口的其它组件
+// @vitejs/plugin-vue-jsx 只标记 .tsx 里的 defineComponent；自定义的工厂函数在定义处写 @__NO_SIDE_EFFECTS__
+const pure = () => ({
+	name: 'vc-pure',
+	enforce: 'pre' as const,
+	transform: {
+		filter: { id: /\.tsx?$/, code: /\b(?:defineComponent|Object\.assign|new Portal)\b/ },
+		handler: (code: string) => ({
+			code: code.replace(
+				/^((?:export )?const [\w$]+(?:: [^=\n]+)? = )(?=(?:defineComponent|Object\.assign|new Portal)\b)/gm,
+				'$1/* @__PURE__ */ '
+			),
+			map: null
+		})
+	}
+});
+
 // 未命中 --modules-package 的包会忽略 modules()
 export default mergeConfig(useVue ? mergeConfig(shared(), vue) : shared(), {
 	plugins: [
+		pure(),
 		modules({
 			entry: getEntry(),
 			commonStyles: ['style/variables.scss', 'style/reset.scss'],

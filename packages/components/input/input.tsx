@@ -3,7 +3,7 @@
 import { defineComponent, computed, withModifiers } from 'vue';
 import { useAttrs } from '@deot/vc-hooks';
 
-import { props as inputProps, indicatorProps, plaintextProps } from './input-props';
+import { desktopProps as inputProps } from './input-props';
 
 import { Icon } from '../icon/index';
 import { TransitionFade } from '../transition/index';
@@ -16,11 +16,7 @@ const COMPONENT_NAME = 'vc-input';
 export const Input = defineComponent({
 	name: COMPONENT_NAME,
 	inheritAttrs: false,
-	props: {
-		...inputProps,
-		...indicatorProps,
-		...plaintextProps
-	},
+	props: inputProps,
 	emits,
 	slots: Object as Slots,
 	setup(props, context) {

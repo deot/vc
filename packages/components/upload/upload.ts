@@ -39,6 +39,7 @@ const emits = defineEvents<Events>({
 
 const COMPONENT_NAME = 'vc-upload';
 
+/* @__NO_SIDE_EFFECTS__ */
 export const createUpload = (feedback: UploadFeedback) => defineComponent({
 	name: COMPONENT_NAME,
 	props: uploadProps,

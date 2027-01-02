@@ -55,6 +55,7 @@ export const useImageCropPortal = (props: PortalProps, emit: PortalEmit) => {
  * @param view 弹层组件
  * @returns ~
  */
+/* @__NO_SIDE_EFFECTS__ */
 export const createImageCropOpen = (view: Component) => {
 	const portal = new Portal(view, {
 		leaveDelay: 0,

@@ -16,6 +16,7 @@ type Options = Partial<Props & {
  * @param options.mobile 移动端：容器为顶部通栏（vcm-notice-portals），top 为 750 稿长度
  * @returns open / info / loading / success / warning / error / destroy
  */
+/* @__NO_SIDE_EFFECTS__ */
 export const createNotice = (View: any, options: { mobile?: boolean } = {}) => {
 	const { mobile = false } = options;
 	const toLength = mobile ? toRem : (v: number) => `${v}px`;

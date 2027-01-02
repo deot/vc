@@ -1,14 +1,12 @@
 /** @jsxImportSource vue */
 
 import { defineComponent, ref, watch } from 'vue';
-import { pick } from 'lodash-es';
 import { Portal } from '../../portal';
 import { useLocale } from '../../locale';
 import { MPickerPopup } from '../../picker/index.m';
 import { MDatePickerView } from './date-picker-view';
-import { props as pickerPopupProps } from '../../picker/mobile/picker-popup-props';
-import { pickerCoreProps, pickerCoreEmits, usePickerCore } from '../../picker/mobile/use-picker-portal';
-import { props as datePickerViewProps } from './date-picker-view-props';
+import { pickerCoreEmits, usePickerCore } from '../../picker/mobile/use-picker-portal';
+import { props as coreProps } from './date-picker-core-props';
 import { createContext, formatPoints, resolvePoints } from './utils';
 import { defineEvents } from '../../_internal/events';
 import type { PickerData, PickerValue } from '../../picker/types';
@@ -21,35 +19,9 @@ const emits = { ...pickerCoreEmits, ...defineEvents<Events>({ 'picker-change': n
 
 const COMPONENT_NAME = 'vcm-date-picker-core';
 
-const popupKeys = [
-	'title',
-	'cancelText',
-	'okText',
-	'confirm'
-] as const;
-
-const viewKeys = [
-	'modelValue',
-	'type',
-	'format',
-	'disabledDate',
-	'timePickerOptions',
-	'steps',
-	'yearRange',
-	'virtualized',
-	'separator',
-	'nullValue'
-] as const;
-
 export const MDatePickerCore = defineComponent({
 	name: COMPONENT_NAME,
-	props: {
-		...(pick(pickerPopupProps, popupKeys) as Pick<typeof pickerPopupProps, typeof popupKeys[number]>),
-		...(pick(datePickerViewProps, viewKeys) as Pick<typeof datePickerViewProps, typeof viewKeys[number]>),
-		cancelText: String,
-		okText: String,
-		...pickerCoreProps
-	},
+	props: coreProps,
 	emits,
 	setup(props, setupContext) {
 		const { emit } = setupContext;

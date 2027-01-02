@@ -8,6 +8,7 @@ const MModal$ = new Portal(MModalView, {
 
 type Options = Partial<Props & { onClose: (...args: any[]) => any }>;
 
+/* @__NO_SIDE_EFFECTS__ */
 const create = (mode: Options['mode']) => (options: Options) => {
 	// 执行弹窗
 	const leaf = MModal$.popup({

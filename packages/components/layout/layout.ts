@@ -3,6 +3,7 @@ import { props as layoutProps } from './layout-props';
 import type { DefaultSlots } from '../_internal/slots';
 
 // 只有标签可配的分区：排列、分割线由样式处理
+/* @__NO_SIDE_EFFECTS__ */
 const createSection = (name: string, tag: string) => defineComponent({
 	name,
 	props: {
@@ -20,7 +21,7 @@ const createSection = (name: string, tag: string) => defineComponent({
 /**
  * 直接子级有 LayoutSidebar 时左右排列，否则上下排列（样式用 :has() 判断，服务端首屏即为最终结果）
  */
-export const Layout = /* @__PURE__ */ defineComponent({
+export const Layout = defineComponent({
 	name: 'vc-layout',
 	props: layoutProps,
 	slots: Object as DefaultSlots,
@@ -31,5 +32,5 @@ export const Layout = /* @__PURE__ */ defineComponent({
 		};
 	}
 });
-export const LayoutHeader = /* @__PURE__ */ createSection('vc-layout-header', 'header');
-export const LayoutFooter = /* @__PURE__ */ createSection('vc-layout-footer', 'footer');
+export const LayoutHeader = createSection('vc-layout-header', 'header');
+export const LayoutFooter = createSection('vc-layout-footer', 'footer');

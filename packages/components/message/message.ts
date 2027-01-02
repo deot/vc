@@ -11,6 +11,7 @@ const Message$ = new Portal(MessageView, {
 
 type Options = Partial<Props & { onClose: (...args: any[]) => any }>;
 
+/* @__NO_SIDE_EFFECTS__ */
 const create = (options: Options) => (...params: Array<Options[keyof Options] | Options>) => {
 	// 多条提示的竖向排列由 MessageView 的堆叠处理（./stack）
 	const options$ = toOptions(params, ['content', 'duration', 'onClose'], options);

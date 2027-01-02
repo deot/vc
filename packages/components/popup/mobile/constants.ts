@@ -29,4 +29,5 @@ export const getTranslate = (el: HTMLElement, axis: 'x' | 'y') => {
  * @param duration ms
  * @returns transition 的值
  */
+/* @__NO_SIDE_EFFECTS__ */
 export const ease = (keys: string[], duration: number) => keys.map(key => `${key} ${duration}ms ${EASING}`).join(', ');

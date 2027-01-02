@@ -1,5 +1,5 @@
 import { defineComponent, h } from 'vue';
-import { props as transitionProps } from '../transition-props';
+import { props as fadeProps } from './transition-fade-props';
 import { useTransition } from '../hooks/use-transition';
 import type { DefaultSlots } from '../../_internal/slots';
 
@@ -7,21 +7,7 @@ const COMPONENT_NAME = 'vc-transition-fade';
 
 export const TransitionFade = defineComponent({
 	name: COMPONENT_NAME,
-	props: {
-		...transitionProps,
-		// inheritAttrs必须是false
-		style: {
-			type: Object,
-			default: () => ({
-				animationFillMode: 'both',
-				animationTimingFunction: undefined,
-			})
-		},
-		prefix: {
-			type: String,
-			default: 'vc-transition-fade'
-		}
-	},
+	props: fadeProps,
 	// 当不声明emits的情况下，事件存在于attrs中
 	inheritAttrs: false,
 	slots: Object as DefaultSlots,

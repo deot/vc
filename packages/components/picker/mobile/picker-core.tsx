@@ -1,15 +1,13 @@
 /** @jsxImportSource vue */
 
 import { defineComponent, ref, watch } from 'vue';
-import { pick } from 'lodash-es';
 import { Portal } from '../../portal';
 import { toCurrentValue, toModelValue } from '../../select/utils';
 import { PickerPopup } from './picker-popup';
 import { PickerView } from './picker-view';
-import { props as pickerPopupProps } from './picker-popup-props';
-import { props as pickerViewProps } from './picker-view-props';
+import { props as coreProps } from './picker-core-props';
 import { getSelectedData } from './utils';
-import { pickerCoreProps, pickerCoreEmits, usePickerCore } from './use-picker-portal';
+import { pickerCoreEmits, usePickerCore } from './use-picker-portal';
 import type { PickerModelValue, PickerValue, PickerData } from '../types';
 import { defineEvents } from '../../_internal/events';
 
@@ -21,34 +19,9 @@ const emits = { ...pickerCoreEmits, ...defineEvents<Events>({ 'picker-change': n
 
 const COMPONENT_NAME = 'vcm-picker-core';
 
-const popupKeys = [
-	'title',
-	'cancelText',
-	'okText',
-	'confirm'
-] as const;
-
-const viewKeys = [
-	'modelValue',
-	'data',
-	'itemStyle',
-	'columns',
-	'cascader',
-	'hideEmptyColumns',
-	'virtualized',
-	'renderLabel',
-	'separator',
-	'numeric',
-	'nullValue'
-] as const;
-
 export const PickerCore = defineComponent({
 	name: COMPONENT_NAME,
-	props: {
-		...(pick(pickerPopupProps, popupKeys) as Pick<typeof pickerPopupProps, typeof popupKeys[number]>),
-		...(pick(pickerViewProps, viewKeys) as Pick<typeof pickerViewProps, typeof viewKeys[number]>),
-		...pickerCoreProps
-	},
+	props: coreProps,
 	emits,
 	setup(props, context) {
 		const { emit } = context;

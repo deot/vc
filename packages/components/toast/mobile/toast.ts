@@ -10,6 +10,7 @@ const MToast$ = new Portal(MToastView, {
 
 type Options = Partial<Props & { onClose: (...args: any[]) => any }>;
 
+/* @__NO_SIDE_EFFECTS__ */
 const create = (options: Options) => (...params: Array<Options[keyof Options] | Options>) => {
 	const options$ = toOptions(params, ['content', 'duration', 'onClose', 'maskClosable'], options);
 
