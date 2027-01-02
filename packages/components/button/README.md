@@ -570,10 +570,10 @@ const handleAsync = () => new Promise((resolve) => {
 | `color-primary` | 非 `solid` 的 `primary` 普通背景、边框；`solid` 及 `text` 普通文字、边框；键盘聚焦的轮廓（`button`） | 亮色：`#456CF6`；暗色：`#6D8CFF` |
 | `color-primary-light` | 非 `solid` 的 `primary` 悬停背景、边框；`primary` + `solid` 悬停文字、边框；`text` 悬停文字；禁用主色派生基色（`button`） | `#4A96FF` |
 | `color-primary-lighter` | 不支持 `color-mix` 时，禁用 `primary` 非 `solid` 背景、边框及 `solid` 文字、边框的降级色（`button`） | `rgba(45, 140, 240, 0.2)` |
-| `color-success` | 非 `solid` 的 `success` 普通背景、边框；`solid` 普通文字、边框（`button`） | `#1DB88C` |
-| `color-success-light` | 非 `solid` 的 `success` 悬停背景、边框；`solid` 悬停文字、边框及禁用派生基色（`button`） | `#47CB89` |
-| `color-warning` | 非 `solid` 的 `warning` 普通背景、边框；`solid` 普通文字、边框（`button`） | `#E6A23C` |
-| `color-warning-light` | 非 `solid` 的 `warning` 悬停背景、边框；`solid` 悬停文字、边框及禁用派生基色（`button`） | `#EBB563` |
+| `color-success` | 非 `solid` 的 `success` 普通背景、边框；`solid` 普通文字、边框（`button`） | `#1EA662` |
+| `color-success-light` | 非 `solid` 的 `success` 悬停背景、边框；`solid` 悬停文字、边框及禁用派生基色（`button`） | `#2EAF6B` |
+| `color-warning` | 非 `solid` 的 `warning` 普通背景、边框；`solid` 普通文字、边框（`button`） | `#E77412` |
+| `color-warning-light` | 非 `solid` 的 `warning` 悬停背景、边框；`solid` 悬停文字、边框及禁用派生基色（`button`） | `#F17D24` |
 | `background-color-light` | 非 `solid` 的 `success`、`error`、`warning` 及 `text` 禁用背景、边框（`button`） | 亮色：`#F7F8FA`；暗色：`#2D3444` |
 | `background-color-lightest` | 基础背景；`solid` 普通、悬停背景及语义按钮禁用背景；禁用派生色的混合表面（`button`） | 亮色：`#FFFFFF`；暗色：`#252B3A` |
 | `foreground-color` | `default` 普通、悬停文字（含 `solid`）（`button`） | 亮色：`#080F20`；暗色：`#F8F8F8` |

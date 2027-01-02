@@ -367,8 +367,8 @@ onUnmounted(() => MNotice.destroy());
 | color-dark-lightest | 关闭图标 | 亮色：`#64758B`；暗色：`#C9C9C9` |
 | color-error | 错误图标 | `#F53F3F` |
 | color-primary | 信息及加载图标 | 亮色：`#456CF6`；暗色：`#6D8CFF` |
-| color-success | 成功图标 | `#1DB88C` |
-| color-warning | 警告图标 | `#E6A23C` |
+| color-success | 成功图标 | `#1EA662` |
+| color-warning | 警告图标 | `#E77412` |
 | background-color-lightest | 通知面板背景 | 亮色：`#FFFFFF`；暗色：`#252B3A` |
 | box-shadow | 通知面板阴影 | 亮色：`0 0 8px 0 rgb(0 0 0 / 10%)`；暗色：`0 0 0 1px rgb(255 255 255 / 10%), 0 4px 16px 0 rgb(0 0 0 / 40%)` |
 

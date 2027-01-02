@@ -360,7 +360,7 @@ onBeforeUnmount(() => leaf?.destroy());
 | color-primary | 任务结果区域背景 | 亮色：`#456CF6`；暗色：`#6D8CFF` |
 | color-primary-light | 任务进度浅底派生 | `#4A96FF` |
 | color-primary-lighter | 任务进度浅底降级色 | `rgba(45, 140, 240, 0.2)` |
-| color-success | 上传成功状态 | `#1DB88C` |
+| color-success | 上传成功状态 | `#1EA662` |
 | background-color-lightest | 上传任务浮层背景 | 亮色：`#FFFFFF`；暗色：`#252B3A` |
 | box-shadow | 上传任务浮层阴影 | 亮色：`0 0 8px 0 rgba(0, 0, 0, 0.1)`；暗色：`0 0 0 1px rgba(255, 255, 255, 0.1), 0 4px 16px 0 rgba(0, 0, 0, 0.4)` |
 

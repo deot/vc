@@ -1,3 +1,4 @@
+@use 'sass:list';
 @use 'sass:map';
 @use '../style/helper' as *;
 @use '../style/shared/option' as *;
@@ -39,6 +40,56 @@ $sizes: (
 	large: (height: 28px, font-size: 14px, radius: 6px, padding: 0 10px)
 );
 
+// 浅底深字（type 为 default）的色值由设计单独指定，亮暗各一套，不随全局默认值变化：(文字, 背景)
+// 背景用半透明色，放在任何底色上都成立，在白底上即设计稿的色值；不在表内的颜色由 --vc-tag-color 派生
+$blue-tone: (light: (#456CF6, rgb(72 97 247 / 12%)), dark: (#8FA7FF, rgb(109 140 255 / 18%)));
+$tones: (
+	default: (light: (#080F20, rgb(142 161 174 / 16%)), dark: (#E5E6EB, rgb(255 255 255 / 5.3%))),
+	primary: $blue-tone,
+	success: (light: (#1DB88C, rgb(29 184 140 / 16%)), dark: (#3CCB9F, rgb(60 203 159 / 16%))),
+	warning: (light: (#A55205, rgb(224 142 30 / 16%)), dark: (#F0A24B, rgb(240 162 75 / 16%))),
+	error: (light: (#F53F3F, rgb(245 63 63 / 12%)), dark: (#FF6B6B, rgb(255 107 107 / 16%))),
+	'blue': $blue-tone,
+	'green': (light: (#54B675, rgb(84 182 117 / 13%)), dark: (#6FD392, rgb(84 182 117 / 18%))),
+	'orange': (light: (#F3833A, rgb(247 130 47 / 12%)), dark: (#FF9F5E, rgb(243 131 58 / 18%))),
+	'red': (light: (#F53F3F, rgb(238 55 55 / 12%)), dark: (#FF6B6B, rgb(255 107 107 / 16%))),
+	'purple': (light: (#8E51FF, rgb(138 72 255 / 12%)), dark: (#B48CFF, rgb(142 81 255 / 20%))),
+	// 设计稿没有以下四种，按同样的规律推算：亮色用原色文字，暗色提亮
+	'cyan': (light: (#0B97A8, rgb(11 151 168 / 12%)), dark: (#43C8DB, rgb(11 151 168 / 18%))),
+	'lime': (light: (#6A9A10, rgb(106 154 16 / 12%)), dark: (#96CB48, rgb(106 154 16 / 18%))),
+	'yellow': (light: (#B38600, rgb(179 134 0 / 12%)), dark: (#E4B23F, rgb(179 134 0 / 18%))),
+	'pink': (light: (#E0479E, rgb(224 71 158 / 12%)), dark: (#F779BB, rgb(224 71 158 / 18%)))
+);
+
+@mixin tones($mode) {
+	@each $name, $values in $tones {
+		$value: map.get($values, $mode);
+
+		--vc-tag-#{$name}-text-color: #{list.nth($value, 1)};
+		--vc-tag-#{$name}-background: #{list.nth($value, 2)};
+	}
+}
+
+@media (prefers-color-scheme: light) {
+	:root {
+		@include tones(light);
+	}
+}
+
+@media (prefers-color-scheme: dark) {
+	:root {
+		@include tones(dark);
+	}
+}
+
+[data-vc-theme="light"] {
+	@include tones(light);
+}
+
+[data-vc-theme="dark"] {
+	@include tones(dark);
+}
+
 // 注册后，无效的颜色在计算时回退为中性灰，而不是让整条背景失效
 @property --vc-tag-color {
 	syntax: '<color>';
@@ -56,11 +107,15 @@ $sizes: (
 @include block(vc-tag) {
 	--vc-tag-color: #{$color-neutral-deep};
 
+	// 不继承外层标签的值
+	--vc-tag-tone-text-color: initial;
+	--vc-tag-tone-background: initial;
+
 	display: inline-flex;
 	max-width: 100%;
-	color: localfix(tag, text-color, $foreground-color);
+	color: localfix(tag, text-color, var(--vc-tag-tone-text-color, #{$foreground-color}));
 	white-space: nowrap;
-	background: localfix(tag, background, tint(14%));
+	background: localfix(tag, background, var(--vc-tag-tone-background, tint(14%)));
 	box-sizing: border-box;
 
 	@each $size, $values in $sizes {
@@ -87,7 +142,30 @@ $sizes: (
 
 	// 文字向前景色靠拢：亮色下加深、暗色下提亮，保证与浅底的对比度
 	@include when(colored) {
-		color: localfix(tag, text-color, color-mix(in srgb, var(--vc-tag-color) 70%, $foreground-color));
+		color: localfix(tag, text-color, var(--vc-tag-tone-text-color, color-mix(in srgb, var(--vc-tag-color) 70%, $foreground-color)));
+	}
+
+	// 浅底深字取 $tones；业务设置了 --vc-tag-color-<名称> 或 --vc-theme-<名称> 时仍由它派生，没有设置时混合的结果无效，回退到 $tones
+	// 这里只设变量，color、background 留在上面的规则里，不提高它们的优先级，外部用类名仍能覆盖
+	@include when(default) {
+		&:not(.is-colored) {
+			--vc-tag-mix-background: color-mix(in srgb, var(--vc-tag-color-neutral-deep) 14%, transparent);
+			--vc-tag-tone-text-color: var(--vc-tag-foreground-color, var(--vc-tag-default-text-color));
+			--vc-tag-tone-background: var(--vc-tag-mix-background, var(--vc-tag-default-background));
+		}
+
+		@include when(colored) {
+			@each $name in map.keys(map.remove($tones, default)) {
+				@include when($name) {
+					$input: localfix(tag, color-#{$name}, var(--vc-theme-#{$name}));
+
+					--vc-tag-mix-text-color: color-mix(in srgb, #{$input} 70%, #{$foreground-color});
+					--vc-tag-mix-background: color-mix(in srgb, #{$input} 14%, transparent);
+					--vc-tag-tone-text-color: var(--vc-tag-mix-text-color, var(--vc-tag-#{$name}-text-color));
+					--vc-tag-tone-background: var(--vc-tag-mix-background, var(--vc-tag-#{$name}-background));
+				}
+			}
+		}
 	}
 
 	@include when(fill) {

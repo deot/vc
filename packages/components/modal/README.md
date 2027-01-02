@@ -735,8 +735,8 @@ onUnmounted(() => {
 | color-neutral-light | 桌面标题、底部及移动端按钮分隔线 | 亮色：`#EDEFF1`；暗色：`#3B4354` |
 | color-primary | 信息图标及移动端确认按钮 | 亮色：`#456CF6`；暗色：`#6D8CFF` |
 | foreground-color-inactive | 移动端禁用按钮的文字 | 亮色：`#C0C4CC`；暗色：`#737D8C` |
-| color-success | 成功图标 | `#1DB88C` |
-| color-warning | 警告图标 | `#E6A23C` |
+| color-success | 成功图标 | `#1EA662` |
+| color-warning | 警告图标 | `#E77412` |
 | background-color-lightest | 弹窗面板背景 | 亮色：`#FFFFFF`；暗色：`#252B3A` |
 | foreground-color | 桌面端弹窗文字 | 亮色：`#080F20`；暗色：`#F8F8F8` |
 | box-shadow | 弹窗面板阴影 | 亮色：`0 0 8px 0 rgb(0 0 0 / 10%)`；暗色：`0 0 0 1px rgb(255 255 255 / 10%), 0 4px 16px 0 rgb(0 0 0 / 40%)` |

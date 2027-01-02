@@ -358,8 +358,8 @@ const handleShow = () => {
 | color-dark-lightest | 关闭入口 | 亮色：`#64758B`；暗色：`#C9C9C9` |
 | color-error | 对应状态的图标、强调文字（`<em>`）、边框及浅底派生色 | `#F53F3F` |
 | color-primary | 对应状态的图标、强调文字（`<em>`）、边框及浅底派生色 | 亮色：`#456CF6`；暗色：`#6D8CFF` |
-| color-success | 对应状态的图标、强调文字（`<em>`）、边框及浅底派生色 | `#1DB88C` |
-| color-warning | 对应状态的图标、强调文字（`<em>`）、边框及浅底派生色 | `#E6A23C` |
+| color-success | 对应状态的图标、强调文字（`<em>`）、边框及浅底派生色 | `#1EA662` |
+| color-warning | 对应状态的图标、强调文字（`<em>`）、边框及浅底派生色 | `#E77412` |
 | font-size-small | 单行提示文字、说明文字 | `13px` |
 | font-size | 带说明时的标题 | `14px` |
 | line-height-large | 文字行高 | `20px` |

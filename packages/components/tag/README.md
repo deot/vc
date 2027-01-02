@@ -506,18 +506,36 @@ const handleClose = (event, value) => {
 
 每种颜色只对应一个色值，其余由它派生：浅底为 14% 透明度，文字为 70% 混入 foreground-color（亮色下加深、暗色下提亮），描边为 45% 透明度。
 
+浅底（`type="default"`）的预设颜色例外，色值单独指定，不随 color-success 等全局默认值变化；设置了 `--vc-tag-color-<颜色>` 或 `--vc-theme-<颜色>`（`primary`、`success`、`warning`、`error`）时仍按上面的规则派生：
+
+| 颜色 | 亮色：文字 / 背景 | 暗色：文字 / 背景 |
+| --- | --- | --- |
+| `default` | `#080F20` / `rgb(142 161 174 / 16%)` | `#E5E6EB` / `rgb(255 255 255 / 5.3%)` |
+| `primary`、`blue` | `#456CF6` / `rgb(72 97 247 / 12%)` | `#8FA7FF` / `rgb(109 140 255 / 18%)` |
+| `success` | `#1DB88C` / `rgb(29 184 140 / 16%)` | `#3CCB9F` / `rgb(60 203 159 / 16%)` |
+| `warning` | `#A55205` / `rgb(224 142 30 / 16%)` | `#F0A24B` / `rgb(240 162 75 / 16%)` |
+| `error` | `#F53F3F` / `rgb(245 63 63 / 12%)` | `#FF6B6B` / `rgb(255 107 107 / 16%)` |
+| `green` | `#54B675` / `rgb(84 182 117 / 13%)` | `#6FD392` / `rgb(84 182 117 / 18%)` |
+| `orange` | `#F3833A` / `rgb(247 130 47 / 12%)` | `#FF9F5E` / `rgb(243 131 58 / 18%)` |
+| `red` | `#F53F3F` / `rgb(238 55 55 / 12%)` | `#FF6B6B` / `rgb(255 107 107 / 16%)` |
+| `purple` | `#8E51FF` / `rgb(138 72 255 / 12%)` | `#B48CFF` / `rgb(142 81 255 / 20%)` |
+| `cyan` | `#0B97A8` / `rgb(11 151 168 / 12%)` | `#43C8DB` / `rgb(11 151 168 / 18%)` |
+| `lime` | `#6A9A10` / `rgb(106 154 16 / 12%)` | `#96CB48` / `rgb(106 154 16 / 18%)` |
+| `yellow` | `#B38600` / `rgb(179 134 0 / 12%)` | `#E4B23F` / `rgb(179 134 0 / 18%)` |
+| `pink` | `#E0479E` / `rgb(224 71 158 / 12%)` | `#F779BB` / `rgb(224 71 158 / 18%)` |
+
 ### 全局
 
 | 参数 | 使用位置 | 值 |
 | --- | --- | --- |
 | border-color | 默认颜色的描边、圆点样式与未选中标签的描边 | 亮色：`#D5D9E1`；暗色：`#4C566B` |
 | color-contrast-light | 实心标签文字、`white` | `#FFFFFF`（亮暗主题相同） |
-| color-error | `error` | `#F53F3F` |
-| color-neutral-deep | 默认颜色：背景由它派生，也用于圆点与未选中标签悬停 | `#86909C` |
-| color-primary | `primary` | 亮色：`#456CF6`；暗色：`#6D8CFF` |
+| color-error | `error`（浅底除外） | `#F53F3F` |
+| color-neutral-deep | 默认颜色的实心背景与圆点，也用于未选中标签悬停 | `#86909C` |
+| color-primary | `primary`（浅底除外） | 亮色：`#456CF6`；暗色：`#6D8CFF` |
 | color-primary-lighter | 键盘聚焦时的轮廓 | `rgba(45, 140, 240, 0.2)` |
-| color-success | `success` | `#1DB88C` |
-| color-warning | `warning` | `#E6A23C` |
+| color-success | `success`（浅底除外） | `#1EA662` |
+| color-warning | `warning`（浅底除外） | `#E77412` |
 | foreground-color | 默认、圆点样式与未选中标签的文字，其他文字的混入色 | 亮色：`#080F20`；暗色：`#F8F8F8` |
 
 ### 局部

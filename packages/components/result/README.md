@@ -358,8 +358,8 @@ import { MButton, MResult } from '@deot/vc';
 | 参数 | 使用位置 | 值 |
 | --- | --- | --- |
 | color-primary | `info`、`404` 的图形与圆底派生色 | 亮色：`#456CF6`；暗色：`#6D8CFF` |
-| color-success | `success` 的图形与圆底派生色 | `#1DB88C` |
-| color-warning | `warning`、`403` 的图形与圆底派生色 | `#E6A23C` |
+| color-success | `success` 的图形与圆底派生色 | `#1EA662` |
+| color-warning | `warning`、`403` 的图形与圆底派生色 | `#E77412` |
 | color-error | `error`、`500` 及未内置状态码的图形与圆底派生色 | `#F53F3F` |
 | color-dark-light | 标题、内容 | 亮色：`#080F20`；暗色：`#E8E8E8` |
 | color-dark-lightest | 说明文字；`empty` 的图形与圆底派生色 | 亮色：`#64758B`；暗色：`#C9C9C9` |
