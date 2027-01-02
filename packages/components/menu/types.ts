@@ -2,8 +2,8 @@ import type { MenuField } from './menu-nodes';
 import type { BadgeContent } from '../badge/utils';
 import type { CustomerValue } from '../customer/types';
 import type { Props as PopoverProps } from '../popover/popover-props';
-import type { ItemIcon } from '../vc/item';
-import type { NavigateTo } from '../vc/navigate';
+import type { ItemIcon } from '../_internal/item';
+import type { NavigateTo } from '../_internal/navigate';
 
 export type MenuValue = string | number;
 

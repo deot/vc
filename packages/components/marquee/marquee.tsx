@@ -1,7 +1,7 @@
 import { defineComponent } from 'vue';
 import { props as marqueeProps } from './marquee-props';
 import { useMarquee, emits } from './use-marquee';
-import type { DefaultSlots } from '../vc/slots';
+import type { DefaultSlots } from '../_internal/slots';
 
 const COMPONENT_NAME = 'vc-marquee';
 

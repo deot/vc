@@ -20,7 +20,7 @@ import { useKeyboardDock } from './toolbar/use-keyboard-dock';
 import { EditorMention } from './editor-mention';
 import type { PromptMode, ToolbarItem } from './toolbar';
 import { getPortalElement } from '../portal/utils';
-import { defineEvents } from '../vc/events';
+import { defineEvents } from '../_internal/events';
 import type { TreeData } from '../select/utils';
 import type { Formats, FormatValue } from './toolbar/utils';
 

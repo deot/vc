@@ -6,8 +6,8 @@ import { props as tabBarProps } from './tab-bar-props';
 import type { TabBarOption, TabBarSlotProps, TabBarValue } from './tab-bar-item-props';
 import { MTabBarItem } from './tab-bar-item';
 import { VcInstance } from '../../vc';
-import { defineEvents } from '../../vc/events';
-import { navigate } from '../../vc/navigate';
+import { defineEvents } from '../../_internal/events';
+import { navigate } from '../../_internal/navigate';
 
 export type Slots = SlotsType<{
 	default?: () => any;

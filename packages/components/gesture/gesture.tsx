@@ -13,9 +13,9 @@ import type {
 	GestureWheelEvent
 } from '@deot/vc-hooks';
 import { props as gestureProps } from './gesture-props';
-import { defineEvents } from '../vc/events';
-import type { EventEmit } from '../vc/events';
-import type { DefaultSlots } from '../vc/slots';
+import { defineEvents } from '../_internal/events';
+import type { EventEmit } from '../_internal/events';
+import type { DefaultSlots } from '../_internal/slots';
 
 interface Events {
 	'tap': [e: GestureTapEvent];

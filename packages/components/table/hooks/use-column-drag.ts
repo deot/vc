@@ -7,10 +7,10 @@ import type { Store } from '../store';
 import type { TableColumnDropPosition, TableColumnMove } from '../store/modules/drag';
 import type { TableColumnNode } from '../table-column/table-column-node';
 import type { TableColumnDragPayload, TableColumnDragEndPayload, TableColumnDropPayload } from '../types';
-import { X_KEYS, createGhost, createIndicator, getEdgeDelta, isInteractive, toRootOffset, useDragDrop } from '../../drag';
+import { X_KEYS, createGhost, createIndicator, getEdgeDelta, isInteractive, toRootOffset, useDragDrop } from '../../_internal/drag';
 import { findColumnByCell, getBodyRange, queryHeaderCells, resolveHeaderCell } from '../utils';
 import { ExternalCarrier } from '../../scroller/core/carrier';
-import type { DragDropState, RootOffset } from '../../drag';
+import type { DragDropState, RootOffset } from '../../_internal/drag';
 
 type Options = {
 	store: Store;

@@ -4,7 +4,7 @@ import { defineComponent, computed } from 'vue';
 import { useLocale } from '../../../locale';
 
 import { getDateTimestamp, value2Array, isDisabledMonth } from '../../helper/utils';
-import { defineEvents } from '../../../vc/events';
+import { defineEvents } from '../../../_internal/events';
 
 interface Events {
 	'pick': [date: Date];

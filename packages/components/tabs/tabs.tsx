@@ -7,7 +7,7 @@ import { props as tabsProps } from './tabs-props';
 import { Icon } from '../icon';
 import { CustomerProp } from '../customer/customer-prop';
 import { Scroller } from '../scroller';
-import { renderCloseCross } from '../vc/close-cross';
+import { renderCloseCross } from '../_internal/close-cross';
 import { useTabs, emits } from './use-tabs';
 import { useTabsScroll } from './use-tabs-scroll';
 

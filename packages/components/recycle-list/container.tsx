@@ -9,7 +9,7 @@ import { DEFAULT, PENDING, PULL, REFRESH, STATUS_MAP } from './container-constan
 import { Customer } from '../customer';
 import { useLocale } from '../locale';
 import { useDirectionKeys } from './hooks/use-direction-keys';
-import { defineEvents } from '../vc/events';
+import { defineEvents } from '../_internal/events';
 
 interface Events {
 	refresh: [];

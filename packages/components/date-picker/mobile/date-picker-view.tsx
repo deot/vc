@@ -15,7 +15,7 @@ import {
 	valuesToDate
 } from './utils';
 import type { PickerColumn, PickerData, PickerValue } from '../../picker/types';
-import { defineEvents } from '../../vc/events';
+import { defineEvents } from '../../_internal/events';
 
 interface Events {
 	'update:modelValue': [value: any];

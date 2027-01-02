@@ -6,7 +6,7 @@ import { IntersectionManager } from './core/manager';
 import type { IntersectionChange } from './core/manager';
 import type { Props, IntersectionOffset } from './intersection-props';
 import { getPortalElement } from '../portal/utils';
-import { defineEvents } from '../vc/events';
+import { defineEvents } from '../_internal/events';
 
 export type Slots = SlotsType<{
 	default?: (e: { visible: boolean }) => any;

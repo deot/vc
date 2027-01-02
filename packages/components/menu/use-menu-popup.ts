@@ -1,7 +1,7 @@
 import { nextTick, shallowRef } from 'vue';
 import type { MenuValue } from './types';
 import { useKeyboard } from '@deot/vc-hooks';
-import { findAdjacent, findFocusable, moveFocus } from '../vc/focus';
+import { findAdjacent, findFocusable, moveFocus } from '../_internal/focus';
 
 const hasModifier = (e: KeyboardEvent) => e.isComposing || e.ctrlKey || e.metaKey || e.altKey;
 

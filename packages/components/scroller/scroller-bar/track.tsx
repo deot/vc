@@ -8,7 +8,7 @@ import { useDrag } from '@deot/vc-hooks';
 import type { DragPoint } from '@deot/vc-hooks';
 import { TransitionFade } from '../../transition';
 import { props as trackProps } from './track-props';
-import { defineEvents } from '../../vc/events';
+import { defineEvents } from '../../_internal/events';
 
 interface Events {
 	change: [distance: number];

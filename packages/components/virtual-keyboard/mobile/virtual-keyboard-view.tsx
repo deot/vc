@@ -2,7 +2,7 @@
 
 import { defineComponent } from 'vue';
 import { pick } from 'lodash-es';
-import { defineEvents } from '../../vc/events';
+import { defineEvents } from '../../_internal/events';
 import { props as viewProps } from './virtual-keyboard-view-props';
 import { VirtualKeyboardPanel, panelKeys } from './virtual-keyboard-panel';
 import type { Slots } from './virtual-keyboard-panel';

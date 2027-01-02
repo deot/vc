@@ -10,7 +10,7 @@ import { renderFileTools, renderImageTools, renderStage, renderTool } from './re
 import { useViewer } from './use-viewer';
 import type { Slide } from './use-stage';
 import { Reveal } from './reveal';
-import { defineEvents } from '../../vc/events';
+import { defineEvents } from '../../_internal/events';
 
 interface Events {
 	'portal-fulfilled': [];

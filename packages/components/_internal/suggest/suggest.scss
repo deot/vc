@@ -1,4 +1,4 @@
-@use '../style/helper' as *;
+@use '../../style/helper' as *;
 
 // 联想弹层（AutoComplete、Mention、Editor 的提及）：行与分组标题沿用 Select 的选项样式（select-option）
 @include block(vc-suggest) {

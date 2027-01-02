@@ -12,7 +12,7 @@ import { emits as sidebarEmits, useLayoutSidebar } from './use-layout-sidebar';
 import type { Slots } from './use-layout-sidebar';
 import { useLayoutSidebarResize } from './use-layout-sidebar-resize';
 import type { LayoutSidebarContext } from './types';
-import { defineEvents } from '../vc/events';
+import { defineEvents } from '../_internal/events';
 
 const COMPONENT_NAME = 'vc-layout-sidebar';
 

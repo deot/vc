@@ -7,8 +7,8 @@ import type { CustomerValue } from '../customer/types';
 import type { RadioGroupType } from './types';
 import { Customer } from '../customer';
 import { hasCustomerValue } from '../customer/utils';
-import { defineEvents } from '../vc/events';
-import type { DefaultSlots } from '../vc/slots';
+import { defineEvents } from '../_internal/events';
+import type { DefaultSlots } from '../_internal/slots';
 
 interface Events {
 	'update:modelValue': [value: any, e: Event, reset: (checked: boolean) => void];

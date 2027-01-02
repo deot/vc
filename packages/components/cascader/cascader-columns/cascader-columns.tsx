@@ -10,7 +10,7 @@ import type { SelectListAlign, SelectListExposed } from '../../select/select-lis
 import { findIndexByValue } from '../../select/utils';
 import type { TreeData, TreeValue } from '../../select/utils';
 import './cascader-columns.scss';
-import { defineEvents } from '../../vc/events';
+import { defineEvents } from '../../_internal/events';
 
 interface Events {
 	move: [cell: CascaderCell];

@@ -11,7 +11,7 @@ import { Customer } from '../customer/index';
 import * as Stack from './stack';
 import type { StackItem } from './stack';
 import { Utils } from '@deot/vc-shared';
-import { defineEvents } from '../vc/events';
+import { defineEvents } from '../_internal/events';
 
 interface Events {
 	'before-close': [];

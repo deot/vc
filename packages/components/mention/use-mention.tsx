@@ -9,13 +9,13 @@ import { props as textareaProps } from '../textarea/textarea-props';
 import { rightProps } from '../input/input-props';
 import { emits as textareaEmits } from '../textarea/use-textarea';
 import type { TreeData } from '../select/utils';
-import { useSuggest, useSuggestHost } from '../suggest';
-import type { SuggestOptions } from '../suggest';
+import { useSuggest, useSuggestHost } from '../_internal/suggest';
+import type { SuggestOptions } from '../_internal/suggest';
 import { findMention, insertMention, toPrefixes } from './utils';
 import type { MentionMatch } from './utils';
 import { useMentionMatch } from './use-mention-match';
 import type { Props, MobileProps } from './mention-props';
-import { defineEvents } from '../vc/events';
+import { defineEvents } from '../_internal/events';
 import type { OptionSlotProps, OptionGroupSlotProps } from '../select/select-option';
 
 export type Slots = SlotsType<{

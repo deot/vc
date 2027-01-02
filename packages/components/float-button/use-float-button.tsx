@@ -8,7 +8,7 @@ import { Icon } from '../icon';
 import { useCarrierArea, getCarrierArea } from '../scroller/core/carrier-area';
 import type { Props, FloatButtonAxis, FloatButtonOffset } from './float-button-props';
 import { getPortalElement } from '../portal/utils';
-import { defineEvents } from '../vc/events';
+import { defineEvents } from '../_internal/events';
 
 export type Slots = SlotsType<{
 	default?: (e: { dragging: boolean }) => any;

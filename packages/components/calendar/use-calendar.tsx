@@ -12,7 +12,7 @@ import { monthLocaleKeys } from './constants';
 import { useCalendarSelection } from './use-calendar-selection';
 import type { Props } from './calendar-props';
 import type { CalendarMode, CalendarDateClickEvent, CalendarCell, CalendarHeaderSlotProps, CalendarWeekSlotProps } from './types';
-import { defineEvents } from '../vc/events';
+import { defineEvents } from '../_internal/events';
 
 export type Slots = SlotsType<{
 	header?: (e: CalendarHeaderSlotProps) => any;

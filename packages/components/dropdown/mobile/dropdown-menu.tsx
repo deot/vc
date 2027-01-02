@@ -2,7 +2,7 @@
 
 import { defineComponent } from 'vue';
 import { useDropdownMenu } from '../use-dropdown';
-import type { DefaultSlots } from '../../vc/slots';
+import type { DefaultSlots } from '../../_internal/slots';
 
 const COMPONENT_NAME = 'vcm-dropdown-menu';
 

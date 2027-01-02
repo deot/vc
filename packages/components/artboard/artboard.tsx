@@ -3,7 +3,7 @@
 import { defineComponent, ref, onMounted, onBeforeUnmount } from 'vue';
 import { rAF } from '@deot/helper-utils';
 import { props as artboardProps } from './artboard-props';
-import { defineEvents } from '../vc/events';
+import { defineEvents } from '../_internal/events';
 
 interface Events {
 	change: [state: { snapshots: { x: number; y: number }[][]; current: number; allowRedo: boolean; allowUndo: boolean }];

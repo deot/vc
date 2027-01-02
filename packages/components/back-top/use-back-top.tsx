@@ -11,7 +11,7 @@ import { useCarrierArea, getCarrierArea } from '../scroller/core/carrier-area';
 import type { ExternalCarrier } from '../scroller/core/carrier';
 import type { Props } from './back-top-props';
 import { getPortalElement } from '../portal/utils';
-import { defineEvents } from '../vc/events';
+import { defineEvents } from '../_internal/events';
 
 export type Slots = SlotsType<{
 	default?: (e: { visible: boolean }) => any;

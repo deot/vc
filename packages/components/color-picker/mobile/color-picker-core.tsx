@@ -12,7 +12,7 @@ import { Color } from '../color';
 import { MColorPickerView } from './color-picker-view';
 import { props as viewProps } from './color-picker-view-props';
 import { props as coreProps } from './color-picker-core-props';
-import { defineEvents } from '../../vc/events';
+import { defineEvents } from '../../_internal/events';
 
 interface Events {
 	'clear': [];

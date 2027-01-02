@@ -13,7 +13,7 @@ import { MSelectView } from './select-view';
 import { props as selectViewProps } from './select-view-props';
 import { props as coreProps } from './select-core-props';
 import type { MSelectSelectPayload, Slots } from './select-view';
-import { defineEvents } from '../../vc/events';
+import { defineEvents } from '../../_internal/events';
 
 interface Events {
 	select: [payload: MSelectSelectPayload];

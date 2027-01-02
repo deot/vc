@@ -9,7 +9,7 @@ import { props as pickerPopupProps } from '../../picker/mobile/picker-popup-prop
 import { pickerCoreProps, pickerCoreEmits, usePickerCore } from '../../picker/mobile/use-picker-portal';
 import { MCalendarPickerView } from './calendar-picker-view';
 import { props as viewProps } from './calendar-picker-view-props';
-import { defineEvents } from '../../vc/events';
+import { defineEvents } from '../../_internal/events';
 import type { CalendarDateClickEvent } from '../types';
 import type { Slots } from './calendar-picker-view';
 

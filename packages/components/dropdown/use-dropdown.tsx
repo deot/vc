@@ -6,8 +6,8 @@ import { getUid } from '@deot/helper-utils';
 import { useKeyboard } from '@deot/vc-hooks';
 import { isEditableTarget } from '@deot/vc-shared';
 import { Icon } from '../icon';
-import { FOCUSABLE_SELECTOR, moveFocus } from '../vc/focus';
-import { defineEvents } from '../vc/events';
+import { FOCUSABLE_SELECTOR, moveFocus } from '../_internal/focus';
+import { defineEvents } from '../_internal/events';
 
 export type Slots = SlotsType<{
 	default?: () => any;

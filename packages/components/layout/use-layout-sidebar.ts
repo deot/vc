@@ -2,7 +2,7 @@ import { computed } from 'vue';
 import type { SetupContext, SlotsType } from 'vue';
 import { useControlled } from '@deot/vc-hooks';
 import type { LayoutSidebarCollapseEvent, LayoutSidebarCollapseSource, LayoutSidebarSlotProps } from './types';
-import { defineEvents } from '../vc/events';
+import { defineEvents } from '../_internal/events';
 
 export type MobileSlots = SlotsType<{
 	default?: (e: LayoutSidebarSlotProps) => any;

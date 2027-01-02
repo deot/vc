@@ -10,7 +10,7 @@ import { valueType } from '../../customer/customer-props';
 import { SelectTags } from './select-tags';
 import type { SelectTag } from './select-tags';
 import './select-trigger.scss';
-import { defineEvents } from '../../vc/events';
+import { defineEvents } from '../../_internal/events';
 
 interface Events {
 	search: [value: string];

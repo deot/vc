@@ -1,8 +1,8 @@
 import { computed, ref, watch } from 'vue';
 import type { Ref } from 'vue';
 import { pick } from 'lodash-es';
-import { useNativeEmitter } from '../input/hooks/use-native-emitter';
-import { forwardEvents } from '../vc/events';
+import { useNativeEmitter } from '../../input/hooks/use-native-emitter';
+import { forwardEvents } from '../events';
 
 interface HostOptions {
 	props: Record<string, any>;

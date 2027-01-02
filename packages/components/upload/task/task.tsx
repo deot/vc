@@ -11,7 +11,7 @@ import type {
 } from './types';
 import { isTaskListSettled, isTaskSettled } from './utils';
 import './style.scss';
-import { defineEvents } from '../../vc/events';
+import { defineEvents } from '../../_internal/events';
 
 interface Events {
 	close: [];

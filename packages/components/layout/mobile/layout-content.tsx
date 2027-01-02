@@ -2,7 +2,7 @@ import { defineComponent } from 'vue';
 import { props as layoutContentProps } from '../layout-content-props';
 import { useLayoutContent } from '../use-layout-content';
 import { MScroller } from '../../scroller/index.m';
-import type { DefaultSlots } from '../../vc/slots';
+import type { DefaultSlots } from '../../_internal/slots';
 
 const COMPONENT_NAME = 'vcm-layout-content';
 

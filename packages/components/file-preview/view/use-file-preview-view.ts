@@ -4,7 +4,7 @@ import { Resize } from '@deot/helper-resize';
 import { useKeyboard, useControlled } from '@deot/vc-hooks';
 import { isEditableTarget } from '@deot/vc-shared';
 import { useTabsScroll } from '../../tabs/use-tabs-scroll';
-import { defineEvents } from '../../vc/events';
+import { defineEvents } from '../../_internal/events';
 import { open } from '../open';
 import { normalize, resolveCurrent } from '../utils';
 import { useStage } from '../viewer/use-stage';

@@ -41,7 +41,7 @@ import { Viewport } from '../viewport';
 import { Measuring } from '../../measuring';
 import { getPortalElement } from '../../portal/utils';
 import { VcInstance } from '../../vc';
-import { defineEvents } from '../../vc/events';
+import { defineEvents } from '../../_internal/events';
 import type { ScrollerScrollEvent } from '../../scroller/types';
 import type { RecycleListLoadState } from '../store/base-watcher';
 

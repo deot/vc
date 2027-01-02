@@ -6,7 +6,7 @@ import { useCarousel, DRAG_THRESHOLD, emits } from '../use-carousel';
 import { CustomerProp } from '../../customer/customer-prop';
 import { props as carouselProps } from '../carousel-props';
 import { toRem } from '@deot/vc-shared';
-import type { DefaultSlots } from '../../vc/slots';
+import type { DefaultSlots } from '../../_internal/slots';
 
 const COMPONENT_NAME = 'vcm-carousel';
 

@@ -9,9 +9,9 @@ import { renderDropdownOption } from '../dropdown/render-option';
 import { Icon } from '../icon';
 import { useLocale } from '../locale';
 import { VcInstance } from '../vc';
-import { defineEvents } from '../vc/events';
-import { getItemTitle, mergeItemProps, renderItemContent, renderItemLabel } from '../vc/item';
-import { handleLinkKeydown, hasLink, isModifiedClick, navigate } from '../vc/navigate';
+import { defineEvents } from '../_internal/events';
+import { getItemTitle, mergeItemProps, renderItemContent, renderItemLabel } from '../_internal/item';
+import { handleLinkKeydown, hasLink, isModifiedClick, navigate } from '../_internal/navigate';
 
 type ItemSlot = (e: BreadcrumbSlotProps) => any;
 

@@ -4,7 +4,7 @@ import { computed, defineComponent } from 'vue';
 import type { PropType } from 'vue';
 import { value2Array } from '../../helper/utils';
 import { Scroller } from '../../../scroller';
-import { defineEvents } from '../../../vc/events';
+import { defineEvents } from '../../../_internal/events';
 
 interface Events {
 	pick: [value: any];

@@ -1,6 +1,6 @@
 import { defineComponent, computed, inject } from 'vue';
 import type { Nullable } from '@deot/helper-shared';
-import { isInteractive } from '../../drag';
+import { isInteractive } from '../../_internal/drag';
 import { Icon } from '../../icon';
 import { useStates } from '../store';
 import { TableGrid } from '../table-grid';

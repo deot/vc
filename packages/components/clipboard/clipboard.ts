@@ -4,9 +4,9 @@ import { defineComponent } from 'vue';
 import { Message } from '../message';
 import { props as clipboardProps } from './clipboard-props';
 import { useClipboard } from './use-clipboard';
-import { defineEvents } from '../vc/events';
+import { defineEvents } from '../_internal/events';
 import type { ClipboardValue } from './utils';
-import type { DefaultSlots } from '../vc/slots';
+import type { DefaultSlots } from '../_internal/slots';
 
 interface Events {
 	before: [e: MouseEvent, value: ClipboardValue | undefined];

@@ -1,6 +1,6 @@
 import { defineComponent, h } from 'vue';
 import { props as layoutProps } from './layout-props';
-import type { DefaultSlots } from '../vc/slots';
+import type { DefaultSlots } from '../_internal/slots';
 
 // 只有标签可配的分区：排列、分割线由样式处理
 const createSection = (name: string, tag: string) => defineComponent({

@@ -19,8 +19,8 @@ import {
 	isInteractive,
 	resolveOuterCarrier,
 	useDragDrop
-} from '../../drag';
-import type { DragDropState } from '../../drag';
+} from '../../_internal/drag';
+import type { DragDropState } from '../../_internal/drag';
 
 type Options = {
 	store: Store;

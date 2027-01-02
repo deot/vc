@@ -9,10 +9,10 @@ import { props as inputProps, indicatorProps, rightProps } from '../input/input-
 import { emits as inputEmits } from '../input/hooks/use-input';
 import { getSearchMatch } from '../select/utils';
 import type { TreeData } from '../select/utils';
-import { useSuggest, useSuggestHost } from '../suggest';
-import type { SuggestOptions } from '../suggest';
+import { useSuggest, useSuggestHost } from '../_internal/suggest';
+import type { SuggestOptions } from '../_internal/suggest';
 import type { Props, MobileProps } from './auto-complete-props';
-import { defineEvents } from '../vc/events';
+import { defineEvents } from '../_internal/events';
 import type { InputEvents } from '../input/hooks/use-input';
 import type { OptionSlotProps, OptionGroupSlotProps } from '../select/select-option';
 

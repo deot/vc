@@ -1,7 +1,7 @@
 import { defineComponent, h } from 'vue';
 import { props as transitionProps, timingOf } from '../transition-props';
 import { useTransition } from '../hooks/use-transition';
-import type { DefaultSlots } from '../../vc/slots';
+import type { DefaultSlots } from '../../_internal/slots';
 
 const COMPONENT_NAME = 'vc-transition-collapse';
 

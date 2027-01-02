@@ -1,7 +1,7 @@
 /** @jsxImportSource vue */
 
 import { defineComponent, h, Fragment as Fragment_ } from 'vue';
-import type { DefaultSlots } from '../vc/slots';
+import type { DefaultSlots } from '../_internal/slots';
 
 const COMPONENT_NAME = 'vc-fragment';
 

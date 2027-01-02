@@ -5,8 +5,8 @@ import type { SetupContext } from 'vue';
 import { Resize } from '@deot/helper-resize';
 import type { Props } from './marquee-props';
 import { Customer } from '../customer';
-import { defineEvents } from '../vc/events';
-import type { DefaultSlots } from '../vc/slots';
+import { defineEvents } from '../_internal/events';
+import type { DefaultSlots } from '../_internal/slots';
 
 interface Events {
 	loop: [];

@@ -3,7 +3,7 @@
 import { defineComponent, computed } from 'vue';
 import { getDateTimestamp, getDayCountOfMonth, value2Array, isEmpty } from '../../helper/utils';
 import { useLocale } from '../../../locale';
-import { defineEvents } from '../../../vc/events';
+import { defineEvents } from '../../../_internal/events';
 
 interface Events {
 	'pick': [dates: Date[]];

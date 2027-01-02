@@ -8,7 +8,7 @@ import { renderDropdownOption } from './render-option';
 import type { DropdownOpenClickEvent, DropdownOpenOptions, DropdownOption } from './types';
 import { isInArea } from '../popover/utils';
 import { Portal } from '../portal';
-import { canMoveFocus, saveFocus } from '../vc/focus';
+import { canMoveFocus, saveFocus } from '../_internal/focus';
 
 const COMPONENT_NAME = 'vc-dropdown-context';
 

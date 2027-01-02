@@ -1,6 +1,6 @@
 import type { ExtractPropTypes, PropType, StyleValue } from 'vue';
 import type { TourButtonOptions, TourPlacement, TourEndType, TourContext, TourEndContext } from './types';
-import { defineEvents } from '../vc/events';
+import { defineEvents } from '../_internal/events';
 
 interface Events {
 	'update:modelValue': [visible: boolean];

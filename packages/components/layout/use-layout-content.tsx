@@ -4,7 +4,7 @@ import { ref } from 'vue';
 import type { SetupContext } from 'vue';
 import type { Props } from './layout-content-props';
 import type { Scroller, ScrollerExposed, ScrollerScrollToOptions } from '../scroller';
-import type { DefaultSlots } from '../vc/slots';
+import type { DefaultSlots } from '../_internal/slots';
 
 const COMPONENT_NAME = 'vc-layout-content';
 

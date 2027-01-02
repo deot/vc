@@ -1,7 +1,7 @@
 import { defineComponent } from 'vue';
 import { props as tagProps } from '../tag-props';
 import { useTag, emits } from '../use-tag';
-import type { DefaultSlots } from '../../vc/slots';
+import type { DefaultSlots } from '../../_internal/slots';
 
 const COMPONENT_NAME = 'vcm-tag';
 

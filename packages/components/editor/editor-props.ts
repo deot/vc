@@ -1,6 +1,6 @@
 import type { ExtractPropTypes, PropType } from 'vue';
 import type { PickerEnhancer } from '../upload-picker/types';
-import type { SuggestConfig } from '../suggest';
+import type { SuggestConfig } from '../_internal/suggest';
 import type { EditorProvider } from './provider/types';
 
 /**

@@ -12,7 +12,7 @@ import { PickerPortal } from './picker-core';
 import { getSelectedData } from './utils';
 import { usePickerTrigger, getTriggerExtra, definePickerEvents } from './use-picker-portal';
 import type { PickerModelValue, PickerValue, PickerData, PickerSource } from '../types';
-import { defineEvents } from '../../vc/events';
+import { defineEvents } from '../../_internal/events';
 
 export type Slots = SlotsType<{
 	default?: (e: { label: string; value: PickerValue[]; data: PickerSource }) => any;

@@ -4,8 +4,8 @@ import { computed, defineComponent, onBeforeUnmount, ref, shallowRef, nextTick, 
 import type { PropType, Slots } from 'vue';
 import { isEqual } from 'lodash-es';
 import { Popover } from '../popover/index';
-import { useSuggest, SUGGEST_DEFAULTS } from '../suggest';
-import type { SuggestConfig } from '../suggest';
+import { useSuggest, SUGGEST_DEFAULTS } from '../_internal/suggest';
+import type { SuggestConfig } from '../_internal/suggest';
 import { findMention, toPrefixes } from '../mention/utils';
 import type { MentionMatch } from '../mention/utils';
 import { useMentionMatch } from '../mention/use-mention-match';
@@ -14,7 +14,7 @@ import { listen, useAnchor } from './utils';
 import type { EditorComponents } from './types';
 import type { EditorMentionOptions } from './editor-props';
 import type { EditorHandle, EditorLine } from './provider/types';
-import { defineEvents } from '../vc/events';
+import { defineEvents } from '../_internal/events';
 
 interface Events {
 	select: [payload: { value: string; item: TreeData; prefix: string; editor: any }];

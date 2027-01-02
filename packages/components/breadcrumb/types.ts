@@ -1,6 +1,6 @@
 import type { CustomerValue } from '../customer/types';
-import type { ItemIcon } from '../vc/item';
-import type { NavigateTo } from '../vc/navigate';
+import type { ItemIcon } from '../_internal/item';
+import type { NavigateTo } from '../_internal/navigate';
 
 export type BreadcrumbTo = NavigateTo;
 

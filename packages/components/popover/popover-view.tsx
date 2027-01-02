@@ -23,7 +23,7 @@ import { hasContent } from '../fragment/utils';
 import { Portal } from '../portal';
 import { Scroller } from '../scroller';
 import { ScrollerManager } from '../scroller/core/manager';
-import { defineEvents } from '../vc/events';
+import { defineEvents } from '../_internal/events';
 
 interface Events {
 	'portal-fulfilled': [];

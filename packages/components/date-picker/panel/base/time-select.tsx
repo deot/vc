@@ -5,7 +5,7 @@ import { preZero } from '@deot/helper-utils';
 import { Resize } from '@deot/helper-resize';
 import { getDateOfTime } from '../../helper/utils';
 import { Scroller } from '../../../scroller';
-import { defineEvents } from '../../../vc/events';
+import { defineEvents } from '../../../_internal/events';
 
 interface Events {
 	pick: [data: Record<string, any>];

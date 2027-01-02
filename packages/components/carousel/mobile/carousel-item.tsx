@@ -3,7 +3,7 @@
 import { defineComponent } from 'vue';
 import { props as carouselItemProps } from '../carousel-item-props';
 import { useCarouselItem } from '../use-carousel-item';
-import type { DefaultSlots } from '../../vc/slots';
+import type { DefaultSlots } from '../../_internal/slots';
 
 const COMPONENT_NAME = 'vcm-carousel-item';
 

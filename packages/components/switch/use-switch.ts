@@ -1,7 +1,7 @@
 import { inject, getCurrentInstance, ref, watch, computed, h } from 'vue';
 import type { SetupContext, SlotsType } from 'vue';
 import type { Props } from './switch-props';
-import { defineEvents } from '../vc/events';
+import { defineEvents } from '../_internal/events';
 
 export type Slots = SlotsType<{
 	checked?: () => any;

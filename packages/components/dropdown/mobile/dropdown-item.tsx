@@ -1,7 +1,7 @@
 import { defineComponent } from 'vue';
 import { props as dropdownItemProps } from '../dropdown-item-props';
 import { useDropdownItem, emits } from '../use-dropdown-item';
-import type { DefaultSlots } from '../../vc/slots';
+import type { DefaultSlots } from '../../_internal/slots';
 
 const COMPONENT_NAME = 'vcm-dropdown-item';
 

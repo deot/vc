@@ -3,7 +3,7 @@
 import { defineComponent, h } from 'vue';
 import { props as watermarkProps } from './watermark-props';
 import { WatermarkLayer } from './watermark-layer';
-import type { DefaultSlots } from '../vc/slots';
+import type { DefaultSlots } from '../_internal/slots';
 
 const COMPONENT_NAME = 'vc-watermark';
 

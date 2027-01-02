@@ -1,7 +1,7 @@
 import { computed, reactive, toRaw } from 'vue';
 import { debounce, isEqual } from 'lodash-es';
 import { hasOwn } from '@deot/helper-utils';
-import { createRowKeyGetter } from '../../../vc/row-key';
+import { createRowKeyGetter } from '../../../_internal/row-key';
 import { getValuesMap, getRowValue } from '../../utils';
 import type { Store } from '../store';
 import type { TableSelectAllPayload, TableSelectPayload, TableSelectionChangePayload } from '../../types';

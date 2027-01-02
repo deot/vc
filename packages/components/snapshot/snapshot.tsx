@@ -9,8 +9,8 @@ import { useLocale } from '../locale';
 import { snapdomProvider } from './provider/snapdom';
 import { createResult } from './result';
 import type { SnapshotHandle, SnapshotResult } from './provider/types';
-import { defineEvents } from '../vc/events';
-import type { DefaultSlots } from '../vc/slots';
+import { defineEvents } from '../_internal/events';
+import type { DefaultSlots } from '../_internal/slots';
 
 interface Events {
 	ready: [payload: { instance: ComponentInternalInstance; dependencies: Record<string, any> }];

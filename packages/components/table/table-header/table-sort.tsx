@@ -1,6 +1,6 @@
 import { defineComponent, withModifiers } from 'vue';
 import { Icon } from '../../icon';
-import { defineEvents } from '../../vc/events';
+import { defineEvents } from '../../_internal/events';
 
 interface Events {
 	click: [order: string];

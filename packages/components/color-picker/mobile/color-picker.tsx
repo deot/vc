@@ -9,7 +9,7 @@ import { Color } from '../color';
 import { props as colorPickerProps, coreOmitKeys } from './color-picker-props';
 import { props as coreProps } from './color-picker-core-props';
 import { MColorPickerPortal } from './color-picker-core';
-import { defineEvents } from '../../vc/events';
+import { defineEvents } from '../../_internal/events';
 import type { Slots } from '../hooks/use-color-picker';
 
 interface Events {

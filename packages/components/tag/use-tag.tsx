@@ -6,8 +6,8 @@ import { Icon } from '../icon';
 import type { Props } from './tag-props';
 import { resolveColor } from './utils';
 import type { ResolvedColor, TagTrend } from './utils';
-import { defineEvents } from '../vc/events';
-import type { DefaultSlots } from '../vc/slots';
+import { defineEvents } from '../_internal/events';
+import type { DefaultSlots } from '../_internal/slots';
 
 interface Events {
 	close: [e: MouseEvent, value: Props['value']];

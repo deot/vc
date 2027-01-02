@@ -2,7 +2,7 @@ import type { ExtractPropTypes, PropType } from 'vue';
 import type { PickerEnhancer, PickerType, UploadPickerCallback, UploadPickerPayload } from './types';
 import { FILE_ITEM_LAYOUTS, FILE_ITEM_SIZES } from '../file-preview/item';
 import type { FileItemLayout, FileItemSize } from '../file-preview/item';
-import { defineEvents } from '../vc/events';
+import { defineEvents } from '../_internal/events';
 
 interface Events {
 	'update:modelValue': [value: any];

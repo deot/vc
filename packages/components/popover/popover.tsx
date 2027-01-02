@@ -7,7 +7,7 @@ import { props as popoverProps, viewKeys } from './popover-props';
 import { PopoverView } from './popover-view';
 import { isInArea, isEditable, keepFocus } from './utils';
 import { getPortalElement } from '../portal/utils';
-import { defineEvents } from '../vc/events';
+import { defineEvents } from '../_internal/events';
 
 export type Slots = SlotsType<{
 	default?: () => any;

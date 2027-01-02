@@ -1,5 +1,5 @@
 import type { CustomerValue } from '../customer/types';
-import type { ItemIcon } from '../vc/item';
+import type { ItemIcon } from '../_internal/item';
 
 // Dropdown.open 的菜单项：value、disabled 等与 DropdownItem 的属性相同
 export interface DropdownOption {

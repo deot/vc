@@ -33,7 +33,7 @@ import type {
 	ImageCropImageResult,
 	Props
 } from './image-crop-props';
-import { defineEvents } from '../vc/events';
+import { defineEvents } from '../_internal/events';
 
 interface Events {
 	'load': [image: HTMLImageElement];

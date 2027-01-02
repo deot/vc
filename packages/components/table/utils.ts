@@ -1,7 +1,7 @@
 import { get } from 'lodash-es';
 import { VcError } from '../vc/index';
-import { getRowKey } from '../vc/row-key';
-import { getOuterRange } from '../drag';
+import { getRowKey } from '../_internal/row-key';
+import { getOuterRange } from '../_internal/drag';
 import type { ExternalCarrier } from '../scroller/core/carrier';
 import type { Nullable } from '@deot/helper-shared';
 import type { TableColumnNode } from './table-column/table-column-node';

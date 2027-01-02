@@ -8,7 +8,7 @@ import { props as countdownProps } from './countdown-props';
 import { getTimestamp, formatter } from './utils';
 import { Customer } from '../customer';
 import { useLocale } from '../locale';
-import { defineEvents } from '../vc/events';
+import { defineEvents } from '../_internal/events';
 
 export type Slots = SlotsType<{
 	default?: (e: Omit<CountdownChangeData, 'timestamp'> & { format: string; trim: boolean | string }) => any;

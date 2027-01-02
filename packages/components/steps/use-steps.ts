@@ -3,7 +3,7 @@ import type { SetupContext, SlotsType } from 'vue';
 import { getChildren } from '../fragment/utils';
 import type { Props, StepStatus, StepsRenderDot } from './steps-props';
 import { Step } from './step';
-import { defineEvents } from '../vc/events';
+import { defineEvents } from '../_internal/events';
 
 export type Slots = SlotsType<{
 	default?: () => any;

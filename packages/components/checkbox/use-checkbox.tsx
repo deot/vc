@@ -6,7 +6,7 @@ import type { Props, CheckboxShape } from './checkbox-props';
 import type { CustomerValue } from '../customer/types';
 import { Customer } from '../customer';
 import { hasCustomerValue } from '../customer/utils';
-import { defineEvents } from '../vc/events';
+import { defineEvents } from '../_internal/events';
 
 export type Slots = SlotsType<{
 	default?: () => any;

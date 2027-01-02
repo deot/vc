@@ -6,8 +6,8 @@ import { useAttrs, useKeyboard } from '@deot/vc-hooks';
 import type { Props } from './base-props';
 import { DEFAULT_FORMATS } from '../constants';
 import { TYPE_VALUE_RESOLVER_MAP, isEmpty, isSameDigits, isValidDate, value2Array } from '../helper/utils';
-import { defineEvents } from '../../vc/events';
-import type { EventEmit } from '../../vc/events';
+import { defineEvents } from '../../_internal/events';
+import type { EventEmit } from '../../_internal/events';
 
 interface Events {
 	'update:modelValue': [value: any];

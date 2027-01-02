@@ -10,7 +10,7 @@ type Props = Pick<TabsProps, 'animated' | 'modelValue'>
 	& Partial<Pick<MTabsProps, 'theme'>>;
 import { getScroller, getViewportRect } from '../scroller/utils';
 import { findEnabled } from '../select/hooks/use-navigate';
-import { defineEvents } from '../vc/events';
+import { defineEvents } from '../_internal/events';
 
 interface Events {
 	'update:modelValue': [value: any];

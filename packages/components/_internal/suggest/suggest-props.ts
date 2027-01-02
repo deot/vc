@@ -1,7 +1,7 @@
 import type { ExtractPublicPropTypes, PropType } from 'vue';
 import { pick } from 'lodash-es';
-import { props as popoverProps } from '../popover/popover-props';
-import { renderType } from '../customer/customer-props';
+import { props as popoverProps } from '../../popover/popover-props';
+import { renderType } from '../../customer/customer-props';
 
 const popoverKeys = [
 	'portal',

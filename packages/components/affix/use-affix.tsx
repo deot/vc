@@ -7,7 +7,7 @@ import { getViewportRect } from '../scroller/utils';
 import { ScrollerManager } from '../scroller/core/manager';
 import type { Props } from './affix-props';
 import { toPx, toRem } from '@deot/vc-shared';
-import { defineEvents } from '../vc/events';
+import { defineEvents } from '../_internal/events';
 
 export type Slots = SlotsType<{
 	default?: (e: { active: boolean }) => any;

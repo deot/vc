@@ -5,7 +5,7 @@ import type { SlotsType } from 'vue';
 import { MButton } from '../../button/index.m';
 import { useLocale } from '../../locale';
 import { props as paginationProps } from './pagination-props';
-import { defineEvents } from '../../vc/events';
+import { defineEvents } from '../../_internal/events';
 
 export type Slots = SlotsType<{
 	previous?: (e: { current: number; total: number; disabled: boolean; previous: () => void }) => any;

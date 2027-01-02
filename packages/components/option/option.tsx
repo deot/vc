@@ -2,7 +2,7 @@
 
 import { defineComponent } from 'vue';
 import { props as optionProps } from './option-props';
-import type { DefaultSlots } from '../vc/slots';
+import type { DefaultSlots } from '../_internal/slots';
 
 const COMPONENT_NAME = 'vc-option';
 

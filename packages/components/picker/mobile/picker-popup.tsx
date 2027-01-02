@@ -8,8 +8,8 @@ import { MPopup } from '../../popup/index.m';
 import { MButton } from '../../button/index.m';
 import { useLocale } from '../../locale';
 import { props as pickerPopupProps, getConfirmMode } from './picker-popup-props';
-import { defineEvents } from '../../vc/events';
-import type { EventEmit } from '../../vc/events';
+import { defineEvents } from '../../_internal/events';
+import type { EventEmit } from '../../_internal/events';
 import type { PopupSlotProps } from '../../popup/mobile/popup-props';
 
 export type Slots = SlotsType<{

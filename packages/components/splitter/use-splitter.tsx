@@ -11,7 +11,7 @@ import type { Props } from './splitter-props';
 import type { SplitterResizePayload, SplitterCollapseChangePayload, SplitterPanelCollapsible } from './types';
 import { parseSize, resolveSize, toLength, round, clamp, getCollapsible } from './utils';
 import type { ParsedSize } from './utils';
-import { defineEvents } from '../vc/events';
+import { defineEvents } from '../_internal/events';
 
 export type Slots = SlotsType<{
 	default?: () => any;

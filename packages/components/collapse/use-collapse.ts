@@ -1,8 +1,8 @@
 import { h, watch, ref, getCurrentInstance, provide, onMounted, nextTick } from 'vue';
 import type { SetupContext } from 'vue';
 import type { Props } from './collapse-props';
-import { defineEvents } from '../vc/events';
-import type { DefaultSlots } from '../vc/slots';
+import { defineEvents } from '../_internal/events';
+import type { DefaultSlots } from '../_internal/slots';
 
 interface Events {
 	'update:modelValue': [value: (string | number)[] | string | number | undefined];

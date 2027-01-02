@@ -6,8 +6,8 @@ import { Icon } from '../icon/index';
 import { Select } from '../select/index';
 import { InputNumber } from '../input/index';
 import { useLocale } from '../locale';
-import { defineEvents } from '../vc/events';
-import type { DefaultSlots } from '../vc/slots';
+import { defineEvents } from '../_internal/events';
+import type { DefaultSlots } from '../_internal/slots';
 
 interface Events {
 	'update:current': [page: number];

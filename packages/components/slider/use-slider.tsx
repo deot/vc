@@ -10,7 +10,7 @@ import type { FormItemProvide } from '../form/types';
 import { InputNumber as DesktopInputNumber } from '../input';
 import type { MInputNumber } from '../input/mobile/input-number';
 import { Popover } from '../popover';
-import { defineEvents } from '../vc/events';
+import { defineEvents } from '../_internal/events';
 
 export type Slots = SlotsType<{
 	thumb?: (e: { value: number; index: number; dragging: boolean }) => any;

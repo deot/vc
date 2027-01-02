@@ -12,7 +12,7 @@ import { getScroller } from '../scroller/utils';
 import { VcInstance } from '../vc';
 import { props as imageProps } from './image-props';
 import IMGStore from './store';
-import { defineEvents } from '../vc/events';
+import { defineEvents } from '../_internal/events';
 
 export type Slots = SlotsType<{
 	placeholder?: () => any;

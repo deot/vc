@@ -1,9 +1,9 @@
 import { nextTick, onBeforeUnmount } from 'vue';
 import { prefersReducedMotion } from '@deot/vc-shared';
-import { BODY_DRAGGING_CLASS } from '../../drag/drag-drop';
+import { BODY_DRAGGING_CLASS } from '../../_internal/drag/drag-drop';
 import { getScale } from '../../scroller/utils';
-import { createRowKeyGetter, filterUpdatedInPlace, findRowIndexes } from '../../vc/row-key';
-import type { PrimaryKey } from '../../vc/row-key';
+import { createRowKeyGetter, filterUpdatedInPlace, findRowIndexes } from '../../_internal/row-key';
+import type { PrimaryKey } from '../../_internal/row-key';
 import type { RectLike } from '../../vc/virtual-element';
 import './list-motion.scss';
 

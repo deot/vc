@@ -9,7 +9,7 @@ import { Customer } from '../../customer';
 import { findEnabledIndex, getRowLabel, getRowValue } from './utils';
 import type { PickerData, PickerValue } from '../types';
 import { renderType } from '../../customer/customer-props';
-import { defineEvents } from '../../vc/events';
+import { defineEvents } from '../../_internal/events';
 
 interface Events {
 	change: [row: PickerData];

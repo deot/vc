@@ -8,7 +8,7 @@ import { useLocale } from '../../locale';
 import type { EditorComponents } from '../types';
 import { getIcon } from './utils';
 import type { FormatValue } from './utils';
-import { defineEvents } from '../../vc/events';
+import { defineEvents } from '../../_internal/events';
 
 interface Events {
 	change: [value: FormatValue];

@@ -18,7 +18,7 @@ import { TreeSelectContent } from '../../tree-select/tree-select-content';
 import { useTreeSelectValue } from '../../tree-select/use-tree-select-value';
 import { MTree } from '../tree';
 import { props as coreProps } from './tree-select-core-props';
-import { defineEvents } from '../../../vc/events';
+import { defineEvents } from '../../../_internal/events';
 
 interface Events {
 	clear: [];

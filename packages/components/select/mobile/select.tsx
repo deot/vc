@@ -11,7 +11,7 @@ import { MSelectPortal } from './select-core';
 import { usePickerTrigger, getTriggerExtra, definePickerEvents } from '../../picker/mobile/use-picker-portal';
 import { flattenData, getLabel, toCurrentValue } from '../utils';
 import { useSelectedCache } from '../hooks/use-select';
-import { defineEvents } from '../../vc/events';
+import { defineEvents } from '../../_internal/events';
 import type { MSelectSelectPayload } from './select-view';
 import type { OptionLabelSlotProps } from '../utils';
 

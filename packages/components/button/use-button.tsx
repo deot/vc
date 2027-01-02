@@ -9,7 +9,7 @@ import { Spin } from '../spin';
 import type { Props } from './button-props';
 import type { Props as GroupProps } from './button-group-props';
 import { useHold } from './use-hold';
-import { defineEvents } from '../vc/events';
+import { defineEvents } from '../_internal/events';
 
 export type Slots = SlotsType<{
 	default?: () => any;

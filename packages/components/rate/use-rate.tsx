@@ -6,7 +6,7 @@ import { useDrag } from '@deot/vc-hooks';
 import type { DragPoint } from '@deot/vc-hooks';
 import type { Props } from './rate-props';
 import { Icon } from '../icon';
-import { defineEvents } from '../vc/events';
+import { defineEvents } from '../_internal/events';
 
 export type Slots = SlotsType<{
 	character?: (e: { index: number }) => any;

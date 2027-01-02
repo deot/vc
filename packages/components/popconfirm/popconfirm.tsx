@@ -11,7 +11,7 @@ import { useLocale } from '../locale';
 import { useAttrs } from '@deot/vc-hooks';
 import { props as popconfirmProps } from './popconfirm-props';
 import { Utils } from '@deot/vc-shared';
-import { defineEvents } from '../vc/events';
+import { defineEvents } from '../_internal/events';
 
 export type Slots = SlotsType<{
 	default?: () => any;

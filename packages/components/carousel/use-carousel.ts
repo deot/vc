@@ -5,8 +5,8 @@ import { getUid } from '@deot/helper-utils';
 import { VcError } from '../vc/index';
 import type { Props } from './carousel-props';
 import { hasCustomerValue } from '../customer/utils';
-import { defineEvents } from '../vc/events';
-import type { DefaultSlots } from '../vc/slots';
+import { defineEvents } from '../_internal/events';
+import type { DefaultSlots } from '../_internal/slots';
 
 interface Events {
 	change: [index: number, oldIndex: number];

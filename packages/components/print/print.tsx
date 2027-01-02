@@ -3,7 +3,7 @@
 import { defineComponent, getCurrentInstance } from 'vue';
 import { props as printProps } from './print-props';
 import { Customer } from '../customer';
-import type { DefaultSlots } from '../vc/slots';
+import type { DefaultSlots } from '../_internal/slots';
 
 const COMPONENT_NAME = 'vc-print';
 

@@ -7,7 +7,7 @@ import { useLocale } from '../../locale';
 import { usePickerTrigger, definePickerEvents } from '../../picker/mobile/use-picker-portal';
 import { props as calendarPickerProps } from './calendar-picker-props';
 import { MCalendarPickerPortal } from './calendar-picker-core';
-import { defineEvents } from '../../vc/events';
+import { defineEvents } from '../../_internal/events';
 import type { CalendarDateClickEvent, CalendarCell } from '../types';
 
 export type Slots = SlotsType<{

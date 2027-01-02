@@ -12,7 +12,7 @@ import { ExternalCarrier, getAxisKeys } from '../scroller/core/carrier';
 import { getScale, isWindow } from '../scroller/utils';
 import { IndexBarSidebar } from './index-bar-sidebar';
 import type { Props, IndexBarGroup, IndexBarValue } from './index-bar-props';
-import { defineEvents } from '../vc/events';
+import { defineEvents } from '../_internal/events';
 
 export type Slots = SlotsType<{
 	default?: (e: { row: any; group: IndexBarGroup; index: number }) => any;

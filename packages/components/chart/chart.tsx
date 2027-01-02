@@ -12,8 +12,8 @@ import { VcInstance } from '../vc/index';
 import { echartsProvider } from './provider/echarts';
 import type { ChartHandle } from './provider/types';
 import { props as chartProps } from './chart-props';
-import { defineEvents } from '../vc/events';
-import type { DefaultSlots } from '../vc/slots';
+import { defineEvents } from '../_internal/events';
+import type { DefaultSlots } from '../_internal/slots';
 
 interface Events {
 	ready: [payload: { instance: any; dependencies: Record<string, any> }];

@@ -3,8 +3,8 @@
 import { defineComponent } from 'vue';
 import { Scroller } from '../scroller';
 import { props as splitterPanelProps } from './splitter-panel-props';
-import { defineEvents } from '../vc/events';
-import type { DefaultSlots } from '../vc/slots';
+import { defineEvents } from '../_internal/events';
+import type { DefaultSlots } from '../_internal/slots';
 
 interface Events {
 	'update:size': [size: string | number];

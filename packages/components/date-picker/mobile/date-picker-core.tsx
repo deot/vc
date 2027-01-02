@@ -10,7 +10,7 @@ import { props as pickerPopupProps } from '../../picker/mobile/picker-popup-prop
 import { pickerCoreProps, pickerCoreEmits, usePickerCore } from '../../picker/mobile/use-picker-portal';
 import { props as datePickerViewProps } from './date-picker-view-props';
 import { createContext, formatPoints, resolvePoints } from './utils';
-import { defineEvents } from '../../vc/events';
+import { defineEvents } from '../../_internal/events';
 import type { PickerData, PickerValue } from '../../picker/types';
 
 interface Events {

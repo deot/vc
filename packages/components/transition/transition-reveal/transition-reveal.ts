@@ -7,7 +7,7 @@ import { fade, reveal } from './reveal';
 import type { RevealMotion } from './reveal';
 import { timingOf } from '../transition-props';
 import type { Timing } from '../transition-props';
-import type { DefaultSlots } from '../../vc/slots';
+import type { DefaultSlots } from '../../_internal/slots';
 
 const COMPONENT_NAME = 'vc-transition-reveal';
 

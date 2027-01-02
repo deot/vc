@@ -18,7 +18,7 @@ import type {
 	TreeNodeExpandChangePayload
 } from './types';
 import { renderType, valueType } from '../customer/customer-props';
-import { defineEvents } from '../vc/events';
+import { defineEvents } from '../_internal/events';
 
 interface Events {
 	'update:modelValue': [value: any, summary: Omit<TreeCheckPayload, 'node' | 'data' | 'checked'>];

@@ -4,7 +4,7 @@ import { defineComponent, computed } from 'vue';
 import { getInstance } from '@deot/vc-hooks';
 import { useLocale } from '../../locale';
 import './select-all.scss';
-import { defineEvents } from '../../vc/events';
+import { defineEvents } from '../../_internal/events';
 
 interface Events {
 	change: [];

@@ -4,7 +4,7 @@ import { defineComponent, ref, computed } from 'vue';
 import { DEFAULT_FIRST_DAY_OF_WEEK, getCalendarDates, getDateTimestamp, sortWeekdays, value2Array } from '../../helper/utils';
 import { useLocale } from '../../../locale';
 import { VcInstance } from '../../../vc';
-import { defineEvents } from '../../../vc/events';
+import { defineEvents } from '../../../_internal/events';
 
 interface Events {
 	'pick': [date: Date, cell: any];

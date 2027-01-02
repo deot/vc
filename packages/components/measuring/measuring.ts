@@ -1,5 +1,5 @@
 import { defineComponent, inject, provide } from 'vue';
-import type { DefaultSlots } from '../vc/slots';
+import type { DefaultSlots } from '../_internal/slots';
 
 const COMPONENT_NAME = 'vc-measuring';
 

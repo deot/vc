@@ -3,7 +3,7 @@ import { getMentions } from './mentions';
 import { EditorView } from './editor-view.tsx';
 import { quillProvider } from './provider/quill';
 import '../select/style.scss';
-import '../suggest/suggest.scss';
+import '../_internal/suggest/suggest.scss';
 import './style.scss';
 
 export const Editor = Object.assign(Editor$, { getMentions });

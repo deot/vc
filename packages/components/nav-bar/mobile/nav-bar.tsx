@@ -12,7 +12,7 @@ import { useLocale } from '../../locale';
 import { getScroller, getScrollingElement, isWindow } from '../../scroller/utils';
 import { VcInstance } from '../../vc';
 import { getPortalElement } from '../../portal/utils';
-import { defineEvents } from '../../vc/events';
+import { defineEvents } from '../../_internal/events';
 
 export type Slots = SlotsType<{
 	default?: (e: { readonly progress: number }) => any;

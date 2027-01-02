@@ -10,7 +10,7 @@ import { Icon } from '../icon';
 import { Spin } from '../spin';
 import { TransitionSlide } from '../transition';
 import { Customer } from '../customer';
-import { defineEvents } from '../vc/events';
+import { defineEvents } from '../_internal/events';
 
 interface Events {
 	'before-close': [];

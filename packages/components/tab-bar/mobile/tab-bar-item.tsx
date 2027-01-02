@@ -10,7 +10,7 @@ import { hasCustomerValue } from '../../customer/utils';
 import { MIcon } from '../../icon/index.m';
 import { MBadge } from '../../badge/index.m';
 import { toBadgeProps } from '../../badge/utils';
-import { defineEvents } from '../../vc/events';
+import { defineEvents } from '../../_internal/events';
 
 export type ItemSlots = SlotsType<{
 	default?: (e: TabBarSlotProps) => any;

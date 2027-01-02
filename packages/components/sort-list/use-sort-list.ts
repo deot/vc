@@ -1,8 +1,8 @@
 import { computed, inject, ref, watch } from 'vue';
 import type { SetupContext, SlotsType } from 'vue';
 import type { Props, SortListRow } from './sort-list-props';
-import { defineEvents } from '../vc/events';
-import { createRowKeyGetter } from '../vc/row-key';
+import { defineEvents } from '../_internal/events';
+import { createRowKeyGetter } from '../_internal/row-key';
 import { useVNodeListMotion } from '../transition/hooks/use-vnode-list-motion';
 
 export type Slots = SlotsType<{

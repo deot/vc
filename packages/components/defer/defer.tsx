@@ -3,7 +3,7 @@
 import { ref, shallowRef, computed, defineComponent, renderSlot, watch, nextTick, onBeforeUnmount } from 'vue';
 import type { PropType, SlotsType } from 'vue';
 import { rIC, cIC } from './utils.ts';
-import { defineEvents } from '../vc/events';
+import { defineEvents } from '../_internal/events';
 
 export type Slots = SlotsType<{
 	default?: (e: { row: any; index: number; key: any }) => any;

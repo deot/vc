@@ -3,7 +3,7 @@ import type { SetupContext } from 'vue';
 import { prefixStyle } from '@deot/helper-dom';
 import { VcError } from '../vc/index';
 import type { Props } from './carousel-item-props';
-import type { DefaultSlots } from '../vc/slots';
+import type { DefaultSlots } from '../_internal/slots';
 
 const TRANSFORM = prefixStyle('transform').camel;
 

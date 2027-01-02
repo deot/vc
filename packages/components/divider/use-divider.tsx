@@ -2,7 +2,7 @@
 
 import type { SetupContext } from 'vue';
 import type { Props } from './divider-props';
-import type { DefaultSlots } from '../vc/slots';
+import type { DefaultSlots } from '../_internal/slots';
 
 /**
  * Divider 与 MDivider 共用的渲染：线由根节点的 ::before / ::after 画出，文字夹在中间

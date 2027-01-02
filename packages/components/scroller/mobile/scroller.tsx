@@ -1,7 +1,7 @@
 import { defineComponent } from 'vue';
 import { props as scrollerProps } from '../scroller-props';
 import { useScroller, emits } from '../hooks/use-scroller';
-import type { DefaultSlots } from '../../vc/slots';
+import type { DefaultSlots } from '../../_internal/slots';
 
 const COMPONENT_NAME = 'vcm-scroller';
 

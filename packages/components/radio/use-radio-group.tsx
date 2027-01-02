@@ -4,8 +4,8 @@ import { provide, inject, ref, watch, computed } from 'vue';
 import type { SetupContext } from 'vue';
 import type { Props } from './radio-group-props';
 import { isEqualWith } from 'lodash-es';
-import { defineEvents } from '../vc/events';
-import type { DefaultSlots } from '../vc/slots';
+import { defineEvents } from '../_internal/events';
+import type { DefaultSlots } from '../_internal/slots';
 
 interface Events {
 	'update:modelValue': [value: any, e: Event, reset: (value: any) => void];

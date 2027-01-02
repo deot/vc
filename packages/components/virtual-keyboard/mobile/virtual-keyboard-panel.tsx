@@ -8,7 +8,7 @@ import { hasCustomerValue } from '../../customer/utils';
 import { hasContent } from '../../fragment/utils';
 import { MIcon } from '../../icon/index.m';
 import { useLocale } from '../../locale';
-import { defineEvents } from '../../vc/events';
+import { defineEvents } from '../../_internal/events';
 import { props as viewProps } from './virtual-keyboard-view-props';
 import type { VirtualKeyboardKeySlotProps } from './virtual-keyboard-view-props';
 import { createDigits, getConfirmMode, getLayout } from './use-keys';

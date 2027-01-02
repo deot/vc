@@ -2,7 +2,7 @@ import { inject, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type { PropType } from 'vue';
 import type { Portal } from '../../portal';
 import { plaintextProps } from '../../input/input-props';
-import { defineEvents, forwardEvents } from '../../vc/events';
+import { defineEvents, forwardEvents } from '../../_internal/events';
 
 /**
  * MPicker、MSelect 等触发组件共有的事件，T 为提交值时的参数

@@ -1,4 +1,4 @@
-import { defineEvents } from '../../vc/events';
+import { defineEvents } from '../../_internal/events';
 
 interface Events {
 	pick: [dates: Date[], oldDate?: Date];

@@ -13,7 +13,7 @@ import type { TreeSelectSelectedNode } from '../../tree-select/use-tree-select-v
 import { props as treeSelectProps, coreOmitKeys } from './tree-select-props';
 import { props as coreProps } from './tree-select-core-props';
 import { MTreeSelectPortal } from './tree-select-core';
-import { defineEvents } from '../../../vc/events';
+import { defineEvents } from '../../../_internal/events';
 
 export type Slots = SlotsType<{
 	default?: (e: { label: string[]; value: any }) => any;

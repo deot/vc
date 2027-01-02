@@ -5,7 +5,7 @@ import { getComputedHeight } from './utils';
 import { getFitMaxLength, getFitValue, getBytesLength } from '../input/utils';
 import { useNativeEmitter } from '../input/hooks/use-native-emitter';
 import type { Props } from './textarea-props';
-import { defineEvents } from '../vc/events';
+import { defineEvents } from '../_internal/events';
 
 interface Events {
 	// 由代码改值时（插入提及）没有原生事件

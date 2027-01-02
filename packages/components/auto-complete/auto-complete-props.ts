@@ -1,6 +1,6 @@
 import type { ExtractPropTypes, PropType } from 'vue';
 import { props as inputProps, indicatorProps, rightProps } from '../input/input-props';
-import { props as suggestProps } from '../suggest/suggest-props';
+import { props as suggestProps } from '../_internal/suggest/suggest-props';
 import type { SearchMatch } from '../select/utils';
 
 // AutoComplete 与 MAutoComplete 共有：Input 的属性（原样传给输入框）+ 联想 + 弹层宽度

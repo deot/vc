@@ -13,7 +13,7 @@ import type { TableBlock } from '../store/modules';
 import type { TableCellEventPayload, TableComponents } from '../types';
 import { useVNodeListMotion } from '../../transition/hooks/use-vnode-list-motion';
 import type { ListMotion } from '../../transition/hooks/use-list-motion';
-import { defineEvents } from '../../vc/events';
+import { defineEvents } from '../../_internal/events';
 import type { ScrollerScrollEvent } from '../../scroller/types';
 import type { RecycleListLoadState } from '../../recycle-list/store/base-watcher';
 

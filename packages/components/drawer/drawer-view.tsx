@@ -9,7 +9,7 @@ import { Customer } from '../customer';
 import { hasCustomerValue } from '../customer/utils';
 import { Scroller } from '../scroller';
 import { TransitionFade, TransitionSlide } from '../transition';
-import { useDialog } from '../vc/focus';
+import { useDialog } from '../_internal/use-dialog';
 import { useLocale } from '../locale';
 import { props as drawerProps } from './drawer-view-props';
 import { useDrawer, emits } from './use-drawer';

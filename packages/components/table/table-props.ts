@@ -30,7 +30,7 @@ import type {
 import type { TableRowHeight, TableVirtualized } from './utils';
 import type { Props as RecycleListProps } from '../recycle-list/recycle-list-props';
 import { valueType } from '../customer/customer-props';
-import { defineEvents } from '../vc/events';
+import { defineEvents } from '../_internal/events';
 import type { RecycleListLoadState } from '../recycle-list/store/base-watcher';
 
 interface Events {

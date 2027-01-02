@@ -6,7 +6,7 @@ import { createNodes, getPath } from './menu-nodes';
 import type { MenuNode } from './menu-nodes';
 import type { Props } from './menu-props';
 import type { Events } from './use-menu';
-import type { EventEmit } from '../vc/events';
+import type { EventEmit } from '../_internal/events';
 
 type StateProps = Pick<
 	Props,

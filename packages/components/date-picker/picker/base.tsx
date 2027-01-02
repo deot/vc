@@ -8,7 +8,7 @@ import { Popover } from '../../popover';
 import { Icon } from '../../icon';
 import { useLocale } from '../../locale';
 import { useBase, emits } from './use-base';
-import type { DefaultSlots } from '../../vc/slots';
+import type { DefaultSlots } from '../../_internal/slots';
 
 export const createPicker = (name: string, pickerProps: object, usePicker: Function) => defineComponent({
 	name,

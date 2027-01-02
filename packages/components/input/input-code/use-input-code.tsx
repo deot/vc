@@ -8,7 +8,7 @@ import type { Props } from './input-code-props';
 import { useNativeEmitter } from '../hooks/use-native-emitter';
 import type { InputEvents } from '../hooks/use-input';
 import { hasContent } from '../../fragment/utils';
-import { defineEvents } from '../../vc/events';
+import { defineEvents } from '../../_internal/events';
 // 两端共用：由这里引入，不从 style.scss 里 @use（按需引入时各自都能带上）
 import './input-code.scss';
 

@@ -14,11 +14,11 @@ import { useScrollbar, useScrollContain } from '@deot/vc-hooks';
 import { MTransitionZoom, MTransitionFade } from '../../transition/index.m';
 import { MCustomer } from '../../customer/index.m';
 import { useLocale } from '../../locale';
-import { useDialog } from '../../vc/focus';
+import { useDialog } from '../../_internal/use-dialog';
 
 import { props as modalProps } from './modal-view-props';
 import { toRem, Utils } from '@deot/vc-shared';
-import { defineEvents } from '../../vc/events';
+import { defineEvents } from '../../_internal/events';
 
 export type Slots = SlotsType<{
 	default?: () => any;

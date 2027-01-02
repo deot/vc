@@ -7,7 +7,7 @@ import { MPopup } from '../../popup/index.m';
 import { MSpin } from '../../spin/index.m';
 import { props as actionSheetProps } from './action-sheet-props';
 import type { ActionSheetAction, ActionSheetContent } from './action-sheet-props';
-import { defineEvents } from '../../vc/events';
+import { defineEvents } from '../../_internal/events';
 
 interface Events {
 	'ok': [action: ActionSheetAction, index: number];

@@ -19,9 +19,9 @@ import { useLocale } from '../locale';
 import type { Popover as PopoverComponent } from '../popover';
 import { resolveListCarrier, scrollIntoScroller } from '../select/select-list/scroll';
 import { VcInstance } from '../vc';
-import { defineEvents } from '../vc/events';
-import { getItemTitle, mergeItemProps, renderItemIcon, renderItemLabel } from '../vc/item';
-import { handleLinkKeydown, hasLink, isModifiedClick, navigate } from '../vc/navigate';
+import { defineEvents } from '../_internal/events';
+import { getItemTitle, mergeItemProps, renderItemIcon, renderItemLabel } from '../_internal/item';
+import { handleLinkKeydown, hasLink, isModifiedClick, navigate } from '../_internal/navigate';
 
 type ItemSlot = (e: MenuSlotProps) => any;
 

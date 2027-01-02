@@ -13,8 +13,8 @@ import { useWheel } from './use-wheel';
 import type { BarExposed } from '../scroller-bar/bar';
 import type { Props } from '../scroller-props';
 import type { ScrollerScrollToOptions, ScrollerScrollEvent } from '../types';
-import { defineEvents } from '../../vc/events';
-import type { DefaultSlots } from '../../vc/slots';
+import { defineEvents } from '../../_internal/events';
+import type { DefaultSlots } from '../../_internal/slots';
 
 interface Events {
 	scroll: [e: ScrollerScrollEvent];

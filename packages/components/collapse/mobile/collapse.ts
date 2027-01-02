@@ -1,7 +1,7 @@
 import { defineComponent } from 'vue';
 import { props as collapseProps } from '../collapse-props';
 import { useCollapse, emits } from '../use-collapse';
-import type { DefaultSlots } from '../../vc/slots';
+import type { DefaultSlots } from '../../_internal/slots';
 
 const COMPONENT_NAME = 'vcm-collapse';
 

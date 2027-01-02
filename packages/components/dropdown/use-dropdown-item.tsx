@@ -6,9 +6,9 @@ import { pick } from 'lodash-es';
 import { getInstance } from '@deot/vc-hooks';
 import type { Props } from './dropdown-item-props';
 import { Icon } from '../icon';
-import { defineEvents } from '../vc/events';
-import { renderItemIcon, renderItemLabel } from '../vc/item';
-import type { DefaultSlots } from '../vc/slots';
+import { defineEvents } from '../_internal/events';
+import { renderItemIcon, renderItemLabel } from '../_internal/item';
+import type { DefaultSlots } from '../_internal/slots';
 
 interface Events {
 	click: [value: string | number | undefined, e: MouseEvent];

@@ -3,7 +3,7 @@ import type { PortalOptions } from '../../portal/default-options';
 import { props as popoverProps } from '../popover-props';
 import { Popover, emits } from '../popover';
 import { PopoverPortal } from '../popover-view';
-import { forwardEvents } from '../../vc/events';
+import { forwardEvents } from '../../_internal/events';
 import type { Slots } from '../popover';
 
 const COMPONENT_NAME = 'vcm-popover';

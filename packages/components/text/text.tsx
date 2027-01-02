@@ -10,7 +10,7 @@ import { Popover } from '../popover';
 import { getFitIndex } from './utils';
 import { useMeasuring } from '../measuring';
 import { useScrollListener, whenScrollIdle } from '../scroller/core/scroll-idle';
-import { defineEvents } from '../vc/events';
+import { defineEvents } from '../_internal/events';
 
 export type Slots = SlotsType<{
 	expand?: (e: { expanded: boolean }) => any;

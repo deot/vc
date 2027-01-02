@@ -2,7 +2,7 @@ import { h, defineComponent, ref, onMounted, computed, onBeforeUnmount } from 'v
 import type { SlotsType } from 'vue';
 import { Resize } from '@deot/helper-resize';
 import { props as resizerProps } from './resizer-props';
-import { defineEvents } from '../vc/events';
+import { defineEvents } from '../_internal/events';
 
 export type Slots = SlotsType<{
 	default?: (e: { width: number; height: number; style: string }) => any;

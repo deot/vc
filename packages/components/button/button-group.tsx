@@ -1,7 +1,7 @@
 import { defineComponent } from 'vue';
 import { props as buttonGroupProps } from './button-group-props';
 import { useButtonGroup } from './use-button-group';
-import type { DefaultSlots } from '../vc/slots';
+import type { DefaultSlots } from '../_internal/slots';
 
 const COMPONENT_NAME = 'vc-button-group';
 

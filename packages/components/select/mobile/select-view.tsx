@@ -27,7 +27,7 @@ import { useRemoteSearch } from './use-remote-search';
 import { useSelectedCache } from '../hooks/use-select';
 import { props as selectViewProps } from './select-view-props';
 import type { OptionLabelSlotProps, SelectRow, TreeData, TreeValue } from '../utils';
-import { defineEvents } from '../../vc/events';
+import { defineEvents } from '../../_internal/events';
 
 export type Slots = SlotsType<{
 	label?: (e: OptionLabelSlotProps) => any;

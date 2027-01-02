@@ -3,7 +3,7 @@
 import { defineComponent, ref, nextTick, onMounted } from 'vue';
 import { InputSearch } from '../../input/index';
 import './select-search.scss';
-import { defineEvents } from '../../vc/events';
+import { defineEvents } from '../../_internal/events';
 
 interface Events {
 	search: [value: string];

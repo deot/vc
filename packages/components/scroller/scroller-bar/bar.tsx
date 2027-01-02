@@ -5,7 +5,7 @@ import * as $ from '@deot/helper-dom';
 import { props as barProps } from './bar-props';
 import { Track } from './track';
 import type { TrackExposed } from './track';
-import { defineEvents } from '../../vc/events';
+import { defineEvents } from '../../_internal/events';
 
 interface Events {
 	change: [distance: { x?: number; y?: number }];

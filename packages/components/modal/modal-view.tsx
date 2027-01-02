@@ -19,11 +19,11 @@ import { TransitionReveal } from '../transition';
 import { Customer } from '../customer';
 import { Scroller } from '../scroller';
 import { useLocale } from '../locale';
-import { useDialog } from '../vc/focus';
+import { useDialog } from '../_internal/use-dialog';
 
 import { props as modalProps } from './modal-view-props';
 import { Utils } from '@deot/vc-shared';
-import { defineEvents } from '../vc/events';
+import { defineEvents } from '../_internal/events';
 
 export type Slots = SlotsType<{
 	'default'?: () => any;

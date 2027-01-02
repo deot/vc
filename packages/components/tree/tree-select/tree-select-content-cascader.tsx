@@ -15,7 +15,7 @@ import type { SelectPath } from '../../select/select-search';
 import { CascaderColumns } from '../../cascader/cascader-columns';
 import type { CascaderCell } from '../../cascader/cascader-columns';
 import { useColumnNavigate } from '../../select/hooks/use-navigate';
-import { defineEvents } from '../../vc/events';
+import { defineEvents } from '../../_internal/events';
 
 interface Events {
 	change: [value: any, data: Record<string, any>];

@@ -4,7 +4,7 @@ import { kebabCase } from 'lodash-es';
 import { useUid } from '@deot/vc-hooks';
 import { props as themeProps } from './theme-props';
 import { VcInstance } from '../vc';
-import type { DefaultSlots } from '../vc/slots';
+import type { DefaultSlots } from '../_internal/slots';
 
 const COMPONENT_NAME = 'vc-theme';
 

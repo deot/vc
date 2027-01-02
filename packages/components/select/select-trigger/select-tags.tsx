@@ -9,7 +9,7 @@ import { useHoverPopover } from '../../popover/use-hover-popover';
 import { fitTags } from './utils';
 import type { FitTagsResult } from './utils';
 import './select-tags.scss';
-import { defineEvents } from '../../vc/events';
+import { defineEvents } from '../../_internal/events';
 
 interface Events {
 	close: [item: SelectTag];

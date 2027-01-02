@@ -5,16 +5,16 @@ import type { Component, Slots } from 'vue';
 import { debounce } from 'lodash-es';
 import { useKeyboard } from '@deot/vc-hooks';
 import { toPx, toRem } from '@deot/vc-shared';
-import { getSelectRows } from '../select/utils';
-import type { SearchMatch, SelectRow, TreeData } from '../select/utils';
-import { useSearchRegex } from '../select/hooks/use-search-regex';
-import { useNavigate } from '../select/hooks/use-navigate';
-import { LIST_MAX_HEIGHT, SelectList } from '../select/select-list';
-import { createRowRenderer, OPTION_OWNER_KEY } from '../select/select-option';
-import type { OptionOwner } from '../select/select-option';
-import { RecycleList } from '../recycle-list/index';
-import { Spin } from '../spin/index';
-import { MOBILE_CLASS } from '../popover/mobile/popover';
+import { getSelectRows } from '../../select/utils';
+import type { SearchMatch, SelectRow, TreeData } from '../../select/utils';
+import { useSearchRegex } from '../../select/hooks/use-search-regex';
+import { useNavigate } from '../../select/hooks/use-navigate';
+import { LIST_MAX_HEIGHT, SelectList } from '../../select/select-list';
+import { createRowRenderer, OPTION_OWNER_KEY } from '../../select/select-option';
+import type { OptionOwner } from '../../select/select-option';
+import { RecycleList } from '../../recycle-list/index';
+import { Spin } from '../../spin/index';
+import { MOBILE_CLASS } from '../../popover/mobile/popover';
 import type { SuggestConfig } from './suggest-props';
 
 // 弹层内容区在移动端的最大高度：750 稿，约 5 行。可视区放不下时由 Popover 按可视区再限高、翻转

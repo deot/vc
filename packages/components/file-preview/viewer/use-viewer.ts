@@ -3,7 +3,7 @@ import { useKeyboard, useScrollbar } from '@deot/vc-hooks';
 import { isEditableTarget } from '@deot/vc-shared';
 import type { GestureTapEvent } from '@deot/vc-hooks';
 import { VcInstance } from '../../vc';
-import { useDialog } from '../../vc/focus';
+import { useDialog } from '../../_internal/use-dialog';
 import type { RevealExposed } from './reveal';
 import type { Props } from './viewer-props';
 import { useStage } from './use-stage';

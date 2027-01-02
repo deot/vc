@@ -13,7 +13,7 @@ import { Tree } from '../tree';
 import { props as treeProps } from '../tree-props';
 import type { TreeNode } from '../store';
 import type { TreeCheckStrategy, TreeHighlightProvide } from '../types';
-import { defineEvents } from '../../vc/events';
+import { defineEvents } from '../../_internal/events';
 
 interface Events {
 	change: [value: any, data: Record<string, any>];

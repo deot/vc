@@ -7,7 +7,7 @@ import { props as pickerViewProps } from './picker-view-props';
 import { PickerCol } from './picker-col';
 import { getSelectedData, isColumnGroup, makeColumnData, resolveRow } from './utils';
 import type { PickerColumn, PickerData, PickerModelValue, PickerValue } from '../types';
-import { defineEvents } from '../../vc/events';
+import { defineEvents } from '../../_internal/events';
 
 interface Events {
 	'update:modelValue': [value: PickerModelValue, labels: any[], items: PickerData[]];

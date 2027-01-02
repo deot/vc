@@ -10,7 +10,7 @@ import { monthLocaleKeys } from '../constants';
 import { useCalendarSelection } from '../use-calendar-selection';
 import { getDayCountOfMonth, getLeadingDays } from '../../date-picker/helper/utils';
 import { props as viewProps } from './calendar-picker-view-props';
-import { defineEvents } from '../../vc/events';
+import { defineEvents } from '../../_internal/events';
 import type { CalendarDateClickEvent, CalendarCell } from '../types';
 
 export type Slots = SlotsType<{

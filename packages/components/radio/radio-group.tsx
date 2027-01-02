@@ -1,7 +1,7 @@
 import { defineComponent } from 'vue';
 import { props as radioGroupProps } from './radio-group-props';
 import { useRadioGroup, emits } from './use-radio-group';
-import type { DefaultSlots } from '../vc/slots';
+import type { DefaultSlots } from '../_internal/slots';
 
 const COMPONENT_NAME = 'vc-radio-group';
 

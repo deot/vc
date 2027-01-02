@@ -3,7 +3,7 @@
 import { defineComponent } from 'vue';
 import { props as gridProps } from '../grid-props';
 import { useGrid } from '../use-grid';
-import type { DefaultSlots } from '../../vc/slots';
+import type { DefaultSlots } from '../../_internal/slots';
 
 const COMPONENT_NAME = 'vcm-grid';
 

@@ -5,7 +5,7 @@ import { MToast } from '../../toast/index.m';
 import { props as clipboardProps } from '../clipboard-props';
 import { useClipboard } from '../use-clipboard';
 import { emits } from '../clipboard';
-import type { DefaultSlots } from '../../vc/slots';
+import type { DefaultSlots } from '../../_internal/slots';
 
 const COMPONENT_NAME = 'vcm-clipboard';
 

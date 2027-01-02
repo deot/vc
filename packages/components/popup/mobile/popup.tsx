@@ -11,12 +11,12 @@ import { MScroller } from '../../scroller/index.m';
 import { usePopupTouch } from './use-popup-touch';
 import { usePopupSnaps } from './use-popup-snaps';
 import { EASING } from './constants';
-import { useDialog } from '../../vc/focus';
+import { useDialog } from '../../_internal/use-dialog';
 import { useLocale } from '../../locale';
 
 import { props as popupProps } from './popup-props';
 import type { PopupSlotProps, PopupDragEndEvent, PopupDragEvent, PopupDragStartEvent } from './popup-props';
-import { defineEvents } from '../../vc/events';
+import { defineEvents } from '../../_internal/events';
 
 export type Slots = SlotsType<{
 	default?: () => any;

@@ -11,9 +11,9 @@ import { resolveListCarrier, scrollIntoScroller } from './scroll';
 import { getPortalElement } from '../../portal/utils';
 import { useVNodeListMotion } from '../../transition/hooks/use-vnode-list-motion';
 import type { ListMotion } from '../../transition/hooks/use-list-motion';
-import type { PrimaryKey } from '../../vc/row-key';
+import type { PrimaryKey } from '../../_internal/row-key';
 import './select-list.scss';
-import { defineEvents } from '../../vc/events';
+import { defineEvents } from '../../_internal/events';
 
 interface Events {
 	hover: [index: number];

@@ -10,8 +10,8 @@ import {
 	resolveOuterCarrier,
 	toRootOffset,
 	useDragDrop
-} from '../../drag';
-import type { DragDropState, RootOffset } from '../../drag';
+} from '../../_internal/drag';
+import type { DragDropState, RootOffset } from '../../_internal/drag';
 import type { ExternalCarrier } from '../../scroller/core/carrier';
 import type { TreeStore, TreeNode } from '../store';
 import type { Props } from '../tree-props';

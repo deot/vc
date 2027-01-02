@@ -8,7 +8,7 @@ import { props as datePickerProps } from './date-picker-props';
 import { MDatePickerPortal } from './date-picker-core';
 import { usePickerTrigger, getTriggerExtra, definePickerEvents } from '../../picker/mobile/use-picker-portal';
 import { createContext, formatPoints, formatPointsText, parsePoints } from './utils';
-import { defineEvents } from '../../vc/events';
+import { defineEvents } from '../../_internal/events';
 import type { PickerData, PickerValue } from '../../picker/types';
 
 export type Slots = SlotsType<{

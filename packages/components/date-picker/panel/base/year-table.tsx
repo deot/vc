@@ -3,7 +3,7 @@
 import { defineComponent, computed } from 'vue';
 
 import { value2Array } from '../../helper/utils';
-import { defineEvents } from '../../../vc/events';
+import { defineEvents } from '../../../_internal/events';
 
 interface Events {
 	pick: [date: Date];

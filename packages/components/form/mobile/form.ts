@@ -4,7 +4,7 @@ import { defineComponent, h } from 'vue';
 import { props as mFormProps } from './form-props';
 import { useForm } from '../use-form';
 import { MToast } from '../../toast/index.m';
-import type { DefaultSlots } from '../../vc/slots';
+import type { DefaultSlots } from '../../_internal/slots';
 
 const COMPONENT_NAME = 'vcm-form';
 

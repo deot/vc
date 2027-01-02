@@ -6,7 +6,7 @@ import { useDrag } from '@deot/vc-hooks';
 import type { DragPoint } from '@deot/vc-hooks';
 import type { IndexBarGroup, IndexBarValue } from './index-bar-props';
 import { getScale } from '../scroller/utils';
-import { defineEvents } from '../vc/events';
+import { defineEvents } from '../_internal/events';
 
 interface Events {
 	select: [value: IndexBarValue, index: number];

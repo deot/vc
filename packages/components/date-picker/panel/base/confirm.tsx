@@ -3,7 +3,7 @@
 import { defineComponent, computed } from 'vue';
 import { useLocale } from '../../../locale';
 import { Button } from '../../../button';
-import { defineEvents } from '../../../vc/events';
+import { defineEvents } from '../../../_internal/events';
 
 interface Events {
 	'toggle-time': [view: any];

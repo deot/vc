@@ -1,7 +1,7 @@
 import { defineComponent } from 'vue';
 import { props as dividerProps } from '../divider-props';
 import { useDivider } from '../use-divider';
-import type { DefaultSlots } from '../../vc/slots';
+import type { DefaultSlots } from '../../_internal/slots';
 
 const COMPONENT_NAME = 'vcm-divider';
 

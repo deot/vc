@@ -8,7 +8,7 @@ import { MIcon } from '../../icon/index.m';
 import { MInput } from './input';
 import { useNativeEmitter } from '../hooks/use-native-emitter';
 import { useLocale } from '../../locale';
-import { defineEvents, forwardEvents } from '../../vc/events';
+import { defineEvents, forwardEvents } from '../../_internal/events';
 import type { InputEvents } from '../hooks/use-input';
 import type { Slots } from '../input-search/input-search-props';
 

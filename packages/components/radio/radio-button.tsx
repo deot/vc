@@ -1,7 +1,7 @@
 import { defineComponent } from 'vue';
 import { props as radioProps } from './radio-props';
 import { useRadio, emits } from './use-radio';
-import type { DefaultSlots } from '../vc/slots';
+import type { DefaultSlots } from '../_internal/slots';
 
 const COMPONENT_NAME = 'vc-radio-button';
 

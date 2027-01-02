@@ -10,7 +10,7 @@ import { ImageCrop } from './image-crop';
 import { portalProps, props as imageCropProps } from './image-crop-props';
 import type { Props } from './image-crop-props';
 import { createImageCropOpen, useImageCropPortal, portalEmits } from './use-image-crop-portal';
-import { defineEvents } from '../vc/events';
+import { defineEvents } from '../_internal/events';
 
 interface ContentEvents {
 	load: [];

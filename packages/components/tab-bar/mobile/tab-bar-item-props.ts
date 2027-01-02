@@ -2,8 +2,8 @@ import type { ExtractPropTypes, PropType } from 'vue';
 import { valueType } from '../../customer/customer-props';
 import type { CustomerValue } from '../../customer/types';
 import type { BadgeContent } from '../../badge/utils';
-import type { ItemIcon } from '../../vc/item';
-import type { NavigateTo } from '../../vc/navigate';
+import type { ItemIcon } from '../../_internal/item';
+import type { NavigateTo } from '../../_internal/navigate';
 
 export type TabBarValue = string | number;
 

@@ -20,7 +20,7 @@ import type { SelectListExposed } from '../../select/select-list';
 import { props as cascaderViewProps } from './cascader-view-props';
 import type { OptionLabelSlotProps, TreeData, TreeValue } from '../../select/utils';
 import type { SelectPath } from '../../select/select-search';
-import { defineEvents } from '../../vc/events';
+import { defineEvents } from '../../_internal/events';
 
 export type Slots = SlotsType<{
 	label?: (e: OptionLabelSlotProps) => any;

@@ -7,7 +7,7 @@ import { MCustomer } from '../../customer/index.m';
 import { hasCustomerValue } from '../../customer/utils';
 import { MIcon } from '../../icon/index.m';
 import type { Props, SwipeActionItem, SwipeActionValue, SwipeActionSide } from './swipe-action-props';
-import { defineEvents } from '../../vc/events';
+import { defineEvents } from '../../_internal/events';
 
 interface Events {
 	'update:modelValue': [value: SwipeActionValue];

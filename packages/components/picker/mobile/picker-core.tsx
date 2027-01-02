@@ -11,7 +11,7 @@ import { props as pickerViewProps } from './picker-view-props';
 import { getSelectedData } from './utils';
 import { pickerCoreProps, pickerCoreEmits, usePickerCore } from './use-picker-portal';
 import type { PickerModelValue, PickerValue, PickerData } from '../types';
-import { defineEvents } from '../../vc/events';
+import { defineEvents } from '../../_internal/events';
 
 interface Events {
 	'picker-change': [value: PickerValue, index: number, row: PickerData];

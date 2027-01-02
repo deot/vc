@@ -5,7 +5,7 @@ import { preZero } from '@deot/helper-utils';
 import { dayjs } from '../../helper/dayjs';
 import { useLocale } from '../../../locale';
 import { Icon } from '../../../icon/index';
-import { defineEvents } from '../../../vc/events';
+import { defineEvents } from '../../../_internal/events';
 
 interface Events {
 	'change-current-view': [view: 'year' | 'month'];

@@ -10,7 +10,7 @@ import { useNavigate } from '../hooks/use-navigate';
 import { LIST_MAX_HEIGHT, SelectEmpty, SelectList } from '../select-list';
 import { renderHighlight } from './highlight';
 import './select-paths.scss';
-import { defineEvents } from '../../vc/events';
+import { defineEvents } from '../../_internal/events';
 
 interface Events {
 	select: [data: SelectPath];

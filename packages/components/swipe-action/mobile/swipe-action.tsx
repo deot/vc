@@ -3,7 +3,7 @@
 import { defineComponent } from 'vue';
 import { props as swipeActionProps } from './swipe-action-props';
 import { useSwipeAction, emits } from './use-swipe-action';
-import type { DefaultSlots } from '../../vc/slots';
+import type { DefaultSlots } from '../../_internal/slots';
 
 const COMPONENT_NAME = 'vcm-swipe-action';
 

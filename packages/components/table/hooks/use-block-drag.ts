@@ -20,8 +20,8 @@ import {
 	resolveOuterCarrier,
 	toRootOffset,
 	useDragDrop
-} from '../../drag';
-import type { DragDropState, RootOffset } from '../../drag';
+} from '../../_internal/drag';
+import type { DragDropState, RootOffset } from '../../_internal/drag';
 
 type Options = {
 	props: Props;

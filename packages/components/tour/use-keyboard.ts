@@ -3,7 +3,7 @@ import type { Ref } from 'vue';
 import { useKeyboard } from '@deot/vc-hooks';
 import { isEditableTarget } from '@deot/vc-shared';
 import { isInArea, getAreaNode } from '../popover/utils';
-import { findFocusable, trapFocus } from '../vc/focus';
+import { findFocusable, trapFocus } from '../_internal/focus';
 import type { useTour } from './use-tour';
 
 export const useTourKeyboard = (tour: ReturnType<typeof useTour>, card: Ref<HTMLElement | undefined>) => {

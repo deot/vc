@@ -10,7 +10,7 @@ import { VcInstance } from '../../vc';
 import { toRem } from '@deot/vc-shared';
 import { useSwipeAction } from '../../swipe-action/mobile/use-swipe-action';
 import { toSwipeActionProps, type SwipeActionValue } from '../../swipe-action/mobile/swipe-action-props';
-import { defineEvents } from '../../vc/events';
+import { defineEvents } from '../../_internal/events';
 
 export type Slots = SlotsType<{
 	icon?: () => any;

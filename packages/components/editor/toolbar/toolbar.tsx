@@ -9,7 +9,7 @@ import { EditorSelect } from './select';
 import type { EditorComponents } from '../types';
 import { getIcon, isFormatActive, UPLOAD_ICONS } from './utils';
 import type { Formats, FormatValue, PromptMode, ToolbarItem } from './utils';
-import { defineEvents } from '../../vc/events';
+import { defineEvents } from '../../_internal/events';
 import type { FilePreviewFileType } from '../../file-preview/types';
 
 interface Events {

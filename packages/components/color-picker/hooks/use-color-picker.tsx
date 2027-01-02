@@ -12,7 +12,7 @@ import { Input } from '../../input';
 import { Button } from '../../button';
 import { useLocale } from '../../locale';
 import { useColorInput } from './use-color-input';
-import { defineEvents } from '../../vc/events';
+import { defineEvents } from '../../_internal/events';
 
 export type Slots = SlotsType<{
 	default?: (e: { value: string | null; color: string }) => any;

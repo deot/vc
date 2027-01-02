@@ -1,6 +1,6 @@
 import { toRaw } from 'vue';
 import type { Store } from './store';
-import { findRowIndexes } from '../../vc/row-key';
+import { findRowIndexes } from '../../_internal/row-key';
 
 /**
  * 本地数据源与模拟分页游标

@@ -3,7 +3,7 @@
 import { computed, provide } from 'vue';
 import type { SetupContext } from 'vue';
 import type { Props } from './button-group-props';
-import type { DefaultSlots } from '../vc/slots';
+import type { DefaultSlots } from '../_internal/slots';
 
 /**
  * ButtonGroup 与 MButtonGroup 共用的渲染；两端组内按钮都从 vc-button-group 读取 type、size、disabled、circle

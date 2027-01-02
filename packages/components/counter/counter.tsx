@@ -5,7 +5,7 @@ import type { SlotsType } from 'vue';
 import { props as counterProps } from './counter-props';
 import { separated2value, value2separated } from './utils';
 import { Customer } from '../customer';
-import { defineEvents } from '../vc/events';
+import { defineEvents } from '../_internal/events';
 
 export type Slots = SlotsType<{
 	default?: (e: CounterPrints) => any;

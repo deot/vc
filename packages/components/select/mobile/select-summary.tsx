@@ -3,7 +3,7 @@
 import { defineComponent } from 'vue';
 import { useLocale } from '../../locale';
 import './select-summary.scss';
-import { defineEvents } from '../../vc/events';
+import { defineEvents } from '../../_internal/events';
 
 interface Events {
 	clear: [];

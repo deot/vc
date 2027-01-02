@@ -1,6 +1,6 @@
 import type { ComputedRef } from 'vue';
 import type { CustomerValue } from '../customer/types';
-import type { ItemIcon } from '../vc/item';
+import type { ItemIcon } from '../_internal/item';
 
 // default：贴边，1px 分割线；card：分区为圆角卡片；inset：侧栏、顶栏、底栏与页面同底色
 export type LayoutType = 'default' | 'card' | 'inset';

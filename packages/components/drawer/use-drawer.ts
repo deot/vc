@@ -4,7 +4,7 @@ import { useKeyboard } from '@deot/vc-hooks';
 import { useLocale } from '../locale';
 import type { Props } from './drawer-view-props';
 import { Utils } from '@deot/vc-shared';
-import { defineEvents } from '../vc/events';
+import { defineEvents } from '../_internal/events';
 
 export type Slots = SlotsType<{
 	'default'?: () => any;

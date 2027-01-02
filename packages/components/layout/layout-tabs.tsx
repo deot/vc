@@ -17,10 +17,10 @@ import type {
 import { Scroller } from '../scroller';
 import { useLocale } from '../locale';
 import { useTabsScroll } from '../tabs/use-tabs-scroll';
-import { renderCloseCross } from '../vc/close-cross';
-import { defineEvents } from '../vc/events';
-import { canMoveFocus } from '../vc/focus';
-import { getItemTitle, mergeItemProps, renderItemContent } from '../vc/item';
+import { renderCloseCross } from '../_internal/close-cross';
+import { defineEvents } from '../_internal/events';
+import { canMoveFocus } from '../_internal/focus';
+import { getItemTitle, mergeItemProps, renderItemContent } from '../_internal/item';
 
 type ItemSlot = (e: LayoutTabSlotProps) => any;
 

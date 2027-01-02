@@ -9,7 +9,7 @@ import type { Props } from '../select-props';
 import type { Navigator } from './use-navigate';
 import { useRemoteLoad } from './use-remote-load';
 import { useSearchRegex } from './use-search-regex';
-import { defineEvents } from '../../vc/events';
+import { defineEvents } from '../../_internal/events';
 
 // Select / TreeSelect / Cascader 声明的事件
 interface Events {

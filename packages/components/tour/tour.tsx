@@ -19,7 +19,7 @@ import { TourPortal } from './tour-view';
 import type { useTour } from './use-tour';
 import type { TourProvide, TourStepDeclaration, TourStepSlots } from './types';
 import { getPortalElement } from '../portal/utils';
-import { forwardEvents } from '../vc/events';
+import { forwardEvents } from '../_internal/events';
 
 export type Slots = SlotsType<TourStepSlots & { default?: () => any }>;
 

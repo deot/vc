@@ -2,7 +2,7 @@ import { defineComponent, inject, getCurrentInstance, onMounted, onBeforeUnmount
 import type { SlotsType } from 'vue';
 import { props as tourStepProps } from './tour-step-props';
 import type { TourProvide, TourStepDeclaration, TourEndContext, TourSlotProps, TourStepSlots } from './types';
-import { defineEvents } from '../vc/events';
+import { defineEvents } from '../_internal/events';
 
 export type Slots = SlotsType<TourStepSlots & { default?: (e: TourSlotProps) => any }>;
 

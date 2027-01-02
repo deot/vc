@@ -3,7 +3,7 @@
 import { defineComponent, h, watch, ref } from 'vue';
 import { debounce } from 'lodash-es';
 import { props as debounceProps } from './debounce-props';
-import type { DefaultSlots } from '../vc/slots';
+import type { DefaultSlots } from '../_internal/slots';
 
 const COMPONENT_NAME = 'vc-debounce';
 

@@ -7,7 +7,7 @@ import { MCustomer } from '../../customer/index.m';
 import { MTransitionSlide } from '../../transition/index.m';
 import { setTrigger } from '../../popover/utils';
 import { getPortalElement } from '../../portal/utils';
-import { defineEvents } from '../../vc/events';
+import { defineEvents } from '../../_internal/events';
 import { VirtualElement } from '../../vc/virtual-element';
 import { props as keyboardProps } from './virtual-keyboard-props';
 import type { VirtualKeyboardKeySlotProps } from './virtual-keyboard-view-props';

@@ -3,7 +3,7 @@
 import { defineComponent, h } from 'vue';
 import { props as formProps } from './form-props';
 import { useForm } from './use-form';
-import type { DefaultSlots } from '../vc/slots';
+import type { DefaultSlots } from '../_internal/slots';
 
 const COMPONENT_NAME = 'vc-form';
 

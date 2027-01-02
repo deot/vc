@@ -7,7 +7,7 @@ import { Customer } from '../customer';
 import { Icon } from '../icon';
 import { TransitionFade } from '../transition';
 import type { Marquee } from '../marquee';
-import { defineEvents } from '../vc/events';
+import { defineEvents } from '../_internal/events';
 
 export type Slots = SlotsType<{
 	default?: () => any;

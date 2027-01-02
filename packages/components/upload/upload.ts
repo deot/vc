@@ -18,8 +18,8 @@ import type {
 } from './types';
 import { UploadCycle } from './cycle';
 import type { UploadCycleLeaf } from './cycle';
-import { defineEvents } from '../vc/events';
-import type { DefaultSlots } from '../vc/slots';
+import { defineEvents } from '../_internal/events';
+import type { DefaultSlots } from '../_internal/slots';
 
 type Events = { [K in keyof UploadEventMap]: [payload: UploadEventMap[K]] };
 

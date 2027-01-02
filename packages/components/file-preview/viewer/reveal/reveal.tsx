@@ -6,7 +6,7 @@ import type { RevealMotion } from '../../../transition/transition-reveal/reveal'
 import { props as revealProps } from './reveal-props';
 import { REVEAL_KEY } from './use-reveal';
 import type { RevealSubject } from './use-reveal';
-import { defineEvents } from '../../../vc/events';
+import { defineEvents } from '../../../_internal/events';
 
 interface Events {
 	animate: [];

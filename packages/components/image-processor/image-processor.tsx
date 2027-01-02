@@ -4,7 +4,7 @@ import { computed, defineComponent, onMounted, ref, shallowRef, watch } from 'vu
 import { props as imageProcessorProps } from './image-processor-props';
 import { isBlob, loadImage, normalizeOutputSize, readBlobAsDataUrl } from './utils';
 import type { CrossOrigin } from './utils';
-import { defineEvents } from '../vc/events';
+import { defineEvents } from '../_internal/events';
 
 interface Events {
 	error: [error: unknown];

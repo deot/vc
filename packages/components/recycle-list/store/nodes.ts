@@ -2,7 +2,7 @@ import { toRaw } from 'vue';
 import type { Store } from './store';
 import { resolveSpan } from '../../grid/utils';
 import { isSameSize } from '../../scroller/utils';
-import { filterUpdatedInPlace } from '../../vc/row-key';
+import { filterUpdatedInPlace } from '../../_internal/row-key';
 import { RecycleListItemNode } from './node';
 import type { RecycleListItemNodeRaw } from './base-watcher';
 

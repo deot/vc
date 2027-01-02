@@ -1,7 +1,7 @@
 import { h } from 'vue';
 import { DropdownItem } from './dropdown-item';
 import type { DropdownOption } from './types';
-import { mergeItemProps } from '../vc/item';
+import { mergeItemProps } from '../_internal/item';
 
 /**
  * 由数据渲染一个 DropdownItem：attrs 写到它的元素上，其中的 onClick 收到原生事件、先执行

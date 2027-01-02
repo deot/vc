@@ -12,7 +12,7 @@ import type { MSlider } from '../../slider/mobile/slider';
 import type { MInput } from '../../input/mobile/input';
 import { useLocale } from '../../locale';
 import { useColorInput } from '../hooks/use-color-input';
-import { defineEvents } from '../../vc/events';
+import { defineEvents } from '../../_internal/events';
 import type { SliderValue } from '../../slider/slider-props';
 
 interface Events {

@@ -2,7 +2,7 @@ import { getCurrentInstance, ref, computed, watch, onBeforeUnmount } from 'vue';
 import type { ExtractPropTypes, PropType, SetupContext } from 'vue';
 import { hasOwn } from '@deot/helper-utils';
 import { toCurrentValue, toModelValue } from '../../select/utils';
-import { defineEvents } from '../../vc/events';
+import { defineEvents } from '../../_internal/events';
 import type { IconType } from '../../icon/icon-props';
 
 interface FilterEvents {

@@ -5,7 +5,7 @@ import { VcInstance } from '../vc';
 import type { Props, viewEmits } from './tour-props';
 import type { TourAction, TourConfig, TourContext, TourEndType, TourSource, TourStepOptions } from './types';
 import { getElement, waitForElement } from './utils';
-import { saveFocus } from '../vc/focus';
+import { saveFocus } from '../_internal/focus';
 
 interface ActiveTour {
 	id: number;

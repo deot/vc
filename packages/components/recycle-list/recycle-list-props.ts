@@ -3,7 +3,7 @@ import { renderType } from '../customer/customer-props';
 import type { GridSpanResult } from '../grid/types';
 import type { Props as ScrollerProps } from '../scroller/scroller-props';
 import type { Store } from './store';
-import type { PrimaryKey } from '../vc/row-key';
+import type { PrimaryKey } from '../_internal/row-key';
 
 export const props = {
 	data: {

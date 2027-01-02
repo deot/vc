@@ -8,7 +8,7 @@ import { Position } from './position';
 import { Local } from './local';
 import { Nodes } from './nodes';
 import { Scroll } from './scroll';
-import { createRowKeyGetter } from '../../vc/row-key';
+import { createRowKeyGetter } from '../../_internal/row-key';
 import type { ListMotion } from '../../transition/hooks/use-list-motion';
 
 /**

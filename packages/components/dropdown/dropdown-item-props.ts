@@ -1,6 +1,6 @@
 import type { ExtractPropTypes, PropType } from 'vue';
 import type { CustomerValue } from '../customer/types';
-import type { ItemIcon } from '../vc/item';
+import type { ItemIcon } from '../_internal/item';
 
 export const props = {
 	value: {

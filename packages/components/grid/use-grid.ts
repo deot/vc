@@ -8,7 +8,7 @@ import { GridItem } from './grid-item';
 import { props as gridItemProps } from './grid-item-props';
 import { useResponsive } from './hooks/use-responsive';
 import { layout, resolveTracks, resolveGap, resolveSpan, getCellStyle } from './utils';
-import type { DefaultSlots } from '../vc/slots';
+import type { DefaultSlots } from '../_internal/slots';
 
 // GridItem不会自己解析props，默认值取自它的声明
 const SPAN = gridItemProps.span.default;

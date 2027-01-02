@@ -11,7 +11,7 @@ import { MCascaderView } from './cascader-view';
 import { props as cascaderViewProps } from './cascader-view-props';
 import { props as coreProps } from './cascader-core-props';
 import type { MCascaderSelectPayload } from './cascader-view';
-import { defineEvents } from '../../vc/events';
+import { defineEvents } from '../../_internal/events';
 
 interface Events {
 	select: [payload: MCascaderSelectPayload];

@@ -1,6 +1,6 @@
 import type { ExtractPropTypes, SlotsType } from 'vue';
 import { props as inputProps } from '../input-props';
-import { defineEvents } from '../../vc/events';
+import { defineEvents } from '../../_internal/events';
 import { emits as inputEmits } from '../hooks/use-input';
 
 export type Slots = SlotsType<{

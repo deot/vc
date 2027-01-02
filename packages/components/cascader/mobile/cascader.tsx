@@ -10,7 +10,7 @@ import { props as cascaderProps, coreOmitKeys } from './cascader-props';
 import { props as coreProps } from './cascader-core-props';
 import { MCascaderPortal } from './cascader-core';
 import { usePickerTrigger, getTriggerExtra, definePickerEvents } from '../../picker/mobile/use-picker-portal';
-import { defineEvents } from '../../vc/events';
+import { defineEvents } from '../../_internal/events';
 import type { MCascaderSelectPayload } from './cascader-view';
 
 export type Slots = SlotsType<{
