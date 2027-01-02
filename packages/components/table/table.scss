@@ -95,6 +95,9 @@ $sizes: (
 	--vc-table-selected-background: #{color-mix(in srgb, $color-neutral-deep 8%, transparent)};
 
 	position: relative;
+
+	// 自成层叠上下文：滚动条、吸附的表头 / 底部 dock、拖拽与调整尺寸的辅助元素只在表格内部比较层级，不盖住页面上的其他元素
+	isolation: isolate;
 	width: 100%;
 	max-width: 100%;
 

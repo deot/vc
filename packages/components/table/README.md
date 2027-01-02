@@ -2213,6 +2213,7 @@ const rows = Array.from({ length: 60 }, (_, index) => ({
 - Window 下继续使用当前默认的 `fixed: true` 行为。
 - 外层为 VC Scroller 时，使用 `fixed` 模式，并通过 `offset` 指定 Scroller 视口到窗口边缘的距离（见下方示例）。`fixed: false` 要求 Affix 与 Scroller 之间没有定位元素，而 Table 根节点为 `position: relative`，因此不适用。
 - `boolean`、`[top, bottom]`、`object` 的解释和 `refreshAffix()` 方法保持不变。
+- 表格自成层叠上下文：`affix` 配置里的 `zIndex` 只在表格内部比较，不影响与页面其他元素的遮挡关系；需要整体抬高时给 Table 设置 `z-index`。
 - 吸附范围默认限定为表体（`target` 为本表格的 `.vc-table__body-wrapper`）：表头不越过表体底部、底部 dock 不越过表体顶部，表格滚出后随之离开；可在配置对象中传入 `target` 覆盖。
 - Table 设置了 `height`/`max-height` 时，`affix` 仍按原规则强制失效，横向滚动条仍位于表格底部。
 
