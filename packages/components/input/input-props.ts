@@ -56,7 +56,7 @@ export const props = {
 	 * 是否受控：输入后，父组件没有更新 modelValue 时，输入框显示什么
 	 * - true（受控）：仍显示 modelValue，输入只触发事件；用于父组件要过滤、改写或拒绝输入的场景
 	 * - false（半受控）：显示刚输入的内容；之后 modelValue 变化时，再改为显示 modelValue。没有传 modelValue 时即非受控
-	 * InputNumber 例外：为 true 时，输入过程中仍显示输入的内容，失焦后才显示 modelValue
+	 * InputNumber 例外：为 true 时，输入过程中仍显示输入的内容，失焦、回车后才显示 modelValue
 	 */
 	controlled: {
 		type: Boolean,

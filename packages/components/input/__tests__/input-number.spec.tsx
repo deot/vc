@@ -593,7 +593,7 @@ describe('index-number.ts', () => {
 });
 
 describe('InputNumber plaintext', () => {
-	it('只渲染值本身（不按 precision 补零），不带步进按钮，min / step 等不落成 span 的属性', () => {
+	it('内容与输入框一致（按 precision 补零），不带步进按钮，min / step 等不落成 span 的属性', () => {
 		const wrapper = mount(() => (
 			<InputNumber modelValue={5} precision={2} min={0} step={1} plaintext class="custom">
 				{{ append: () => ' 件' }}
@@ -601,7 +601,7 @@ describe('InputNumber plaintext', () => {
 		));
 		expect(wrapper.element.tagName).toBe('SPAN');
 		expect(wrapper.classes()).toEqual(['vc-input-plaintext', 'custom']);
-		expect(wrapper.text()).toBe('5 件');
+		expect(wrapper.text()).toBe('5.00 件');
 		expect(wrapper.find('.vc-input-number__icon').exists()).toBe(false);
 		expect(wrapper.attributes('min')).toBeUndefined();
 		expect(wrapper.attributes('step')).toBeUndefined();
@@ -701,7 +701,7 @@ describe('InputNumber separator', () => {
 			expect(view()).toBe(result);
 		}
 		expect(last()).toBe(-1234);
-		for (const name of ['separator', 'precision', 'output', 'nullvalue']) {
+		for (const name of ['separator', 'precision', 'trimzeros', 'output', 'nullvalue']) {
 			expect(el.hasAttribute(name)).toBe(false);
 		}
 

@@ -26,6 +26,22 @@ export const expand = <T>(value: T): T | string => {
 	return (sign === '-' ? '-' : '') + text.replace(/^0+(?=\d)/, '').replace(/\.0*$/, '');
 };
 
+/**
+ * 处理小数末尾的 0：按小数位数补齐或去掉，不截断已有的小数；不是普通小数时原样返回
+ * @param value ~
+ * @param precision 小数位数
+ * @param trimZeros 是否去掉末尾的 0
+ * @returns 处理后的文字，如 10.9 -> '10.90'
+ */
+export const formatZeros = <T>(value: T, precision: number, trimZeros: boolean): T | string => {
+	const matched = /^(-?\d+)(?:\.(\d*))?$/.exec(String(expand(value)));
+	if (!matched) return value;
+
+	const [, integer, decimal = ''] = matched;
+	const fraction = trimZeros ? decimal.replace(/0+$/, '') : decimal.padEnd(precision, '0');
+	return integer + (fraction && `.${fraction}`);
+};
+
 interface Decimal {
 	// 去掉小数点后的整数
 	digits: bigint;

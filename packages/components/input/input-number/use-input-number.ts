@@ -6,7 +6,7 @@ import { emits as inputEmits } from '../hooks/use-input';
 import { useLocale } from '../../locale';
 import { defineEvents, forwardEvents } from '../../_internal/events';
 import { separate } from '../../counter/utils';
-import { add, compare, expand } from './decimal';
+import { add, compare, expand, formatZeros } from './decimal';
 
 export type Slots = SlotsType<{
 	prepend?: () => any;
@@ -36,7 +36,10 @@ export const useInputNumber = (props: Props, context: SetupContext<typeof emits,
 	useNativeEmitter(input, expose);
 	const typingValue: Ref<Value> = ref('');
 	const currentValue: Ref<Value> = ref('');
+	// 是否显示输入中的文字：失焦、回车后显示当前值
 	const isTyping = ref(false);
+	// 聚焦后是否编辑过：没有编辑时不改写末尾的 0
+	let edited = false;
 
 	// 聚焦时的值（Input 记录的是分组后的文字）
 	let focusValue: Value;
@@ -74,29 +77,35 @@ export const useInputNumber = (props: Props, context: SetupContext<typeof emits,
 		return props.disabled || compare(currentValue.value, min.value) <= 0;
 	});
 
-	// 指数形式展开，并按千分位分组；非数字及输入中的 '-' 原样返回
-	const format = (raw: Value): Value => {
-		const value = expand(raw);
+	// 按千分位分组；非数字及输入中的 '-' 原样返回
+	const format = (value: Value): Value => {
 		const matched = props.separator && /^(-?\d+)(\.\d*)?$/.exec(String(value));
 		return matched ? separate(matched[1], props.separator) + (matched[2] || '') : value;
 	};
 
-	// 受控时输入过程中仍显示输入的内容，失焦后才显示 modelValue
+	// 受控时输入过程中仍显示输入的内容，失焦、回车后才显示 modelValue
 	const displayValue = computed(() => {
 		return format(isTyping.value
 			? typingValue.value
-			: currentValue.value);
+			: formatZeros(currentValue.value, props.precision, props.trimZeros));
 	});
 
-	// 传给 Input 的长度限制：分隔符不占长度。数字都是单字节字符，bytes 等同于长度乘 2，在这里换算后不再交给 Input
+	// 传给 Input 的长度限制：分隔符、小数末尾的 0 不占长度。数字都是单字节字符，bytes 等同于长度乘 2，在这里换算后不再交给 Input
 	const limits = computed(() => {
-		const { maxlength, bytes, separator } = props;
-		if (!maxlength || !separator) return { maxlength, bytes };
-		const count = String(displayValue.value).split(separator).length - 1;
+		const { maxlength, bytes, separator, precision } = props;
+		if (!maxlength || !(separator || precision)) return { maxlength, bytes };
+		const text = formatZeros(isTyping.value ? typingValue.value : currentValue.value, 0, true);
+		const count = String(displayValue.value ?? '').length - String(text ?? '').length;
 		return { maxlength: maxlength * (bytes ? 2 : 1) + count, bytes: false };
 	});
 
-	const transformValue = (v: string | number) => {
+	/**
+	 * 按 output 转换
+	 * @param v ~
+	 * @param isSettled 是否处理末尾的 0：输入过程中不处理，只用于字符串输出（数字没有末尾的 0，自定义函数自行处理）
+	 * @returns 输出的值
+	 */
+	const transformValue = (v: string | number, isSettled: boolean) => {
 		if (typeof props.output === 'function') {
 			return props.output(v);
 		}
@@ -107,7 +116,9 @@ export const useInputNumber = (props: Props, context: SetupContext<typeof emits,
 		}
 
 		if (props.output === 'string') {
-			return isNaN(+v) || v === '' ? '' : `${expand(v)}`;
+			return isNaN(+v) || v === ''
+				? ''
+				: `${isSettled ? formatZeros(v, props.precision, props.trimZeros) : expand(v)}`;
 		}
 	};
 
@@ -181,10 +192,12 @@ export const useInputNumber = (props: Props, context: SetupContext<typeof emits,
 			: $value;
 
 		// 没有编辑过的 null 保持不变
-		return value === null && $value === '' ? null : transformValue($value);
+		if (value === null && $value === '') return null;
+		return transformValue($value, edited || $value !== value);
 	};
 
 	const handleEnter = async (e: KeyboardEvent) => {
+		isTyping.value = false;
 		const value = composeValue(typingValue.value as string, 'input');
 
 		const allow = await isAfterAllowChanged(e, value);
@@ -196,6 +209,7 @@ export const useInputNumber = (props: Props, context: SetupContext<typeof emits,
 	const handleFocus = (e: FocusEvent) => {
 		typingValue.value = currentValue.value;
 		focusValue = currentValue.value;
+		edited = false;
 		requested = null;
 		emit('focus', e);
 	};
@@ -246,6 +260,7 @@ export const useInputNumber = (props: Props, context: SetupContext<typeof emits,
 		}
 
 		isTyping.value = true;
+		edited = true;
 		typingValue.value = sanitize(head + tail, isPaste);
 
 		// 立即写入并还原光标：等渲染时再写，光标会跳到末尾
@@ -260,7 +275,7 @@ export const useInputNumber = (props: Props, context: SetupContext<typeof emits,
 			el.setSelectionRange(position, position);
 		}
 
-		sync(transformValue(typingValue.value), e);
+		sync(transformValue(typingValue.value, false), e);
 	};
 
 	const handleBlur = async (e: FocusEvent) => {
@@ -313,7 +328,7 @@ export const useInputNumber = (props: Props, context: SetupContext<typeof emits,
 		}
 
 		const value = add(currentValue.value || 0, props.step, base);
-		const value$ = transformValue(compareWithBoundary(Number.isNaN(value) ? '' : value, 'button'));
+		const value$ = transformValue(compareWithBoundary(Number.isNaN(value) ? '' : value, 'button'), true);
 
 		const before = attrs.onBefore as any;
 		// 与 onAfter 一致：返回 false 或拒绝时不步进
@@ -341,6 +356,7 @@ export const useInputNumber = (props: Props, context: SetupContext<typeof emits,
 
 		// 只由 InputNumber 使用，不落到原生 input 上
 		'precision': undefined,
+		'trimZeros': undefined,
 		'separator': undefined,
 		'output': undefined,
 		'nullValue': undefined

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { InputNumber, MInputNumber } from '@deot/vc-components';
 import { mount } from '@vue/test-utils';
-import { add, compare, expand } from '../input-number/decimal';
+import { add, compare, expand, formatZeros } from '../input-number/decimal';
 
 const BIG = '12345678901234567891';
 const flush = () => new Promise(resolve => setTimeout(resolve));
@@ -23,6 +23,26 @@ describe('decimal', () => {
 		[undefined, undefined]
 	])('expand: %s -> %s', (value, expected) => {
 		expect(expand(value)).toBe(expected);
+	});
+
+	it.each([
+		[10.9, '10.90', '10.9'],
+		['10.90', '10.90', '10.9'],
+		[10, '10.00', '10'],
+		['10.', '10.00', '10'],
+		['10.905', '10.905', '10.905'],
+		['10.9000', '10.9000', '10.9'],
+		[-0.5, '-0.50', '-0.5'],
+		[1e21, '1000000000000000000000.00', '1000000000000000000000'],
+		['100', '100.00', '100'],
+		['', '', ''],
+		['-', '-', '-'],
+		['a', 'a', 'a'],
+		[null, null, null],
+		[undefined, undefined, undefined]
+	])('formatZeros: %s -> %s / %s', (value, padded, trimmed) => {
+		expect(formatZeros(value, 2, false)).toBe(padded);
+		expect(formatZeros(value, 2, true)).toBe(trimmed);
 	});
 
 	it.each([
@@ -89,7 +109,7 @@ describe.each([
 	};
 
 	it('步进没有浮点误差', async () => {
-		const number = setup({ modelValue: 0.1, step: 0.2, precision: 2 });
+		const number = setup({ modelValue: 0.1, step: 0.2, precision: 2, trimZeros: true });
 		await number.step(up);
 		expect(number.last()).toBe(0.3);
 		expect(number.text()).toBe('0.3');
@@ -110,7 +130,7 @@ describe.each([
 	});
 
 	it('字符串输出：超出安全整数时输入、失焦、步进都保留每一位', async () => {
-		const { type, step, last, text } = setup({ modelValue: '', output: 'string', precision: 20 });
+		const { type, step, last, text } = setup({ modelValue: '', output: 'string', precision: 20, trimZeros: true });
 		await type(BIG);
 		expect(last()).toBe(BIG);
 		expect(text()).toBe(BIG);
@@ -123,6 +143,85 @@ describe.each([
 		await type('0.12345678901234567891');
 		await step(up);
 		expect(last()).toBe('1.12345678901234567891');
+	});
+
+	it.each([
+		['number', false, '10.9', 10.9, '10.90'],
+		['number', true, '10.90', 10.9, '10.9'],
+		['string', false, '10.9', '10.90', '10.90'],
+		['string', false, '10.90', '10.90', '10.90'],
+		['string', false, '10', '10.00', '10.00'],
+		['string', true, '10.90', '10.9', '10.9'],
+		['string', true, '10.00', '10', '10']
+	])('末尾的 0：output=%s trimZeros=%s 输入 %s', async (output, trimZeros, typed, value, shown) => {
+		for (const event of ['blur', 'enter']) {
+			const { wrapper, last, text } = setup({ modelValue: '', precision: 2, output, trimZeros });
+			const input = wrapper.find('input');
+			await input.trigger('focus');
+			await input.setValue(typed);
+			// 输入过程中不改动文字
+			expect(text()).toBe(typed);
+			await (event === 'blur' ? input.trigger('blur') : input.trigger('keyup', { code: 'Enter' }));
+			await flush();
+			expect(last()).toBe(value);
+			expect(text()).toBe(shown);
+		}
+	});
+
+	it('末尾的 0：步进后同样处理', async () => {
+		const padded = setup({ modelValue: '10.9', precision: 2, output: 'string' });
+		await padded.step(up);
+		expect(padded.last()).toBe('11.90');
+
+		const trimmed = setup({ modelValue: '10.90', precision: 2, output: 'string', trimZeros: true });
+		await trimmed.step(up);
+		expect(trimmed.last()).toBe('11.9');
+	});
+
+	it('末尾的 0：没有编辑时只影响显示，失焦、回车不触发更新；超出 precision 的值不截断', async () => {
+		const { wrapper, onUpdate, text } = setup({ modelValue: '10.9', precision: 2, output: 'string' });
+		const input = wrapper.find('input');
+		expect(text()).toBe('10.90');
+		await input.trigger('focus');
+		await input.trigger('keyup', { code: 'Enter' });
+		await flush();
+		await input.trigger('blur');
+		await flush();
+		expect(onUpdate).not.toHaveBeenCalled();
+
+		await wrapper.setProps({ modelValue: '10.905' });
+		expect(text()).toBe('10.905');
+	});
+
+	it('末尾的 0：回车后再失焦不重复触发，自定义 output 收到输入的文字', async () => {
+		const output = vi.fn((v: any) => String(v));
+		const custom = setup({ modelValue: '', precision: 2, output });
+		await custom.type('10.9');
+		expect(output).toHaveBeenLastCalledWith('10.9');
+
+		const { wrapper, onUpdate } = setup({ modelValue: '', precision: 2, output: 'string' });
+		const input = wrapper.find('input');
+		await input.trigger('focus');
+		await input.setValue('10.9');
+		await input.trigger('keyup', { code: 'Enter' });
+		await flush();
+		await input.trigger('blur');
+		await flush();
+		expect(onUpdate.mock.calls.map(([v]: any) => v)).toEqual(['10.9', '10.90']);
+	});
+
+	it('末尾的 0：不占 maxlength，删掉一位整数后仍能补回', async () => {
+		const { wrapper } = setup({ modelValue: 1234, precision: 2, separator: ',', maxlength: 4 });
+		const el = wrapper.find('input').element;
+		expect(el.value).toBe('1,234.00');
+		expect(el.maxLength).toBe(8);
+
+		await wrapper.find('input').trigger('focus');
+		await wrapper.find('input').setValue('123.00');
+		expect(el.maxLength - el.value.length).toBe(1);
+		await wrapper.find('input').setValue('1235.00');
+		expect(el.value).toBe('1,235.00');
+		expect(el.maxLength - el.value.length).toBe(0);
 	});
 
 	it('min、max、step 为字符串：超出安全整数时边界与步长也保留每一位', async () => {
@@ -224,7 +323,7 @@ describe.each([
 	});
 
 	it('不显示、不输出指数形式，粘贴的指数形式展开', async () => {
-		const number = setup({ modelValue: 0, precision: 8 });
+		const number = setup({ modelValue: 0, precision: 8, trimZeros: true });
 		await number.type('0.0000001');
 		expect(number.last()).toBe(1e-7);
 		expect(number.text()).toBe('0.0000001');

@@ -53,7 +53,7 @@ const tail = ref('一段已有的文字');
 :::
 
 ### 数字输入框
-`InputNumber` 输入时处理数字与小数位数；失焦、回车和步进操作时按 `min`、`max` 校正范围，超出边界时发出 `tip`。`step` 设置步长，`false` 或 `0` 时不显示步进按钮；`precision` 限制小数位数，不补齐末尾的零。`output` 设置输出类型，`nullValue` 设置 number 输出时空值的结果，`required` 在失焦或回车时把空值归整为 `min`。
+`InputNumber` 输入时处理数字与小数位数；失焦、回车和步进操作时按 `min`、`max` 校正范围，超出边界时发出 `tip`。`step` 设置步长，`false` 或 `0` 时不显示步进按钮；`precision` 限制小数位数，失焦、回车和步进后按它补齐末尾的 0，`trimZeros` 改为去掉末尾的 0。`output` 设置输出类型，`nullValue` 设置 number 输出时空值的结果，`required` 在失焦或回车时把空值归整为 `min`。
 
 :::playground
 <!--
@@ -617,7 +617,7 @@ const handleInput = (value) => {
 
 - `prepend` / `append` 插槽的内容放在文字前后（如单位），`prepend` / `append` 属性是图标名，不渲染。
 - 没有值时只显示 `extra`（不带前后缀），未传时为空。
-- `InputNumber` / `MInputNumber` 同样支持：显示值本身（不按 `precision` 补零，设置了 `separator` 时按千分位分组），不带步进按钮。
+- `InputNumber` / `MInputNumber` 同样支持：显示内容与输入框一致（按 `precision` 补零，设置了 `trimZeros` 时去掉末尾的 0，设置了 `separator` 时按千分位分组），不带步进按钮。
 
 :::playground
 <!--
@@ -1041,7 +1041,7 @@ const handleCancel = () => {
 
 ### InputNumber / MInputNumber 属性
 
-沿用通用属性。`controlled` 时输入过程中仍显示输入的内容，失焦后才显示 modelValue。
+沿用通用属性。`controlled` 时输入过程中仍显示输入的内容，失焦、回车后才显示 modelValue。
 
 | 属性 | 说明 | 类型 | 可选值 | 默认值 |
 | --- | --- | --- | --- | --- |
@@ -1049,7 +1049,8 @@ const handleCancel = () => {
 | max | 最大值；未设置时为 `Number.MAX_SAFE_INTEGER`，`output="string"` 时不限制 | `number \| string` | - | - |
 | step | 步长；0 或 false 隐藏按钮，true 按 1 计算 | `number \| string \| boolean` | - | `1` |
 | required | 失焦或回车归整空值时使用 min | `boolean` | - | `false` |
-| precision | 输入的小数位数上限；为 `0` 时忽略输入的小数点，粘贴的小数部分整个丢弃 | `number` | - | `0` |
+| precision | 小数位数：输入时超出的位数直接截断，不四舍五入；不足时补 0。为 `0` 时忽略输入的小数点，粘贴的小数部分整个丢弃 | `number` | - | `0` |
+| trimZeros | 去掉小数末尾的 0，如 `10.90` 为 `10.9`、`10.00` 为 `10`；默认按 `precision` 补零 | `boolean` | - | `false` |
 | separator | 千分位分隔符，空字符串不分组；只能是一个字符，不能是小数点、负号或数字 | `string` | - | `''` |
 | output | 输入、步进和归整时转换输出 | `string \| Function` | `'number'`、`'string'`、函数 | `'number'` |
 | nullValue | number 输出模式下空值或无效值的结果 | `number \| string \| object` | - | `undefined` |
@@ -1065,7 +1066,19 @@ const handleCancel = () => {
 
 步进按十进制精确计算，`0.1` 加 `0.2` 得到 `0.3`；很小或很大的数字不显示为指数形式。数字本身只能准确表示约 15 位有效数字，更长的数值使用 `output="string"`，并以字符串传入 `modelValue`：输入、失焦、步进与边界比较都不转为数字，不丢失精度；`min`、`max`、`step` 本身超出数字精度时同样传字符串。
 
-设置 `separator` 后，`maxlength` 仍只限制数字本身，分隔符不占长度；`indicator` 按显示的文字计数（含分隔符），上限随分隔符个数增加。原生 input 的值是分组后的文字，直接提交原生表单时需自行处理。需要文本类型的 input，`type="number"` 不能显示分隔符。分组会改写输入框的文字，改写后浏览器自带的撤销（⌘Z / Ctrl+Z）不起作用。
+末尾的 0 在失焦、回车、步进时处理，输入过程中不改动文字：
+
+| `precision` 为 2 时输入 | `output` | 默认 | `trimZeros` |
+| --- | --- | --- | --- |
+| `10.9` | `'number'` | 值 `10.9`，显示 `10.90` | 值 `10.9`，显示 `10.9` |
+| `10.90` | `'string'` | 值 `'10.90'`，显示 `10.90` | 值 `'10.9'`，显示 `10.9` |
+| `10` | `'string'` | 值 `'10.00'`，显示 `10.00` | 值 `'10'`，显示 `10` |
+
+- 没有编辑时只影响显示，聚焦再失焦不触发更新。
+- 传入的值小数位数超过 `precision` 时完整显示，不截断。
+- 自定义 `output` 收到的值不处理末尾的 0。
+
+设置 `separator` 或 `precision` 后，`maxlength` 仍只限制数字本身，分隔符和小数末尾的 0 不占长度；`indicator` 按显示的文字计数（含分隔符），上限随之增加。原生 input 的值是分组后的文字，直接提交原生表单时需自行处理。需要文本类型的 input，`type="number"` 不能显示分隔符。分组会改写输入框的文字，改写后浏览器自带的撤销（⌘Z / Ctrl+Z）不起作用。
 
 ### InputNumber / MInputNumber 事件
 

@@ -26,6 +26,11 @@ export const props = {
 		type: Number,
 		default: 0,
 	},
+	// 去掉小数末尾的 0：10.90 -> 10.9，10.00 -> 10；默认按 precision 补零。失焦、回车、步进时处理，输入过程中不改
+	trimZeros: {
+		type: Boolean,
+		default: false
+	},
 	// 千分位分隔符，为空时不分组；只影响显示，值与事件参数不含分隔符。只能是一个字符，不能是小数点、负号、数字
 	separator: {
 		type: String,
