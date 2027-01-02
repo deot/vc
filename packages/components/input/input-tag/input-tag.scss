@@ -1,0 +1,39 @@
+@use '../../style/helper' as *;
+@use './drag';
+
+$component-name: vc-input-tag;
+
+@include block($component-name) {
+	@include element(content) {
+		min-height: unitfix(32);
+		align-items: center;
+
+		// 输入框占该行剩余的宽度，不足时另起一行
+		@include when(editable) {
+			> .vc-tags__suffix {
+				min-width: unitfix(64); // 同 INPUT_MIN_WIDTH
+			}
+		}
+
+		// 随文字变宽，放不下时另起一行；不支持的浏览器里文字在框内滚动
+		@supports (field-sizing: content) {
+			> .vc-tags__suffix {
+				flex-basis: auto;
+			}
+		}
+	}
+
+	// 清除图标始终占位、悬停时才可见：悬停时才占位会让标签重新换行
+	.vc-input__icon-clear {
+		display: inline-flex;
+		visibility: hidden;
+	}
+
+	&:hover .vc-input__icon-clear {
+		visibility: visible;
+	}
+
+	@include element(input, false) {
+		field-sizing: content;
+	}
+}

@@ -62,6 +62,10 @@ $font-size: 32;
 			padding: 0;
 		}
 
+		.vcm-input-tag__content {
+			padding: 0;
+		}
+
 		.vcm-textarea {
 			padding: 0;
 			line-height: remfix($line-height);

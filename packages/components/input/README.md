@@ -1,12 +1,13 @@
 ## 输入框（Input）
 通过鼠标或键盘输入内容，是最基础的表单域的包装。
 
-移动端入口导出的 `MInput`、`MInputNumber`、`MInputCode`、`MInputSearch` 有独立的移动端实现，尺寸按 750 稿随 `--vc-rem` 缩放，见 [移动端](#移动端)。
+移动端入口导出的 `MInput`、`MInputNumber`、`MInputCode`、`MInputSearch`、`MInputTag` 有独立的移动端实现，尺寸按 750 稿随 `--vc-rem` 缩放，见 [移动端](#移动端)。
 
 ### 何时使用
 - 需要用户输入表单域内容时。
 - 提供组合型输入框，带搜索的输入框。
 - 需要逐格输入验证码、邀请码、支付密码时。
+- 需要自由输入多个值，如关键词、批量编号时。
 
 ### 基础用法
 使用 `v-model` 实现输入数据的双向绑定；`focusEnd` 让聚焦时光标移到文字末尾。
@@ -729,6 +730,105 @@ const handleComplete = (value) => {
 
 `error` 由关到开时整组轻抖一次，保持为 `true` 不会再抖；接口再次返回错误前先改回 `false`，如上例在 `change` 里重置。
 
+### 标签输入
+`InputTag` 把输入的文字变成一个个标签，用于关键词、批量编号、邮箱等没有固定选项的多个值；从已有数据中选择时用 [Select](../select/README.md) 的多选。
+
+- 回车、输入 `splitter` 中的字符（默认中英文逗号）或失焦时添加；`addOnBlur` 为 `false` 时，失焦会清空未提交的文字；
+- 粘贴的文字按 `splitter` 和换行拆开，一次添加多个，可直接粘贴表格中的一列；
+- 自动去掉首尾空格，空的和重复的不添加；输入框为空时，退格删除最后一个标签；
+- `beforeAdd` 在添加前校验或改写：返回 `false` 或 Promise 拒绝时不添加，返回字符串时用它代替。单个输入没通过时文字留在输入框，便于修改；粘贴多个时丢弃没通过的；
+- `max` 限制标签个数，`0` 为不限。选满后不能再输入，仍可删除；
+- 标签默认自动换行；设置 `maxTagLines` 或 `maxTags` 后，放不下的折叠为 `+N`，悬停查看。
+
+:::playground
+<!--
+<config lang="json5">
+{
+	previewInset: 16
+}
+</config>
+-->
+```vue
+<template>
+	<div class="input-demo">
+		<InputTag v-model="tags" clearable placeholder="输入后按回车，可粘贴多行" />
+		<InputTag v-model="codes" :before-add="handleBeforeAdd" placeholder="只接受数字，不足 4 位时补 0" />
+		<InputTag v-model="text" :max="3" placeholder="最多 3 个" />
+		<InputTag v-model="many" :max-tag-lines="1" :tag-options="{ color: 'auto' }" />
+		<InputTag :model-value="tags" disabled />
+		<p class="input-demo__result">{{ tags }} / {{ codes }} / "{{ text }}"</p>
+	</div>
+</template>
+
+<script setup>
+import { ref } from 'vue';
+import { InputTag } from '@deot/vc';
+
+// 传入数组时更新为数组，传入字符串时更新为字符串
+const tags = ref(['标签一', '标签二']);
+const codes = ref([]);
+const text = ref('a,b');
+const many = ref(Array.from({ length: 20 }, (_, i) => `标签 ${i + 1}`));
+
+const handleBeforeAdd = ({ value }) => /^\d+$/.test(value) && value.padStart(4, '0');
+</script>
+
+<style scoped>
+.input-demo {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}
+
+.input-demo__result {
+	margin: 0;
+}
+</style>
+```
+:::
+
+`beforeAdd` 返回 Promise 时，等待期间可以继续输入，之后添加的按顺序排队。
+
+### 标签拖拽排序
+设置 `draggable` 后，按住标签拖动可以调整顺序（触摸设备需长按约 300ms），竖线标出落点；按 Esc 取消。有折叠时只在显示的标签之间移动。排序只触发 `update:modelValue` 与 `change`。
+
+:::playground
+<!--
+<config lang="json5">
+{
+	previewInset: 16
+}
+</config>
+-->
+```vue
+<template>
+	<div class="input-demo">
+		<InputTag v-model="tags" draggable />
+		<p class="input-demo__result">{{ tags }}</p>
+	</div>
+</template>
+
+<script setup>
+import { ref } from 'vue';
+import { InputTag } from '@deot/vc';
+
+const tags = ref(['标签一', '标签二', '一个比较长的标签', '标签四']);
+</script>
+
+<style scoped>
+.input-demo {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}
+
+.input-demo__result {
+	margin: 0;
+}
+</style>
+```
+:::
+
 ### 搜索框
 `InputSearch` 在后缀显示搜索区域，回车或点击搜索区域时发出 `enter`。`enterText` 为 `true` 时显示搜索图标，为字符串时显示文字，为 `false` 时不显示内容；`append` 插槽替换搜索区域。
 
@@ -784,7 +884,7 @@ const handleEnter = () => {
 
 ## 移动端
 
-`MInput`、`MInputNumber`、`MInputSearch` 沿用桌面端的通用属性、事件和方法，根节点为 `.vcm-input`、`.vcm-input-number`、`.vcm-input-search`。`MInput` 另有 `right`（文字右对齐），`MInputNumber` 在两侧显示步进按钮并支持 `theme`、`shape`，`MInputSearch` 聚焦时显示取消操作（`cancelText`、`cancel` 事件），并支持 `theme`、`shape`；`MInputCode` 的属性与桌面端相同。尺寸按 750 稿设计，写为 `calc(var(--vc-rem) * n)`，随 `--vc-rem` 缩放；底栏切换 `rem` 可查看不同屏宽下的效果。
+`MInput`、`MInputNumber`、`MInputSearch` 沿用桌面端的通用属性、事件和方法，根节点为 `.vcm-input`、`.vcm-input-number`、`.vcm-input-search`。`MInput` 另有 `right`（文字右对齐），`MInputNumber` 在两侧显示步进按钮并支持 `theme`、`shape`，`MInputSearch` 聚焦时显示取消操作（`cancelText`、`cancel` 事件），并支持 `theme`、`shape`；`MInputCode`、`MInputTag` 的属性与桌面端相同，`MInputTag` 没有折叠用的 `maxTags`、`maxTagLines`。尺寸按 750 稿设计，写为 `calc(var(--vc-rem) * n)`，随 `--vc-rem` 缩放；底栏切换 `rem` 可查看不同屏宽下的效果。
 
 :::playground
 <!--
@@ -807,6 +907,7 @@ const handleEnter = () => {
 			</MInput>
 			<MInput v-model="amount" right placeholder="右对齐" />
 			<MInput model-value="不可编辑的内容" disabled />
+			<MInputTag v-model="tags" draggable clearable placeholder="输入后按完成" />
 		</div>
 		<MList>
 			<MListItem label="默认步进器" :arrow="false">
@@ -846,12 +947,13 @@ const handleEnter = () => {
 
 <script setup>
 import { ref } from 'vue';
-import { MInput, MInputCode, MInputNumber, MInputSearch, MButton, MList, MListItem } from '@deot/vc';
+import { MInput, MInputCode, MInputNumber, MInputSearch, MInputTag, MButton, MList, MListItem } from '@deot/vc';
 
 const text = ref('一段输入内容');
 const keyword = ref('');
 const code = ref('');
 const amount = ref('');
+const tags = ref(['标签一', '标签二']);
 const counts = ref([1, 0, undefined]);
 const search = ref('');
 const verification = ref('');
@@ -932,11 +1034,13 @@ const handleCancel = () => {
 | medium | 88（44） | 44（22） |
 | large | 96（48） | 48（24） |
 
+`MInputTag`（375 宽下）：单行高 54，与 `MInput` 一致，标签高 24、字号 14，标签之间、两行之间间隔 8；只换行，不折叠。没有聚焦时点关闭图标只删除标签，不弹出键盘；聚焦时点关闭图标，键盘不收起。在 `MForm` 中去掉内边距，与其他控件对齐。
+
 ## 主题与局部覆盖
 
 全局参数通过 `--vc-<参数>` 配置，单个组件通过 `--vc-input-<参数>` 覆盖。同一参数可能作用于多个状态；多命名空间时在使用位置中标明。
 
-同时覆盖 Input、InputNumber、InputCode、InputSearch 的桌面和移动端样式；内嵌组件沿用各自主题入口。
+同时覆盖 Input、InputNumber、InputCode、InputSearch、InputTag 的桌面和移动端样式；内嵌组件沿用各自主题入口。
 
 ### 全局
 
@@ -949,13 +1053,14 @@ const handleCancel = () => {
 | color-light-deep | InputCode `theme="fill"` 的格子背景 | 亮色：`#F3F4F6`；暗色：`#2D3444` |
 | color-light-extradeep | 桌面端搜索区域文字、移动端步进按钮禁用文字 | 亮色：`#B9B9B9`；暗色：`#737D8C` |
 | color-neutral-light | 移动端步进器 `theme="border"` 的边框 | 亮色：`#EDEFF1`；暗色：`#3B4354` |
-| color-primary | 聚焦及悬停边框；移动端光标及搜索取消文字 | 亮色：`#456CF6`；暗色：`#6D8CFF` |
+| color-primary | 聚焦及悬停边框；InputTag 拖拽的插入线；移动端光标及搜索取消文字 | 亮色：`#456CF6`；暗色：`#6D8CFF` |
 | color-primary-light | 数字按钮悬停图标 | `#4A96FF` |
 | color-primary-lighter | 焦点阴影及移动端步进按钮激活背景 | `rgba(45, 140, 240, 0.2)` |
 | background-color | 移动端数字输入区及按钮背景、搜索输入框背景 | 亮色：`#F5F6FA`；暗色：`#252B3A` |
-| background-color-lightest | 输入区、附加区及桌面端数字按钮背景 | 亮色：`#FFFFFF`；暗色：`#252B3A` |
+| background-color-lightest | 输入区、附加区及桌面端数字按钮背景；InputTag 拖拽中跟随标签的底色 | 亮色：`#FFFFFF`；暗色：`#252B3A` |
 | border-color | 桌面端输入边框及数字按钮的纵向、横向分隔线 | 亮色：`#D5D9E1`；暗色：`#4C566B` |
 | foreground-color | 附加区文字及移动端附加图标 | 亮色：`#080F20`；暗色：`#F8F8F8` |
+| box-shadow-floating | InputTag 拖拽中跟随标签的阴影 | 亮色：`0 4px 12px rgb(0 0 0 / 12%)`；暗色：`0 4px 12px rgb(0 0 0 / 32%)` |
 
 ### 局部
 
@@ -973,7 +1078,7 @@ const handleCancel = () => {
 
 ### Input 属性
 
-以下通用属性也由 `MInput`、`InputNumber`、`MInputNumber`、`InputSearch`、`MInputSearch` 接收，变体差异见对应章节；`InputCode` 的属性单独列出。
+以下通用属性也由 `MInput`、`InputNumber`、`MInputNumber`、`InputSearch`、`MInputSearch` 接收，变体差异见对应章节；`InputCode`、`InputTag` 的属性单独列出。
 
 | 属性 | 说明 | 类型 | 可选值 | 默认值 |
 | --- | --- | --- | --- | --- |
@@ -1138,6 +1243,47 @@ before、after、plus、minus 是读取 attrs 后调用的回调，不是普通�
 | 名称 | 说明 | 参数 |
 | --- | --- | --- |
 | separator | 显示在第 `index` 格之后，最后一格之后不调用；内容为空时不占位 | `{ index }` |
+
+### InputTag / MInputTag 属性
+
+两端相同，标注“桌面端”的除外。`disabled`、`clearable`、`id`、`inputId`、`prepend`、`append`、`afloat`、`allowDispatch`、`plaintext`、`extra` 同 Input；`name`、`autofocus`、`inputmode` 等其他 attrs 传给原生输入框，`class`、`style` 作用于根节点。
+
+| 属性 | 说明 | 类型 | 可选值 | 默认值 |
+| --- | --- | --- | --- | --- |
+| modelValue | 绑定值：数组，或以 `separator` 连接的字符串；更新时形状与传入的一致，没有传时为字符串 | `string \| number \| any[]` | - | `undefined` |
+| separator | `modelValue` 为字符串时各项之间的连接符 | `string` | - | `','` |
+| nullValue | 清空时返回的值；`modelValue` 为数组时返回 `[]` | `number \| string \| object` | - | `undefined` |
+| splitter | 输入、粘贴时遇到这些字符就拆成多个；粘贴时换行总是拆，`modelValue` 不是数组时 `separator` 也总是拆 | `string \| string[]` | - | `[',', '，']` |
+| beforeAdd | 添加前逐个调用，`value` 为要添加的文字，`values` 为已有的值（含同一批里已通过的）；返回 `false` 或 Promise 拒绝时不添加，返回字符串时用它代替 | `(e: { value: string; values: any[] }) => boolean \| string \| void \| Promise<boolean \| string \| void>` | - | - |
+| addOnBlur | 失焦时添加未提交的文字；`false` 时清空它 | `boolean` | - | `true` |
+| max | 最多几个标签，`0` 不限 | `number` | `>= 0` | `0` |
+| maxlength | 单个标签的最大长度，超出的部分截掉 | `number` | - | - |
+| draggable | 拖拽标签排序 | `boolean` | - | `false` |
+| tagOptions | 标签的 [Tag 属性](../tag/README.md)，或按标签返回的函数，同 [Select](../select/README.md#标签样式)；尺寸、文字与关闭按钮不能设置 | `TagProps \| ((e: { value: any; label: string }) => TagProps \| null \| undefined)` | - | - |
+| maxTags | 桌面端，最多显示的标签数，其余折叠为 `+N`；不传表示不限 | `number` | `>= 0` | `undefined` |
+| maxTagLines | 桌面端，标签最多占用的行数，放不下的折叠为 `+N`；`0` 不限，随内容换行 | `number` | `>= 0` | `0` |
+| placeholder | 没有标签时的占位文字 | `string` | - | - |
+| readonly | 只读，不能添加、删除和排序 | `boolean` | - | `false` |
+
+### InputTag / MInputTag 事件
+
+| 事件名 | 说明 | 回调参数 | 参数说明 |
+| --- | --- | --- | --- |
+| update:modelValue / change | 添加、删除、清空或排序后触发；粘贴多个时只触发一次 | `(value)` | 新的值 |
+| add | 添加后触发 | `({ values })` | `values`：实际添加的值 |
+| remove | 点关闭图标或退格删除后触发 | `({ value, index })` | 被删除的值与它原来的位置 |
+| input | 输入框中的文字变化 | `(value)` | 未提交的文字 |
+| focus / blur | 输入框聚焦 / 失焦 | `(event)` | FocusEvent |
+| clear | 点击清空图标 | `()` | - |
+
+方法同 Input。
+
+### InputTag / MInputTag 插槽
+
+| 名称 | 说明 | 参数 |
+| --- | --- | --- |
+| prepend | 前缀 | - |
+| append | 后缀 | - |
 
 ### InputSearch 属性
 

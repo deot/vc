@@ -11,17 +11,6 @@ $sizes: (
 	mini: (font-size: 24, line-height: 32, th: 12, td: 12)
 );
 
-// 图标（展开、拖拽把手、筛选）的可点区域向外扩到整格：图标本身只有 20px 左右
-@mixin hit-area($inset) {
-	position: relative;
-
-	&::after {
-		position: absolute;
-		inset: $inset;
-		content: "";
-	}
-}
-
 @include block(vcm-table) {
 	// 表头的排序、筛选图标与行等高（桌面端固定 20px，即 medium 的行高），随尺寸一起缩放，不撑高表头
 	@include localvars(table-sort, (

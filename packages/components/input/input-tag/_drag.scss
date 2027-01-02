@@ -1,0 +1,49 @@
+@use '../../style/helper' as *;
+
+// 拖拽排序的样式，InputTag / MInputTag 共用
+$color-primary: varfix(color-primary, input);
+$background-color-lightest: varfix(background-color-lightest, input);
+$box-shadow-floating: varfix(box-shadow-floating, input);
+
+@include block(vc-input-tag) {
+	@include element(content) {
+		@include when(draggable) {
+			> .vc-tag {
+				cursor: move;
+
+				// 长按拖动时不选中文字；iOS Safari 只认带前缀的
+				-webkit-user-select: none; // stylelint-disable-line property-no-vendor-prefix
+				user-select: none;
+				-webkit-touch-callout: none;
+			}
+		}
+
+		// 拖拽中标签不响应悬停：不打开、并关闭截断提示与折叠列表
+		@include when(dragging) {
+			> .vc-tag {
+				pointer-events: none;
+
+				@include when(dragging) {
+					opacity: .4;
+				}
+			}
+		}
+	}
+
+	// 插入线、跟随块：定位与指针穿透见公用类 vc-drag__indicator / vc-drag__ghost
+	@include element(drop-indicator) {
+		z-index: 2;
+		width: 2px;
+		margin-left: -1px;
+		background-color: $color-primary;
+		border-radius: 1px;
+	}
+
+	// 标签的底色是半透明的，垫一层不透明的底；圆角由脚本写入，与标签一致
+	@include element(drag-ghost) {
+		z-index: 1;
+		background-color: $background-color-lightest;
+		opacity: .9;
+		box-shadow: $box-shadow-floating;
+	}
+}

@@ -115,7 +115,7 @@ export const useTag = (
 						props.closable && (
 							<Icon
 								type="close"
-								class="vc-tag__close"
+								class="vc-tag__close vc-drag-ignore"
 								onClick={handleClose}
 							/>
 						)

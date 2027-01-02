@@ -29,12 +29,23 @@
 				<component :is="mobile ? MInputCode : InputCode" v-model="code" disabled />
 			</div>
 		</div>
+		<div class="audit-sample" data-state="标签输入">
+			<div class="audit-sample__label">标签输入 · 可拖拽 / 折叠 / 禁用</div>
+			<div class="audit-stack">
+				<component :is="mobile ? MInputTag : InputTag" v-model="tags" draggable clearable />
+				<component :is="mobile ? MInputTag : InputTag" v-model="tags" v-bind="mobile ? {} : { maxTags: 1 }" />
+				<component :is="mobile ? MInputTag : InputTag" v-model="tags" disabled />
+			</div>
+		</div>
 		<p class="audit-hint">普通输入框可点击或 Tab 聚焦；禁用项不可交互。</p>
 	</div>
 </template>
 <script setup>
 import { reactive, ref } from 'vue';
-import { Input, InputCode, InputNumber, InputSearch, MInput, MInputCode, MInputNumber, MInputSearch } from '@deot/vc';
+import {
+	Input, InputCode, InputNumber, InputSearch, InputTag,
+	MInput, MInputCode, MInputNumber, MInputSearch, MInputTag
+} from '@deot/vc';
 
 defineProps({ mobile: Boolean, overlayGeneration: Number });
 const states = reactive(['空值', '有值', '禁用空值', '禁用有值', '只读'].map((label, index) => ({
@@ -43,6 +54,7 @@ const states = reactive(['空值', '有值', '禁用空值', '禁用有值', '�
 const prefix = ref('example');
 const search = ref('');
 const code = ref('123');
+const tags = ref(['标签一', '标签二', '标签三']);
 const number = ref(4);
 const disabledNumber = ref(4);
 </script>

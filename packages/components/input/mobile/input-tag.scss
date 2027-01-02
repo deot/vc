@@ -1,0 +1,59 @@
+@use '../../style/helper' as *;
+@use '../input-tag/drag';
+
+$component-name: vcm-input-tag;
+
+// 尺寸为 750 稿、随 --vc-rem 缩放，375 宽下：单行高 54（同 MInput），标签高 24、字号 14，标签之间、两行之间间隔 8
+@include block($component-name) {
+	// 占满整行；行内块会按首行文字对齐，在表单里多出 1px
+	& {
+		display: block;
+	}
+
+	@include element(content) {
+		position: relative;
+		display: flex;
+		min-height: remfix(48);
+
+		// 标签比 MInput 的文字行高 4，用负外边距抵消，单行时与 MInput 同高
+		padding: remfix(32) 0;
+		margin: remfix(-2) 0;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: remfix(16);
+
+		> .vc-tag {
+			flex: none;
+		}
+	}
+
+	// 清除图标始终占位、聚焦时才可见：聚焦时才占位会让标签重新换行
+	.vcm-input__icon-clear {
+		display: flex;
+		visibility: hidden;
+	}
+
+	&.is-focus .vcm-input__icon-clear {
+		visibility: visible;
+	}
+
+	// 关闭图标的点击范围扩大到 28
+	.vc-tag__close {
+		@include hit-area(remfix(-14));
+	}
+
+	// 输入框与标签同高，占该行剩余的宽度，不足时另起一行；带上父级，优先于 MInput 的内边距
+	// 随文字变宽；不支持 field-sizing 的浏览器里文字在框内滚动
+	.vcm-input-tag__input {
+		width: auto;
+		max-width: 100%;
+		min-width: remfix(128);
+		padding: remfix(2) 0;
+		flex: 1 1 0;
+		field-sizing: content;
+
+		@supports (field-sizing: content) {
+			flex-basis: auto;
+		}
+	}
+}
