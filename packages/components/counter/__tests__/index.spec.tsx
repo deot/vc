@@ -288,7 +288,7 @@ describe('index.ts', () => {
 	});
 
 	// --- 响应式 props ---
-	it('reactive value change updates rendering (non-controllable)', async () => {
+	it('reactive value change updates rendering (non-manual)', async () => {
 		useFakeAnimation();
 		const value = ref<number>(10);
 
@@ -351,12 +351,12 @@ describe('index.ts', () => {
 		wrapper.unmount();
 	});
 
-	// --- controllable ---
-	it('controllable: does not auto-start, no begin emitted', async () => {
+	// --- manual ---
+	it('manual: does not auto-start, no begin emitted', async () => {
 		useFakeAnimation();
 		const onBegin = vi.fn();
 		const wrapper = mount(() => (
-			<Counter value={100} controllable duration={300} onBegin={onBegin} />
+			<Counter value={100} manual duration={300} onBegin={onBegin} />
 		));
 
 		await vi.advanceTimersByTimeAsync(1000);
@@ -365,12 +365,12 @@ describe('index.ts', () => {
 		wrapper.unmount();
 	});
 
-	it('controllable: start() begins animation; second start() before complete is no-op', async () => {
+	it('manual: start() begins animation; second start() before complete is no-op', async () => {
 		useFakeAnimation();
 		const onBegin = vi.fn();
 		const onComplete = vi.fn();
 		const wrapper = mount(Counter, {
-			props: { value: 100, controllable: true, duration: 300, onBegin, onComplete } as any
+			props: { value: 100, manual: true, duration: 300, onBegin, onComplete } as any
 		});
 
 		const vm = wrapper.vm as any;
@@ -389,14 +389,14 @@ describe('index.ts', () => {
 		wrapper.unmount();
 	});
 
-	it('controllable: pause stops change emissions; resume continues to complete', async () => {
+	it('manual: pause stops change emissions; resume continues to complete', async () => {
 		useFakeAnimation();
 		const onChange = vi.fn();
 		const onComplete = vi.fn();
 		const wrapper = mount(Counter, {
 			props: {
 				value: 1000,
-				controllable: true,
+				manual: true,
 				duration: 1000,
 				easing: false,
 				onChange,
@@ -428,13 +428,13 @@ describe('index.ts', () => {
 		wrapper.unmount();
 	});
 
-	it('controllable: end() finishes immediately and emits complete', async () => {
+	it('manual: end() finishes immediately and emits complete', async () => {
 		useFakeAnimation();
 		const onComplete = vi.fn();
 		const wrapper = mount(Counter, {
 			props: {
 				value: 100,
-				controllable: true,
+				manual: true,
 				duration: 1000,
 				onComplete
 			} as any
@@ -459,14 +459,14 @@ describe('index.ts', () => {
 		wrapper.unmount();
 	});
 
-	it('controllable: restart() resets state and runs again', async () => {
+	it('manual: restart() resets state and runs again', async () => {
 		useFakeAnimation();
 		const onBegin = vi.fn();
 		const onComplete = vi.fn();
 		const wrapper = mount(Counter, {
 			props: {
 				value: 100,
-				controllable: true,
+				manual: true,
 				duration: 200,
 				onBegin,
 				onComplete
@@ -487,9 +487,9 @@ describe('index.ts', () => {
 		wrapper.unmount();
 	});
 
-	it('controllable: print(num) directly sets the displayed value', async () => {
+	it('manual: print(num) directly sets the displayed value', async () => {
 		const wrapper = mount(Counter, {
-			props: { value: 100, controllable: true } as any
+			props: { value: 100, manual: true } as any
 		});
 
 		const vm = wrapper.vm as any;
@@ -500,13 +500,13 @@ describe('index.ts', () => {
 		wrapper.unmount();
 	});
 
-	it('controllable: update(num) changes the target during run', async () => {
+	it('manual: update(num) changes the target during run', async () => {
 		useFakeAnimation();
 		const onComplete = vi.fn();
 		const wrapper = mount(Counter, {
 			props: {
 				value: 100,
-				controllable: true,
+				manual: true,
 				duration: 500,
 				easing: false,
 				onComplete
@@ -526,11 +526,11 @@ describe('index.ts', () => {
 		wrapper.unmount();
 	});
 
-	it('controllable: update before start is a no-op', async () => {
+	it('manual: update before start is a no-op', async () => {
 		useFakeAnimation();
 		const onChange = vi.fn();
 		const wrapper = mount(Counter, {
-			props: { value: 0, controllable: true, duration: 100, onChange } as any
+			props: { value: 0, manual: true, duration: 100, onChange } as any
 		});
 
 		const vm = wrapper.vm as any;
@@ -541,9 +541,9 @@ describe('index.ts', () => {
 		wrapper.unmount();
 	});
 
-	it('controllable: cancel() can be called before start safely', () => {
+	it('manual: cancel() can be called before start safely', () => {
 		const wrapper = mount(Counter, {
-			props: { value: 100, controllable: true, duration: 1000 } as any
+			props: { value: 100, manual: true, duration: 1000 } as any
 		});
 
 		const vm = wrapper.vm as any;
@@ -551,7 +551,7 @@ describe('index.ts', () => {
 		wrapper.unmount();
 	});
 
-	it('controllable: value watcher does not auto-update', async () => {
+	it('manual: value watcher does not auto-update', async () => {
 		useFakeAnimation();
 		const value = ref<number>(100);
 		const Wrapper = defineComponent({
@@ -562,7 +562,7 @@ describe('index.ts', () => {
 					<Counter
 						ref={counterRef}
 						value={value.value}
-						controllable
+						manual
 						duration={300}
 						easing={false}
 					/>
@@ -582,7 +582,7 @@ describe('index.ts', () => {
 		await vi.advanceTimersByTimeAsync(1000);
 		await nextTick();
 
-		// 受控模式下，value 变化不会触发自动 update
+		// 手动控制时，value 变化不会触发自动 update
 		expect(wrapper.text()).toBe('100');
 		wrapper.unmount();
 	});

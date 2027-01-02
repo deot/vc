@@ -236,7 +236,7 @@ export const Counter = defineComponent({
 		watch(
 			() => props.value,
 			() => {
-				if (props.controllable || !isStart.value) return;
+				if (props.manual || !isStart.value) return;
 				update(props.value!);
 			}
 		);
@@ -244,7 +244,7 @@ export const Counter = defineComponent({
 		watch(
 			() => props.precision,
 			() => {
-				if (props.controllable || !isStart.value || !isComplete.value) return;
+				if (props.manual || !isStart.value || !isComplete.value) return;
 				print(+props.value!);
 			}
 		);
@@ -260,7 +260,7 @@ export const Counter = defineComponent({
 			print
 		});
 
-		onMounted(() => !props.controllable && start());
+		onMounted(() => !props.manual && start());
 		onBeforeUnmount(cancel);
 
 		const Content = props.tag as 'div';

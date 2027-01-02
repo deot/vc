@@ -47,8 +47,8 @@ export const props = {
 		default: false
 	},
 
-	// 为true时，自行管理start/update
-	controllable: {
+	// 手动控制：不自动启动，也不随 value、precision 更新，由调用方通过 start、update 等方法控制
+	manual: {
 		type: Boolean,
 		default: false
 	},

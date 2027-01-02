@@ -22,7 +22,7 @@
 			ref="counter"
 			:value="9999.90"
 			:duration="5000"
-			controllable
+			manual
 			@begin="console.log('begin')"
 			@change="print = $event"
 			@complete="console.log('complete')"

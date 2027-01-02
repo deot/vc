@@ -275,7 +275,7 @@ const handleReplay = () => {
 
 ### 手动控制
 
-设置 `controllable` 后，通过组件引用启动、暂停和继续，开始前展示内容为空。`begin` 在启动时触发，`complete` 在动画结束时触发；`cancel` 只取消动画帧，`print` 直接打印一个数值而不改变目标。
+设置 `manual` 后，通过组件引用启动、暂停和继续，开始前展示内容为空。`begin` 在启动时触发，`complete` 在动画结束时触发；`cancel` 只取消动画帧，`print` 直接打印一个数值而不改变目标。
 
 :::playground
 <!--
@@ -292,7 +292,7 @@ const handleReplay = () => {
 			ref="counter"
 			:value="target"
 			:duration="5000"
-			controllable
+			manual
 			@begin="handleBegin"
 			@complete="handleComplete"
 		/>
@@ -386,7 +386,7 @@ const handleUpdateTarget = () => {
 | easing | 内置缓动、关闭缓动或自定义函数 | `boolean \| ((t: number, b: number, c: number, d: number) => number)` | - | `true` |
 | smartEasingThreshold | 启用缓动时，差值超过阈值会分为线性和缓动两段 | `number` | - | `999` |
 | smartEasingAmount | 最后缓动阶段的数值差额 | `number` | - | `333` |
-| controllable | 关闭自动启动及 value、precision 的自动更新 | `boolean` | - | `false` |
+| manual | 关闭自动启动及 value、precision 的自动更新 | `boolean` | - | `false` |
 
 缓动参数 `t` 为当前阶段已用时间，`b` 为起始值，`c` 为变化量，`d` 为阶段时长。`zeroless` 根据实际小数长度限制补零。未提供值、空字符串、`null` 或无法由 `parseFloat` 解析的字符串显示 `placeholder`。
 
@@ -417,7 +417,7 @@ const handleUpdateTarget = () => {
 
 ### 方法
 
-通过组件引用调用，手动控制时设置 `controllable`。
+通过组件引用调用，手动控制时设置 `manual`。
 
 | 方法名 | 说明 | 参数 | 返回值 |
 | --- | --- | --- | --- |
