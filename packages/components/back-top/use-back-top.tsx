@@ -3,7 +3,7 @@
 import { ref, shallowRef, computed, watch, onBeforeUnmount } from 'vue';
 import type { SetupContext, SlotsType } from 'vue';
 import { scrollIntoView } from '@deot/helper-dom';
-import { toPx, toRem } from '@deot/vc-shared';
+import { toPx, toRem, prefersReducedMotion } from '@deot/vc-shared';
 import { useRem } from '@deot/vc-hooks';
 import { Icon } from '../icon';
 import { useLocale } from '../locale';
@@ -12,7 +12,6 @@ import type { ExternalCarrier } from '../scroller/core/carrier';
 import type { Props } from './back-top-props';
 import { getPortalElement } from '../portal/utils';
 import { defineEvents } from '../vc/events';
-import { prefersReducedMotion } from '../vc/reduced-motion';
 
 export type Slots = SlotsType<{
 	default?: (e: { visible: boolean }) => any;

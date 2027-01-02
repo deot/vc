@@ -1,6 +1,6 @@
 import { computed, toRaw } from 'vue';
+import { useControlled } from '@deot/vc-hooks';
 import { useLocale } from '../../../locale';
-import { useControlled } from '../../../vc/controlled';
 import { createRawReader } from '../rows-tracker';
 import { flattenColumnNodes } from '../utils';
 import type { Store } from '../store';

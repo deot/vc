@@ -1,11 +1,11 @@
 import { computed, shallowReactive, watch } from 'vue';
 import { isEqual } from 'lodash-es';
+import { useControlled } from '@deot/vc-hooks';
 import type { MenuOption, MenuValue } from './types';
 import { createNodes, getPath } from './menu-nodes';
 import type { MenuNode } from './menu-nodes';
 import type { Props } from './menu-props';
 import type { Events } from './use-menu';
-import { useControlled } from '../vc/controlled';
 import type { EventEmit } from '../vc/events';
 
 type StateProps = Pick<

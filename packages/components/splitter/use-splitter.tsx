@@ -2,11 +2,10 @@
 
 import { ref, shallowRef, computed, h, cloneVNode, onMounted, onBeforeUnmount, nextTick } from 'vue';
 import type { VNode, SetupContext, SlotsType } from 'vue';
-import { useDrag } from '@deot/vc-hooks';
+import { useDrag, useUid } from '@deot/vc-hooks';
 import type { DragPoint } from '@deot/vc-hooks';
 import { getChildren } from '../fragment/utils';
 import { Icon } from '../icon';
-import { useUid } from '../vc/hydration';
 import { SplitterPanel } from './splitter-panel';
 import type { Props } from './splitter-props';
 import type { SplitterResizePayload, SplitterCollapseChangePayload, SplitterPanelCollapsible } from './types';

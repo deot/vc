@@ -1,6 +1,6 @@
 import { getCurrentInstance, computed, watch, ref, inject, onMounted, onUnmounted, onBeforeUnmount, onBeforeMount } from 'vue';
+import { useUid } from '@deot/vc-hooks';
 import type { Props } from './tabs-pane-props';
-import { useUid } from '../vc/hydration';
 
 export const useTabsPane = (props: Props) => {
 	// 标签页按实例登记面板，卸载判断也需要实例

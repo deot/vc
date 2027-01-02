@@ -1,12 +1,12 @@
 import { h, shallowRef, watch, onMounted, onBeforeUnmount, onActivated, onDeactivated, Teleport } from 'vue';
 import type { ShallowRef, VNode } from 'vue';
 import { Resize } from '@deot/helper-resize';
+import { useHydrating } from '@deot/vc-hooks';
 import { getScale } from '../utils';
 import { ScrollerManager } from './manager';
 import { getAxisKeys, resolveExternalCarrier } from './carrier';
 import type { ExternalCarrier } from './carrier';
 import { getPortalElement } from '../../portal/utils';
-import { useHydrating } from '../../vc/hydration';
 
 const AXIS_KEYS = getAxisKeys(true);
 const SHARED = { shared: true };

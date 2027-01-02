@@ -4,7 +4,7 @@ import { provide, computed, ref, watch, getCurrentInstance, nextTick, onBeforeUn
 import type { SetupContext, SlotsType } from 'vue';
 import { debounce } from 'lodash-es';
 import { Resize } from '@deot/helper-resize';
-import { useRem } from '@deot/vc-hooks';
+import { useRem, useUid } from '@deot/vc-hooks';
 import { parseHeight } from '../utils';
 
 import { Store, useStates } from '../store';
@@ -41,7 +41,6 @@ import { useRangePaint } from './use-range-paint';
 import { useRangeKeyboard } from './use-range-keyboard';
 import type { Nullable } from '@deot/helper-shared';
 import { getPortalElement } from '../../portal/utils';
-import { useUid } from '../../vc/hydration';
 
 export type Slots = SlotsType<{
 	default?: () => any;

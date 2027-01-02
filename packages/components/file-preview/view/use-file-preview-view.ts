@@ -1,10 +1,9 @@
 import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import type { SetupContext } from 'vue';
 import { Resize } from '@deot/helper-resize';
-import { useKeyboard } from '@deot/vc-hooks';
+import { useKeyboard, useControlled } from '@deot/vc-hooks';
 import { isEditableTarget } from '@deot/vc-shared';
 import { useTabsScroll } from '../../tabs/use-tabs-scroll';
-import { useControlled } from '../../vc/controlled';
 import { defineEvents } from '../../vc/events';
 import { open } from '../open';
 import { normalize, resolveCurrent } from '../utils';

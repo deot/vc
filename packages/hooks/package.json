@@ -24,6 +24,7 @@
   },
   "dependencies": {
     "@deot/helper-resize": "^1.2.0",
+    "@deot/helper-utils": "^1.2.0",
     "@deot/vc-shared": "^1.4.2"
   }
 }

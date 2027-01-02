@@ -3,12 +3,12 @@
 import { computed, inject, mergeProps, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import type { SetupContext, SlotsType } from 'vue';
 import { useAttrs } from '@deot/vc-hooks';
+import { prefersReducedMotion } from '@deot/vc-shared';
 import type { Props } from './input-code-props';
 import { useNativeEmitter } from '../hooks/use-native-emitter';
 import type { InputEvents } from '../hooks/use-input';
 import { hasContent } from '../../fragment/utils';
 import { defineEvents } from '../../vc/events';
-import { prefersReducedMotion } from '../../vc/reduced-motion';
 // 两端共用：由这里引入，不从 style.scss 里 @use（按需引入时各自都能带上）
 import './input-code.scss';
 

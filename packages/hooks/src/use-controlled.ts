@@ -1,6 +1,5 @@
-import { computed, getCurrentInstance, shallowRef } from 'vue';
+import { camelize, computed, getCurrentInstance, shallowRef } from 'vue';
 import type { ComputedRef } from 'vue';
-import { kebabCase } from 'lodash-es';
 
 /**
  * 受控状态：传了属性就始终以传入的为准，修改只是请求（由调用方 emit），外部不写回就不变；没传时由组件自己记录
@@ -15,12 +14,11 @@ export const useControlled = <P extends object, K extends keyof P & string>(prop
 	set: (value: P[K]) => void;
 } => {
 	const instance = getCurrentInstance()!;
-	// 模板里写短横线形式时，vnode 上的键也是短横线形式
-	const keys = [key, kebabCase(key)];
 	const isControlled = () => {
 		if (props[key] !== void 0) return true;
 		const { props: raw } = instance.vnode;
-		return nullable && !!raw && keys.some(it => it in raw);
+		// 模板里写短横线形式时，vnode 上的键也是短横线形式
+		return nullable && !!raw && Object.keys(raw).some(it => camelize(it) === key);
 	};
 	const inner = shallowRef() as { value: P[K] };
 

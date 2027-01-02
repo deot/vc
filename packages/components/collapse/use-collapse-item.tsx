@@ -2,12 +2,12 @@
 
 import { ref, inject, computed, getCurrentInstance, onBeforeMount, onBeforeUnmount } from 'vue';
 import type { SetupContext, SlotsType } from 'vue';
+import { useUid } from '@deot/vc-hooks';
 import type { Props } from './collapse-item-props';
 import { Icon } from '../icon';
 import { Expand } from '../expand';
 import { Customer } from '../customer';
 import { hasCustomerValue } from '../customer/utils';
-import { useUid } from '../vc/hydration';
 
 export type Slots = SlotsType<{
 	default?: (e: { visible: boolean }) => any;

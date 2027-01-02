@@ -1,5 +1,5 @@
 import type { ExtractPropTypes, PropType } from 'vue';
-import { useUid } from '../vc/hydration';
+import { useUid } from '@deot/vc-hooks';
 import { RADIO_SIZES } from './radio-props';
 import type { RadioGroupType, RadioSize } from './types';
 

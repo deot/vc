@@ -1,11 +1,10 @@
 import { nextTick, onBeforeUnmount, onMounted, watch } from 'vue';
 import type { Ref, Slot } from 'vue';
 import { findLast } from 'lodash-es';
-import { useKeyboard } from '@deot/vc-hooks';
+import { useKeyboard, useUid } from '@deot/vc-hooks';
 import { EDITABLE_SELECTOR, IS_SERVER, isEditableTarget } from '@deot/vc-shared';
 import { hasCustomerValue } from '../customer/utils';
 import { getAreaNode, getPopup, getTrigger } from '../popover/utils';
-import { useUid } from './hydration';
 
 export const FOCUSABLE_SELECTOR = [
 	EDITABLE_SELECTOR, 'button', 'a[href]', 'iframe', 'summary', 'audio[controls]', 'video[controls]', '[tabindex]'

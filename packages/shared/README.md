@@ -13,6 +13,7 @@ pnpm add @deot/vc-shared
 - `IS_SERVER`：判断当前是否为服务端环境。
 - `Utils`：组件库内部复用的工具集合。
 - `Keyboard` / `KeyboardHandler`：原生键盘事件订阅，可从 `@deot/vc` 引入。
+- `prefersReducedMotion()`：系统是否开启了“减少动态效果”，开启时不播放位移、平滑滚动等动画；服务端为 `false`。
 
 这些能力主要服务于组件库内部；应用侧通常从 `@deot/vc` 使用公开导出。
 

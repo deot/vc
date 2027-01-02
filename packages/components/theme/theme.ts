@@ -1,9 +1,9 @@
 import { defineComponent, h, computed, watch } from 'vue';
 import * as Load from '@deot/helper-load';
 import { kebabCase } from 'lodash-es';
+import { useUid } from '@deot/vc-hooks';
 import { props as themeProps } from './theme-props';
 import { VcInstance } from '../vc';
-import { useUid } from '../vc/hydration';
 import type { DefaultSlots } from '../vc/slots';
 
 const COMPONENT_NAME = 'vc-theme';

@@ -3,10 +3,10 @@
 import { onBeforeUnmount, ref, watch } from 'vue';
 import type { SetupContext } from 'vue';
 import { toPx, toRem } from '@deot/vc-shared';
+import { useHydrating } from '@deot/vc-hooks';
 import { IconManager } from './manager';
 import type { IconPath } from './manager';
 import type { Props } from './icon-props';
-import { useHydrating } from '../vc/hydration';
 
 // 12 -> [12, 12]; [20] -> [20, 20]; [100, 24] -> [100, 24]
 const pair = (v: any): any[] => (Array.isArray(v) ? [v[0], v[1] || v[0]] : [v, v]);

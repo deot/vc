@@ -4,6 +4,7 @@ import { defineComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } fro
 import type { SlotsType } from 'vue';
 import { Resize } from '@deot/helper-resize';
 import { findLast } from 'lodash-es';
+import { useControlled } from '@deot/vc-hooks';
 import { props as layoutTabsProps } from './layout-tabs-props';
 import type {
 	LayoutTabOption,
@@ -17,7 +18,6 @@ import { Scroller } from '../scroller';
 import { useLocale } from '../locale';
 import { useTabsScroll } from '../tabs/use-tabs-scroll';
 import { renderCloseCross } from '../vc/close-cross';
-import { useControlled } from '../vc/controlled';
 import { defineEvents } from '../vc/events';
 import { canMoveFocus } from '../vc/focus';
 import { getItemTitle, mergeItemProps, renderItemContent } from '../vc/item';

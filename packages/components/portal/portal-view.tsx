@@ -1,8 +1,8 @@
 import { defineComponent, Fragment, h, Teleport } from 'vue';
 import type { SlotsType } from 'vue';
+import { useHydrating } from '@deot/vc-hooks';
 import { props as portalProps } from './portal-view-props';
 import { getPortalElement } from './utils';
-import { useHydrating } from '../vc/hydration';
 
 export type Slots = SlotsType<{
 	default?: () => any;
