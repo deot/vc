@@ -2,7 +2,7 @@
 	<div style="display: flex; flex-direction: column; gap: 10px;">
 		<Counter :value="current" :precision="2" />
 		<Counter :value="9999.90" :precision="2" />
-		<Counter value="9999.90" :precision="2" zeroless />
+		<Counter value="9999.90" :precision="2" trim-zeros />
 		<Counter :value="toDefine" placeholder="value(undefined2define)" @click="toDefine = 999999"/>
 		<Counter :value="null" placeholder="value(null)"/>
 		<Counter :value="``" placeholder="value('')"/>

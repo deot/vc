@@ -25,7 +25,7 @@ type ValueOptions = {
 	precision: number;
 	decimal: string;
 	separator: string;
-	zeroless?: boolean;
+	trimZeros?: boolean;
 	numerals?: string[];
 };
 export const value2separated = (value: string | number, options: ValueOptions) => {
@@ -45,12 +45,8 @@ export const value2separated = (value: string | number, options: ValueOptions) =
 	let [integer, decimal = ''] = `${Math.abs(num)}`.split('.');
 	let separated = separate(integer, options.separator);
 
-	const precision$ = options.zeroless ? Math.min(options.precision, decimal.length) : options.precision;
-	if (precision$) {
-		decimal = decimal.slice(0, precision$).padEnd(precision$, '0');
-	} else {
-		decimal = '';
-	}
+	decimal = decimal.slice(0, options.precision);
+	decimal = options.trimZeros ? decimal.replace(/0+$/, '') : decimal.padEnd(options.precision, '0');
 
 	if (options?.numerals?.length) {
 		separated = separated.replace(/[0-9]/g, w => options.numerals![+w]);

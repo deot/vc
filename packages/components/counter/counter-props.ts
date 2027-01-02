@@ -41,8 +41,8 @@ export const props = {
 		default: true
 	},
 
-	// 10.90 -> 10.9
-	zeroless: {
+	// 去掉小数末尾的 0：10.90 -> 10.9，10.00 -> 10
+	trimZeros: {
 		type: Boolean,
 		default: false
 	},

@@ -102,11 +102,26 @@ describe('index.ts', () => {
 		wrapper.unmount();
 	});
 
-	it('zeroless trims trailing zeros from string value', async () => {
-		const wrapper = mount(() => (<Counter value="9999.90" precision={2} zeroless duration={0} />));
+	it('trimZeros trims trailing zeros from string value', async () => {
+		const wrapper = mount(() => (<Counter value="9999.90" precision={2} trimZeros duration={0} />));
 		await nextTick();
 
 		expect(wrapper.text()).toBe('9,999.9');
+		wrapper.unmount();
+	});
+
+	it.each([
+		[10.901, 2, '10.9'],
+		[10.004, 2, '10'],
+		[-10.901, 2, '-10.9'],
+		[100.05, 2, '100.05'],
+		[100, 2, '100'],
+		[10.9, 0, '10']
+	])('trimZeros trims zeros exposed by precision: %s (precision=%s)', async (value, precision, expected) => {
+		const wrapper = mount(() => (<Counter value={value} precision={precision} trimZeros duration={0} />));
+		await nextTick();
+
+		expect(wrapper.text()).toBe(expected);
 		wrapper.unmount();
 	});
 

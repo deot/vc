@@ -66,7 +66,7 @@ const handleIncrease = () => {
 
 ### 格式化与插槽
 
-`precision` 设置小数位数，`zeroless` 按实际小数长度限制补零；`separator`、`decimal` 分别设置千位分隔符和小数分隔符，`numerals` 按 0–9 的顺序替换数字。无效值显示 `placeholder`。默认插槽分别拿到整数和小数，设置 `:duration="0"` 可立即展示结果。
+`precision` 设置小数位数，`trimZeros` 去掉小数末尾的 0；`separator`、`decimal` 分别设置千位分隔符和小数分隔符，`numerals` 按 0–9 的顺序替换数字。无效值显示 `placeholder`。默认插槽分别拿到整数和小数，设置 `:duration="0"` 可立即展示结果。
 
 :::playground
 <!--
@@ -87,7 +87,7 @@ const handleIncrease = () => {
 		>
 			<strong>{{ negative }}{{ separated }}</strong><span>.{{ decimal }} 单位</span>
 		</Counter>
-		<Counter value="1234.50" :precision="2" zeroless :duration="0" />
+		<Counter value="1234.50" :precision="2" trim-zeros :duration="0" />
 		<Counter placeholder="暂无数据" />
 		<Counter
 			:value="1234567.89"
@@ -375,7 +375,7 @@ const handleUpdateTarget = () => {
 | --------- | ----- | ---------- | --- | ----- |
 | value     | 目标数值；初始化时支持按 separator、decimal 解析字符串 | `number \| string` | - | - |
 | precision | 小数位数，截取并补零，不四舍五入 | `number` | - | `0` |
-| zeroless | 根据实际小数长度限制补零 | `boolean` | - | `false` |
+| trimZeros | 去掉小数末尾的 0，在按 precision 截取之后处理；没有小数时不显示小数分隔符 | `boolean` | - | `false` |
 | placeholder  | 占位符 | `string`  | -   | - |
 | render | 自定义渲染，接收下述格式化字段；内容放在根标签内 | `Function` | - | - |
 | tag | 根标签，默认展示、插槽和 `render` 的内容都放在它里面；初始化时确定 | `string` | - | `'span'` |
@@ -388,7 +388,7 @@ const handleUpdateTarget = () => {
 | smartEasingAmount | 最后缓动阶段的数值差额 | `number` | - | `333` |
 | manual | 关闭自动启动及 value、precision 的自动更新 | `boolean` | - | `false` |
 
-缓动参数 `t` 为当前阶段已用时间，`b` 为起始值，`c` 为变化量，`d` 为阶段时长。`zeroless` 根据实际小数长度限制补零。未提供值、空字符串、`null` 或无法由 `parseFloat` 解析的字符串显示 `placeholder`。
+缓动参数 `t` 为当前阶段已用时间，`b` 为起始值，`c` 为变化量，`d` 为阶段时长。未提供值、空字符串、`null` 或无法由 `parseFloat` 解析的字符串显示 `placeholder`。
 
 ### 事件
 
