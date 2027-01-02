@@ -3,7 +3,7 @@
 import { defineComponent, ref, computed, nextTick, provide } from 'vue';
 import type { SlotsType } from 'vue';
 import { getUid } from '@deot/helper-utils';
-import { getLabel, flattenData, getSelectRows } from './utils';
+import { getItem, flattenData, getSelectRows } from './utils';
 import type { TreeData, SelectRow } from './utils';
 import { Popover } from '../popover/index';
 import { createRowRenderer, OPTION_OWNER_KEY } from './select-option';
@@ -51,16 +51,17 @@ export const Select = defineComponent({
 			return flattenData(props.data, { parent: true, cascader: true });
 		});
 
-		// 已选值的文字；远程搜索时，不在当前结果里的沿用上次查到的
-		const getSelected = useSelectedCache<string>(isRemote);
-		const currentLabel = computed(() => {
+		// 已选值对应的选项；远程搜索时，不在当前结果里的沿用上次查到的
+		const getSelected = useSelectedCache<TreeData>(isRemote);
+		const currentRows = computed(() => {
 			if (!props.data.length && !isRemote()) {
 				return [];
 			}
 
-			const labels = getSelected(currentValue.value, v => getLabel(source.value, v));
-			return currentValue.value.map(v => labels.get(v) || '');
+			const items = getSelected(currentValue.value, v => getItem(source.value, v));
+			return currentValue.value.map(v => items.get(v));
 		});
+		const currentLabel = computed(() => currentRows.value.map(row => row?.label || ''));
 
 		// 单选触发器的文字与 plaintext，见 formatLabels
 		const formatLabel = computed(() => formatLabels(currentLabel.value));
@@ -69,7 +70,8 @@ export const Select = defineComponent({
 			return currentValue.value.map((v, index) => ({
 				key: v,
 				value: v,
-				label: currentLabel.value[index] || ''
+				label: currentLabel.value[index] || '',
+				row: currentRows.value[index]
 			}));
 		});
 

@@ -14,6 +14,8 @@ export interface TreeSelectSelectedNode {
 	path: TreeValue[];
 	// 路径上各级的文字
 	labels: string[];
+	// 节点的数据
+	row: TreeData;
 }
 
 /**
@@ -25,6 +27,7 @@ export interface TreeSelectDisplayTag {
 	value: TreeValue;
 	label: string;
 	path?: TreeValue[];
+	row?: TreeData;
 }
 
 interface TreeSelectValueProps {
@@ -63,7 +66,7 @@ export const useTreeSelectValue = (props: TreeSelectValueProps, options: TreeSel
 	const getSelectedNode = (v: TreeValue) => {
 		let node = nodes.value.get(v);
 		if (!node) return;
-		const result: TreeSelectSelectedNode = { path: [], labels: [] };
+		const result: TreeSelectSelectedNode = { path: [], labels: [], row: node.item };
 		for (; node; node = node.parent) {
 			result.path.unshift(node.item.value);
 			result.labels.unshift(node.item.label || '');
@@ -104,21 +107,23 @@ export const useTreeSelectValue = (props: TreeSelectValueProps, options: TreeSel
 		}
 		if (strict.value) {
 			return currentValue.value.map((v) => {
-				const labels = selected.value.get(v)?.labels;
+				const node = selected.value.get(v);
 				return {
 					value: v,
-					label: labels?.[labels.length - 1] || ''
+					label: node?.labels[node.labels.length - 1] || '',
+					row: node?.row
 				};
 			});
 		}
 
 		return (currentValueGroups.value || []).map((path) => {
 			const value = path[path.length - 1];
-			const label = (selected.value.get(value)?.labels || []).filter(Boolean).join(' / ');
+			const node = selected.value.get(value);
 			return {
 				path,
 				value,
-				label
+				label: (node?.labels || []).filter(Boolean).join(' / '),
+				row: node?.row
 			};
 		});
 	});

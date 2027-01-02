@@ -758,7 +758,7 @@ const handleFilter = () => {
 
 `cascader` 开启鼠标悬停展开的级联列，`expandDirection` 控制级联列的展开方向，取值与 [Cascader](../cascader/README.md#展开方向) 相同。`searchable` 开启搜索，取值与 [Select](../select/README.md#搜索方式与键盘) 相同：默认在输入框内直接输入（输入框跟在标签之后，输入为空时按 Backspace 移除最后一个标签），`searchable="popover"` 改为在面板顶部显示搜索栏。按节点的整条路径（各级文字用 ` / ` 连接）匹配，与 Cascader 一致：关键词可以分别落在不同层级（如 `浙江 杭州`），父节点命中时其子孙节点也一并列出；关键词的分隔规则由 `searchMatch` 设置，见 [Select 搜索规则](../select/README.md#搜索规则)，全局键为 `TreeSelect.searchMatch`。树形模式保留层级，级联模式显示完整路径列表。关闭面板会清空搜索；多选时勾选或取消一个节点后也会清空，`:clear-search-on-select="false"` 时保留。树形模式打开面板时展开已选节点及其祖先，勾选不会展开节点；搜索展开命中节点的祖先，清空搜索词后恢复搜索前的展开状态。非独立勾选时，搜索结果中的父节点仍会联动所有子孙节点，包括隐藏节点。
 
-多选标签默认只占一行；超出宽度的标签折叠为 `+N`，悬停可查看并移除。`maxTags` 限制可见标签数，`maxTagLines` 控制行数，设为 `0` 表示不限制。`checkStrategy` 与 Tree 相同；联动时标签展示完整路径，只显示没有被其他已选节点包含的那一层：`all` / `child` 为最深的勾选节点，`parent` 为子孙全选的父节点。移除标签时连同它的祖先与子孙一起移出值。
+多选标签默认只占一行；超出宽度的标签折叠为 `+N`，悬停可查看并移除。`maxTags` 限制可见标签数，`maxTagLines` 控制行数，设为 `0` 表示不限制。`checkStrategy` 与 Tree 相同；联动时标签展示完整路径，只显示没有被其他已选节点包含的那一层：`all` / `child` 为最深的勾选节点，`parent` 为子孙全选的父节点。移除标签时连同它的祖先与子孙一起移出值。`tagOptions` 设置标签的颜色、图标等，用法见 [Select 标签样式](../select/README.md#标签样式)；为函数时 `label` 是标签显示的文字（联动时为完整路径），`row` 为该节点的数据。
 
 输入框聚焦时按 Enter 打开面板，Esc 关闭并把焦点还给输入框，Tab 关闭并移到下一个可聚焦元素。面板打开后的按键随内容而定：
 
@@ -1453,6 +1453,7 @@ TreeSelect 使用固定的 `value` / `label` / `children` / `disabled` 数据字
 | max | 同 Select：`1` 为单选（没有复选框，点节点选中并关闭），大于 `1` 为多选、最多 `max` 项，`0` 为多选不限；多选时显示标签 | `number` | `>= 0` | `1` |
 | maxTags | 最多显示的标签数，`0` 或不传表示不限 | `number` | `>= 0` | - |
 | maxTagLines | 标签最多行数，`0` 表示不限 | `number` | `>= 0` | `1` |
+| tagOptions | 标签的 [Tag 属性](../tag/README.md)，或按标签返回的函数，同 [Select](../select/README.md#标签样式) | `SelectTagProps \| ((payload: { value: any; label: string; row?: NodeData }) => SelectTagProps \| null \| undefined)` | - | - |
 | disabled | 禁用交互 | `boolean` | - | `false` |
 | clearable | 悬停时显示清空按钮 | `boolean` | - | `false` |
 | placeholder | 输入框占位文案（通过 attribute 传入），支持空字符串 | `string` | - | 当前语言的“请选择” |
@@ -1559,4 +1560,4 @@ Tree 使用 `--vc-tree-*`，TreeSelect 使用 `--vc-tree-select-*` 组件覆盖�
 
 内置文案使用 `vc.Tree.emptyText`、`vc.TreeSelect.placeholder`、`vc.TreeSelect.noMatch`；通过 `VcInstance.configure({ locale })` 切换语言。节点标签、自定义渲染和显式传入的文案由调用方管理。
 
-更多交互细节可参考[勾选数量示例](./examples/max.vue)、[节点事件示例](./examples/events.vue)、[搜索树示例](./examples/search.vue)、[拖拽示例](./examples/drag.vue)、[标签折叠示例](./examples/tree-select-tags.vue)、[搜索与键盘示例](./examples/tree-select-search.vue)与[挂载位置示例](./examples/tree-select-portal.vue)。
+更多交互细节可参考[勾选数量示例](./examples/max.vue)、[节点事件示例](./examples/events.vue)、[搜索树示例](./examples/search.vue)、[拖拽示例](./examples/drag.vue)、[标签折叠示例](./examples/tree-select-tags.vue)、[标签样式示例](./examples/tree-select-tag-options.vue)、[搜索与键盘示例](./examples/tree-select-search.vue)与[挂载位置示例](./examples/tree-select-portal.vue)。

@@ -34,7 +34,7 @@ export const emits = defineEvents<Events>({
 type SelectProps = Pick<
 	Props,
 	'arrow' | 'clearSearchOnSelect' | 'data' | 'disabled' | 'id' | 'loadData' | 'maxTagLines' | 'maxTags'
-	| 'placement' | 'portal' | 'portalClass' | 'searchMatch' | 'searchPlaceholder' | 'searchable' | 'tag' | 'trigger'
+	| 'placement' | 'portal' | 'portalClass' | 'searchMatch' | 'searchPlaceholder' | 'searchable' | 'tag' | 'tagOptions' | 'trigger'
 > & {
 	// TreeSelect 的默认值为 undefined（按是否级联决定）
 	autoWidth?: boolean;
@@ -227,6 +227,7 @@ export const useSelect = (props: SelectProps, context: SetupContext<typeof emits
 			searchPlaceholder: props.searchPlaceholder,
 			maxTags: props.maxTags,
 			maxTagLines: props.maxTagLines,
+			tagOptions: props.tagOptions,
 			searchable: searchMode.value === 'inline',
 			// 关闭后输入框立即显示回显；搜索词本身在弹层关闭动画结束后才重置
 			searchValue: isActive.value ? searchValue.value : '',

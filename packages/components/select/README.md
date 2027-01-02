@@ -80,6 +80,8 @@ const handleClear = () => {
 
 开启 `searchable` 后，按选项文字进行不区分大小写的匹配，命中的部分高亮；默认空格分隔的关键词需同时命中，逗号（`,` 或 `，`）分隔的各组任一命中即可（如 `a b,c`：同时含 a 和 b，或含 c），可用 `searchMatch` 调整，见[搜索规则](#搜索规则)。输入非空关键词时，可全选或取消选择当前匹配且未禁用的选项，其他已选项保留。全选按列表顺序补到 `max` 为止，选满后按钮变为「取消全选」；全选逐项触发值更新事件。
 
+`tagOptions` 设置标签的样式，值为 [Tag](../tag/README.md) 的属性（`color`、`type`、`icon`、`options` 等），也可以是函数，按标签返回，见[标签样式](#标签样式)。
+
 下例第一个限制最多显示 2 个标签，第二个 `maxTagLines` 为 `2`，标签最多占两行。
 
 :::playground
@@ -134,6 +136,57 @@ const options = [
 .select-demo__result {
 	margin: 0;
 	overflow-wrap: anywhere;
+}
+</style>
+```
+:::
+
+### 标签样式
+
+`tagOptions` 为对象时用于所有标签，为函数时按标签返回：`value` 为选项的值，`label` 为标签文字，`row` 为 `data` 中对应的数据（不在 `data` 中时为 `undefined`）；返回空值时使用默认样式。
+
+- 颜色的写法与 Tag 的 `color` 相同：预设名、`auto`（按 `value` 取色）、任意 CSS 颜色，或 `[背景, 文字]`。
+- 未指定 `value` 时为选项的值，可直接配合 Tag 的 `options` 按值匹配颜色。
+- 折叠列表中的标签使用同样的样式，`+N` 保持默认样式。
+- 尺寸、文字与关闭按钮由 Select 控制，不能设置。
+
+:::playground
+<!--
+<config lang="json5">
+{
+	previewInset: 16
+}
+</config>
+-->
+```vue
+<template>
+	<div class="select-demo">
+		<Select v-model="values" :data="options" :max="0" :tag-options="{ color: 'primary' }" />
+		<Select v-model="values" :data="options" :max="0" :tag-options="{ color: 'auto', type: 'dot' }" />
+		<Select v-model="values" :data="options" :max="0" :tag-options="getTagOptions" />
+	</div>
+</template>
+
+<script setup>
+import { ref } from 'vue';
+import { Select } from '@deot/vc';
+
+const values = ref(['option-a', 'option-b', 'option-c', 'option-d']);
+const options = [
+	{ value: 'option-a', label: '选项 A', color: 'success' },
+	{ value: 'option-b', label: '选项 B', color: 'error' },
+	{ value: 'option-c', label: '选项 C', color: ['#e8f3ff', '#165dff'] },
+	{ value: 'option-d', label: '选项 D' }
+];
+const getTagOptions = ({ row }) => ({ color: row?.color });
+</script>
+
+<style scoped>
+.select-demo {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	width: min(100%, 360px);
 }
 </style>
 ```
@@ -1094,6 +1147,7 @@ const handleOpen = async () => {
 | max | `1` 单选；大于 `1` 多选，最多选 `max` 项，选满后未选中的项禁用；`0` 多选且不限数量 | `number` | `>= 0` | `1` |
 | maxTags | 多选最多显示的标签数（上限），其余折叠；`0` 或不传表示不限 | `number` | `>= 0` | `undefined`（不限） |
 | maxTagLines | 多选标签最多占用的行数，按可用宽度自适应折叠；`0` 表示不限行 | `number` | `>= 0` | `1` |
+| tagOptions | 多选标签的 [Tag 属性](../tag/README.md)，或按标签返回的函数，见[标签样式](#标签样式) | `SelectTagProps \| ((payload: { value: any; label: string; row?: object }) => SelectTagProps \| null \| undefined)` | - | - |
 | disabled | 禁用选择器 | `boolean` | - | `false` |
 | clearable | 悬停时显示清空按钮 | `boolean` | - | `false` |
 | searchable | 开启搜索：`'inline'` 在输入框内直接输入，`'popover'` 在下拉顶部显示搜索栏；`true` 按全局的 [`searchMode`](../vc/README.md#搜索全局配置)，未配置时为 `'inline'` | `boolean \| 'inline' \| 'popover'` | - | `false` |

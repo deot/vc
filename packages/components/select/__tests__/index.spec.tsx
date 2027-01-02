@@ -1257,6 +1257,102 @@ describe('Select maxTagLines', () => {
 		wrapper.unmount();
 	});
 
+	it('tagOptions applies to every tag except the collapse tag', async () => {
+		const value = ref<any[]>(['1', '2', '3', '4', '5']);
+		const wrapper = mount(() => (
+			<Select
+				v-model={value.value}
+				data={cityList}
+				max={99}
+				tagOptions={{ color: 'success', type: 'border', class: 'is-custom' }}
+			/>
+		), { attachTo: document.body });
+		await flush();
+
+		const tags = getTags(wrapper);
+		expect(getTexts(wrapper)).toEqual(['New York', 'London', '+3']);
+		expect(tags[0].classes()).toEqual(expect.arrayContaining(['is-success', 'is-border', 'is-small', 'is-custom']));
+		expect(tags[2].classes()).not.toContain('is-success');
+		// 关闭按钮仍由 Select 控制
+		expect(tags[0].find('.vc-tag__close').exists()).toBe(true);
+
+		await tags[2].trigger('mouseenter');
+		await flush();
+		const list = Array.from(document.querySelectorAll('.vc-select-tags__popover .vc-tag'));
+		expect(list.length).toBe(3);
+		expect(list.every(i => i.classList.contains('is-success'))).toBe(true);
+
+		await tags[0].find('.vc-tag__close').trigger('click');
+		expect(value.value).toEqual(['2', '3', '4', '5']);
+
+		wrapper.unmount();
+	});
+
+	it('tagOptions as a function receives value, label and row', async () => {
+		containerWidth.value = 1000;
+		const data = [
+			{ value: 1, label: 'A', status: 'done' },
+			{ value: 2, label: 'B', status: 'failed' },
+			{ value: 3, label: 'C' }
+		];
+		const colors: Record<string, string> = { done: 'success', failed: '#123456' };
+		const tagOptions = vi.fn(({ row }: any) => (row?.status ? { color: colors[row.status] } : null));
+		const wrapper = mount(() => (
+			<Select modelValue={[1, 2, 3, 4]} data={data} max={0} tagOptions={tagOptions} />
+		), { attachTo: document.body });
+		await flush();
+
+		expect(tagOptions).toHaveBeenCalledWith({ value: 1, label: 'A', row: data[0] });
+		expect(tagOptions).toHaveBeenCalledWith({ value: 4, label: '', row: undefined });
+		const tags = getTags(wrapper);
+		expect(tags[0].classes()).toContain('is-success');
+		expect((tags[1].element as HTMLElement).style.getPropertyValue('--vc-tag-color')).toBe('#123456');
+		expect(tags[2].classes()).not.toContain('is-colored');
+
+		wrapper.unmount();
+	});
+
+	it('tagOptions matches options by the value of each tag', async () => {
+		containerWidth.value = 1000;
+		const wrapper = mount(() => (
+			<Select
+				modelValue={['1', '2']}
+				data={cityList}
+				max={0}
+				tagOptions={{ options: { success: ['1'], error: ['2'] } }}
+			/>
+		), { attachTo: document.body });
+		await flush();
+
+		const tags = getTags(wrapper);
+		expect(tags[0].classes()).toContain('is-success');
+		expect(tags[1].classes()).toContain('is-error');
+
+		wrapper.unmount();
+	});
+
+	it('tagOptions changing the tag width refits', async () => {
+		// 带图标的标签宽 100
+		const original = spy.getMockImplementation();
+		spy.mockImplementation(function (this: Element) {
+			const rect = original.call(this);
+			return this.querySelector('.vc-tag__icon') ? { ...rect, width: 100 } : rect;
+		});
+		const icon = ref<string>();
+		const wrapper = mount(() => (
+			<Select modelValue={['1', '2', '3']} data={cityList} max={0} tagOptions={{ icon: icon.value }} />
+		), { attachTo: document.body });
+		await flush();
+		expect(getTexts(wrapper)).toEqual(['New York', 'London', 'Sydney']);
+
+		icon.value = 'success';
+		await flush();
+		expect(getTexts(wrapper)).toEqual(['New York', '+2']);
+		expect(wrapper.find('.vc-select-tags__measure').exists()).toBe(false);
+
+		wrapper.unmount();
+	});
+
 	it('hover collapse tag lists hidden tags, removable in the list', async () => {
 		const value = ref<any[]>(['1', '2', '3', '4', '5']);
 		const wrapper = mount(() => (

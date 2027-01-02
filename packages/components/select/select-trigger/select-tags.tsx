@@ -6,6 +6,7 @@ import { Resize } from '@deot/helper-resize';
 import { Tag } from '../../tag/index';
 import { Scroller } from '../../scroller/index';
 import { useHoverPopover } from '../../popover/use-hover-popover';
+import type { SelectTagOptions, SelectTagProps, TreeData } from '../utils';
 import { fitTags } from './utils';
 import type { FitTagsResult } from './utils';
 import './select-tags.scss';
@@ -26,13 +27,16 @@ export interface SelectTag {
 	[key: string]: any;
 	key: string | number;
 	label: string;
+	value?: any;
+	// data 中对应的数据
+	row?: TreeData;
 }
 
 interface Measured {
 	key: string;
 	closable: boolean;
 	total: number;
-	labels: string[];
+	signs: string[];
 	widths: number[];
 	plusWidth: number;
 	marginX: number;
@@ -55,6 +59,8 @@ export const SelectTags = defineComponent({
 			type: Number,
 			default: 1
 		},
+		// 标签的 Tag 属性，见 SelectTagOptions
+		options: [Object, Function] as PropType<SelectTagOptions>,
 		closable: {
 			type: Boolean,
 			default: false
@@ -84,17 +90,31 @@ export const SelectTags = defineComponent({
 			return Math.min(max, props.maxTagLines * Math.ceil(width.value / MIN_TAG_WIDTH) + 1);
 		});
 
-		const labels = computed(() => props.data.slice(0, limit.value).map(i => i.label));
+		// 标签的 Tag 属性；value 默认为选项的值，供 color: 'auto' 与 options 匹配
+		const getTagProps = ({ value, label, row }: SelectTag): SelectTagProps | undefined => {
+			const { options } = props;
+			if (!options) return;
+			return { value, ...(typeof options === 'function' ? options({ value, label, row }) : options) };
+		};
 
-		// 测量结果可用：关闭按钮与总数（影响 +N 宽度）一致，且候选文字是已测量文字的前缀（如变窄后候选减少时直接复用）
+		const candidates = computed(() => {
+			return props.data.slice(0, limit.value).map(item => ({ item, tagProps: getTagProps(item) }));
+		});
+
+		// 决定标签宽度的内容：文字，以及可能改变宽度的 Tag 属性（图标、圆点、样式等）
+		const signs = computed(() => {
+			return candidates.value.map(({ item, tagProps }) => (tagProps ? JSON.stringify([item.label, tagProps]) : item.label));
+		});
+
+		// 测量结果可用：关闭按钮与总数（影响 +N 宽度）一致，且候选标签是已测量标签的前缀（如变窄后候选减少时直接复用）
 		const settled = computed(() => {
 			const m = measured.value;
 			if (!measurable.value) return true;
 			return !!m
 				&& m.closable === props.closable
 				&& m.total === total.value
-				&& labels.value.length <= m.labels.length
-				&& labels.value.every((label, i) => label === m.labels[i]);
+				&& signs.value.length <= m.signs.length
+				&& signs.value.every((sign, i) => sign === m.signs[i]);
 		});
 
 		const fit = computed<FitTagsResult>((previous) => {
@@ -130,7 +150,7 @@ export const SelectTags = defineComponent({
 			const key = el?.dataset.key;
 			if (!el || !key || key === measured.value?.key) return;
 
-			const [closable, count, texts] = JSON.parse(key);
+			const [closable, count, measuredSigns] = JSON.parse(key);
 			const items = Array.from(el.children) as HTMLElement[];
 			const plus = items.pop()!;
 			const style = getComputedStyle(plus);
@@ -141,7 +161,7 @@ export const SelectTags = defineComponent({
 				key,
 				closable,
 				total: count,
-				labels: texts,
+				signs: measuredSigns,
 				widths: items.map(getOuterWidth),
 				plusWidth: getOuterWidth(plus),
 				marginX
@@ -197,6 +217,7 @@ export const SelectTags = defineComponent({
 								hiddenTags.value.map((item) => {
 									return (
 										<Tag
+											{...getTagProps(item)}
 											key={item.key}
 											size="small"
 											closable={props.closable}
@@ -260,9 +281,10 @@ export const SelectTags = defineComponent({
 					class={[{ 'is-nowrap': props.maxTagLines === 1 }, 'vc-select-tags']}
 				>
 					{
-						props.data.slice(0, count).map((item, index) => {
+						candidates.value.slice(0, count).map(({ item, tagProps }, index) => {
 							return (
 								<Tag
+									{...tagProps}
 									key={item.key}
 									size="small"
 									closable={props.closable}
@@ -299,14 +321,14 @@ export const SelectTags = defineComponent({
 							<div
 								ref={measure}
 								class="vc-select-tags__measure"
-								data-key={JSON.stringify([props.closable, total.value, labels.value])}
+								data-key={JSON.stringify([props.closable, total.value, signs.value])}
 								aria-hidden="true"
 							>
 								{
-									labels.value.map((label, index) => {
+									candidates.value.map(({ item, tagProps }, index) => {
 										return (
-											<Tag key={index} size="small" closable={props.closable}>
-												{ label }
+											<Tag {...tagProps} key={index} size="small" closable={props.closable}>
+												{ item.label }
 											</Tag>
 										);
 									})

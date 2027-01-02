@@ -1741,6 +1741,27 @@ describe('TreeSelect interaction', () => {
 		wrapper.unmount();
 	});
 
+	it.each(['all', 'strict'] as const)('tagOptions receives the node of each tag (checkStrategy=%s)', async (checkStrategy) => {
+		const rows = [{
+			value: 'a',
+			label: 'A',
+			children: [
+				{ value: 'a-1', label: 'A1', color: 'success' },
+				{ value: 'a-2', label: 'A2' }
+			]
+		}];
+		const tagOptions = vi.fn(({ row }: any) => ({ color: row.color }));
+		const wrapper = mountTreeSelect({ data: rows, modelValue: ['a-1', 'a-2'], max: 0, checkStrategy, tagOptions });
+		await nextTick();
+
+		const label = checkStrategy === 'strict' ? 'A1' : 'A / A1';
+		expect(tagOptions).toHaveBeenCalledWith({ value: 'a-1', label, row: rows[0].children[0] });
+		const tags = wrapper.findAll('.vc-select-tags > .vc-tag');
+		expect(tags.map(i => i.classes().includes('is-success'))).toEqual([true, false]);
+
+		wrapper.unmount();
+	});
+
 	it('tag keys stay unique when values contain the path separator', async () => {
 		// 用 '-' 拼接时两条路径的 key 都是 'a-b-c'
 		const treeData = [

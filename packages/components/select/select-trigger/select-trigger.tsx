@@ -9,6 +9,7 @@ import { Customer } from '../../customer/index';
 import { valueType } from '../../customer/customer-props';
 import { SelectTags } from './select-tags';
 import type { SelectTag } from './select-tags';
+import type { SelectTagOptions } from '../utils';
 import './select-trigger.scss';
 import { defineEvents } from '../../_internal/events';
 
@@ -50,6 +51,7 @@ export const SelectTrigger = defineComponent({
 		tags: Array as PropType<SelectTag[]>,
 		maxTags: Number,
 		maxTagLines: Number,
+		tagOptions: [Object, Function] as PropType<SelectTagOptions>,
 		// 在触发器内直接输入搜索
 		searchable: Boolean,
 		searchValue: {
@@ -159,6 +161,7 @@ export const SelectTrigger = defineComponent({
 					data={props.tags}
 					maxTags={props.maxTags}
 					maxTagLines={props.maxTagLines}
+					options={props.tagOptions}
 					closable={!props.disabled}
 					reserve={props.searchable && props.active ? SEARCH_MIN_WIDTH : 0}
 					onClose={handleRemove}

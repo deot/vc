@@ -1,5 +1,6 @@
 import { escapeRegExp } from 'lodash-es';
 import { VcInstance } from '../vc/index';
+import type { Props as TagProps } from '../tag/tag-props';
 
 /**
  * 树形label
@@ -29,6 +30,28 @@ export interface OptionLabelSlotProps {
 	index: number;
 	selected: boolean;
 }
+
+/**
+ * 多选标签的 Tag 属性；尺寸、文字、关闭与勾选由 Select / TreeSelect 控制
+ */
+export type SelectTagProps = Partial<Omit<TagProps, 'checkable' | 'checked' | 'closable' | 'label' | 'size'>> & {
+	class?: any;
+	style?: any;
+};
+
+// tagOptions 为函数时的参数
+export interface SelectTagPayload {
+	value: any;
+	// 标签显示的文字；TreeSelect 联动时为完整路径
+	label: string;
+	// data 中对应的数据；不在 data 中时为 undefined
+	row?: TreeData;
+}
+
+/**
+ * 所有标签共用的属性，或按标签返回
+ */
+export type SelectTagOptions = SelectTagProps | ((payload: SelectTagPayload) => SelectTagProps | null | undefined);
 
 export interface FlattenDataOptions {
 	/**
@@ -266,11 +289,18 @@ export const findIndexByValue = (list: TreeData[] | undefined, value: TreeValue)
 	return list ? list.findIndex(item => item.value === value) : -1;
 };
 
-export const getLabel = (data: TreeData, v: TreeValue): TreeLabel => {
-	if (typeof v === 'undefined' || v === '') return '';
-	const { label = '' } = data.find((i: TreeData) => i.value == v) || {};
-	return label;
+/**
+ * 值在铺平的选项中对应的一项
+ * @param data 铺平的选项（见 flattenData）
+ * @param v ~
+ * @returns 没有时为 undefined
+ */
+export const getItem = (data: TreeData, v: TreeValue): TreeData | undefined => {
+	if (typeof v === 'undefined' || v === '') return;
+	return data.find((i: TreeData) => i.value == v);
 };
+
+export const getLabel = (data: TreeData, v: TreeValue): TreeLabel => getItem(data, v)?.label ?? '';
 
 /**
  * Table, Tree-Select 组件有多处使用
