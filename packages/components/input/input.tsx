@@ -44,7 +44,7 @@ export const Input = defineComponent({
 		const indicatorNum = computed(() => {
 			if (typeof props.maxlength === 'undefined' || Array.isArray(currentValue.value)) return;
 			const { maxlength } = props;
-			const value = String(currentValue.value);
+			const value = String(currentValue.value ?? '');
 			const length = props.bytes ? getBytesLength(value) : value.length;
 
 			const current = typeof props.indicator === 'object' && props.indicator.inverted

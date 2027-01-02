@@ -55,12 +55,11 @@ export const useInput = (props: Props, context: SetupContext<typeof emits, Slots
 	const isOnComposition = ref(false);
 	const formItem: any = inject('vc-form-item', {});
 
+	// 改为受控时也要回到 modelValue
 	watch(
-		() => props.modelValue,
-		(v) => {
-			if (props.controllable || v !== currentValue.value) {
-				currentValue.value = v;
-			}
+		[() => props.modelValue, () => props.controlled],
+		([v]) => {
+			currentValue.value = v;
 		}
 	);
 
@@ -93,8 +92,8 @@ export const useInput = (props: Props, context: SetupContext<typeof emits, Slots
 	const sync = (value: string, e: any, force?: boolean) => {
 		if (!force && value === currentValue.value) return;
 
-		// 非受控组件时
-		if (!props.controllable) {
+		// 受控时等 modelValue 更新
+		if (!props.controlled) {
 			currentValue.value = value;
 		}
 

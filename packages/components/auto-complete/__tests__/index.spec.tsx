@@ -322,3 +322,34 @@ describe('AutoComplete', () => {
 		wrapper.unmount();
 	});
 });
+
+describe('AutoComplete controlled', () => {
+	it('没有写回时输入、选中都不改变显示；写回后按新的文字联想', async () => {
+		const value = ref('');
+		const accept = ref(false);
+		const wrapper = mount(() => (
+			<AutoComplete
+				data={DATA}
+				controlled
+				modelValue={value.value}
+				// @ts-ignore
+				onUpdate:modelValue={(v: string) => accept.value && (value.value = v)}
+			/>
+		), { attachTo: document.body });
+		const input = getInput(wrapper);
+		input.focus();
+		await flush();
+		await typeInto(input, 'Al');
+		expect(input.value).toBe('');
+		expect(getTexts()).toEqual(DATA);
+		getOptions()[1].click();
+		await flush();
+		expect(input.value).toBe('');
+
+		accept.value = true;
+		await typeInto(input, 'Al');
+		expect(input.value).toBe('Al');
+		expect(getTexts()).toEqual(['Alpha', 'Alphabet']);
+		wrapper.unmount();
+	});
+});

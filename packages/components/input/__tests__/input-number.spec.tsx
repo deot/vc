@@ -577,7 +577,7 @@ describe('index-number.ts', () => {
 	it('controlled', async () => {
 		const wrapper = mount(InputNumber, {
 			props: {
-				controllable: true
+				controlled: true
 			}
 		});
 		await wrapper.find('input').setValue('123');
@@ -816,5 +816,72 @@ describe('InputNumber separator', () => {
 		onTestFinished(() => wrapper.unmount());
 		expect(wrapper.text()).toBe('-1,234.5');
 		expect(wrapper.attributes('separator')).toBeUndefined();
+	});
+});
+
+describe('InputNumber controlled', () => {
+	const flush = () => new Promise<void>(resolve => setTimeout(resolve, 0));
+	const mountRejected = (props: Record<string, any> = {}) => {
+		const calls: any[] = [];
+		const wrapper = mount(() => (
+			// @ts-ignore
+			<InputNumber modelValue={5} controlled {...props} onUpdate:modelValue={(v: any) => calls.push(v)} />
+		));
+		return { wrapper, calls, input: wrapper.find('input') };
+	};
+
+	it('没有被接受：回车、失焦不重复请求同一个值，失焦后显示 modelValue；重新输入时再次请求', async () => {
+		const { wrapper, calls, input } = mountRejected();
+		await input.trigger('focus');
+		await input.setValue('7');
+		expect(input.element.value).toBe('7');
+		await input.trigger('keyup', { code: 'Enter' });
+		await flush();
+		await input.trigger('blur');
+		await flush();
+		expect(calls).toEqual([7]);
+		expect(input.element.value).toBe('5');
+
+		await input.trigger('focus');
+		await input.setValue('7');
+		await input.trigger('blur');
+		await flush();
+		expect(calls).toEqual([7, 7]);
+		wrapper.unmount();
+	});
+
+	it('没有被接受：失焦时校正过的值仍会请求，改回原值后再输入也会请求', async () => {
+		const { wrapper, calls, input } = mountRejected({ max: 10 });
+		await input.trigger('focus');
+		await input.setValue('70');
+		await input.setValue('5');
+		await input.setValue('70');
+		await input.trigger('blur');
+		await flush();
+		expect(calls).toEqual([70, 70, 10]);
+		wrapper.unmount();
+	});
+
+	it('没有被接受：每次点击步进按钮都请求', async () => {
+		const { wrapper, calls } = mountRejected();
+		await wrapper.find('.vc-input-number__up').trigger('click');
+		await flush();
+		await wrapper.find('.vc-input-number__up').trigger('click');
+		await flush();
+		expect(calls).toEqual([6, 6]);
+		wrapper.unmount();
+	});
+
+	it('使用中改为受控：回到 modelValue', async () => {
+		const wrapper = mount(InputNumber, { props: { modelValue: 5 } });
+		const input = wrapper.find('input');
+		await input.trigger('focus');
+		await input.setValue('7');
+		await input.trigger('blur');
+		await flush();
+		expect(input.element.value).toBe('7');
+		await wrapper.setProps({ controlled: true });
+		expect(input.element.value).toBe('5');
+		wrapper.unmount();
 	});
 });

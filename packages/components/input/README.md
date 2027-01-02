@@ -555,7 +555,7 @@ const handleCallClick = () => {
 :::
 
 ### 受控与原生渲染
-`controllable` 使输入框完全受控：显示值始终由 `modelValue` 决定，下例在 `input` 中把输入转为大写后写回。`styleless` 直接渲染原生 input，不渲染包装、清空图标、计数或插槽，`class`、`style` 作用于原生 input。
+默认为半受控：输入的内容立即显示，`modelValue` 变化后再跟随（没有传 `modelValue` 时即非受控）；父组件没有接受这次输入时，显示的内容会与 `modelValue` 不一致。需要过滤、改写或拒绝输入时设置 `controlled`：输入只触发事件，始终显示 `modelValue`，必须写回。下例在 `input` 中把输入转为大写后写回。`styleless` 直接渲染原生 input，不渲染包装、清空图标、计数或插槽，`class`、`style` 作用于原生 input。
 
 :::playground
 <!--
@@ -570,7 +570,7 @@ const handleCallClick = () => {
 	<div class="input-demo">
 		<Input
 			:model-value="upper"
-			controllable
+			controlled
 			placeholder="输入的字母转为大写"
 			@input="handleInput"
 		/>
@@ -993,7 +993,7 @@ const handleCancel = () => {
 | styleless | 直接渲染原生 input，不渲染包装、清空图标、计数或插槽 | `boolean` | - | `false` |
 | plaintext | 只显示值的文字（带上 prepend / append 插槽的内容），不渲染输入框，没有样式、不能交互；见[只读文字](#只读文字)。InputSearch 不支持 | `boolean` | - | `false` |
 | extra | `plaintext` 没有值时显示的文字 | `string` | - | `''` |
-| controllable | 完全受控，显示值由 modelValue 决定 | `boolean` | - | `false` |
+| controlled | 为 true 时受控：始终显示 modelValue，输入只触发事件，写回后才改变；为 false 时半受控：先显示输入的内容，modelValue 变化后再跟随（没有传 modelValue 时即非受控） | `boolean` | - | `false` |
 | indicator | 桌面端计数；inline 控制框内显示，inverted 显示剩余数量；需 maxlength，数组不计数 | `boolean \| { inline: boolean; inverted: boolean }` | - | `false` |
 | indicateClass | 桌面端计数元素 class | `string` | - | - |
 
@@ -1041,7 +1041,7 @@ const handleCancel = () => {
 
 ### InputNumber / MInputNumber 属性
 
-沿用通用属性。完全受控模式仍允许暂存输入，失焦后显示 modelValue。
+沿用通用属性。`controlled` 时输入过程中仍显示输入的内容，失焦后才显示 modelValue。
 
 | 属性 | 说明 | 类型 | 可选值 | 默认值 |
 | --- | --- | --- | --- | --- |

@@ -34,7 +34,8 @@ export const useSuggestHost = (options: HostOptions) => {
 	const keys = Object.keys(hostProps).filter(key => key !== 'modelValue');
 	const skipped = new Set(['update:modelValue', 'enter', ...handled]);
 
-	watch(() => props.modelValue, (v) => {
+	// 改为受控时也要回到 modelValue
+	watch([() => props.modelValue, () => props.controlled], ([v]) => {
 		value.value = String(v ?? '');
 	});
 
@@ -42,15 +43,20 @@ export const useSuggestHost = (options: HostOptions) => {
 
 	const listeners = forwardEvents(hostEmits.filter(name => !skipped.has(name)), emit);
 
+	// 受控时等 modelValue 更新（同 Input 的 controlled）
+	const setValue = (next: string) => {
+		!props.controlled && (value.value = next);
+	};
+
 	// 输入：带原生事件
 	const update = (next: string, e?: Event) => {
-		value.value = next;
+		setValue(next);
 		emit('update:modelValue', next, e);
 	};
 
 	// 选中联想项：没有原生事件
 	const commit = (next: string) => {
-		value.value = next;
+		setValue(next);
 		emit('update:modelValue', next, undefined);
 		emit('input', next, undefined);
 		emit('change', next, undefined);

@@ -25,8 +25,8 @@
 	/>
 
 	<Input
-		controllable
-		placeholder="完全受控无法输入,需modelValue"
+		controlled
+		placeholder="受控：没有写回 modelValue，无法输入"
 		@clear="handleClear"
 		@input="handleInput"
 		@change="handleChange"

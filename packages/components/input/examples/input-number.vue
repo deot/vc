@@ -15,8 +15,8 @@
 		@enter="handleEnter"
 	/>
 	<InputNumber
-		controllable
-		placeholder="完全受控失焦后为modelValue值"
+		controlled
+		placeholder="受控：失焦后显示 modelValue"
 		clearable
 		@clear="handleClear"
 		@input="handleInput"

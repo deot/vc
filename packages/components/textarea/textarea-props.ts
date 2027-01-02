@@ -9,7 +9,7 @@ const inputKeys = [
 	'allowDispatch',
 	'modelValue',
 	'bytes',
-	'controllable'
+	'controlled'
 ] as const;
 export const props = {
 	...(pick(inputProps, inputKeys) as Pick<typeof inputProps, typeof inputKeys[number]>),

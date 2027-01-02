@@ -32,7 +32,7 @@ export const InputNumber = defineComponent({
 						...props
 					}
 					{...limits.value}
-					controllable={true}
+					controlled={true}
 					modelValue={displayValue.value}
 					class={{ 'vc-input-number': !props.styleless }}
 					{

@@ -282,3 +282,35 @@ describe('Mention', () => {
 		wrapper.unmount();
 	});
 });
+
+describe('Mention controlled', () => {
+	it('没有写回时不改变显示、不打开联想；写回后打开并能插入', async () => {
+		const value = ref('');
+		const accept = ref(false);
+		const wrapper = mount(() => (
+			<Mention
+				data={USERS}
+				controlled
+				modelValue={value.value}
+				// @ts-ignore
+				onUpdate:modelValue={(v: string) => accept.value && (value.value = v)}
+			/>
+		), { attachTo: document.body });
+		const el = getTextarea(wrapper);
+		el.focus();
+		await flush();
+		await typeInto(el, '@Al');
+		expect(el.value).toBe('');
+		expect(isOpen()).toBe(false);
+
+		accept.value = true;
+		await typeInto(el, '@Al');
+		expect(el.value).toBe('@Al');
+		expect(getTexts()).toEqual(['Alpha']);
+		getOptions()[0].click();
+		await flush();
+		expect(value.value).toBe('@Alpha ');
+		expect(el.value).toBe('@Alpha ');
+		wrapper.unmount();
+	});
+});

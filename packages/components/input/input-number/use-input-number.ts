@@ -41,17 +41,19 @@ export const useInputNumber = (props: Props, context: SetupContext<typeof emits,
 	let focusValue: Value;
 	let rollBackValue: Value;
 	let timer: any;
+	// 最近一次请求修改的值：受控且没有被接受时，失焦、回车不再重复请求；null 表示没有
+	let requested: { value: Value } | null = null;
 
+	// 改为受控时也要回到 modelValue
 	watch(
-		() => props.modelValue,
-		(v) => {
+		[() => props.modelValue, () => props.controlled],
+		([v]) => {
+			requested = null;
 			// rollBackValue有值后将不再在此处赋值
 			if (!timer && !rollBackValue && !isTyping.value) {
 				rollBackValue = v;
 			}
-			if (props.controllable || v !== currentValue.value) {
-				currentValue.value = v;
-			}
+			currentValue.value = v;
 		},
 		{ immediate: true }
 	);
@@ -70,7 +72,7 @@ export const useInputNumber = (props: Props, context: SetupContext<typeof emits,
 		return matched ? separate(matched[1], props.separator) + (matched[2] || '') : value;
 	};
 
-	// 当controllable为true是，由于input-number特殊性是允许输入，但失焦会显示modelValue
+	// 受控时输入过程中仍显示输入的内容，失焦后才显示 modelValue
 	const displayValue = computed(() => {
 		return format(isTyping.value
 			? typingValue.value
@@ -101,10 +103,15 @@ export const useInputNumber = (props: Props, context: SetupContext<typeof emits,
 	};
 
 	const sync = (value: string | number, e: any) => {
-		if (value === currentValue.value) return;
+		if (value === currentValue.value) {
+			requested = null;
+			return;
+		}
+		if (requested && requested.value === value) return;
+		requested = { value };
 
-		// 非受控组件时
-		if (!props.controllable) {
+		// 受控时等 modelValue 更新
+		if (!props.controlled) {
 			currentValue.value = value;
 		}
 
@@ -179,6 +186,7 @@ export const useInputNumber = (props: Props, context: SetupContext<typeof emits,
 	const handleFocus = (e: FocusEvent) => {
 		typingValue.value = currentValue.value;
 		focusValue = currentValue.value;
+		requested = null;
 		emit('focus', e);
 	};
 
@@ -268,6 +276,7 @@ export const useInputNumber = (props: Props, context: SetupContext<typeof emits,
 		const allow = await isAfterAllowChanged(e, value);
 
 		allow && sync(value, e);
+		requested = null;
 		allow && emit('blur', e, value, focusValue);
 	};
 
@@ -319,6 +328,8 @@ export const useInputNumber = (props: Props, context: SetupContext<typeof emits,
 		try {
 			state = (await before?.(value$)) !== false;
 		} catch { /* empty */ }
+		// 每次点击都是一次新的请求
+		requested = null;
 		state && sync(value$, {});
 		afterDebounce(e, value);
 	};

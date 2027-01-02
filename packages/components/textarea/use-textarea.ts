@@ -44,7 +44,7 @@ export const useTextarea = (props: Props, context: SetupContext<typeof emits>) =
 	const textarea = ref<HTMLTextAreaElement>();
 	const formItem = inject<any>('vc-form-item', {});
 
-	const currentValue = ref<any>(null);
+	const currentValue = ref<any>(props.modelValue);
 	const isOnComposition = ref(false);
 	const isFocus = ref(false);
 	const calcTextareaStyle = ref({});
@@ -77,16 +77,14 @@ export const useTextarea = (props: Props, context: SetupContext<typeof emits>) =
 
 	const sync = (v: string, e: any, force?: boolean) => {
 		if (!force && v === currentValue.value) return;
-		// 非受控组件时
-		if (!props.controllable) {
+		// 受控时等 modelValue 更新
+		if (!props.controlled) {
 			currentValue.value = v;
 		}
 
 		emit('update:modelValue', v, e);
 		emit('input', v, e);
 		emit('change', v, e);
-
-		props.allowDispatch && formItem?.change?.(v);
 	};
 
 	const forceUpdate = () => {
@@ -226,15 +224,21 @@ export const useTextarea = (props: Props, context: SetupContext<typeof emits>) =
 		};
 	});
 
+	// 改为受控时也要回到 modelValue
 	watch(
-		() => props.modelValue,
+		[() => props.modelValue, () => props.controlled],
+		([v]) => {
+			currentValue.value = v;
+		}
+	);
+
+	// 显示的内容变化后（输入、外部更新；受控时为写回后）通知表单并重新计算高度
+	watch(
+		() => currentValue.value,
 		(v) => {
-			if (props.controllable || v !== currentValue.value) {
-				currentValue.value = v;
-				refresh();
-			}
-		},
-		{ immediate: true }
+			props.allowDispatch && formItem?.change?.(v);
+			refresh();
+		}
 	);
 
 	// 尺寸监听跟着文本框元素：挂载时绑定；随 plaintext 切换出现或消失时重新绑定或解绑

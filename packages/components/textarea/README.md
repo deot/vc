@@ -174,7 +174,7 @@ const hardValue = ref('');
 
 ### 自适应高度
 
-`autosize` 可指定 `minRows` 和 `maxRows`。当前实现中，连续输入时自动重算高度需要同时开启 `controllable` 并绑定 `v-model`；非完全受控模式下，输入同步可能跳过重新测量。容器宽度或可见性变化后，可调用实例的 `refresh()` 重新测量。
+`autosize` 可指定 `minRows` 和 `maxRows`。内容变化时自动重算高度。容器宽度或可见性变化后，可调用实例的 `refresh()` 重新测量。
 
 :::playground
 <!--
@@ -187,10 +187,9 @@ const hardValue = ref('');
 ```vue
 <template>
 	<div class="textarea-demo">
-		<Textarea v-model="value" autosize controllable placeholder="输入多行内容，高度随内容增长" />
+		<Textarea v-model="value" autosize placeholder="输入多行内容，高度随内容增长" />
 		<Textarea
 			v-model="limitedValue"
-			controllable
 			:autosize="{ minRows: 2, maxRows: 4 }"
 			placeholder="最少 2 行，最多 4 行"
 		/>
@@ -341,7 +340,6 @@ const value = ref('');
 		<Textarea
 			ref="textareaRef"
 			v-model="value"
-			controllable
 			autosize
 			placeholder="输入、粘贴、回车或拖动右下角"
 			@focus="handleFocus"
@@ -460,7 +458,6 @@ const handleCallRefresh = () => {
 		<MTextarea v-model="exceeded" :maxlength="10" indicator />
 		<MTextarea
 			v-model="auto"
-			controllable
 			:autosize="{ minRows: 3, maxRows: 6 }"
 			placeholder="3 至 6 行，超过后滚动"
 		/>
@@ -545,7 +542,7 @@ const form = reactive({ note: '' });
 | extra | `plaintext` 没有值时显示的文字 | `string` | - | `''` |
 | maxlength | 最大输入长度；默认按 UTF-16 代码单元限制 | `number` | - | - |
 | bytes | 使用上述加权长度限制 | `boolean` | - | `false` |
-| controllable | 完全受控，输入值由 modelValue 决定，调用方需接收并回传更新 | `boolean` | - | `false` |
+| controlled | 为 true 时受控：始终显示 modelValue，输入只触发事件，写回后才改变；为 false 时半受控：先显示输入的内容，modelValue 变化后再跟随（没有传 modelValue 时即非受控） | `boolean` | - | `false` |
 | allowDispatch | 向所属 FormItem 派发 change 和 blur | `boolean` | - | `true` |
 | wrap | 原生换行模式；soft 不将视觉折行写入提交值，hard 按原生规则处理 | `string` | `soft`、`hard` | `soft` |
 | rows | 默认可见行数 | `number` | - | `2` |

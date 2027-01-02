@@ -347,7 +347,7 @@ describe('index.ts', () => {
 	it('uncontrolled', async () => {
 		const wrapper = mount(Textarea, {
 			props: {
-				controllable: false
+				controlled: false
 			}
 		});
 		await wrapper.find('textarea').setValue('123');
@@ -363,7 +363,7 @@ describe('index.ts', () => {
 	it('controlled', async () => {
 		const wrapper = mount(Textarea, {
 			props: {
-				controllable: true
+				controlled: true
 			}
 		});
 		await wrapper.find('textarea').setValue('123');
@@ -551,5 +551,61 @@ describe('change', () => {
 
 		await textarea.trigger('change');
 		expect(onChange).toHaveBeenCalledTimes(1);
+	});
+});
+
+describe('Textarea controlled', () => {
+	const mountForm = (props: Record<string, any>) => {
+		const change = vi.fn();
+		const wrapper = mount(Textarea, { props, global: { provide: { 'vc-form-item': { change } } } });
+		return { wrapper, change, textarea: wrapper.find('textarea') };
+	};
+
+	it('受控：没有写回时不通知表单，写回后通知一次', async () => {
+		const { wrapper, change, textarea } = mountForm({ modelValue: 'a', controlled: true });
+		await textarea.setValue('ab');
+		await nextTick();
+		expect(textarea.element.value).toBe('a');
+		expect(change).not.toHaveBeenCalled();
+		await wrapper.setProps({ modelValue: 'ab' });
+		expect(change.mock.calls).toEqual([['ab']]);
+		wrapper.unmount();
+	});
+
+	it('半受控（默认）：输入通知一次，写回相同的值不再通知', async () => {
+		const { wrapper, change, textarea } = mountForm({ modelValue: 'a' });
+		await textarea.setValue('ab');
+		await wrapper.setProps({ modelValue: 'ab' });
+		expect(change.mock.calls).toEqual([['ab']]);
+		wrapper.unmount();
+	});
+
+	it('使用中改为受控：回到 modelValue', async () => {
+		const wrapper = mount(Textarea, { props: { modelValue: 'a' } });
+		await wrapper.find('textarea').setValue('ab');
+		await wrapper.setProps({ controlled: true });
+		expect(wrapper.find('textarea').element.value).toBe('a');
+		wrapper.unmount();
+	});
+
+	it('autosize：只用 v-model，输入后也重新计算高度', async () => {
+		// jsdom 没有布局：按行数给出 scrollHeight
+		const spy = vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockImplementation(function (this: any) {
+			return String(this.value ?? '').split('\n').length * 20;
+		});
+		const value = ref('1');
+		const wrapper = mount(() => (
+			<Textarea autosize modelValue={value.value} onUpdate:modelValue={(v: string) => (value.value = v)} />
+		), { attachTo: document.body });
+		const textarea = wrapper.find('textarea');
+		await nextTick();
+		await nextTick();
+		const before = parseFloat(textarea.element.style.height);
+		await textarea.setValue('1\n2\n3');
+		await nextTick();
+		await nextTick();
+		expect(parseFloat(textarea.element.style.height) - before).toBe(40);
+		wrapper.unmount();
+		spy.mockRestore();
 	});
 });

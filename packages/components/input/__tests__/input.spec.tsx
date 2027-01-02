@@ -591,7 +591,7 @@ describe('index.ts', () => {
 	it('uncontrolled', async () => {
 		const wrapper = mount(Input, {
 			props: {
-				controllable: false
+				controlled: false
 			}
 		});
 		await wrapper.find('input').setValue('123');
@@ -612,7 +612,7 @@ describe('index.ts', () => {
 	it('controlled', async () => {
 		const wrapper = mount(Input, {
 			props: {
-				controllable: true
+				controlled: true
 			}
 		});
 		await wrapper.find('input').setValue('123');
@@ -719,6 +719,45 @@ describe('Input plaintext', () => {
 		expect(wrapper.classes()).toEqual(['vcm-input-plaintext']);
 		expect(wrapper.text()).toBe('¥文字');
 		expect(wrapper.find('input').exists()).toBe(false);
+		wrapper.unmount();
+	});
+});
+
+describe('Input controlled', () => {
+	it.each([Input, MInput])('父组件过滤输入：受控时显示 modelValue，半受控时保留输入的内容：$name', async (Component: any) => {
+		for (const controlled of [true, false]) {
+			const value = ref('');
+			const wrapper = mount(() => (
+				<Component
+					modelValue={value.value}
+					controlled={controlled}
+					onUpdate:modelValue={(v: string) => (value.value = v.replace(/\D/g, ''))}
+				/>
+			));
+			const input = wrapper.find('input');
+			await input.setValue('12');
+			await input.setValue('12a');
+			await nextTick();
+			expect(value.value).toBe('12');
+			expect(input.element.value).toBe(controlled ? '12' : '12a');
+			wrapper.unmount();
+		}
+	});
+
+	it('使用中改为受控：回到 modelValue', async () => {
+		const wrapper = mount(Input, { props: { modelValue: 'a' } });
+		await wrapper.find('input').setValue('ab');
+		expect(wrapper.find('input').element.value).toBe('ab');
+		await wrapper.setProps({ controlled: true });
+		expect(wrapper.find('input').element.value).toBe('a');
+		wrapper.unmount();
+	});
+
+	it('值变为 undefined 时计数为 0', async () => {
+		const wrapper = mount(Input, { props: { modelValue: 'ab', maxlength: 5, indicator: true } });
+		expect(wrapper.find('.vc-input__indicator').text()).toBe('2/5');
+		await wrapper.setProps({ modelValue: undefined });
+		expect(wrapper.find('.vc-input__indicator').text()).toBe('0/5');
 		wrapper.unmount();
 	});
 });

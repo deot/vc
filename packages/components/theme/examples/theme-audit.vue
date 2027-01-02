@@ -62,7 +62,7 @@
 										<Input
 											class="audit-parameter__input" :input-id="`audit-${errorKey(parameter, editorMode)}`"
 											:model-value="drafts[errorKey(parameter, editorMode)] ?? value(parameter, editorMode)"
-											controllable :allow-dispatch="false" :placeholder="parameter.light ? '' : '未设置'"
+											controlled :allow-dispatch="false" :placeholder="parameter.light ? '' : '未设置'"
 											:aria-invalid="!!errors[errorKey(parameter, editorMode)]"
 											:aria-label="`${parameter.name} ${modeLabel(parameter, editorMode)}参数值`"
 											@update:model-value="drafts[errorKey(parameter, editorMode)] = $event"

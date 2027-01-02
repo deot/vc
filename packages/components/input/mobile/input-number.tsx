@@ -51,7 +51,7 @@ export const MInputNumber = defineComponent({
 						...inputProps
 					}
 					{...limits.value}
-					controllable={true}
+					controlled={true}
 					modelValue={displayValue.value}
 					// 有步进按钮时为紧凑的步进器（is-stepper）；没有时与 MInput 的样式一致
 					class={[

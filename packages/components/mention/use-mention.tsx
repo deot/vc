@@ -171,8 +171,13 @@ export const useMention = (
 		matcher.apply(selectionStart === selectionEnd ? findMention(value, selectionStart, toPrefixes(props.prefix), props.split) : null);
 	};
 
-	const handleUpdate = (value: string, e?: Event) => {
+	const handleUpdate = async (value: string, e?: Event) => {
 		host.update(value, e);
+		// 受控时按最终显示的文字查找：第一次等文本域安排好渲染（没有写回时由它还原），第二次等渲染完成
+		if (props.controlled) {
+			await nextTick();
+			await nextTick();
+		}
 		detect();
 	};
 
