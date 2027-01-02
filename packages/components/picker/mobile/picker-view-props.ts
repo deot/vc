@@ -39,7 +39,7 @@ export const props = {
 		type: String,
 		default: ','
 	},
-	numerable: {
+	numeric: {
 		type: Boolean,
 		default: false
 	},

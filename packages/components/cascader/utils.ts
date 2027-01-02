@@ -56,7 +56,7 @@ const getValuePath = (data: TreeData[] = [], value: TreeValue): TreeValue[] => {
 // 值 -> 路径所需的属性（Cascader、MCascader 的 props 都满足，直接传入）
 export interface CascaderPathOptions {
 	checkStrategy: string;
-	numerable: boolean;
+	numeric: boolean;
 	separator: string;
 	data: TreeData[];
 }
@@ -65,17 +65,17 @@ export interface CascaderPathOptions {
  * v-model -> 路径（Cascader 与 MCascaderView 共用）
  * 	- all：值即路径
  * 	- child：值为最后一级（传数组时取最后一项，字符串不拆分），从 data 中找出路径；值在不同分支重复时，保留当前路径
- * 	- 都按 === 比较，numerable 时字符串先转为数字
+ * 	- 都按 === 比较，numeric 时字符串先转为数字
  * @param v ~
  * @param options ~
  * @param current 当前路径：值在不同分支重复时保留它
  * @returns ~
  */
 export const toCascaderPath = (v: any, options: CascaderPathOptions, current: TreeValue[] = []): TreeValue[] => {
-	const { numerable, separator } = options;
-	if (options.checkStrategy !== 'child') return toCurrentValue(v, { numerable, separator });
+	const { numeric, separator } = options;
+	if (options.checkStrategy !== 'child') return toCurrentValue(v, { numeric, separator });
 
-	const [value] = toCurrentValue((Array.isArray(v) ? v : [v]).slice(-1), { numerable, separator });
+	const [value] = toCurrentValue((Array.isArray(v) ? v : [v]).slice(-1), { numeric, separator });
 	if (typeof value === 'undefined' || value === null || value === '') return [];
 	return current.length && current[current.length - 1] === value ? current : getValuePath(options.data, value);
 };
@@ -83,7 +83,7 @@ export const toCascaderPath = (v: any, options: CascaderPathOptions, current: Tr
 export interface CascaderValueOptions {
 	checkStrategy: string;
 	modelValue: any;
-	numerable: boolean;
+	numeric: boolean;
 	separator: string;
 	nullValue: any;
 }

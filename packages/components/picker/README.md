@@ -189,7 +189,7 @@ const handleChange = (next, labels) => {
 
 ### 列与选项渲染
 
-`hideEmptyColumns` 在层级不齐的联动数据中不渲染没有数据的列，其余列平分宽度。`renderLabel` 自定义选项内容，接收 `{ label, row, index }`；`itemStyle` 是每个选项的行内样式（改变高度时应同时设置行高变量）。`--vc-picker-rows` 调整可见行数。`virtualized` 默认只渲染可见窗口附近的行，`renderLabel` 中有状态的内容需要保留时设为 `false`。`numerable` 把模型中的字符串转为 number。
+`hideEmptyColumns` 在层级不齐的联动数据中不渲染没有数据的列，其余列平分宽度。`renderLabel` 自定义选项内容，接收 `{ label, row, index }`；`itemStyle` 是每个选项的行内样式（改变高度时应同时设置行高变量）。`--vc-picker-rows` 调整可见行数。`virtualized` 默认只渲染可见窗口附近的行，`renderLabel` 中有状态的内容需要保留时设为 `false`。`numeric` 把模型中的字符串转为 number。
 
 :::playground
 <!--
@@ -224,9 +224,9 @@ const handleChange = (next, labels) => {
 			:item-style="{ color: 'var(--vc-color-primary)' }"
 			:render-label="renderLabel"
 			:virtualized="false"
-			numerable
+			numeric
 		/>
-		<p class="m-picker-demo__result">numerable：{{ numbers }}（{{ typeof numbers[0] }}）</p>
+		<p class="m-picker-demo__result">numeric：{{ numbers }}（{{ typeof numbers[0] }}）</p>
 	</div>
 </template>
 
@@ -883,7 +883,7 @@ const cascaderData = [
 | confirm | 由「确定」提交：`true` / `'top'` 为顶部的「取消 / 确定」工具栏；`'bottom'` 为底部的「确定」大按钮，标题与关闭按钮在 MPopup 的标题栏；`false` 不需要确认，滚轮停下即提交（触发 `update:modelValue`、`change`），标题栏只有关闭按钮 | `boolean \| string` | `true`、`false`、`top`、`bottom` | `true` |
 | renderLabel | 自定义选项渲染函数，接收含 label、row、index 的对象 | `(options: { label: any; row: any; index: number }) => VNodeChild` | - | - |
 | separator | 字符串模型的分隔符 | `string` | - | `','` |
-| numerable | 把模型中的字符串转为 number（字符串模型、数组各项） | `boolean` | - | `false` |
+| numeric | 把模型中的字符串转为 number（字符串模型、数组各项）；字符串模型的输出仍为字符串 | `boolean` | - | `false` |
 | nullValue | 非数组模型的值为空时回写的值；不提供清空交互 | `PickerModelValue` | - | `undefined` |
 
 ### Picker 事件
@@ -912,7 +912,7 @@ const cascaderData = [
 | Picker.View / MPicker.View | PickerView 的静态组件别名 | - | - |
 | Picker.Popup / MPicker.Popup | PickerPopup 的静态组件别名 | - | - |
 
-`open(options)` 支持 `modelValue`（兼容 `value`）、`data`、`columns`、`cascader`、`hideEmptyColumns`、`virtualized`、`itemStyle`、`renderLabel`、`separator`、`numerable`、`nullValue`、`title`、`cancelText`、`okText`、`confirm` 和 `visible`（默认 `true`）。`onOk(value, labels, items)`、`onCancel()`、`onChange(value, labels, items)`、`onPickerChange(value, index, row)`、`onVisibleChange(visible)`、`onClose()` 对应弹层事件。该方法不执行 `loadData`，也没有触发区域的 `label`、`extra` 和 `formatter`。
+`open(options)` 支持 `modelValue`（兼容 `value`）、`data`、`columns`、`cascader`、`hideEmptyColumns`、`virtualized`、`itemStyle`、`renderLabel`、`separator`、`numeric`、`nullValue`、`title`、`cancelText`、`okText`、`confirm` 和 `visible`（默认 `true`）。`onOk(value, labels, items)`、`onCancel()`、`onChange(value, labels, items)`、`onPickerChange(value, index, row)`、`onVisibleChange(visible)`、`onClose()` 对应弹层事件。该方法不执行 `loadData`，也没有触发区域的 `label`、`extra` 和 `formatter`。
 
 ### PickerView 属性
 
@@ -930,7 +930,7 @@ const cascaderData = [
 | renderLabel | 自定义选项渲染，接收含 label、row、index 的对象 | `(options: { label: any; row: any; index: number }) => VNodeChild` | - | - |
 | allowDispatch | 选择变化时通知注入的 FormItem | `boolean` | - | `true` |
 | separator | 字符串模型的分隔符 | `string` | - | `','` |
-| numerable | 把模型中的字符串转为 number（字符串模型、数组各项） | `boolean` | - | `false` |
+| numeric | 把模型中的字符串转为 number（字符串模型、数组各项）；字符串模型的输出仍为字符串 | `boolean` | - | `false` |
 | nullValue | 同 Picker | `PickerModelValue` | - | `undefined` |
 
 ### PickerView 事件
@@ -1001,7 +1001,7 @@ type PickerSource = PickerColumn | PickerColumn[];
 
 `label` 缺省时使用 `value`；label 也可为渲染函数。`disabled` 为 `true` 时该项置灰且不能选中，见 [禁用选项](#禁用选项)。`cascader=true` 时使用 `PickerData[]` 树，`cascader=false` 时使用单列数据或 `PickerColumn[]`。
 
-数组模型回写数组；非数组模型在单列时回写该项值，多列时按 `separator` 拼接（`numerable` 时同样如此），值为空时回写 `nullValue`（设置了的话）。`Picker` 打开弹层时将模型转为内部数组，最终确认再按外部模型转换。
+数组模型回写数组；非数组模型在单列时回写该项值，多列时按 `separator` 拼接（`numeric` 时同样如此），值为空时回写 `nullValue`（设置了的话）。`Picker` 打开弹层时将模型转为内部数组，最终确认再按外部模型转换。
 
 ### 主题与语言
 

@@ -12,7 +12,7 @@ export class TreeStore {
 
 	currentNode: Nullable<TreeNode> = null;
 	currentNodeValue?: string | number;
-	// 值 -> 节点，按 === 查找（字符串与数字不同，需要时由 numerable 转换）
+	// 值 -> 节点，按 === 查找（字符串与数字不同，需要时由 numeric 转换）
 	nodesMap = new Map<string | number, TreeNode>();
 	root: TreeNode;
 

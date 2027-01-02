@@ -129,7 +129,7 @@ describe('MSelectView', () => {
 		wrapper.unmount();
 	});
 
-	it('字符串值按分隔符解析与输出，numerable 转为数字', async () => {
+	it('字符串值按分隔符解析与输出，numeric 转为数字', async () => {
 		const value = ref<any>('a;c');
 		const data = [{ value: 'a', label: '甲' }, { value: 'b', label: '乙' }, { value: 'c', label: '丙' }];
 		const wrapper = mount(() => (
@@ -143,7 +143,7 @@ describe('MSelectView', () => {
 
 		const numbers = ref<any>('1,3');
 		const wrapper2 = mount(() => (
-			<MSelectView v-model={numbers.value} data={createData()} max={0} numerable />
+			<MSelectView v-model={numbers.value} data={createData()} max={0} numeric />
 		), { attachTo: document.body });
 		await flush();
 		expect(getOptions().filter(i => i.classList.contains('is-selected')).length).toBe(2);

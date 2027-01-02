@@ -50,7 +50,7 @@ export const Picker = defineComponent({
 			() => props.modelValue,
 			(v) => {
 				const next = toCurrentValue(v as any, {
-					numerable: props.numerable,
+					numeric: props.numeric,
 					separator: props.separator
 				}) as PickerValue[];
 				if (isEqualWith(next, currentValue.value)) return;
@@ -67,12 +67,12 @@ export const Picker = defineComponent({
 		 */
 		const apply = (value: PickerModelValue) => {
 			currentValue.value = toCurrentValue(value as any, {
-				numerable: props.numerable,
+				numeric: props.numeric,
 				separator: props.separator
 			}) as PickerValue[];
 			return toModelValue(currentValue.value.slice(0) as any, {
 				modelValue: props.modelValue as any,
-				numerable: props.numerable,
+				numeric: props.numeric,
 				separator: props.separator,
 				nullValue: props.nullValue,
 				max: props.columns

@@ -289,7 +289,7 @@ const options = [
 
 ### 值的形状
 
-以数组初始化时返回数组；以字符串初始化多选时，使用 `separator` 连接选中值。数字选项搭配字符串模型或字符串数组时，开启 `numerable`，同样按 `separator` 拆分与连接。`nullValue` 指定非数组值清空后返回的值，例如清空单选时返回 `''` 而不是 `undefined`。
+以数组初始化时返回数组；以字符串初始化多选时，使用 `separator` 连接选中值。数字选项搭配字符串模型或字符串数组时，开启 `numeric`，同样按 `separator` 拆分与连接。`nullValue` 指定非数组值清空后返回的值，例如清空单选时返回 `''` 而不是 `undefined`。
 
 :::playground
 <!--
@@ -303,10 +303,10 @@ const options = [
 <template>
 	<div class="select-demo">
 		<Select v-model="textValues" :data="options" :max="2" separator=";" clearable />
-		<Select v-model="numberValues" :data="numberOptions" :max="0" numerable clearable />
+		<Select v-model="numberValues" :data="numberOptions" :max="0" numeric clearable />
 		<Select v-model="singleValue" :data="options" null-value="" clearable />
 		<p class="select-demo__result">
-			separator：{{ JSON.stringify(textValues) }}；numerable：{{ JSON.stringify(numberValues) }}；nullValue：{{ JSON.stringify(singleValue) }}
+			separator：{{ JSON.stringify(textValues) }}；numeric：{{ JSON.stringify(numberValues) }}；nullValue：{{ JSON.stringify(singleValue) }}
 		</p>
 	</div>
 </template>
@@ -960,7 +960,7 @@ const handleClose = () => {
 
 ### 移动端内嵌视图与直接调用
 
-`MSelectView` 是弹层里的内容，也可以直接放在页面中：每次点选都更新 `v-model` 并触发 `select`，点「清空」触发 `clear`。`numerable`、`nullValue`、`renderLabel` 与桌面端同义。
+`MSelectView` 是弹层里的内容，也可以直接放在页面中：每次点选都更新 `v-model` 并触发 `select`，点「清空」触发 `clear`。`numeric`、`nullValue`、`renderLabel` 与桌面端同义。
 
 `MSelect.open(options)` 直接打开弹层，通过 `onOk(value, labels)` 接收结果；返回的 Portal 实例可以 `await`：确定后（关闭动画结束时）得到 `onOk` 的参数组成的对象 `{ value, labels }`，取消、点遮罩等没有确定就关闭时拒绝（只用回调时不会产生未处理的拒绝）；也可调用 `destroy()`。
 
@@ -980,7 +980,7 @@ const handleClose = () => {
 			:data="data"
 			:max="2"
 			:render-label="renderLabel"
-			numerable
+			numeric
 			clearable
 			@select="handleSelect"
 			@clear="handleClear"
@@ -1109,7 +1109,7 @@ const handleOpen = async () => {
 | plaintext | 只显示已选项的文字，不渲染输入框与下拉，没有样式、不能交互；见[只读文字](#只读文字) | `boolean` | - | `false` |
 | formatter | 根据已选项的文字生成显示内容：单选输入框的文字（需返回字符串）与 `plaintext` 的文字（可返回 VNode） | `(labels: string[], value) => any` | - | 以 `, ` 连接，跳过空文字 |
 | separator | 字符串模型拆分和多选连接的分隔符 | `string` | - | `','` |
-| numerable | 把模型中的字符串转为数字（字符串模型、数组各项、单值） | `boolean` | - | `false` |
+| numeric | 把模型中的字符串转为数字（字符串模型、数组各项、单值）；字符串模型的输出仍为字符串 | `boolean` | - | `false` |
 | nullValue | 清空时返回的值：值不是数组且为空时生效（数组值清空仍为 `[]`）；不设置时单选为 `undefined`，字符串多选为 `''` | `number \| string \| object` | - | `undefined` |
 | id | 传给内部 Input 根节点的 id | `string` | - | - |
 | trigger | 弹层触发方式 | `string` | `hover / strictHover / click / focus / custom` | `'click'` |
@@ -1167,7 +1167,7 @@ const handleOpen = async () => {
 
 ### 当前行为说明
 
-- 清空数组模型返回 `[]`；其它模型设置了 `nullValue` 时返回它，否则普通单选返回 `undefined`，字符串多选返回 `''`。`numerable` 配合字符串单选时输出字符串，清空返回 `''`。
+- 清空数组模型返回 `[]`；其它模型设置了 `nullValue` 时返回它，否则普通单选返回 `undefined`，字符串多选返回 `''`。`numeric` 配合字符串单选时输出字符串，清空返回 `''`。
 - 当前不提供 `size`、`not-found`、`element-id` 属性；无匹配选项时列表为空。
 - 内联搜索时输入框的值是搜索词，已选文字以占位文字的形式显示，不能被选中复制；需要可复制时使用 `searchable="popover"`。下拉关闭后焦点仍在输入框，但不显示光标。
 - 内联搜索且下拉打开时，点击输入框只移动光标，不关闭下拉，这次点击照常冒泡到祖先节点；点击标签区（多选）、后缀图标、外部，按 Esc 或选中（单选）关闭。点击选项、标签与图标时焦点留在输入框。
@@ -1238,7 +1238,7 @@ const handleOpen = async () => {
 | emptyText | 没有选项（无数据、搜不到）时的内容，同桌面端；`empty` 插槽优先 | `string \| number \| Function \| { type: string; value: any }` | - | 同桌面端 |
 | virtualized | 只渲染列表可视范围附近的选项，用于大量数据；见[移动端选择](#移动端选择) | `boolean` | - | `false` |
 | separator | 同桌面端 | `string` | - | `','` |
-| numerable | 同桌面端 | `boolean` | - | `false` |
+| numeric | 同桌面端 | `boolean` | - | `false` |
 | nullValue | 同桌面端 | `number \| string \| object` | - | `undefined` |
 | allowDispatch | 提交时通知所属表单项；MSelect 的弹层内为 `false` | `boolean` | - | `true` |
 

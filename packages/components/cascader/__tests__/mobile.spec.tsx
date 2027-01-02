@@ -46,16 +46,16 @@ const clickOption = async (label: string, root: ParentNode = document) => {
 describe('cascader/mobile utils', () => {
 	it('toCascaderPath / toCascaderValue 与桌面端一致', () => {
 		const data = createData();
-		const base = { numerable: false, separator: ',', data };
+		const base = { numeric: false, separator: ',', data };
 		expect(toCascaderPath([1, 11], { ...base, checkStrategy: 'all' })).toEqual([1, 11]);
 		// 值在不同分支重复时保留当前路径
 		expect(toCascaderPath(111, { ...base, checkStrategy: 'child' }, [9, 111])).toEqual([9, 111]);
-		expect(toCascaderPath('1,11', { ...base, numerable: true, checkStrategy: 'all' })).toEqual([1, 11]);
+		expect(toCascaderPath('1,11', { ...base, numeric: true, checkStrategy: 'all' })).toEqual([1, 11]);
 		expect(toCascaderPath(111, { ...base, checkStrategy: 'child' })).toEqual([1, 11, 111]);
 		expect(toCascaderPath([111], { ...base, checkStrategy: 'child' })).toEqual([1, 11, 111]);
 		expect(toCascaderPath('', { ...base, checkStrategy: 'child' })).toEqual([]);
 
-		const options = { modelValue: [], numerable: false, separator: ',', nullValue: null };
+		const options = { modelValue: [], numeric: false, separator: ',', nullValue: null };
 		expect(toCascaderValue([1, 11], { ...options, checkStrategy: 'all' })).toEqual([1, 11]);
 		// 非数组：整条路径按 separator 连接；清空为 nullValue，没有设置时字符串值为 ''
 		expect(toCascaderValue([1, 11], { ...options, modelValue: '', separator: ';', checkStrategy: 'all' })).toBe('1;11');
@@ -128,11 +128,11 @@ describe('MCascaderView', () => {
 		wrapper.unmount();
 	});
 
-	it('回显：checkStrategy child 与字符串路径 numerable', async () => {
+	it('回显：checkStrategy child 与字符串路径 numeric', async () => {
 		const wrapper = mount(() => (
 			<div>
 				<div class="a"><MCascaderView modelValue={111} data={createData()} checkStrategy="child" /></div>
-				<div class="b"><MCascaderView modelValue="1,12" data={createData()} numerable /></div>
+				<div class="b"><MCascaderView modelValue="1,12" data={createData()} numeric /></div>
 			</div>
 		), { attachTo: document.body });
 		await flush();

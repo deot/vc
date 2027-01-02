@@ -3043,7 +3043,7 @@ const handleSize = (value) => {
 | 拖拽排序 | 鼠标按下后拖动 | 把手（`type="drag"`）直接拖动；整行拖拽、列拖拽（表头）长按约 300ms 后拖动，未长按的滑动照常滚动，拖完不触发排序 |
 | 吸顶 / 吸底（`affix`） | `Affix` | `MAffix`，配置对象里的数字 `offset` 为 750 稿 |
 
-- `filter-options` 的 `data`、`max`、`modelValue`、`separator`、`numerable`、`icon`、`onChange`、`onUpdate:modelValue` 含义不变；`portalClass` 在移动端不生效。
+- `filter-options` 的 `data`、`max`、`modelValue`、`separator`、`numeric`、`icon`、`onChange`、`onUpdate:modelValue` 含义不变；`portalClass` 在移动端不生效。
 - 表头与表体是两个横向滚动容器，表头跟随表体的滚动事件。触屏的原生滚动先于事件发生，快速横滑时表头会比表体滞后一帧（375 宽下以 1500px/s 滑动约差 25px），停下后对齐。
 
 ### 尺寸与局部变量
@@ -3328,7 +3328,7 @@ VcInstance.configure({
 | max | 可选数量上限：`1` 为单选，大于 `1` 为多选，选满后其余选项置灰 | `number` | `1` |
 | modelValue | 当前生效的筛选值，形态同 `Select`：数组，或 `'a,b'` 字符串 / 单个值；写了这个字段即为受控 | `Array \| string \| number` | - |
 | separator | 字符串形态的分隔符，同 `Select` | `string` | `,` |
-| numerable | 字符串形态对应数字选项时设为 `true`，同 `Select` | `boolean` | `false` |
+| numeric | 字符串形态对应数字选项时设为 `true`，同 `Select` | `boolean` | `false` |
 | icon | 筛选图标 | `string` | `filter` |
 | portalClass | 弹层的自定义类名 | `string` | - |
 | onUpdate:modelValue | 生效值变化时触发，受控时在这里写回 | `(value) => void` | - |

@@ -301,7 +301,7 @@ export const useSelectedCache = <T>(isEnabled: () => boolean, shared?: Map<unkno
  * @returns ~
  */
 export const useSelectValue = (
-	props: Pick<Props, 'max' | 'modelValue' | 'nullValue' | 'numerable' | 'separator' | 'formatter'>,
+	props: Pick<Props, 'max' | 'modelValue' | 'nullValue' | 'numeric' | 'separator' | 'formatter'>,
 	context: SetupContext<typeof emits>,
 	options: { select: ReturnType<typeof useSelect> }
 ) => {
@@ -319,7 +319,7 @@ export const useSelectValue = (
 		return toModelValue(currentValue.value, {
 			modelValue: props.modelValue,
 			max: props.max,
-			numerable: props.numerable,
+			numeric: props.numeric,
 			separator: props.separator,
 			nullValue: props.nullValue
 		});
@@ -360,7 +360,7 @@ export const useSelectValue = (
 		() => props.modelValue,
 		(v) => {
 			v = toCurrentValue(v, {
-				numerable: props.numerable,
+				numeric: props.numeric,
 				separator: props.separator
 			});
 			if (isEqualWith(v, currentValue.value)) return;

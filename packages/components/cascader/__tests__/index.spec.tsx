@@ -593,24 +593,24 @@ describe('Cascader value 严格比较', () => {
 		expect(document.querySelector('.vc-cascader-column__item.is-select')).toBeNull();
 	});
 
-	it('numerable：字符串数组、逗号字符串都转为数字后回显', async () => {
-		const wrapper = mountWith({ modelValue: ['1', '11', '111'], numerable: true });
+	it('numeric：字符串数组、逗号字符串都转为数字后回显', async () => {
+		const wrapper = mountWith({ modelValue: ['1', '11', '111'], numeric: true });
 		await nextTick();
 		expect(getInputValue(wrapper)).toBe('One / One-One / One-One-One');
 
-		const another = mountWith({ modelValue: '1,11', numerable: true });
+		const another = mountWith({ modelValue: '1,11', numeric: true });
 		await nextTick();
 		expect(getInputValue(another)).toBe('One / One-One');
 	});
 
-	it('child：字符串需配合 numerable', async () => {
+	it('child：字符串需配合 numeric', async () => {
 		const strict = mountWith({ modelValue: '111', checkStrategy: 'child' });
 		await nextTick();
 		expect(getInputValue(strict)).toBe('');
 
 		const value = ref<any>('111');
 		const wrapper = mount(() => (
-			<Cascader v-model={value.value} data={numbers} checkStrategy="child" numerable />
+			<Cascader v-model={value.value} data={numbers} checkStrategy="child" numeric />
 		), { attachTo: document.body });
 		onTestFinished(() => wrapper.unmount());
 		await nextTick();

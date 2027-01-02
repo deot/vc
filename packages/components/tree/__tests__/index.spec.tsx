@@ -1825,7 +1825,7 @@ describe('Tree store & node unit', () => {
 		expect(store.getNode('__proto__')).toBeNull();
 	});
 
-	it('numerable：字符串勾选值转为数字后勾选；不开启时不匹配', async () => {
+	it('numeric：字符串勾选值转为数字后勾选；不开启时不匹配', async () => {
 		const numbers = [{ value: 1, label: 'One', children: [{ value: 11, label: 'One-One' }, { value: 12, label: 'One-Two' }] }];
 		const getChecked = () => Array.from(document.querySelectorAll('.vc-tree-node.is-checked > .vc-tree-node__content'))
 			.map(el => el.textContent?.trim());
@@ -1834,7 +1834,7 @@ describe('Tree store & node unit', () => {
 		expect(getChecked()).toEqual([]);
 		strict.unmount();
 
-		const wrapper = mount(() => <Tree data={numbers} modelValue={['11']} checkable defaultExpandAll numerable />, { attachTo: document.body });
+		const wrapper = mount(() => <Tree data={numbers} modelValue={['11']} checkable defaultExpandAll numeric />, { attachTo: document.body });
 		await flush();
 		expect(getChecked()).toEqual(['One-One']);
 		wrapper.unmount();
@@ -3385,12 +3385,12 @@ describe('Tree / TreeSelect 值的转换', () => {
 
 	const flat = [{ value: 1, label: 'One' }, { value: 2, label: 'Two' }, { value: 3, label: 'Three' }];
 
-	it('Tree：numerable 的字符串值按 separator 输出，回传后仍能回显', async () => {
+	it('Tree：numeric 的字符串值按 separator 输出，回传后仍能回显', async () => {
 		const value = ref<any>('1;2');
 		const getChecked = () => Array.from(document.querySelectorAll('.vc-tree-node.is-checked > .vc-tree-node__content'))
 			.map(el => el.textContent?.trim());
 		const wrapper = mount(() => (
-			<Tree v-model={value.value} data={flat} showCheckbox numerable separator=";" />
+			<Tree v-model={value.value} data={flat} showCheckbox numeric separator=";" />
 		), { attachTo: document.body });
 		await flush();
 		expect(getChecked()).toEqual(['One', 'Two']);

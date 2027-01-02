@@ -9,7 +9,7 @@ const selectKeys = [
 	'data',
 	'max',
 	'separator',
-	'numerable',
+	'numeric',
 	'nullValue',
 	'clearable',
 	'searchPlaceholder',

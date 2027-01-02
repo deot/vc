@@ -19,7 +19,7 @@ const treeSelectKeys = [
 	'max',
 	'checkStrategy',
 	'separator',
-	'numerable',
+	'numeric',
 	'nullValue',
 	'clearable',
 	'emptyText',

@@ -312,7 +312,7 @@ const handleChange = (nextValue, nextLabels) => {
 - 默认 `all`：回填全部选中节点，即完整路径。
 - `child`：只回填最深的选中节点。开启 `changeOnSelect` 时回填所点的那一级，不一定是叶子。
 
-`child` 时，输入的值按 `value ===` 在 `data` 中深度优先查找，找到第一个匹配的节点后还原路径并回显；值在不同分支重复时，保留当前选中的分支。传数组时取最后一项，字符串不按 `separator` 拆分；`data` 的 value 是数字、输入却是字符串（如来自 URL）时开启 `numerable`。输出的形状跟随当前 `v-model`：是数组时输出 `[最后一级]`、清空为 `[]`；否则输出最后一级的值、清空为 `nullValue`。`change` 的第二个参数和 `formatter` 收到的仍是完整路径的文本。`data` 晚于值到达时会重新查找；配合 `loadData` 时，尚未加载的节点找不到，回显为空。
+`child` 时，输入的值按 `value ===` 在 `data` 中深度优先查找，找到第一个匹配的节点后还原路径并回显；值在不同分支重复时，保留当前选中的分支。传数组时取最后一项，字符串不按 `separator` 拆分；`data` 的 value 是数字、输入却是字符串（如来自 URL）时开启 `numeric`。输出的形状跟随当前 `v-model`：是数组时输出 `[最后一级]`、清空为 `[]`；否则输出最后一级的值、清空为 `nullValue`。`change` 的第二个参数和 `formatter` 收到的仍是完整路径的文本。`data` 晚于值到达时会重新查找；配合 `loadData` 时，尚未加载的节点找不到，回显为空。
 
 :::playground
 <!--
@@ -371,7 +371,7 @@ const handleChange = (nextValue, nextLabels) => {
 
 ### 字符串路径
 
-非数组的 `v-model` 按 `separator` 拆成路径，提交时再用它连接。`data` 的 value 是数字、路径却是字符串时开启 `numerable`。`nullValue` 指定清空后返回的值（数组值清空仍为 `[]`）。
+非数组的 `v-model` 按 `separator` 拆成路径，提交时再用它连接。`data` 的 value 是数字、路径却是字符串时开启 `numeric`。`nullValue` 指定清空后返回的值（数组值清空仍为 `[]`）。
 
 :::playground
 <!--
@@ -385,8 +385,8 @@ const handleChange = (nextValue, nextLabels) => {
 <template>
 	<div class="cascader-demo">
 		<Cascader v-model="textValue" :data="data" separator="/" :null-value="null" clearable />
-		<Cascader v-model="numberValue" :data="numberData" numerable clearable />
-		<p class="cascader-demo__result">separator：{{ JSON.stringify(textValue) }}；numerable：{{ JSON.stringify(numberValue) }}</p>
+		<Cascader v-model="numberValue" :data="numberData" numeric clearable />
+		<p class="cascader-demo__result">separator：{{ JSON.stringify(textValue) }}；numeric：{{ JSON.stringify(numberValue) }}</p>
 	</div>
 </template>
 
@@ -815,7 +815,7 @@ const options = [
 
 ## 移动端
 
-`MCascader` 是独立的移动端组件，`MCascaderView` 是它弹层里的内容，也可以直接放在页面中。`v-model` 的形状与转换规则（`checkStrategy`、`separator`、`numerable`、`nullValue`）、`loadData`、搜索规则与桌面端相同；尺寸按 750 稿设计，写为 `calc(var(--vc-rem) * n)`，随 `--vc-rem` 缩放，底栏切换 `rem` 可查看不同屏宽下的效果。
+`MCascader` 是独立的移动端组件，`MCascaderView` 是它弹层里的内容，也可以直接放在页面中。`v-model` 的形状与转换规则（`checkStrategy`、`separator`、`numeric`、`nullValue`）、`loadData`、搜索规则与桌面端相同；尺寸按 750 稿设计，写为 `calc(var(--vc-rem) * n)`，随 `--vc-rem` 缩放，底栏切换 `rem` 可查看不同屏宽下的效果。
 
 ### 移动端选择
 
@@ -1018,7 +1018,7 @@ const handleOpen = async () => {
 			value: opened.value,
 			data: numberData,
 			title: '直接调用',
-			numerable: true,
+			numeric: true,
 			searchable: true,
 			searchMatch: { or: [' ', ',', '，'] }
 		});
@@ -1111,7 +1111,7 @@ const handleOpen = async () => {
 | portalClass | 浮层附加 class | `string \| object \| unknown[]` | - | - |
 | separator | 字符串路径解析与输出的分隔符 | `string` | - | `','` |
 | nullValue | 清空时返回的值：值不是数组时生效（数组值清空仍为 `[]`）；不设置时字符串值为 `''`，`checkStrategy: 'child'` 的标量值为 `undefined` | `number \| string \| object` | - | `undefined` |
-| numerable | 把输入中的字符串转为数字（字符串路径、数组各项、`child` 的单值）；value 按 `===` 比较，数字 `data` 配字符串输入时需开启 | `boolean` | - | `false` |
+| numeric | 把输入中的字符串转为数字（字符串路径、数组各项、`child` 的单值）；value 按 `===` 比较，数字 `data` 配字符串输入时需开启；`all` 时字符串路径的输出仍为字符串，`child` 输出匹配到的数字 | `boolean` | - | `false` |
 
 ### 事件
 
@@ -1143,7 +1143,7 @@ interface CascaderOption {
 }
 ```
 
-数组形式的 `modelValue` 会保存完整路径，并在清空时返回 `[]`。字符串输入先按 `separator` 解析，输出也是按 `separator` 连接的完整路径（`numerable` 时同样如此），清空时返回 `nullValue`，没有设置时为 `''`。以上规则只用于默认的 `checkStrategy: 'all'`，`child` 见[只提交最后一级](#只提交最后一级)。
+数组形式的 `modelValue` 会保存完整路径，并在清空时返回 `[]`。字符串输入先按 `separator` 解析，输出也是按 `separator` 连接的完整路径（`numeric` 时同样如此），清空时返回 `nullValue`，没有设置时为 `''`。以上规则只用于默认的 `checkStrategy: 'all'`，`child` 见[只提交最后一级](#只提交最后一级)。
 
 组件虽然继承了 Select 的一些声明，但没有多选、远程搜索、`renderOption` 等对应渲染能力；没有公开实例方法或 `readonly` 开关，默认输入框只在开启内联搜索时可输入。
 
@@ -1211,7 +1211,7 @@ interface CascaderOption {
 | renderLabel | 自定义选项内容；`label` 插槽优先 | `(options: { label, row, index: number, selected: boolean }) => VNodeChild` | - | - |
 | virtualized | 每一级与搜索结果只渲染可视范围附近的项，用于大量数据 | `boolean` | - | `false` |
 | separator | 同桌面端 | `string` | - | `','` |
-| numerable | 同桌面端 | `boolean` | - | `false` |
+| numeric | 同桌面端 | `boolean` | - | `false` |
 | nullValue | 同桌面端 | `number \| string \| object` | - | `undefined` |
 | allowDispatch | 提交时通知所属表单项；MCascader 的弹层内为 `false` | `boolean` | - | `true` |
 

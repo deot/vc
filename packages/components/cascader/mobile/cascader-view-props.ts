@@ -14,7 +14,7 @@ const cascaderKeys = [
 	'searchPlaceholder',
 	'searchMatch',
 	'separator',
-	'numerable',
+	'numeric',
 	'nullValue',
 	'virtualized'
 ] as const;

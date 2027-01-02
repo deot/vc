@@ -428,40 +428,40 @@ describe('utils', () => {
 	});
 
 	it('toCurrentValue handles string', () => {
-		expect(toCurrentValue('1,2', { numerable: false, separator: ',' } as any)).toEqual(['1', '2']);
-		expect(toCurrentValue('1,2', { numerable: true, separator: ',' } as any)).toEqual([1, 2]);
-		expect(toCurrentValue('', { numerable: false, separator: ',' } as any)).toEqual([]);
+		expect(toCurrentValue('1,2', { numeric: false, separator: ',' } as any)).toEqual(['1', '2']);
+		expect(toCurrentValue('1,2', { numeric: true, separator: ',' } as any)).toEqual([1, 2]);
+		expect(toCurrentValue('', { numeric: false, separator: ',' } as any)).toEqual([]);
 	});
 
 	it('toCurrentValue handles array & primitive', () => {
-		expect(toCurrentValue(['1', '2'], { numerable: false, separator: ',' } as any)).toEqual(['1', '2']);
-		expect(toCurrentValue(1 as any, { numerable: false, separator: ',' } as any)).toEqual([1]);
-		expect(toCurrentValue(undefined, { numerable: false, separator: ',' } as any)).toEqual([]);
-		expect(toCurrentValue(null as any, { numerable: false, separator: ',' } as any)).toEqual([]);
+		expect(toCurrentValue(['1', '2'], { numeric: false, separator: ',' } as any)).toEqual(['1', '2']);
+		expect(toCurrentValue(1 as any, { numeric: false, separator: ',' } as any)).toEqual([1]);
+		expect(toCurrentValue(undefined, { numeric: false, separator: ',' } as any)).toEqual([]);
+		expect(toCurrentValue(null as any, { numeric: false, separator: ',' } as any)).toEqual([]);
 	});
 
-	it('toCurrentValue: numerable 对数组、单值同样生效，空串不转换', () => {
-		expect(toCurrentValue(['1', 2, ''], { numerable: true, separator: ',' } as any)).toEqual([1, 2, '']);
-		expect(toCurrentValue(1 as any, { numerable: true, separator: ',' } as any)).toEqual([1]);
+	it('toCurrentValue: numeric 对数组、单值同样生效，空串不转换', () => {
+		expect(toCurrentValue(['1', 2, ''], { numeric: true, separator: ',' } as any)).toEqual([1, 2, '']);
+		expect(toCurrentValue(1 as any, { numeric: true, separator: ',' } as any)).toEqual([1]);
 	});
 
 	it('toModelValue: array input returns array', () => {
-		const r = toModelValue(['1', '2'], { modelValue: ['1', '2'], max: 5, separator: ',', numerable: false, nullValue: undefined } as any);
+		const r = toModelValue(['1', '2'], { modelValue: ['1', '2'], max: 5, separator: ',', numeric: false, nullValue: undefined } as any);
 		expect(r).toEqual(['1', '2']);
 	});
 
 	it('toModelValue: string input single returns first item', () => {
-		const r = toModelValue(['1'], { modelValue: '', max: 1, separator: ',', numerable: false, nullValue: undefined } as any);
+		const r = toModelValue(['1'], { modelValue: '', max: 1, separator: ',', numeric: false, nullValue: undefined } as any);
 		expect(r).toBe('1');
 	});
 
 	it('toModelValue: string input multi returns joined', () => {
-		const r = toModelValue(['1', '2'], { modelValue: '', max: 5, separator: ',', numerable: false, nullValue: undefined } as any);
+		const r = toModelValue(['1', '2'], { modelValue: '', max: 5, separator: ',', numeric: false, nullValue: undefined } as any);
 		expect(r).toBe('1,2');
 	});
 
-	it('toModelValue: numerable string keeps stringified value', () => {
-		const r = toModelValue([1, 2], { modelValue: '', max: 5, separator: ',', numerable: true, nullValue: undefined } as any);
+	it('toModelValue: numeric string keeps stringified value', () => {
+		const r = toModelValue([1, 2], { modelValue: '', max: 5, separator: ',', numeric: true, nullValue: undefined } as any);
 		expect(r).toBe('1,2');
 	});
 
@@ -1041,12 +1041,12 @@ describe('Select 值的转换', () => {
 		document.body.innerHTML = '';
 	});
 
-	const base = { separator: ',', numerable: false, nullValue: undefined, max: 1 };
+	const base = { separator: ',', numeric: false, nullValue: undefined, max: 1 };
 
-	it('toModelValue: numerable 的字符串多选同样按 separator 连接', () => {
-		expect(toModelValue([1, 2], { ...base, modelValue: '', max: 0, separator: ';', numerable: true } as any)).toBe('1;2');
-		expect(toModelValue([1], { ...base, modelValue: '', numerable: true } as any)).toBe('1');
-		expect(toModelValue([], { ...base, modelValue: '', numerable: true } as any)).toBe('');
+	it('toModelValue: numeric 的字符串多选同样按 separator 连接', () => {
+		expect(toModelValue([1, 2], { ...base, modelValue: '', max: 0, separator: ';', numeric: true } as any)).toBe('1;2');
+		expect(toModelValue([1], { ...base, modelValue: '', numeric: true } as any)).toBe('1');
+		expect(toModelValue([], { ...base, modelValue: '', numeric: true } as any)).toBe('');
 	});
 
 	it('toModelValue: 清空时设置了 nullValue 就返回它（数组值仍为 []）', () => {
@@ -1058,11 +1058,11 @@ describe('Select 值的转换', () => {
 		expect(toModelValue([], { ...base, modelValue: '1,2', max: 0 } as any)).toBe('');
 	});
 
-	it('numerable + separator：选中后按 separator 输出，回传后仍能回显', async () => {
+	it('numeric + separator：选中后按 separator 输出，回传后仍能回显', async () => {
 		const numbers = [{ value: 1, label: 'One' }, { value: 2, label: 'Two' }, { value: 3, label: 'Three' }];
 		const value = ref<any>('1;2');
 		const wrapper = mount(() => (
-			<Select v-model={value.value} data={numbers} max={0} separator=";" numerable />
+			<Select v-model={value.value} data={numbers} max={0} separator=";" numeric />
 		), { attachTo: document.body });
 		await nextTick();
 		expect(wrapper.findAll('.vc-tag').length).toBe(2);
@@ -2015,10 +2015,10 @@ describe('Select expose & misc', () => {
 		wrapper.unmount();
 	});
 
-	it('numerable string array round-trip', async () => {
+	it('numeric string array round-trip', async () => {
 		const value = ref<any>('1,2');
 		const wrapper = mount(() => (
-			<Select v-model={value.value} data={cityList} max={5} numerable />
+			<Select v-model={value.value} data={cityList} max={5} numeric />
 		), { attachTo: document.body });
 		await nextTick();
 

@@ -38,7 +38,7 @@ const viewKeys = [
 	'virtualized',
 	'renderLabel',
 	'separator',
-	'numerable',
+	'numeric',
 	'nullValue'
 ] as const;
 
@@ -59,7 +59,7 @@ export const PickerCore = defineComponent({
 			() => props.modelValue,
 			(v) => {
 				currentValue.value = toCurrentValue(v as any, {
-					numerable: props.numerable,
+					numeric: props.numeric,
 					separator: props.separator
 				}) as PickerValue[];
 			},
@@ -70,7 +70,7 @@ export const PickerCore = defineComponent({
 			const value = currentValue.value.slice(0);
 			const modelValue = toModelValue(value as any, {
 				modelValue: props.modelValue as any,
-				numerable: props.numerable,
+				numeric: props.numeric,
 				separator: props.separator,
 				nullValue: props.nullValue,
 				max: props.columns
@@ -86,7 +86,7 @@ export const PickerCore = defineComponent({
 		// 不需要确认：滚轮停下即提交，弹层保持打开
 		const handleViewChange = (v: PickerModelValue) => {
 			currentValue.value = toCurrentValue(v as any, {
-				numerable: props.numerable,
+				numeric: props.numeric,
 				separator: props.separator
 			}) as PickerValue[];
 			if (props.confirm) return;
@@ -116,7 +116,7 @@ export const PickerCore = defineComponent({
 						allowDispatch={false}
 						renderLabel={props.renderLabel}
 						separator={props.separator}
-						numerable={props.numerable}
+						numeric={props.numeric}
 						nullValue={props.nullValue}
 						onUpdate:modelValue={handleViewChange}
 						{...{

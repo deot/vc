@@ -95,7 +95,7 @@ export const useTree = (
 		max: props.max,
 		checkDescendants: props.checkDescendants,
 		checkedValues: toCurrentValue(props.modelValue, {
-			numerable: props.numerable,
+			numeric: props.numeric,
 			separator: props.separator
 		}),
 		expandedValues: [...props.expandedValues],
@@ -163,7 +163,7 @@ export const useTree = (
 		() => props.modelValue,
 		(v: any) => store.setCheckedValues(
 			toCurrentValue(v, {
-				numerable: props.numerable,
+				numeric: props.numeric,
 				separator: props.separator
 			})
 		)
@@ -312,7 +312,7 @@ export const useTree = (
 		const v = toModelValue(data.checkedValues, {
 			modelValue: props.modelValue,
 			max: props.max,
-			numerable: props.numerable,
+			numeric: props.numeric,
 			separator: props.separator,
 			nullValue: props.nullValue
 		});

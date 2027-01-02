@@ -81,7 +81,7 @@ export const PickerView = defineComponent({
 			const { label, data } = getSelectedData(currentValue.value, source.value);
 			const value = toModelValue(currentValue.value.slice(0) as any, {
 				modelValue: props.modelValue as any,
-				numerable: props.numerable,
+				numeric: props.numeric,
 				separator: props.separator,
 				nullValue: props.nullValue,
 				max: props.columns
@@ -119,7 +119,7 @@ export const PickerView = defineComponent({
 			() => props.modelValue,
 			(v) => {
 				const next = toCurrentValue(v as any, {
-					numerable: props.numerable,
+					numeric: props.numeric,
 					separator: props.separator
 				}) as PickerValue[];
 				if (next.length !== 0 && isEqualWith(next, currentValue.value)) return;

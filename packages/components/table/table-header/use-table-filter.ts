@@ -32,7 +32,7 @@ export type TableFilterOptions = {
 	// 写了这个键即为受控（即使值为 undefined）；形态同 Select：数组，或 'a,b' 字符串 / 单个值
 	modelValue?: TableFilterValue;
 	separator?: string;
-	numerable?: boolean;
+	numeric?: boolean;
 	onChange?: (value: TableFilterValue | undefined) => void;
 } & {
 	// 受控时在这里写回 modelValue
@@ -61,7 +61,7 @@ export const filterProps = {
 		type: String,
 		default: ','
 	},
-	numerable: Boolean
+	numeric: Boolean
 };
 export type Props = ExtractPropTypes<typeof filterProps>;
 
@@ -86,7 +86,7 @@ export const useTableFilter = (props: Props, context: SetupContext<typeof filter
 	// 生效值（统一为数组）：受控时以外部为准，外部未写回（如校验不通过）就不生效
 	const appliedValue = computed<unknown[]>(() => {
 		return isControlled()
-			? toCurrentValue(props.modelValue, { separator: props.separator, numerable: props.numerable })
+			? toCurrentValue(props.modelValue, { separator: props.separator, numeric: props.numeric })
 			: innerValue.value;
 	});
 
@@ -96,7 +96,7 @@ export const useTableFilter = (props: Props, context: SetupContext<typeof filter
 			modelValue: props.modelValue ?? (multiple.value ? [] : undefined),
 			max: props.max,
 			separator: props.separator,
-			numerable: props.numerable,
+			numeric: props.numeric,
 			nullValue: undefined
 		}) as TableFilterValue | undefined;
 	};

@@ -98,7 +98,7 @@ export const props = {
 		default: ','
 	},
 	// 当输入为字符串数组时，如果data[].value是数字类型时，请传true
-	numerable: {
+	numeric: {
 		type: Boolean,
 		default: false
 	},

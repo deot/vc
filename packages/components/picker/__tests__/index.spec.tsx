@@ -209,43 +209,43 @@ describe('index.ts', () => {
 		expect(getSelectedData(['missing'], regionData).label).toEqual([]);
 		expect(getSelectedData(['missing'], seasonData).label).toEqual([]);
 		expect(getSelectedData(['2025', 'missing', 'extra'], seasonData).label).toEqual(['2025']);
-		expect(toCurrentValue('1|2', { numerable: true, separator: '|' })).toEqual([1, 2]);
-		expect(toCurrentValue('a|b', { numerable: false, separator: '|' })).toEqual(['a', 'b']);
-		expect(toCurrentValue('', { numerable: false, separator: ',' })).toEqual([]);
-		expect(toCurrentValue(1, { numerable: false, separator: ',' })).toEqual([1]);
+		expect(toCurrentValue('1|2', { numeric: true, separator: '|' })).toEqual([1, 2]);
+		expect(toCurrentValue('a|b', { numeric: false, separator: '|' })).toEqual(['a', 'b']);
+		expect(toCurrentValue('', { numeric: false, separator: ',' })).toEqual([]);
+		expect(toCurrentValue(1, { numeric: false, separator: ',' })).toEqual([1]);
 		expect(toModelValue(['a', 'b'], {
 			modelValue: '',
 			separator: '|',
-			numerable: false,
+			numeric: false,
 			nullValue: undefined,
 			max: 2
 		} as any)).toBe('a|b');
 		expect(toModelValue(['a'], {
 			modelValue: [],
 			separator: ',',
-			numerable: false,
+			numeric: false,
 			nullValue: undefined,
 			max: 1
 		} as any)).toEqual(['a']);
 		expect(toModelValue([], {
 			modelValue: '',
 			separator: ',',
-			numerable: false,
+			numeric: false,
 			nullValue: '',
 			max: 2
 		} as any)).toBe('');
-		// numerable 的字符串模型同样按 separator 拼接；为空时返回 nullValue
+		// numeric 的字符串模型同样按 separator 拼接；为空时返回 nullValue
 		expect(toModelValue([1, 2], {
 			modelValue: '1|1',
 			separator: '|',
-			numerable: true,
+			numeric: true,
 			nullValue: undefined,
 			max: 2
 		} as any)).toBe('1|2');
 		expect(toModelValue([], {
 			modelValue: '',
 			separator: '|',
-			numerable: false,
+			numeric: false,
 			nullValue: null,
 			max: 2
 		} as any)).toBe(null);
@@ -317,14 +317,14 @@ describe('PickerView', () => {
 		wrapper.unmount();
 	});
 
-	it('value 按 === 比较：数字选项配字符串值时需开启 numerable', async () => {
+	it('value 按 === 比较：数字选项配字符串值时需开启 numeric', async () => {
 		const data = [{ value: 1, label: 'One' }, { value: 2, label: 'Two' }];
 		expect(getSelectedData(['2'], data).label).toEqual([]);
 		expect(getSelectedData([2], data).label).toEqual(['Two']);
 
 		const value = ref<any>(['2']);
 		const wrapper = mount(() => (
-			<PickerView v-model={value.value} data={data} cascader={false} columns={1} numerable />
+			<PickerView v-model={value.value} data={data} cascader={false} columns={1} numeric />
 		), { attachTo: document.body });
 		await flush();
 		const col = wrapper.findComponent(PickerCol);

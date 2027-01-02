@@ -357,11 +357,11 @@ export const getSelectLabels = (values: TreeValue[], source: TreeData) => {
 type ModelValue = string | number | boolean | (number | string | boolean | any)[] | undefined;
 interface ModelValueOptions {
 	[key: string]: any;
-	numerable: boolean;
+	numeric: boolean;
 	separator: string;
 };
 /**
- * 将输入数据为[]或以,分割的数据统一为[]形势；numerable 时各项中的字符串转为数字（空串除外）
+ * 将输入数据为[]或以,分割的数据统一为[]形势；numeric 时各项中的字符串转为数字（空串除外）
  * @param v ~
  * @param options ~
  * @returns ~ ~
@@ -378,7 +378,7 @@ export const toCurrentValue = (v: ModelValue, options: ModelValueOptions) => {
 			: []
 	;
 
-	return options.numerable
+	return options.numeric
 		? v.map(i => (typeof i === 'string' && i !== '' ? +i : i))
 		: v;
 };
@@ -386,7 +386,7 @@ export const toCurrentValue = (v: ModelValue, options: ModelValueOptions) => {
 type CurrentValue = (number | string | boolean)[];
 interface CurrentValueOptions {
 	[key: string]: any;
-	numerable: boolean;
+	numeric: boolean;
 	separator: string;
 	modelValue: ModelValue;
 	max: number;
@@ -395,7 +395,7 @@ interface CurrentValueOptions {
 /**
  * 选中的值 -> v-model，形状跟随当前 v-model
  * 	- 数组：原样输出，清空为 []
- * 	- 其它：清空时为 nullValue（设置了的话）；多选按 separator 连接；单选为该值，字符串输入且 numerable 时输出也为字符串
+ * 	- 其它：清空时为 nullValue（设置了的话）；多选按 separator 连接；单选为该值，字符串输入且 numeric 时输出也为字符串
  * @param v ~
  * @param options ~
  * @returns ~
@@ -404,5 +404,5 @@ export const toModelValue = (v: CurrentValue, options: CurrentValueOptions): Mod
 	if (Array.isArray(options.modelValue)) return v;
 	if (!v.length && typeof options.nullValue !== 'undefined') return options.nullValue;
 	if (isMultiple(options.max)) return v.join(options.separator);
-	return typeof options.modelValue === 'string' && options.numerable ? `${v[0] ?? ''}` : v[0];
+	return typeof options.modelValue === 'string' && options.numeric ? `${v[0] ?? ''}` : v[0];
 };

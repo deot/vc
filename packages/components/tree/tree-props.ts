@@ -56,7 +56,7 @@ export const emits = defineEvents<Events>({
 
 const selectKeys = [
 	'separator',
-	'numerable',
+	'numeric',
 	'nullValue',
 	// 只渲染视口附近的行（RecycleList），沿用所在的滚动容器（外层 Scroller、浮层或页面）
 	'virtualized'

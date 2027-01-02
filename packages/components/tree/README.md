@@ -260,7 +260,7 @@ const handleCheckChange = ({ data: row, checked, indeterminate }) => {
 
 ### 字段映射与值的形状
 
-`keyValue` 把节点字段映射到自己的数据（只传需要改的字段）。非数组的 `v-model` 按 `separator` 拆分与连接；数字节点值配字符串 `v-model` 时开启 `numerable`；`nullValue` 指定非数组值清空后返回的值。`indent` 设置每级缩进（px）。没有数据时显示 `emptyText`，`empty` 插槽优先。
+`keyValue` 把节点字段映射到自己的数据（只传需要改的字段）。非数组的 `v-model` 按 `separator` 拆分与连接；数字节点值配字符串 `v-model` 时开启 `numeric`；`nullValue` 指定非数组值清空后返回的值。`indent` 设置每级缩进（px）。没有数据时显示 `emptyText`，`empty` 插槽优先。
 
 :::playground
 <!--
@@ -280,7 +280,7 @@ const handleCheckChange = ({ data: row, checked, indeterminate }) => {
 			:indent="32"
 			:null-value="null"
 			separator="|"
-			numerable
+			numeric
 			show-checkbox
 			default-expand-all
 		/>
@@ -850,7 +850,7 @@ const data = [
 
 ### 树选择的面板与值
 
-`trigger`、`placement`、`arrow` 设置面板的触发方式、位置与箭头，`autoWidth` 让面板按内容计算宽度，`portal` 为 `false` 时面板挂在组件根节点内；`tag` 设置触发器根元素，`id` 传给输入框。`formatter` 生成单选输入框的文字；非数组的值按 `separator` 拆分与连接，`numerable` 把字符串转为数字，`nullValue` 为清空后的值。
+`trigger`、`placement`、`arrow` 设置面板的触发方式、位置与箭头，`autoWidth` 让面板按内容计算宽度，`portal` 为 `false` 时面板挂在组件根节点内；`tag` 设置触发器根元素，`id` 传给输入框。`formatter` 生成单选输入框的文字；非数组的值按 `separator` 拆分与连接，`numeric` 把字符串转为数字，`nullValue` 为清空后的值。
 
 点击清空按钮触发 `clear`，用户操作改变面板可见性时触发 `visible-change`，面板挂载触发 `ready`，关闭触发 `close`；通过 ref 调用 `toggle`、`close` 控制面板。
 
@@ -890,7 +890,7 @@ const data = [
 			:max="0"
 			:portal="false"
 			separator="|"
-			numerable
+			numeric
 			@visible-change="handleVisibleChange"
 			@ready="handleReady"
 			@close="handleCloseEvent"
@@ -1370,7 +1370,7 @@ TreeSelect 的底色为 `--vc-tree-select-hover-background`（高亮，10%）、
 | allowDrag | 拖拽许可 | `({ node, data }) => boolean` | - | - |
 | allowDrop | 落点许可，参数见“拖拽节点” | `({ node, data, targetNode, position, from, to }) => boolean` | - | - |
 | separator | 字符串勾选值的分隔符 | `string` | - | `','` |
-| numerable | 把输入值中的字符串转为数字；value 按 `===` 比较，数字 `data` 配字符串值时需开启 | `boolean` | - | `false` |
+| numeric | 把输入值中的字符串转为数字；value 按 `===` 比较，数字 `data` 配字符串值时需开启；字符串值的输出仍为字符串 | `boolean` | - | `false` |
 | max | 勾选数量：`1` 为互斥单选，大于 `1` 为最多 `max` 项，`0` 为不限，见上文“勾选、筛选与自定义标签”；非数组的 `v-model` 在 `1` 时输出该值，其余按 `separator` 连接 | `number` | `>= 0` | `0` |
 | nullValue | 清空时返回的值：值不是数组且为空时生效（数组值清空仍为 `[]`）；不设置时字符串值为 `''` | `number \| string \| object` | - | `undefined` |
 | iconClass | 已声明的兼容属性，当前渲染未使用 | `string` | - | - |
@@ -1478,7 +1478,7 @@ TreeSelect 使用固定的 `value` / `label` / `children` / `disabled` 数据字
 | tag | 触发器根元素 | `string` | - | `'div'` |
 | id | 输入框 id | `string` | - | - |
 | separator | 字符串值分隔符 | `string` | - | `','` |
-| numerable | 把输入值中的字符串转为数字；value 按 `===` 比较，数字 `data` 配字符串值时需开启 | `boolean` | - | `false` |
+| numeric | 把输入值中的字符串转为数字；value 按 `===` 比较，数字 `data` 配字符串值时需开启；字符串值的输出仍为字符串 | `boolean` | - | `false` |
 | nullValue | 同 Tree | `number \| string \| object` | - | `undefined` |
 
 继承声明的 `renderOption`、`renderOptionGroup`、`renderLabel`、`label` 当前不参与 TreeSelect 渲染；自定义节点内容请使用 `renderNodeLabel`。
@@ -1512,7 +1512,7 @@ TreeSelect 实例还暴露 `treeSelectId`、`isActive`、`multiple`、`current`�
 
 | 属性 | 说明 | 类型 | 可选值 | 默认值 |
 | --- | --- | --- | --- | --- |
-| modelValue / data / max / checkStrategy / separator / numerable / nullValue / renderNodeLabel / showLine / virtualized / animated | 同 TreeSelect | - | - | 同 TreeSelect（`max` 为 `1`） |
+| modelValue / data / max / checkStrategy / separator / numeric / nullValue / renderNodeLabel / showLine / virtualized / animated | 同 TreeSelect | - | - | 同 TreeSelect（`max` 为 `1`） |
 | clearable | 可清空，见上文 | `boolean` | - | `false` |
 | searchable | 树上方显示搜索框，按整条路径匹配（规则同桌面端），命中节点的祖先自动展开 | `boolean` | - | `false` |
 | searchPlaceholder | 搜索框的占位文字 | `string` | - | `''` |
