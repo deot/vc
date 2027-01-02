@@ -12,7 +12,7 @@ import { props as selectProps } from './select-props';
 import { SelectAll, SelectSearch } from './select-search';
 import { SelectTrigger } from './select-trigger';
 import { LIST_MAX_HEIGHT, SelectEmpty, SelectList } from './select-list';
-import type { SelectTag } from './select-trigger';
+import type { TagsItem } from '../_internal/tags';
 import { useSelect, useSelectValue, useSelectedCache, emits } from './hooks/use-select';
 import { useNavigate } from './hooks/use-navigate';
 import { useLocale } from '../locale';
@@ -113,7 +113,7 @@ export const Select = defineComponent({
 			sync();
 		};
 
-		const handleRemove = (item: SelectTag) => {
+		const handleRemove = (item: TagsItem) => {
 			remove(item.value);
 		};
 

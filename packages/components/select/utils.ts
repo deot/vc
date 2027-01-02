@@ -1,6 +1,5 @@
 import { escapeRegExp } from 'lodash-es';
 import { VcInstance } from '../vc/index';
-import type { Props as TagProps } from '../tag/tag-props';
 
 /**
  * 树形label
@@ -30,28 +29,6 @@ export interface OptionLabelSlotProps {
 	index: number;
 	selected: boolean;
 }
-
-/**
- * 多选标签的 Tag 属性；尺寸、文字、关闭与勾选由 Select / TreeSelect 控制
- */
-export type SelectTagProps = Partial<Omit<TagProps, 'checkable' | 'checked' | 'closable' | 'label' | 'size'>> & {
-	class?: any;
-	style?: any;
-};
-
-// tagOptions 为函数时的参数
-export interface SelectTagPayload {
-	value: any;
-	// 标签显示的文字；TreeSelect 联动时为完整路径
-	label: string;
-	// data 中对应的数据；不在 data 中时为 undefined
-	row?: TreeData;
-}
-
-/**
- * 所有标签共用的属性，或按标签返回
- */
-export type SelectTagOptions = SelectTagProps | ((payload: SelectTagPayload) => SelectTagProps | null | undefined);
 
 export interface FlattenDataOptions {
 	/**
@@ -138,13 +115,23 @@ export const normalizeSearchMatch = (match: SearchMatch) => {
 	return { and: toSeparators(match.and), or: toSeparators(match.or) };
 };
 
-// 分隔符 -> 拆分用的正则；没有分隔符时为 undefined（不拆）
-const toSplitter = (value?: string | string[]) => {
+/**
+ * 分隔符 -> 拆分用的正则
+ * @param value 分隔符，可以是多个字符
+ * @param toSource 单个分隔符对应的正则，默认按字面匹配
+ * @returns 没有分隔符时为 undefined（不拆）
+ */
+export const createSplitter = (value?: string | string[], toSource: (v: string) => string = escapeRegExp) => {
 	const separators = toSeparators(value);
 	if (!separators.length) return;
-	const sources = new Set(separators.map(i => (/^\s+$/.test(i) ? '\\s+' : escapeRegExp(i))));
+	const sources = new Set(separators.map(i => toSource(i)));
 	// 较长的在前，避免被它的前缀抢先匹配
 	return new RegExp([...sources].sort((a, b) => b.length - a.length).join('|'));
+};
+
+// 搜索词的分隔符：空白匹配连续的任意空白
+const toSplitter = (value?: string | string[]) => {
+	return createSplitter(value, i => (/^\s+$/.test(i) ? '\\s+' : escapeRegExp(i)));
 };
 
 /**

@@ -13,13 +13,7 @@ $color-dark-light: varfix(color-dark-light, select-trigger);
 		z-index: 0;
 	}
 
-	// 允许内容区收缩到输入框宽度以内，标签才能按宽度折叠
-	.vc-input__wrapper {
-		min-width: 0;
-	}
-
 	.vc-input__content {
-		min-width: 0;
 		overflow: hidden;
 	}
 
@@ -75,11 +69,5 @@ $color-dark-light: varfix(color-dark-light, select-trigger);
 			color: $color-dark-light;
 			opacity: 1;
 		}
-	}
-
-	// 多选时跟在标签之后的搜索输入框；与标签同高
-	@include element(search, false) {
-		min-width: 0;
-		padding: unitfix(5) unitfix(3);
 	}
 }

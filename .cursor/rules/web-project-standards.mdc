@@ -49,6 +49,7 @@ xxx/
 
 - `_internal/` 不设总的 `index.ts`，按文件或子目录引用，否则不相关的组件在按需加载时也会带上其中的样式：
   - `drag/index.ts` 自带样式；只用其中的常量时引用 `../_internal/drag/drag-drop`，不带样式。
+  - `tags` 是可折叠的标签区，供 Select / TreeSelect 的多选标签与 InputTag 使用，样式由 `tags.tsx` 引入。
   - `suggest` 有移动端的覆盖样式，由使用它的组件在 `index.ts` / `index.m.ts` 里依次引入 `select/style.scss`、`suggest.scss`、`mobile.scss`，保证覆盖的排在后面。
 
 - 组件全局前缀统一为 `vc-`，组件文件顶部声明：

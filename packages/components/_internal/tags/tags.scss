@@ -1,6 +1,6 @@
 @use '../../style/helper' as *;
 
-$component-name: vc-select-tags;
+$component-name: vc-tags;
 
 @include block($component-name) {
 	position: relative;
@@ -27,6 +27,12 @@ $component-name: vc-select-tags;
 		overflow: hidden;
 		flex: 1 1 0;
 		align-items: center;
+	}
+
+	// 末尾的输入框与标签同高；优先于 Input 的内边距
+	.vc-tags__suffix input {
+		min-width: 0;
+		padding: unitfix(5) unitfix(3);
 	}
 
 	// 测量层：不占位、不折行，按自然宽度排布

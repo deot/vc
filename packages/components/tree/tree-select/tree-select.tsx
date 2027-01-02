@@ -17,7 +17,7 @@ import { TreeSelectContentCascader } from './tree-select-content-cascader';
 import { props as treeSelectProps } from './tree-select-props';
 import { useTreeSelectValue } from './use-tree-select-value';
 import type { TreeSelectDisplayTag } from './use-tree-select-value';
-import type { SelectTag } from '../../select/select-trigger/select-tags';
+import type { TagsItem } from '../../_internal/tags';
 
 export type Slots = SlotsType<{
 	empty?: () => any;
@@ -73,9 +73,9 @@ export const TreeSelect = defineComponent({
 		};
 
 		// 移除标签，见 useTreeSelectValue 的 remove
-		const handleRemove = (item: SelectTag) => {
+		const handleRemove = (item: TagsItem) => {
 			// tags 由 displayTags 生成，带有 value 与 path
-			remove(item as SelectTag & TreeSelectDisplayTag);
+			remove(item as TagsItem & TreeSelectDisplayTag);
 			sync();
 		};
 

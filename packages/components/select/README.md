@@ -1147,7 +1147,7 @@ const handleOpen = async () => {
 | max | `1` 单选；大于 `1` 多选，最多选 `max` 项，选满后未选中的项禁用；`0` 多选且不限数量 | `number` | `>= 0` | `1` |
 | maxTags | 多选最多显示的标签数（上限），其余折叠；`0` 或不传表示不限 | `number` | `>= 0` | `undefined`（不限） |
 | maxTagLines | 多选标签最多占用的行数，按可用宽度自适应折叠；`0` 表示不限行 | `number` | `>= 0` | `1` |
-| tagOptions | 多选标签的 [Tag 属性](../tag/README.md)，或按标签返回的函数，见[标签样式](#标签样式) | `SelectTagProps \| ((payload: { value: any; label: string; row?: object }) => SelectTagProps \| null \| undefined)` | - | - |
+| tagOptions | 多选标签的 [Tag 属性](../tag/README.md)，或按标签返回的函数，见[标签样式](#标签样式) | `TagProps \| ((payload: { value: any; label: string; row?: object }) => TagProps \| null \| undefined)` | - | - |
 | disabled | 禁用选择器 | `boolean` | - | `false` |
 | clearable | 悬停时显示清空按钮 | `boolean` | - | `false` |
 | searchable | 开启搜索：`'inline'` 在输入框内直接输入，`'popover'` 在下拉顶部显示搜索栏；`true` 按全局的 [`searchMode`](../vc/README.md#搜索全局配置)，未配置时为 `'inline'` | `boolean \| 'inline' \| 'popover'` | - | `false` |

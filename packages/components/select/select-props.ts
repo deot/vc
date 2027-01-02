@@ -3,7 +3,8 @@ import { pick } from 'lodash-es';
 import { props as inputProps, plaintextProps } from '../input/input-props';
 import { props as popoverProps } from '../popover/popover-props';
 import { renderType, valueType } from '../customer/customer-props';
-import type { SearchMatch, SearchMode, SelectTagOptions } from './utils';
+import type { TagsOptions } from '../_internal/tags/types';
+import type { SearchMatch, SearchMode } from './utils';
 
 const inputKeys = [
 	'id',
@@ -68,7 +69,7 @@ export const props = {
 		default: 1
 	},
 	// 多选标签的 Tag 属性（color、type、icon 等），或 ({ value, label, row }) => 属性；+N 折叠标签不受影响
-	tagOptions: [Object, Function] as PropType<SelectTagOptions>,
+	tagOptions: [Object, Function] as PropType<TagsOptions>,
 	// 'inline'：在触发器内直接输入；'popover'：弹层顶部的搜索栏；true：读全局的 searchMode，默认 'inline'
 	searchable: {
 		type: [Boolean, String] as PropType<boolean | SearchMode>,

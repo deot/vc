@@ -58,13 +58,16 @@ $foreground-color: varfix(foreground-color, input);
 		box-shadow: none;
 	}
 
+	// 允许内容区收缩到输入框宽度以内：content 插槽里的内容才能换行、折叠
 	@include element(wrapper) {
 		display: flex;
+		min-width: 0;
 		flex: 1;
 		align-items: center;
 	}
 
 	@include element(content){
+		min-width: 0;
 		flex: 1;
 
 		input {

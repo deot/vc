@@ -1453,7 +1453,7 @@ TreeSelect 使用固定的 `value` / `label` / `children` / `disabled` 数据字
 | max | 同 Select：`1` 为单选（没有复选框，点节点选中并关闭），大于 `1` 为多选、最多 `max` 项，`0` 为多选不限；多选时显示标签 | `number` | `>= 0` | `1` |
 | maxTags | 最多显示的标签数，`0` 或不传表示不限 | `number` | `>= 0` | - |
 | maxTagLines | 标签最多行数，`0` 表示不限 | `number` | `>= 0` | `1` |
-| tagOptions | 标签的 [Tag 属性](../tag/README.md)，或按标签返回的函数，同 [Select](../select/README.md#标签样式) | `SelectTagProps \| ((payload: { value: any; label: string; row?: NodeData }) => SelectTagProps \| null \| undefined)` | - | - |
+| tagOptions | 标签的 [Tag 属性](../tag/README.md)，或按标签返回的函数，同 [Select](../select/README.md#标签样式) | `TagProps \| ((payload: { value: any; label: string; row?: NodeData }) => TagProps \| null \| undefined)` | - | - |
 | disabled | 禁用交互 | `boolean` | - | `false` |
 | clearable | 悬停时显示清空按钮 | `boolean` | - | `false` |
 | placeholder | 输入框占位文案（通过 attribute 传入），支持空字符串 | `string` | - | 当前语言的“请选择” |

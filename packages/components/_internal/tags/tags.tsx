@@ -6,31 +6,26 @@ import { Resize } from '@deot/helper-resize';
 import { Tag } from '../../tag/index';
 import { Scroller } from '../../scroller/index';
 import { useHoverPopover } from '../../popover/use-hover-popover';
-import type { SelectTagOptions, SelectTagProps, TreeData } from '../utils';
 import { fitTags } from './utils';
 import type { FitTagsResult } from './utils';
-import './select-tags.scss';
-import { defineEvents } from '../../_internal/events';
+import { getTagProps } from './get-tag-props';
+import type { TagsItem, TagsOptions } from './types';
+import './tags.scss';
+import { defineEvents } from '../events';
 
 interface Events {
-	close: [item: SelectTag];
+	close: [item: TagsItem];
 }
 
 const emits = defineEvents<Events>({ close: null });
 
-const COMPONENT_NAME = 'vc-select-tags';
+const COMPONENT_NAME = 'vc-tags';
 
 // tag 外宽的下限（左右内边距 16 + 外边距 4，空文字且不可关闭），用于限制测量的候选数量
 const MIN_TAG_WIDTH = 20;
 
-export interface SelectTag {
-	[key: string]: any;
-	key: string | number;
-	label: string;
-	value?: any;
-	// data 中对应的数据
-	row?: TreeData;
-}
+// 末尾的输入框的最小宽度：限制行数时由 reserve 预留
+export const INPUT_MIN_WIDTH = 64;
 
 interface Measured {
 	key: string;
@@ -45,13 +40,13 @@ interface Measured {
 const toNumber = (v: string) => parseFloat(v) || 0;
 
 /**
- * Select / TreeSelect 多选时的标签区：按可用宽度与行数自适应折叠；默认插槽跟在 tag 之后
+ * 标签区（Select / TreeSelect 的多选标签、InputTag）：按可用宽度与行数自适应折叠；默认插槽跟在 tag 之后
  */
-export const SelectTags = defineComponent({
+export const Tags = defineComponent({
 	name: COMPONENT_NAME,
 	props: {
 		data: {
-			type: Array as PropType<SelectTag[]>,
+			type: Array as PropType<TagsItem[]>,
 			default: () => ([])
 		},
 		maxTags: Number,
@@ -59,8 +54,8 @@ export const SelectTags = defineComponent({
 			type: Number,
 			default: 1
 		},
-		// 标签的 Tag 属性，见 SelectTagOptions
-		options: [Object, Function] as PropType<SelectTagOptions>,
+		// 标签的 Tag 属性，见 TagsOptions
+		options: [Object, Function] as PropType<TagsOptions>,
 		closable: {
 			type: Boolean,
 			default: false
@@ -90,15 +85,8 @@ export const SelectTags = defineComponent({
 			return Math.min(max, props.maxTagLines * Math.ceil(width.value / MIN_TAG_WIDTH) + 1);
 		});
 
-		// 标签的 Tag 属性；value 默认为选项的值，供 color: 'auto' 与 options 匹配
-		const getTagProps = ({ value, label, row }: SelectTag): SelectTagProps | undefined => {
-			const { options } = props;
-			if (!options) return;
-			return { value, ...(typeof options === 'function' ? options({ value, label, row }) : options) };
-		};
-
 		const candidates = computed(() => {
-			return props.data.slice(0, limit.value).map(item => ({ item, tagProps: getTagProps(item) }));
+			return props.data.slice(0, limit.value).map(item => ({ item, tagProps: getTagProps(item, props.options) }));
 		});
 
 		// 决定标签宽度的内容：文字，以及可能改变宽度的 Tag 属性（图标、圆点、样式等）
@@ -172,13 +160,13 @@ export const SelectTags = defineComponent({
 		const hiddenTags = computed(() => props.data.slice(fit.value.count));
 
 		// 被截断的 tag：hover 展示完整内容
-		const handleTagEnter = (e: MouseEvent, item: SelectTag) => {
+		const handleTagEnter = (e: MouseEvent) => {
 			const el = e.currentTarget as HTMLElement;
 			const span = el.querySelector('.vc-tag__label');
 			if (!span || span.scrollWidth <= span.clientWidth) return;
 			popover.open(el, {
-				portalClass: 'vc-select-tags__tip',
-				content: item.label
+				portalClass: 'vc-tags__tip',
+				content: span.textContent
 			});
 		};
 
@@ -186,8 +174,8 @@ export const SelectTags = defineComponent({
 		// 否则列表变小后弹层（placement: top）随之收缩、移位，鼠标落到弹层外触发 mouseleave 而关闭
 		const listMinSize = ref<{ width: number; height: number } | null>(null);
 
-		const handleListClose = (e: MouseEvent, item: SelectTag) => {
-			const list = (e.target as HTMLElement).closest('.vc-select-tags__list');
+		const handleListClose = (e: MouseEvent, item: TagsItem) => {
+			const list = (e.target as HTMLElement).closest('.vc-tags__list');
 			if (list) {
 				const rect = list.getBoundingClientRect();
 				listMinSize.value = { width: rect.width, height: rect.height };
@@ -202,11 +190,13 @@ export const SelectTags = defineComponent({
 			if (popover.isActive(el)) return;
 			listMinSize.value = null;
 			popover.open(el, {
-				portalClass: ['is-padding-none', 'vc-select-tags__popover'],
+				portalClass: ['is-padding-none', 'vc-tags__popover'],
+				// 点击列表时，标签区内的输入框不失焦
+				keepFocus: true,
 				content: () => (
-					<Scroller class="vc-select-tags__scroller">
+					<Scroller class="vc-tags__scroller">
 						<div
-							class="vc-select-tags__list"
+							class="vc-tags__list"
 							style={
 								listMinSize.value
 									? { minWidth: `${listMinSize.value.width}px`, minHeight: `${listMinSize.value.height}px` }
@@ -217,14 +207,13 @@ export const SelectTags = defineComponent({
 								hiddenTags.value.map((item) => {
 									return (
 										<Tag
-											{...getTagProps(item)}
+											{...getTagProps(item, props.options)}
 											key={item.key}
 											size="small"
+											label={item.label}
 											closable={props.closable}
 											onClose={(event: MouseEvent) => handleListClose(event, item)}
-										>
-											{ item.label }
-										</Tag>
+										/>
 									);
 								})
 							}
@@ -235,7 +224,7 @@ export const SelectTags = defineComponent({
 		};
 
 		// 移除 tag 后节点消失，不会再触发 mouseleave，先关闭弹层
-		const handleClose = (item: SelectTag) => {
+		const handleClose = (item: TagsItem) => {
 			popover.close();
 			emit('close', item);
 		};
@@ -278,22 +267,22 @@ export const SelectTags = defineComponent({
 			return (
 				<div
 					ref={wrapper}
-					class={[{ 'is-nowrap': props.maxTagLines === 1 }, 'vc-select-tags']}
+					class={[{ 'is-nowrap': props.maxTagLines === 1 }, 'vc-tags']}
 				>
 					{
+						// 文字用 label 而不是插槽：属性不变的标签不重新渲染（如在末尾的输入框里输入时）
 						candidates.value.slice(0, count).map(({ item, tagProps }, index) => {
 							return (
 								<Tag
 									{...tagProps}
 									key={item.key}
 									size="small"
+									label={item.label}
 									closable={props.closable}
 									style={index === count - 1 ? shrinkStyle : void 0}
-									onMouseenter={(e: MouseEvent) => handleTagEnter(e, item)}
+									onMouseenter={handleTagEnter}
 									onClose={() => handleClose(item)}
-								>
-									{ item.label }
-								</Tag>
+								/>
 							);
 						})
 					}
@@ -301,16 +290,16 @@ export const SelectTags = defineComponent({
 						rest > 0 && (
 							<Tag
 								key="collapse"
+								class="vc-tags__collapse"
 								size="small"
+								label={`+${rest}`}
 								onMouseenter={handleCollapseEnter}
-							>
-								{ `+${rest}` }
-							</Tag>
+							/>
 						)
 					}
 					{
 						slots.default && (
-							<div class="vc-select-tags__suffix" style={suffixStyle.value}>
+							<div class="vc-tags__suffix" style={suffixStyle.value}>
 								{ slots.default() }
 							</div>
 						)
@@ -320,20 +309,18 @@ export const SelectTags = defineComponent({
 						measurable.value && !settled.value && (
 							<div
 								ref={measure}
-								class="vc-select-tags__measure"
+								class="vc-tags__measure"
 								data-key={JSON.stringify([props.closable, total.value, signs.value])}
 								aria-hidden="true"
 							>
 								{
 									candidates.value.map(({ item, tagProps }, index) => {
 										return (
-											<Tag {...tagProps} key={index} size="small" closable={props.closable}>
-												{ item.label }
-											</Tag>
+											<Tag {...tagProps} key={index} size="small" label={item.label} closable={props.closable} />
 										);
 									})
 								}
-								<Tag size="small">{ `+${total.value}` }</Tag>
+								<Tag size="small" label={`+${total.value}`} />
 							</div>
 						)
 					}

@@ -7,24 +7,20 @@ import { Icon } from '../../icon/index';
 import { Spin } from '../../spin/index';
 import { Customer } from '../../customer/index';
 import { valueType } from '../../customer/customer-props';
-import { SelectTags } from './select-tags';
-import type { SelectTag } from './select-tags';
-import type { SelectTagOptions } from '../utils';
+import { Tags, INPUT_MIN_WIDTH } from '../../_internal/tags';
+import type { TagsItem, TagsOptions } from '../../_internal/tags';
 import './select-trigger.scss';
 import { defineEvents } from '../../_internal/events';
 
 interface Events {
 	search: [value: string];
 	clear: [];
-	remove: [item: SelectTag];
+	remove: [item: TagsItem];
 }
 
 const emits = defineEvents<Events>({ search: null, clear: null, remove: null });
 
 const COMPONENT_NAME = 'vc-select-trigger';
-
-// 多选时，内联的搜索输入框在弹层打开期间预留的最小宽度
-const SEARCH_MIN_WIDTH = 64;
 
 /**
  * Select / TreeSelect / Cascader 的触发器：回显（单选文字 / 多选标签）、内联搜索、后缀图标
@@ -48,10 +44,10 @@ export const SelectTrigger = defineComponent({
 			default: ''
 		},
 		// 多选的标签；不传为单选
-		tags: Array as PropType<SelectTag[]>,
+		tags: Array as PropType<TagsItem[]>,
 		maxTags: Number,
 		maxTagLines: Number,
-		tagOptions: [Object, Function] as PropType<SelectTagOptions>,
+		tagOptions: [Object, Function] as PropType<TagsOptions>,
 		// 在触发器内直接输入搜索
 		searchable: Boolean,
 		searchValue: {
@@ -117,7 +113,7 @@ export const SelectTrigger = defineComponent({
 			emit('clear');
 		};
 
-		const handleRemove = (item: SelectTag) => {
+		const handleRemove = (item: TagsItem) => {
 			emit('remove', item);
 		};
 
@@ -156,18 +152,18 @@ export const SelectTrigger = defineComponent({
 
 		const renderTags = () => {
 			return (
-				<SelectTags
+				<Tags
 					class={[{ 'is-disabled': props.disabled }, `${props.name}__tags`]}
 					data={props.tags}
 					maxTags={props.maxTags}
 					maxTagLines={props.maxTagLines}
 					options={props.tagOptions}
 					closable={!props.disabled}
-					reserve={props.searchable && props.active ? SEARCH_MIN_WIDTH : 0}
+					reserve={props.searchable && props.active ? INPUT_MIN_WIDTH : 0}
 					onClose={handleRemove}
 				>
 					{{ default: props.searchable ? renderSearch : void 0 }}
-				</SelectTags>
+				</Tags>
 			);
 		};
 

@@ -1517,7 +1517,7 @@ describe('TreeSelect interaction', () => {
 	});
 
 	describe('checkStrategy', () => {
-		const getTags = (wrapper: any) => wrapper.findAll('.vc-select-tags > .vc-tag').map((tag: any) => tag.text());
+		const getTags = (wrapper: any) => wrapper.findAll('.vc-tags > .vc-tag').map((tag: any) => tag.text());
 		const mountSelect = (checkStrategy: string, modelValue: any[] = [], cascader = false) => {
 			const value = ref<any[]>(modelValue);
 			const wrapper = mount(() => (
@@ -1714,7 +1714,7 @@ describe('TreeSelect interaction', () => {
 	it('single line tags: shrinks the long path tag to leave room for collapse tag', async () => {
 		// jsdom 无布局：容器 200，tag 按文字长度 * 10 计宽
 		const spy = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
-			const width = this.classList.contains('vc-select-tags')
+			const width = this.classList.contains('vc-tags')
 				? 200
 				: this.classList.contains('vc-tag') ? (this.textContent || '').length * 10 : 0;
 			return { width, height: 0, top: 0, left: 0, right: width, bottom: 0, x: 0, y: 0, toJSON: () => ({}) } as DOMRect;
@@ -1756,7 +1756,7 @@ describe('TreeSelect interaction', () => {
 
 		const label = checkStrategy === 'strict' ? 'A1' : 'A / A1';
 		expect(tagOptions).toHaveBeenCalledWith({ value: 'a-1', label, row: rows[0].children[0] });
-		const tags = wrapper.findAll('.vc-select-tags > .vc-tag');
+		const tags = wrapper.findAll('.vc-tags > .vc-tag');
 		expect(tags.map(i => i.classes().includes('is-success'))).toEqual([true, false]);
 
 		wrapper.unmount();
@@ -1776,7 +1776,7 @@ describe('TreeSelect interaction', () => {
 
 		const texts = () => wrapper.findAll('.vc-tree-select__tags > .vc-tag').map(i => i.text());
 		expect(texts()).toEqual(['AB / C', 'A / BC']);
-		const keys = wrapper.findComponent({ name: 'vc-select-tags' }).props('data').map((i: any) => i.key);
+		const keys = wrapper.findComponent({ name: 'vc-tags' }).props('data').map((i: any) => i.key);
 		expect(new Set(keys).size).toBe(keys.length);
 
 		await wrapper.findAll('.vc-tree-select__tags > .vc-tag')[0].find('.vc-tag__close').trigger('click');
@@ -2897,8 +2897,8 @@ describe('TreeSelect 内联搜索与键盘', () => {
 		await flush();
 
 		const input = getSearchInput();
-		expect(input.closest('.vc-select-tags__suffix')).not.toBeNull();
-		expect(wrapper.findAll('.vc-select-tags > .vc-tag').length).toBe(2);
+		expect(input.closest('.vc-tags__suffix')).not.toBeNull();
+		expect(wrapper.findAll('.vc-tags > .vc-tag').length).toBe(2);
 		// 不可搜索时的搜索栏、加载态不再出现在弹层内
 		await wrapper.find('.vc-tag').trigger('click');
 		await flush();
@@ -3203,7 +3203,7 @@ describe('TreeSelect 内联搜索与键盘', () => {
 			<TreeSelect v-model={value.value} data={source.value} max={99} maxTagLines={0} searchable checkStrategy="strict" loadData={loadData} />
 		), { attachTo: document.body });
 		await flush();
-		const getTags = () => wrapper.findAll('.vc-select-tags > .vc-tag').map(tag => tag.text());
+		const getTags = () => wrapper.findAll('.vc-tags > .vc-tag').map(tag => tag.text());
 		expect(getTags()).toEqual(['一级 1', '二级 2-1']);
 
 		// 搜索结果只有“一级 3”这一棵
@@ -3211,7 +3211,7 @@ describe('TreeSelect 内联搜索与键盘', () => {
 		await flush();
 		expect(getTags()).toEqual(['一级 1', '二级 2-1']);
 
-		await wrapper.find('.vc-select-tags__suffix').trigger('click');
+		await wrapper.find('.vc-tags__suffix').trigger('click');
 		await flush();
 		(document.querySelector('.vc-tree-select__options .vc-checkbox input[type="checkbox"]') as HTMLInputElement).click();
 		await flush();
@@ -3219,7 +3219,7 @@ describe('TreeSelect 内联搜索与键盘', () => {
 		expect(getTags()).toEqual(['一级 1', '二级 2-1', '一级 3']);
 
 		// 移除不在当前数据里的标签
-		await wrapper.find('.vc-select-tags > .vc-tag .vc-tag__close').trigger('click');
+		await wrapper.find('.vc-tags > .vc-tag .vc-tag__close').trigger('click');
 		await flush();
 		expect(value.value).toEqual(['2-1', '3']);
 
@@ -3277,14 +3277,14 @@ describe('TreeSelect 内联搜索与键盘', () => {
 			<TreeSelect v-model={value.value} data={source.value} max={99} maxTagLines={0} searchable loadData={loadData} />
 		), { attachTo: document.body });
 		await flush();
-		const getTags = () => wrapper.findAll('.vc-select-tags > .vc-tag').map(tag => tag.text());
+		const getTags = () => wrapper.findAll('.vc-tags > .vc-tag').map(tag => tag.text());
 		expect(getTags()).toEqual(['一级 1 / 二级 1-1 / 三级 1-1-1']);
 
 		source.value = [{ value: '4', label: '一级 4', children: [] }];
 		await flush();
 		expect(getTags()).toEqual(['一级 1 / 二级 1-1 / 三级 1-1-1']);
 
-		await wrapper.find('.vc-select-tags__suffix').trigger('click');
+		await wrapper.find('.vc-tags__suffix').trigger('click');
 		await flush();
 		(document.querySelector('.vc-tree-select__options .vc-checkbox input[type="checkbox"]') as HTMLInputElement).click();
 		await flush();
@@ -3302,7 +3302,7 @@ describe('TreeSelect 内联搜索与键盘', () => {
 		await flush();
 		source.value = treeData.filter(item => item.value === '3');
 		await flush();
-		expect(wrapper.findAll('.vc-select-tags > .vc-tag').map(tag => tag.text())).toEqual(['', '']);
+		expect(wrapper.findAll('.vc-tags > .vc-tag').map(tag => tag.text())).toEqual(['', '']);
 
 		wrapper.unmount();
 	});

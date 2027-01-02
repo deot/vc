@@ -291,7 +291,7 @@ const a4Value = ref(['1', '2', '3', '4', '5', '6']);
 const isB4Visible = ref(false);
 const isB4ControlVisible = ref(false);
 
-// A1：与 SelectTags 相同，用 useHoverPopover 打开挂在 body 下的 hover 弹层
+// A1：与标签区（_internal/tags）相同，用 useHoverPopover 打开挂在 body 下的 hover 弹层
 const hoverPopover = useHoverPopover();
 const handleA1Enter = (e) => {
 	hoverPopover.open(e.currentTarget, {

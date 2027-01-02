@@ -4,11 +4,12 @@ import { Icon, Select, VcInstance, Popover } from '@deot/vc-components';
 import { enUS, zhCN } from '@deot/vc-locale';
 import { Option, OptionGroup } from '../select-option';
 import { SelectAll, SelectPaths } from '../select-search';
-import { fitTags } from '../select-trigger/utils';
+import { fitTags } from '../../_internal/tags/utils';
 import { useColumnNavigate, getPathsWidth } from '../hooks/use-navigate';
 import { resolveListCarrier, scrollIntoScroller } from '../select-list/scroll';
 import {
 	createSearchRegex,
+	createSplitter,
 	DEFAULT_SEARCH_MATCH,
 	flattenData,
 	getLabel,
@@ -279,6 +280,17 @@ describe('index.ts', () => {
 });
 
 describe('utils', () => {
+	describe('createSplitter', () => {
+		it('特殊字符按字面匹配，较长的优先', () => {
+			expect('a-b]c^d'.split(createSplitter(['-', ']', '^'])!)).toEqual(['a', 'b', 'c', 'd']);
+			expect('a||b|c'.split(createSplitter(['|', '||'])!)).toEqual(['a', 'b', 'c']);
+		});
+
+		it('没有拆分符时不拆', () => {
+			expect(createSplitter([''])).toBe(undefined);
+		});
+	});
+
 	it('walkTree：深度优先，带出各级祖先；返回 false 时不进入子节点', () => {
 		const tree = [
 			{ value: 'a', children: [{ value: 'a1', children: [{ value: 'a1x' }] }, { value: 'a2' }] },
@@ -1100,19 +1112,19 @@ describe('Select maxTagLines', () => {
 	const containerWidth = ref(200);
 	let spy: any;
 
-	const getTags = (wrapper: any) => wrapper.findAll('.vc-select-tags > .vc-tag');
+	const getTags = (wrapper: any) => wrapper.findAll('.vc-tags > .vc-tag');
 	const getTexts = (wrapper: any) => getTags(wrapper).map((i: any) => i.text());
 
 	beforeEach(() => {
 		containerWidth.value = 200;
 		spy = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
 			const { classList } = this;
-			const width = classList.contains('vc-select-tags')
+			const width = classList.contains('vc-tags')
 				? containerWidth.value
 				: classList.contains('vc-tag')
 					? (this.textContent || '').length * 10
-					: classList.contains('vc-select-tags__list') ? 300 : 0;
-			const height = classList.contains('vc-select-tags__list') ? 60 : 0;
+					: classList.contains('vc-tags__list') ? 300 : 0;
+			const height = classList.contains('vc-tags__list') ? 60 : 0;
 			return { width, height, top: 0, left: 0, right: width, bottom: height, x: 0, y: 0, toJSON: () => ({}) } as DOMRect;
 		});
 	});
@@ -1131,9 +1143,9 @@ describe('Select maxTagLines', () => {
 
 		// New York(80) + London(60) + '+6'(20) <= 200
 		expect(getTexts(wrapper)).toEqual(['New York', 'London', '+4']);
-		expect(wrapper.find('.vc-select-tags').classes()).toContain('is-nowrap');
+		expect(wrapper.find('.vc-tags').classes()).toContain('is-nowrap');
 		// 测量层仅在待测量时渲染
-		expect(wrapper.find('.vc-select-tags__measure').exists()).toBe(false);
+		expect(wrapper.find('.vc-tags__measure').exists()).toBe(false);
 
 		wrapper.unmount();
 	});
@@ -1164,7 +1176,7 @@ describe('Select maxTagLines', () => {
 		expect(getTags(wrapper).length).toBe(3);
 
 		containerWidth.value = 1000;
-		const el = wrapper.find('.vc-select-tags').element as any;
+		const el = wrapper.find('.vc-tags').element as any;
 		(Resize.of(el).ro as any).trigger(el);
 		await flush();
 
@@ -1183,7 +1195,7 @@ describe('Select maxTagLines', () => {
 
 		// 第二行：Sydney(60) + Ottawa(60) + '+6'(20) <= 150
 		expect(getTexts(wrapper)).toEqual(['New York', 'London', 'Sydney', 'Ottawa', '+2']);
-		expect(wrapper.find('.vc-select-tags').classes()).not.toContain('is-nowrap');
+		expect(wrapper.find('.vc-tags').classes()).not.toContain('is-nowrap');
 
 		wrapper.unmount();
 	});
@@ -1196,7 +1208,7 @@ describe('Select maxTagLines', () => {
 		await flush();
 
 		expect(getTexts(wrapper)).toEqual(['New York', 'London', 'Sydney', 'Ottawa', '+2']);
-		expect(wrapper.find('.vc-select-tags__measure').exists()).toBe(false);
+		expect(wrapper.find('.vc-tags__measure').exists()).toBe(false);
 
 		wrapper.unmount();
 	});
@@ -1278,7 +1290,7 @@ describe('Select maxTagLines', () => {
 
 		await tags[2].trigger('mouseenter');
 		await flush();
-		const list = Array.from(document.querySelectorAll('.vc-select-tags__popover .vc-tag'));
+		const list = Array.from(document.querySelectorAll('.vc-tags__popover .vc-tag'));
 		expect(list.length).toBe(3);
 		expect(list.every(i => i.classList.contains('is-success'))).toBe(true);
 
@@ -1348,7 +1360,7 @@ describe('Select maxTagLines', () => {
 		icon.value = 'success';
 		await flush();
 		expect(getTexts(wrapper)).toEqual(['New York', '+2']);
-		expect(wrapper.find('.vc-select-tags__measure').exists()).toBe(false);
+		expect(wrapper.find('.vc-tags__measure').exists()).toBe(false);
 
 		wrapper.unmount();
 	});
@@ -1362,18 +1374,18 @@ describe('Select maxTagLines', () => {
 		expect(getTexts(wrapper)).toEqual(['New York', 'London', '+3']);
 
 		const getList = () => Array.from(
-			document.querySelectorAll('.vc-select-tags__popover .vc-select-tags__list .vc-tag')
+			document.querySelectorAll('.vc-tags__popover .vc-tags__list .vc-tag')
 		).map(i => i.textContent);
 
 		const collapse = getTags(wrapper)[2].element;
 		await getTags(wrapper)[2].trigger('mouseenter');
 		await flush();
 		expect(getList()).toEqual(['Sydney', 'Ottawa', 'Paris']);
-		const list = document.querySelector('.vc-select-tags__popover .vc-select-tags__list') as HTMLElement;
+		const list = document.querySelector('.vc-tags__popover .vc-tags__list') as HTMLElement;
 		expect(list.style.minHeight).toBe('');
 
 		// 列表内移除：列表与折叠 tag 同步更新
-		(document.querySelector('.vc-select-tags__popover .vc-tag__close') as HTMLElement).click();
+		(document.querySelector('.vc-tags__popover .vc-tag__close') as HTMLElement).click();
 		await flush();
 		expect(value.value).toEqual(['1', '2', '4', '5']);
 		expect(getTexts(wrapper)).toEqual(['New York', 'London', '+2']);
@@ -1385,11 +1397,11 @@ describe('Select maxTagLines', () => {
 		expect(list.style.minHeight).toBe('60px');
 
 		// 全部可显示后关闭列表
-		(document.querySelector('.vc-select-tags__popover .vc-tag__close') as HTMLElement).click();
+		(document.querySelector('.vc-tags__popover .vc-tag__close') as HTMLElement).click();
 		await flush();
 		await sleep(50);
 		expect(getTexts(wrapper)).toEqual(['New York', 'London', 'Paris']);
-		expect(document.querySelector('.vc-select-tags__popover')).toBeNull();
+		expect(document.querySelector('.vc-tags__popover')).toBeNull();
 
 		wrapper.unmount();
 	});
@@ -1410,7 +1422,7 @@ describe('Select maxTagLines', () => {
 		// 列表弹层挂在 body 下，其触发节点（折叠 tag）在 Select 内：点击视为点在 Select 内
 		await getTags(wrapper)[2].trigger('mouseenter');
 		await flush();
-		(document.querySelector('.vc-select-tags__popover .vc-tag__close') as HTMLElement).click();
+		(document.querySelector('.vc-tags__popover .vc-tag__close') as HTMLElement).click();
 		await flush();
 		await sleep(200);
 
@@ -1431,8 +1443,8 @@ describe('Select maxTagLines', () => {
 		const tags = getTags(wrapper);
 		await tags[tags.length - 1].trigger('mouseenter');
 		await flush();
-		expect(document.querySelectorAll('.vc-select-tags__popover .vc-tag').length).toBeGreaterThan(0);
-		expect(document.querySelector('.vc-select-tags__popover .vc-tag__close')).toBeNull();
+		expect(document.querySelectorAll('.vc-tags__popover .vc-tag').length).toBeGreaterThan(0);
+		expect(document.querySelector('.vc-tags__popover .vc-tag__close')).toBeNull();
 
 		wrapper.unmount();
 	});
@@ -1867,7 +1879,7 @@ describe('Select grouped & search', () => {
 		), { attachTo: document.body });
 		try {
 			await nextTick();
-			const getTags = () => wrapper.findAll('.vc-select-tags > .vc-tag').map(tag => tag.text());
+			const getTags = () => wrapper.findAll('.vc-tags > .vc-tag').map(tag => tag.text());
 			expect(getTags()).toEqual(['New York', 'London']);
 
 			const input = wrapper.find('input');
@@ -2486,8 +2498,8 @@ describe('Select 内联搜索', () => {
 		), { attachTo: document.body });
 		await nextTick();
 
-		const tags = wrapper.findComponent({ name: 'vc-select-tags' });
-		const input = wrapper.find('.vc-select-tags__suffix input');
+		const tags = wrapper.findComponent({ name: 'vc-tags' });
+		const input = wrapper.find('.vc-tags__suffix input');
 		expect(input.exists()).toBe(true);
 		// 有标签时不显示占位文字
 		expect(input.attributes('placeholder')).toBe('');
@@ -2496,7 +2508,7 @@ describe('Select 内联搜索', () => {
 		await wrapper.find('.vc-tag').trigger('click');
 		await flush();
 		expect(tags.props('reserve')).toBe(64);
-		expect((wrapper.find('.vc-select-tags__suffix').element as HTMLElement).style.flexBasis).toBe('64px');
+		expect((wrapper.find('.vc-tags__suffix').element as HTMLElement).style.flexBasis).toBe('64px');
 		expect(document.activeElement).toBe(input.element);
 
 		// 打开后点击标签区与后缀图标一样关闭，焦点仍在输入框
@@ -2515,7 +2527,7 @@ describe('Select 内联搜索', () => {
 		), { attachTo: document.body });
 		await nextTick();
 
-		const input = wrapper.find('.vc-select-tags__suffix input');
+		const input = wrapper.find('.vc-tags__suffix input');
 		expect(input.attributes('placeholder')).toBe('请选择');
 
 		// 首个标签出现后仍是同一个输入框（不丢焦点）
@@ -2524,7 +2536,7 @@ describe('Select 内联搜索', () => {
 		(getOptions()[0] as HTMLElement).click();
 		await flush();
 		expect(value.value).toEqual(['1']);
-		expect(wrapper.find('.vc-select-tags__suffix input').element).toBe(input.element);
+		expect(wrapper.find('.vc-tags__suffix input').element).toBe(input.element);
 		expect(document.activeElement).toBe(input.element);
 
 		wrapper.unmount();
@@ -2537,7 +2549,7 @@ describe('Select 内联搜索', () => {
 		), { attachTo: document.body });
 		await nextTick();
 
-		const input = wrapper.find('.vc-select-tags__suffix input').element as HTMLInputElement;
+		const input = wrapper.find('.vc-tags__suffix input').element as HTMLInputElement;
 		keydown(input, 'Backspace', { repeat: true });
 		keydown(input, 'Backspace', { isComposing: true });
 		keydown(input, 'Enter');
@@ -2563,13 +2575,13 @@ describe('Select 内联搜索', () => {
 			<Select v-model={value.value} data={cityList} max={5} />
 		), { attachTo: document.body });
 		await nextTick();
-		expect(wrapper.find('.vc-select-tags').exists()).toBe(false);
+		expect(wrapper.find('.vc-tags').exists()).toBe(false);
 		expect(wrapper.find('input').attributes('readonly')).toBeDefined();
 
 		value.value = ['1'];
 		await nextTick();
-		expect(wrapper.find('.vc-select-tags').exists()).toBe(true);
-		expect(wrapper.find('.vc-select-tags__suffix').exists()).toBe(false);
+		expect(wrapper.find('.vc-tags').exists()).toBe(true);
+		expect(wrapper.find('.vc-tags__suffix').exists()).toBe(false);
 		expect(wrapper.find('input').exists()).toBe(false);
 
 		wrapper.unmount();
